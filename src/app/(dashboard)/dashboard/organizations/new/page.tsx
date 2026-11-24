@@ -9,7 +9,7 @@ export default function NewOrganizationPage() {
       <div className="space-y-1">
         <h1 className="text-3xl font-bold tracking-tight">Create organization</h1>
         <p className="text-sm text-muted-foreground">
-          Set up a new workspace for your team. You'll be the owner.
+          Set up a new workspace for your team. You&apos;ll be the owner.
         </p>
       </div>
       <Suspense fallback={<CreateOrgFormSkeleton />}>

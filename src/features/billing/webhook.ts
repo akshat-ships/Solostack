@@ -327,10 +327,8 @@ async function applyInvoicePaymentEvent(
     message: `Payment captured. Payout in 1-2 business days.`,
   } as never);
   if (payerEmail) {
-    const { sendInvoiceReceiptAction } = await import(
-      "@/features/invoices/delivery"
-    );
-    void sendInvoiceReceiptAction({
+    const { sendInvoiceReceipt } = await import("@/features/invoices/receipt-email");
+    void sendInvoiceReceipt({
       invoiceId: invoice.id,
       toEmail: payerEmail,
       toName: payerName,
@@ -458,10 +456,8 @@ async function applySmartCollectPayment(
   } as never);
 
   if (payerEmail) {
-    const { sendInvoiceReceiptAction } = await import(
-      "@/features/invoices/delivery"
-    );
-    void sendInvoiceReceiptAction({
+    const { sendInvoiceReceipt } = await import("@/features/invoices/receipt-email");
+    void sendInvoiceReceipt({
       invoiceId: invoice.id,
       toEmail: payerEmail,
       toName: payerName,

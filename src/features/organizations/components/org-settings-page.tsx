@@ -613,7 +613,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Invite Member</DialogTitle>
-                  <DialogDescription>Enter their email and choose a role. They'll receive an invitation link.</DialogDescription>
+                  <DialogDescription>Enter their email and choose a role. They&apos;ll receive an invitation link.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
@@ -1002,7 +1002,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle>Billing & Subscription</CardTitle>
-                  <CardDescription>Manage your organization's plan and payment method.</CardDescription>
+                  <CardDescription>Manage your organization&apos;s plan and payment method.</CardDescription>
                 </div>
                 <CreditCard className="h-6 w-6 text-muted-foreground" />
               </div>

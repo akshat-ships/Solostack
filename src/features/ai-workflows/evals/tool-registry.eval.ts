@@ -68,7 +68,11 @@ describe("tool registry — completeness", () => {
     // A stale entry is a lie about the surface area, which is as bad for an
     // audit as a missing one.
     const used = new Set(toolKeysUsedInSource());
+    // Advisory-only keys: surfaced as automation suggestions that open the
+    // entity / hand off to Ivo, never executed as a tool.
+    const ADVISORY_ONLY = new Set<string>(["project.completion_actions"]);
     for (const key of IVO_TOOL_KEYS) {
+      if (ADVISORY_ONLY.has(key)) continue;
       assert.ok(used.has(key), `"${key}" is declared but never used in tool-actions.ts`);
     }
   });

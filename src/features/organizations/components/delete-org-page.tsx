@@ -157,7 +157,7 @@ export function DeleteOrgPage({ initialData, orgId }: DeleteOrgPageProps) {
               <AlertDialogHeader>
                 <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will permanently delete "{org.name}" and all its data.
+                  This will permanently delete &quot;{org.name}&quot; and all its data.
                   This action cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>

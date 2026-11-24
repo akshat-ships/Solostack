@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getCurrentOrganizationId } from "@/features/organizations/server-context";
+import { getClientIp, publicSignLimit } from "@/lib/rate-limit";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { sendEmail } from "@/features/email/service";
 import {
@@ -221,6 +222,10 @@ export async function confirmMeetingSlotAction(
   const parsed = confirmSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Invalid input." };
 
+  const ip = await getClientIp();
+  const rl = await publicSignLimit(`meeting-confirm:${ip}`);
+  if (!rl.ok) return { ok: false, error: rl.message };
+
   const admin = getAdminSupabase();
   const { data: found } = await admin
     .from("meetings")
@@ -275,6 +280,26 @@ export async function confirmMeetingSlotAction(
     }
   }
 
+  // Claim the slot atomically BEFORE creating the calendar event. Two
+  // concurrent confirms used to both pass the status check above, creating
+  // two Google events and duplicate emails, with the later one overwriting
+  // the first booking. Only one request can win this conditional update.
+  const { data: claimed, error: claimError } = await admin
+    .from("meetings")
+    .update({
+      scheduled_at: slot,
+      status: "confirmed",
+      updated_at: new Date().toISOString(),
+    } as never)
+    .eq("public_token", parsed.data.token)
+    .not("status", "in", "(confirmed,cancelled)")
+    .select("id")
+    .maybeSingle();
+  if (claimError) return { ok: false, error: claimError.message };
+  if (!claimed) {
+    return { ok: false, error: "This meeting is already booked." };
+  }
+
   // Every confirmed meeting becomes a real event on the freelancer's Google
   // Calendar with a Meet link attached. That is the only video path — there is
   // no in-app room and no pasted link to fall back to.
@@ -304,13 +329,11 @@ export async function confirmMeetingSlotAction(
   const { error } = await admin
     .from("meetings")
     .update({
-      scheduled_at: slot,
-      status: "confirmed",
       meet_link: meetLink,
       google_event_id: googleEventId,
       updated_at: new Date().toISOString(),
     } as never)
-    .eq("public_token", parsed.data.token);
+    .eq("id", meeting.id);
 
   if (error) return { ok: false, error: error.message };
 

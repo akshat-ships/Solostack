@@ -32,7 +32,7 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { getUserPaymentMethod } from "@/features/billing/payment-methods";
 import { generateReceiptForInvoice } from "./receipts";
-import { sendInvoiceReceiptAction } from "./delivery";
+import { sendInvoiceReceipt } from "./receipt-email";
 import type { InvoicePaymentRow, InvoiceRow } from "@/lib/supabase/types";
 
 export type ManualPaymentResult =
@@ -310,7 +310,7 @@ export async function markInvoicePaidManuallyAction(
 
   // --- 5. Receipt email (fire-and-forget) -----------------------------
   if (payerEmail) {
-    void sendInvoiceReceiptAction({
+    void sendInvoiceReceipt({
       invoiceId: invoice.id,
       toEmail: payerEmail,
       toName: payerName,

@@ -1085,6 +1085,52 @@ export function renderPortalInviteEmail(input: PortalInviteInput): EmailRender {
   };
 }
 
+// --- Organization (team) invite -------------------------------------------
+
+export interface OrgInviteInput {
+  orgName: string;
+  inviterName: string;
+  role: string;
+  acceptUrl: string;
+  expiresIso: string;
+}
+
+export function renderOrgInviteEmail(input: OrgInviteInput): EmailRender {
+  const expiry = new Date(input.expiresIso);
+  const expiryHuman = isNaN(expiry.getTime())
+    ? "soon"
+    : expiry.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+  const paragraphs = [
+    "Hello,",
+    `${input.inviterName} has invited you to join ${input.orgName} on Stackivo as ${input.role === "admin" ? "an" : "a"} ${input.role}.`,
+    `Use the button below to accept. Sign in (or create a Stackivo account) with this email address. The invitation expires on ${expiryHuman}.`,
+  ];
+  return {
+    subject: `Join ${input.orgName} on Stackivo`,
+    html: envelope({
+      preheader: `${input.inviterName} invited you to ${input.orgName}`,
+      eyebrow: "Team invitation",
+      heading: `Join ${input.orgName}`,
+      subheading: `Expires ${expiryHuman}`,
+      paragraphs,
+      cta: { label: "Accept invitation", href: input.acceptUrl },
+      secondaryParagraphs: [
+        "If you weren't expecting this, you can ignore this email.",
+      ],
+      signature: formatSenderSignature("Stackivo"),
+    }),
+    text: plain(
+      paragraphs,
+      { label: "Accept invitation", href: input.acceptUrl },
+      formatSenderSignature("Stackivo"),
+    ),
+  };
+}
+
 // --- Portal access code --------------------------------------------------
 
 export interface PortalAccessCodeInput {

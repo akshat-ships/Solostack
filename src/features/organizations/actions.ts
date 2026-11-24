@@ -30,8 +30,11 @@ import {
   deleteOrgWebhook,
   listOrgActivity,
   revokeAllOrgSessions,
+  acceptOrgInvitation,
+  sendOrgInvitationEmail,
   type OrgAccessError,
 } from "./server";
+import { ORG_COOKIE } from "./server-context";
 import { getOrgSubscription } from "./subscription";
 import { recordActivity } from "@/features/activity/server";
 import type { OrganizationDatabase, OrgRole, ProjectCostRow } from "@/lib/supabase/types";
@@ -268,7 +271,7 @@ const inviteMemberSchema = z.object({
 export async function inviteOrgMemberAction(
   _prev: ActionResult | undefined,
   formData: FormData,
-): Promise<ActionResult<{ invitationId: string; token: string }>> {
+): Promise<ActionResult<{ invitationId: string }>> {
   const userId = await requireUserId();
   const admin = getAdminSupabase();
 
@@ -294,8 +297,18 @@ export async function inviteOrgMemberAction(
       role: parsed.data.role,
     });
 
-    revalidatePath(`/dashboard/organizations/${parsed.data.orgId}/members`);
-    return { ok: true, data: { invitationId: invitation.id, token }, message: "Invitation sent." };
+    // The raw token leaves the server only inside the email.
+    const sent = await sendOrgInvitationEmail(admin, { invitation, token, actorId: userId });
+
+    revalidatePath(`/dashboard/organizations/${parsed.data.orgId}`);
+    revalidatePath(`/dashboard/organizations/${parsed.data.orgId}/settings`);
+    if (!sent.ok) {
+      return {
+        ok: false,
+        error: `Invitation created, but the email could not be sent (${sent.error}). Use Resend to try again.`,
+      };
+    }
+    return { ok: true, data: { invitationId: invitation.id }, message: "Invitation sent." };
   } catch (e) {
     if (isOrgAccessError(e)) return { ok: false, error: mapAccessError(e) };
     return { ok: false, error: e instanceof Error ? e.message : "Could not send invitation." };
@@ -905,7 +918,7 @@ export async function cancelOrgInvitationAction(
 export async function resendOrgInvitationAction(
   _prev: ActionResult | undefined,
   formData: FormData,
-): Promise<ActionResult<{ token: string }>> {
+): Promise<ActionResult> {
   const supabase = await getServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
   
@@ -927,10 +940,12 @@ export async function resendOrgInvitationAction(
     await requireOrgAccess(supabase, parsed.data.orgId, ["owner", "admin"]);
     
     const admin = getAdminSupabase();
-    const { token } = await resendOrgInvitation(admin, parsed.data.orgId, parsed.data.invitationId, user.id);
+    const { invitation, token } = await resendOrgInvitation(admin, parsed.data.orgId, parsed.data.invitationId, user.id);
+    const sent = await sendOrgInvitationEmail(admin, { invitation, token, actorId: user.id });
+    if (!sent.ok) return { ok: false, error: `Could not send the invitation email: ${sent.error}` };
 
     revalidatePath(`/dashboard/organizations/${parsed.data.orgId}`);
-    return { ok: true, data: { token }, message: "Invitation resent." };
+    return { ok: true, message: "Invitation resent." };
   } catch (e) {
     if (isOrgAccessError(e)) return { ok: false, error: e.message };
     return { ok: false, error: e instanceof Error ? e.message : "Failed to resend invitation" };
@@ -1316,3 +1331,42 @@ export async function revokeAllOrgSessionsAction(
   }
 }
 
+// ---------------------------------------------------------------------------
+// Accept a team invitation (signed-in user, invited email only)
+// ---------------------------------------------------------------------------
+
+export async function acceptOrgInvitationAction(
+  token: string,
+): Promise<ActionResult<{ organizationId: string; alreadyMember: boolean }>> {
+  const userId = await requireUserId();
+  if (typeof token !== "string" || !/^[a-f0-9]{64}$/i.test(token)) {
+    return { ok: false, error: "This invitation link is invalid." };
+  }
+
+  try {
+    const admin = getAdminSupabase();
+    const result = await acceptOrgInvitation(admin, userId, token);
+    if (!result.organization_id) {
+      return { ok: false, error: "This invitation has expired or was already used. Ask for a new one." };
+    }
+
+    // Land the new member in the org they just joined.
+    const cookieStore = await cookies();
+    cookieStore.set(ORG_COOKIE, result.organization_id, {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    });
+
+    revalidatePath("/dashboard", "layout");
+    return {
+      ok: true,
+      data: { organizationId: result.organization_id, alreadyMember: result.alreadyMember },
+      message: result.alreadyMember ? "You're already a member." : "You've joined the organization.",
+    };
+  } catch (e) {
+    if (isOrgAccessError(e)) return { ok: false, error: e.message };
+    return { ok: false, error: e instanceof Error ? e.message : "Could not accept the invitation." };
+  }
+}

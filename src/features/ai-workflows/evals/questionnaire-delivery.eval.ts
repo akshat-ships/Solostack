@@ -23,22 +23,27 @@ describe("questionnaire delivery", () => {
     assert.match(QUESTIONNAIRE_ACTIONS, /error\?\.code === "23505"/);
   });
 
-  it("rechecks ownership and project-client consistency before creating a link", () => {
+  it("rechecks ownership before creating a link (links are audience-neutral)", () => {
     const sender = QUESTIONNAIRE_ACTIONS.match(
-      /export async function sendQuestionnaireAction[\s\S]*?export async function submitQuestionnaireAction/,
+      /export async function sendQuestionnaireAction[\s\S]*?export async function revokeQuestionnaireLinkAction/,
     )?.[0] ?? "";
     assert.match(sender, /\.from\("questionnaires"\)[\s\S]*?\.eq\("user_id", userId\)/);
-    assert.match(sender, /\.from\("clients"\)[\s\S]*?\.eq\("user_id", userId\)/);
-    assert.match(sender, /\.from\("projects"\)[\s\S]*?\.eq\("user_id", userId\)/);
-    assert.match(sender, /project\.client_id !== parsed\.data\.clientId/);
+    // The Ivo send path re-checks the project and its client before delivery.
+    const ivo = DOMAIN.match(
+      /export async function sendProjectQuestionnaireFromAiAction[\s\S]*?async function emailQuestionnaireLink/,
+    )?.[0] ?? "";
+    assert.match(ivo, /\.from\("projects"\)[\s\S]*?\.eq\("user_id", userId\)/);
+    assert.match(ivo, /Assign a client before sending a questionnaire/);
   });
 
-  it("routes email through the canonical delivery log with a scoped idempotency key", () => {
-    assert.match(QUESTIONNAIRE_ACTIONS, /dispatchDelivery\(\{/);
-    assert.match(QUESTIONNAIRE_ACTIONS, /kind: "questionnaire_sent"/);
-    assert.match(QUESTIONNAIRE_ACTIONS, /entityType: "questionnaire"/);
+  it("routes the approved Ivo email through the canonical delivery log with a scoped idempotency key", () => {
+    const mailer = DOMAIN.match(/async function emailQuestionnaireLink[\s\S]*?\n}\n/)?.[0] ?? "";
+    assert.match(mailer, /dispatchDelivery\(\{/);
+    assert.match(mailer, /kind: "questionnaire_sent"/);
+    assert.match(mailer, /entityType: "questionnaire"/);
+    assert.match(mailer, /\.from\("clients"\)[\s\S]*?\.eq\("user_id", args\.userId\)/);
     assert.match(
-      QUESTIONNAIRE_ACTIONS,
+      mailer,
       /`questionnaire-email:\$\{args\.userId\}:\$\{args\.idempotencyKey\}`/,
     );
   });

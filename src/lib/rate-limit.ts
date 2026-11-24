@@ -309,6 +309,23 @@ export async function supportCreateLimit(key: string): Promise<LimitResult> {
 }
 
 /**
+ * Replies on a public support-ticket link (no login). Looser than ticket
+ * creation so a real back-and-forth isn't blocked. Keyed per IP + ticket.
+ */
+export async function supportMessageLimit(key: string): Promise<LimitResult> {
+  return runLimiter(
+    {
+      prefix: "supportmsg",
+      limit: 20,
+      windowSeconds: 10 * 60,
+      blockedMessage:
+        "You're sending messages too quickly. Please wait a few minutes and try again.",
+    },
+    key,
+  );
+}
+
+/**
  * Public lead-form submission — a bot could otherwise flood a freelancer's
  * account with junk clients + lead projects (the action writes via the admin
  * client). Keyed per IP. Fails open without Upstash.

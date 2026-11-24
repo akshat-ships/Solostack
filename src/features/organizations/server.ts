@@ -3,6 +3,9 @@ import { paywallsDisabled } from "@/features/subscription/paywalls";
 import { SEAT_LIMITS } from "@/features/subscription/plans";
 
 import { randomBytes } from "node:crypto";
+import { env } from "@/config/env";
+import { dispatchDelivery } from "@/features/email/send";
+import { renderOrgInviteEmail } from "@/features/email/templates";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Json, OrganizationDatabase, OrgRole, ProjectMemberRole, WebhookRow } from "@/lib/supabase/types";
 import type { OrganizationRow, OrganizationMemberRow, OrganizationInvitationRow } from "./types";
@@ -400,6 +403,17 @@ const { data: invitation, error: invitationError } = await admin
   }
   if (new Date(invitation.expires_at) < new Date()) {
     return { alreadyMember: false, organization_id: "" };
+  }
+
+  // Only the invited address may accept. Without this, anyone who got hold of
+  // the link (forwarded email, shared screen) could join the team.
+  const { data: authUser } = await admin.auth.admin.getUserById(userId);
+  const userEmail = authUser?.user?.email?.trim().toLowerCase() ?? "";
+  if (!userEmail || userEmail !== invitation.email.trim().toLowerCase()) {
+    throw new OrgAccessError(
+      "forbidden",
+      `This invitation was sent to ${maskEmail(invitation.email)}. Sign in with that email address to accept it.`,
+    );
   }
 
   // Check if already member
@@ -1430,4 +1444,85 @@ async function assertSeatAvailable(
       `Your ${plan} plan includes ${limit} seats and all are in use (pending invitations count). Upgrade the plan or remove a member.`,
     );
   }
+}
+
+// ---------------------------------------------------------------------------
+// Invitation email + preview
+// ---------------------------------------------------------------------------
+
+/** a****@example.com — enough to recognise, not enough to harvest. */
+export function maskEmail(email: string): string {
+  const [local, domain] = email.split("@");
+  if (!domain) return "the invited address";
+  return `${local.slice(0, 1)}${"*".repeat(Math.max(local.length - 1, 3))}@${domain}`;
+}
+
+/** Public, unauthenticated summary of an invite for the accept page. */
+export async function getOrgInvitePreview(
+  admin: SupabaseClient<OrganizationDatabase>,
+  token: string,
+): Promise<{ orgName: string; inviterName: string; maskedEmail: string; role: string } | null> {
+  if (!/^[a-f0-9]{64}$/i.test(token)) return null;
+  const tokenHash = await hashToken(token);
+  const { data: invitation } = await admin
+    .from("organization_invitations")
+    .select("organization_id, email, role, invited_by, expires_at")
+    .eq("token_hash", tokenHash)
+    .is("accepted_at", null)
+    .maybeSingle();
+  if (!invitation || new Date(invitation.expires_at) < new Date()) return null;
+
+  const [{ data: org }, { data: inviter }] = await Promise.all([
+    admin.from("organizations").select("name").eq("id", invitation.organization_id).is("deleted_at", null).maybeSingle(),
+    admin.from("user_profiles").select("full_name, email").eq("id", invitation.invited_by).maybeSingle(),
+  ]);
+  if (!org) return null;
+  return {
+    orgName: org.name,
+    inviterName: inviter?.full_name || inviter?.email || "A teammate",
+    maskedEmail: maskEmail(invitation.email),
+    role: invitation.role,
+  };
+}
+
+/**
+ * Email an invitation link. The raw token only ever leaves the server inside
+ * this email (the DB stores its hash). Idempotent per token, so a double-click
+ * on "Resend" can't send twice.
+ */
+export async function sendOrgInvitationEmail(
+  admin: SupabaseClient<OrganizationDatabase>,
+  input: { invitation: OrganizationInvitationRow; token: string; actorId: string },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { invitation, token, actorId } = input;
+  const [{ data: org }, { data: inviter }] = await Promise.all([
+    admin.from("organizations").select("name").eq("id", invitation.organization_id).maybeSingle(),
+    admin.from("user_profiles").select("full_name, email").eq("id", actorId).maybeSingle(),
+  ]);
+  const inviterName = inviter?.full_name || inviter?.email || "A teammate";
+  const acceptUrl = `${env.appUrl.replace(/\/$/, "")}/org/invite?token=${encodeURIComponent(token)}`;
+  const rendered = renderOrgInviteEmail({
+    orgName: org?.name ?? "a Stackivo workspace",
+    inviterName,
+    role: invitation.role,
+    acceptUrl,
+    expiresIso: invitation.expires_at,
+  });
+
+  const delivery = await dispatchDelivery({
+    userId: actorId,
+    kind: "org_invite",
+    entityType: "system",
+    senderType: "connect",
+    entityId: invitation.organization_id,
+    to: { email: invitation.email },
+    replyTo: inviter?.email ? { email: inviter.email, name: inviterName } : undefined,
+    subject: rendered.subject,
+    html: rendered.html,
+    text: rendered.text,
+    metadata: { organizationId: invitation.organization_id, invitationId: invitation.id },
+    tags: ["organization", "invite"],
+    idempotencyKey: `org-invite:${invitation.id}:${invitation.token_hash.slice(0, 16)}`,
+  });
+  return delivery.ok ? { ok: true } : { ok: false, error: delivery.error };
 }

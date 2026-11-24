@@ -77,7 +77,7 @@ import { buildInvoicePdfData } from "@/features/documents/builders";
 import { renderPdfToBuffer } from "@/features/documents/pdf/render";
 import { InvoicePdf } from "@/features/documents/pdf/invoice-pdf";
 import { getEmailSender } from "@/features/email/senders";
-import { renderInvoiceReminderEmail } from "@/features/email/templates";
+import { renderInvoiceReminderEmail, renderQuestionnaireInviteEmail } from "@/features/email/templates";
 import { getInvoiceShareUrl } from "@/features/documents/urls";
 import { getUnbilledTime } from "@/features/time/server";
 import { BUILTIN_WELCOME_TEMPLATES } from "@/features/welcome-documents/templates";
@@ -2255,12 +2255,81 @@ export async function sendProjectQuestionnaireFromAiAction(input: {
     .maybeSingle();
   const clientId = (projectRaw as { client_id?: string | null } | null)?.client_id;
   if (!clientId) return { ok: false as const, error: "Assign a client before sending a questionnaire." };
-  return sendQuestionnaireAction({
+
+  const idempotencyKey = `ivo:${parsed.data.requestId}`;
+  const link = await sendQuestionnaireAction({
     questionnaireId: parsed.data.questionnaireId,
     clientId,
     projectId: parsed.data.projectId,
-    idempotencyKey: `ivo:${parsed.data.requestId}`,
+    idempotencyKey,
   });
+  if (!link.ok || !link.data) return link;
+
+  // The questionnaire redesign made sendQuestionnaireAction create a public
+  // collection link only. This Ivo tool is an approved *external delivery*
+  // ("send to the client"), so it must actually email the link — otherwise
+  // the user approves a send and nothing reaches the client.
+  const delivered = await emailQuestionnaireLink({
+    userId,
+    clientId,
+    questionnaireId: parsed.data.questionnaireId,
+    publicToken: link.data.publicToken,
+    idempotencyKey,
+  });
+  if (!delivered.ok) return { ok: false as const, error: delivered.error };
+  return {
+    ok: true as const,
+    data: { ...link.data, emailSent: true },
+    message: `Questionnaire emailed to ${delivered.clientName}.`,
+  };
+}
+
+async function emailQuestionnaireLink(args: {
+  userId: string;
+  clientId: string;
+  questionnaireId: string;
+  publicToken: string;
+  idempotencyKey: string;
+}): Promise<{ ok: true; clientName: string } | { ok: false; error: string }> {
+  const supabase = await getServerSupabase();
+  const [{ data: clientRaw }, { data: qRaw }, { data: profileRaw }] = await Promise.all([
+    supabase.from("clients").select("email, full_name").eq("id", args.clientId).eq("user_id", args.userId).maybeSingle(),
+    supabase.from("questionnaires").select("title, questions").eq("id", args.questionnaireId).eq("user_id", args.userId).maybeSingle(),
+    supabase.from("user_profiles").select("business_name, full_name, email").eq("id", args.userId).maybeSingle(),
+  ]);
+  const client = clientRaw as { email?: string | null; full_name?: string | null } | null;
+  const questionnaire = qRaw as { title: string; questions: unknown } | null;
+  const profile = profileRaw as { business_name?: string | null; full_name?: string | null; email?: string | null } | null;
+  if (!client?.email) return { ok: false, error: "This client has no email address. Add one, or share the link yourself." };
+  if (!questionnaire) return { ok: false, error: "Questionnaire not found." };
+
+  const hostName = profile?.business_name || profile?.full_name || "Your freelancer";
+  const clientName = client.full_name || client.email;
+  const publicUrl = `${env.appUrl.replace(/\/$/, "")}/q/${args.publicToken}`;
+  const rendered = renderQuestionnaireInviteEmail({
+    title: questionnaire.title,
+    clientName,
+    hostName,
+    questionCount: Array.isArray(questionnaire.questions) ? questionnaire.questions.length : undefined,
+    publicUrl,
+  });
+  const dispatch = await dispatchDelivery({
+    userId: args.userId,
+    kind: "questionnaire_sent",
+    entityType: "questionnaire",
+    senderType: "share",
+    entityId: args.questionnaireId,
+    to: { email: client.email, name: client.full_name ?? undefined },
+    replyTo: profile?.email ? { email: profile.email, name: hostName } : undefined,
+    subject: rendered.subject,
+    html: rendered.html,
+    text: rendered.text,
+    metadata: { questionnaireId: args.questionnaireId, clientId: args.clientId },
+    tags: ["questionnaire"],
+    idempotencyKey: `questionnaire-email:${args.userId}:${args.idempotencyKey}`,
+  });
+  if (!dispatch.ok) return { ok: false, error: `The link was created, but the email failed: ${dispatch.error}` };
+  return { ok: true, clientName };
 }
 
 export async function applyQuestionnaireRefinementFromAiAction(input: {

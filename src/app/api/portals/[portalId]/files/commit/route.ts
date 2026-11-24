@@ -85,6 +85,22 @@ export async function POST(
     );
   }
 
+  // SECURITY: the key must be the one presign issued for THIS portal and
+  // THIS file id (portals/<portalId>/<fileId>/<name>). Accepting any key let
+  // a portal user register another tenant's object under their own portal
+  // (then download it) or delete it via the cleanup paths below.
+  const expectedPrefix = `portals/${portalId}/${parsed.data.fileId}/`;
+  if (
+    !parsed.data.key.startsWith(expectedPrefix) ||
+    parsed.data.key.includes("..") ||
+    parsed.data.key.slice(expectedPrefix.length).includes("/")
+  ) {
+    return NextResponse.json(
+      { ok: false, error: "Invalid upload reference." },
+      { status: 400 },
+    );
+  }
+
   // Verify the upload landed in R2. Without this check a malicious caller
   // could insert a `portal_files` row pointing at a non-existent key.
   const head = await headObject(parsed.data.key);

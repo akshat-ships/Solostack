@@ -44,7 +44,7 @@ import {
   type CreateTicketResult,
 } from "./ticket-types";
 import { resolveUserPlan } from "./ticket-server";
-import { getClientIp, supportCreateLimit } from "@/lib/rate-limit";
+import { getClientIp, supportCreateLimit, supportMessageLimit } from "@/lib/rate-limit";
 import { recordSecurityEvent } from "@/lib/security-events/server";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 
@@ -344,6 +344,10 @@ export async function addGuestMessageAction(
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." };
   }
   const { token, body } = parsed.data;
+
+  const ip = await getClientIp();
+  const rl = await supportMessageLimit(`${ip}:${token.slice(0, 16)}`);
+  if (!rl.ok) return { ok: false, error: rl.message };
 
   const admin = getAdminSupabase();
   const { data: ticket } = await admin

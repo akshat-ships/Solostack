@@ -20,6 +20,7 @@ import { nextInvoiceNumber } from "@/features/invoices/server";
 import { recordActivity } from "@/features/activity/server";
 import { getFxRateToInr } from "@/features/payments/fx";
 import { isValidPublicShareToken } from "@/features/share/server";
+import { getClientIp, publicSignLimit } from "@/lib/rate-limit";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { coerceFormValues } from "@/lib/form";
@@ -620,8 +621,15 @@ export async function acceptPublicProposalAction(formData: FormData): Promise<vo
   const token = String(formData.get("token") ?? "").trim();
   if (!isValidPublicShareToken(token)) return;
 
+  const ip = await getClientIp();
+  const rl = await publicSignLimit(`proposal-accept:${ip}`);
+  if (!rl.ok) return;
+
   const admin = getAdminSupabase();
   const acceptedAt = new Date().toISOString();
+  // Only an open proposal can be accepted. Without the status guard a
+  // declined/expired proposal could be flipped back to "accepted", and
+  // repeat submits re-stamped accepted_at and re-notified the owner.
   const { data } = await admin
     .from("proposals")
     .update({
@@ -629,13 +637,17 @@ export async function acceptPublicProposalAction(formData: FormData): Promise<vo
       accepted_at: acceptedAt,
     } as never)
     .eq("public_token", token)
-    .select("id,user_id,title")
+    .in("status", ["sent", "viewed"])
+    .select("id,user_id,organization_id,title")
     .maybeSingle();
 
-  const proposal = data as Pick<ProposalRow, "id" | "user_id" | "title"> | null;
+  const proposal = data as
+    | (Pick<ProposalRow, "id" | "user_id" | "title"> & { organization_id: string })
+    | null;
   if (proposal) {
     await admin.from("activity_events").insert({
       user_id: proposal.user_id,
+      organization_id: proposal.organization_id,
       kind: "proposal_accepted",
       entity_type: "proposal",
       entity_id: proposal.id,

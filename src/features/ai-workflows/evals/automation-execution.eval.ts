@@ -41,7 +41,8 @@ test("every automation trigger maps to a declared, correctly-typed tool key", ()
 
 test("external-delivery triggers require approval; the draft trigger does not", () => {
   assert.equal(AUTOMATION_EXTERNAL_TRIGGERS.size, 4);
-  assert.equal(AUTOMATION_DRAFT_TRIGGERS.size, 1);
+  // unbilled_time_invoice (creates a draft) + project_completed (advisory).
+  assert.equal(AUTOMATION_DRAFT_TRIGGERS.size, 2);
   for (const key of TRIGGER_KEYS) {
     const spec = ivoToolSpec(AUTOMATION_TRIGGER_TOOL[key]);
     if (AUTOMATION_EXTERNAL_TRIGGERS.has(key)) {

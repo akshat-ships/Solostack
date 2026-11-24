@@ -12,7 +12,7 @@ describe("Ivo questionnaire-response context", () => {
   it("attaches the exact response from its page without copying answers into the prompt", () => {
     assert.match(RESPONSES, /type: "questionnaire_response"/);
     assert.match(RESPONSES, /id: response\.id/);
-    assert.match(RESPONSES, /Analyze with IVo/);
+    assert.match(RESPONSES, /label="Analyze"/);
     assert.doesNotMatch(RESPONSES, /JSON\.stringify\(send\.responses\)/);
   });
 

@@ -37,7 +37,7 @@ import {
 import { getUserPaymentMethod } from "@/features/billing/payment-methods";
 import { requireServerEnv } from "@/config/env";
 import { generateReceiptForInvoice } from "./receipts";
-import { sendInvoiceReceiptAction } from "./delivery";
+import { sendInvoiceReceipt } from "./receipt-email";
 import { formatCurrencyAmount } from "@/lib/format";
 import type { InvoicePaymentAttemptRow, InvoiceRow } from "@/lib/supabase/types";
 
@@ -286,7 +286,7 @@ export async function verifyInvoicePaymentAction(input: {
   const now = new Date().toISOString();
   const total = Number(invoice.total_amount);
 
-  await admin
+  const { data: flipped, error: flipError } = await admin
     .from("invoices")
     .update({
       status: "paid",
@@ -300,7 +300,14 @@ export async function verifyInvoicePaymentAction(input: {
     } as never)
     .eq("id", invoice.id)
     // Guard against racing with the webhook — only flip if not paid yet.
-    .neq("status", "paid");
+    .neq("status", "paid")
+    .select("id");
+  if (flipError) return { ok: false, error: "Could not record the payment. Please contact the sender." };
+  if (!flipped || flipped.length === 0) {
+    // The webhook (or a double-submit) already recorded this payment. Stop
+    // here so the owner doesn't get duplicate "paid" notifications/activity.
+    return { ok: true, alreadyPaid: true };
+  }
 
   await admin
     .from("invoice_payment_attempts")
@@ -373,7 +380,7 @@ export async function verifyInvoicePaymentAction(input: {
   } as never);
 
   if (payerEmail) {
-    void sendInvoiceReceiptAction({
+    void sendInvoiceReceipt({
       invoiceId: invoice.id,
       toEmail: payerEmail,
       toName: payerName,

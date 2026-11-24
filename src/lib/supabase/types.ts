@@ -677,6 +677,7 @@ export type DeliveryKind =
   | "questionnaire_sent"
   | "meeting_reminder"
   | "review_request"
+  | "org_invite"
   | "custom";
 
 export type DeliveryChannel = "email" | "sms" | "inapp";
