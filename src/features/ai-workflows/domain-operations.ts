@@ -19,6 +19,7 @@ import "server-only";
  */
 
 import { settlementFromSummary } from "@/features/invoices/settlement";
+import { msmeReminderLine } from "@/features/compliance/msme/server";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -3332,7 +3333,7 @@ export async function remindOverdueInvoicesFromAiAction(input: { invoiceId?: str
 
   let invoiceQuery = supabase
     .from("invoices")
-    .select("id, client_id, invoice_number, currency, total_amount, payment_amount, tds_applicable, tds_expected_amount, tds_deducted_amount, due_date, public_token, status")
+    .select("id, client_id, invoice_number, currency, total_amount, payment_amount, tds_applicable, tds_expected_amount, tds_deducted_amount, msme_applicable, msme_udyam_number, msme_due_date, due_date, public_token, status")
     .eq("user_id", userId)
     .in("status", ["sent", "viewed", "overdue", "partially_paid"])
     .lt("due_date", todayIso);
@@ -3349,6 +3350,9 @@ export async function remindOverdueInvoicesFromAiAction(input: { invoiceId?: str
     tds_applicable: boolean | null;
     tds_expected_amount: number | null;
     tds_deducted_amount: number | null;
+    msme_applicable: boolean | null;
+    msme_udyam_number: string | null;
+    msme_due_date: string | null;
     due_date: string | null;
     public_token: string | null;
     status: string;
@@ -3391,7 +3395,8 @@ export async function remindOverdueInvoicesFromAiAction(input: { invoiceId?: str
     }
 
     // Chase only the cash still due: the balance minus TDS the client will deduct.
-    const balance = settlementFromSummary(inv).payableNow;
+    const summary = settlementFromSummary(inv);
+    const balance = summary.payableNow;
     if (balance <= 0) {
       skipped += 1;
       continue;
@@ -3415,6 +3420,16 @@ export async function remindOverdueInvoicesFromAiAction(input: { invoiceId?: str
       message: null,
       publicUrl: getInvoiceShareUrl(inv.public_token),
       daysOverdue,
+      msmeLine:
+        profile?.msmeInterestInReminders && inv.msme_applicable
+          ? await msmeReminderLine({
+              invoiceId: inv.id,
+              msmeDueDate: inv.msme_due_date,
+              udyamNumber: inv.msme_udyam_number,
+              balance: summary.balance,
+              currency: inv.currency,
+            }).catch(() => null)
+          : null,
     });
 
     // Attach the invoice PDF so the client can pay without hunting for the

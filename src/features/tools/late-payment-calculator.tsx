@@ -4,7 +4,7 @@
  * Late-payment interest calculator.
  *
  * Computes interest accrued on an overdue invoice. Supports:
- *   - Custom interest rate (default 18% p.a. per MSMED Act for
+ *   - Custom interest rate (default 3× the RBI bank rate per MSMED Act for
  *     registered MSMEs / Udyam-holders)
  *   - Simple OR compound (monthly) interest
  *   - Variable due date (date picker) — accrual starts the day
@@ -17,12 +17,16 @@
  *
  * MSMED Act §16: if the buyer fails to pay within 45 days,
  * interest is payable at 3x the RBI bank rate, compounded
- * monthly. We default to 18% p.a. (a common contractual rate)
+ * monthly. We default to 3× the RBI bank rate in force today
  * but expose the slider so the user can match their own
  * contract.
  */
 
 import * as React from "react";
+import { bankRateOn, MSME_LIMITS } from "@/features/compliance/rules";
+
+const MSMED_DEFAULT_RATE =
+  (bankRateOn(new Date().toISOString().slice(0, 10)) ?? 5.75) * MSME_LIMITS.bankRateMultiplier;
 import { ToolInlineCta } from "./tool-page";
 
 type Mode = "simple" | "compound";
@@ -82,7 +86,8 @@ function isoMinusDays(days: number): string {
 
 export function LatePaymentCalculator() {
   const [principal, setPrincipal] = React.useState(50_000);
-  const [rate, setRate] = React.useState(18);
+  // MSMED Act s. 16: three times the RBI bank rate in force (17.25% at 5.75%).
+  const [rate, setRate] = React.useState(MSMED_DEFAULT_RATE);
   const [dueDate, setDueDate] = React.useState(isoMinusDays(60));
   const [asOfDate, setAsOfDate] = React.useState(todayIso());
   const [mode, setMode] = React.useState<Mode>("compound");
@@ -159,7 +164,8 @@ export function LatePaymentCalculator() {
               className="mt-2 w-full accent-primary"
             />
             <p className="mt-1.5 text-xs text-muted-foreground">
-              18% p.a. is the MSMED Act default. Use your contract&rsquo;s rate if specified.
+              {MSMED_DEFAULT_RATE}% p.a. is 3× the current RBI bank rate — the MSMED Act s. 16 rate. Use
+              your contract&rsquo;s rate if it&rsquo;s higher.
             </p>
           </div>
 

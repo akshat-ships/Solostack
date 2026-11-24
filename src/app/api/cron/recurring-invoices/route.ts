@@ -12,6 +12,7 @@
  */
 
 import { computeInvoiceTds } from "@/features/invoices/tds-snapshot";
+import { computeInvoiceMsme } from "@/features/compliance/msme/snapshot";
 import { NextResponse } from "next/server";
 
 import { requireServerEnv } from "@/config/env";
@@ -69,7 +70,7 @@ interface RecurringInvoiceRow {
 async function getSellerProfile(supabase: SupabaseClient<Database>, userId: string) {
   const { data } = await supabase
     .from("user_profiles")
-    .select("gst_registered, state_code, invoice_prefix, invoice_next_number, invoice_number_padding, default_currency")
+    .select("gst_registered, state_code, invoice_prefix, invoice_next_number, invoice_number_padding, default_currency, udyam_number, udyam_category")
     .eq("id", userId)
     .maybeSingle();
   return data as {
@@ -79,6 +80,8 @@ async function getSellerProfile(supabase: SupabaseClient<Database>, userId: stri
     invoice_next_number: number;
     invoice_number_padding: number;
     default_currency: string;
+    udyam_number: string | null;
+    udyam_category: "micro" | "small" | "medium" | null;
   } | null;
 }
 
@@ -207,9 +210,21 @@ async function generateInvoiceFromTemplate(
     total: grandTotal,
   });
 
+  // MSMED Act snapshot (Track 1.3): same rule as hand-made invoices.
+  const msme = computeInvoiceMsme({
+    seller: { udyamNumber: seller.udyam_number, udyamCategory: seller.udyam_category },
+    clientIsForeign: isForeign,
+    hasClient: Boolean(client),
+    issueDate: issueDateStr,
+    dueDate: dueDateStr,
+  });
+
   // Insert invoice
   const insertRow = {
     ...tds,
+    msme_applicable: msme.msme_applicable,
+    msme_udyam_number: msme.msme_udyam_number,
+    msme_due_date: msme.msme_due_date,
     tds_certificate_status: tds.tds_applicable ? "pending" : "not_applicable",
     user_id: userId,
     // Service-role insert: no request org, so set it explicitly or the

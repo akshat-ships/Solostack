@@ -40,6 +40,7 @@ import type { InvoiceFormValues, PaymentMethod } from "../../schema";
 import type { InvoiceRecord, InvoiceItemRecord } from "../../server";
 import { updateInvoiceAction } from "../../actions";
 import { InvoiceItemRow, InvoiceItemsHeader } from "../new-invoice/invoice-item-row";
+import { MsmeTermsHint } from "../new-invoice/msme-terms-hint";
 import { useTdsPreview } from "../new-invoice/use-tds-preview";
 import { InvoiceSummaryCard } from "../new-invoice/invoice-summary-card";
 import { InvoicePreview } from "../new-invoice/invoice-preview";
@@ -378,6 +379,15 @@ export function EditInvoiceView({
                   </Field>
                   <Field label="Due date" error={errors.dueDate?.message}>
                     <Input type="date" {...register("dueDate")} />
+                    <MsmeTermsHint
+                      profile={profile}
+                      client={selectedClient}
+                      issueDate={watched.issueDate}
+                      dueDate={watched.dueDate}
+                      onUseLegalDueDate={(iso) =>
+                        setValue("dueDate", iso, { shouldDirty: true, shouldValidate: true })
+                      }
+                    />
                   </Field>
 
                   <Field label="Client" error={errors.clientId?.message}>

@@ -19,6 +19,7 @@
  * day cannot duplicate the email.
  */
 
+import { settlementFromSummary } from "@/features/invoices/settlement";
 import { NextResponse } from "next/server";
 import { requireServerEnv } from "@/config/env";
 import { getAdminSupabase } from "@/lib/supabase/admin";
@@ -41,6 +42,10 @@ interface InvoiceForDueSoon {
   invoice_number: string;
   currency: string;
   total_amount: number;
+  payment_amount: number | null;
+  tds_applicable: boolean | null;
+  tds_expected_amount: number | null;
+  tds_deducted_amount: number | null;
   due_date: string;
   public_token: string | null;
   status: string;
@@ -73,9 +78,9 @@ export async function GET(req: Request): Promise<Response> {
   const { data: rows, error } = await admin
     .from("invoices")
     .select(
-      "id, user_id, client_id, invoice_number, currency, total_amount, due_date, public_token, status",
+      "id, user_id, client_id, invoice_number, currency, total_amount, due_date, public_token, status, payment_amount, tds_applicable, tds_expected_amount, tds_deducted_amount",
     )
-    .in("status", ["sent", "viewed"])
+    .in("status", ["sent", "viewed", "partially_paid"])
     .in("due_date", targetDates)
     .limit(1000);
 
@@ -136,10 +141,10 @@ export async function GET(req: Request): Promise<Response> {
 
     const senderName =
       p?.business_name ?? p?.legal_name ?? p?.full_name ?? "Stackivo";
-    const amountFormatted = formatCurrency(
-      Number(inv.total_amount) || 0,
-      inv.currency,
-    );
+    // Ask for what is due now (balance minus TDS the client deducts).
+    const payable = settlementFromSummary(inv).payableNow;
+    if (payable <= 0) continue;
+    const amountFormatted = formatCurrency(payable, inv.currency);
 
     // Negative daysOverdue signals a pre-due heads-up: -1 = due tomorrow,
     // -3 = due in 3 days. Derived from this invoice's own due date.

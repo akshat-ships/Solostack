@@ -1,3 +1,4 @@
+import { isValidUdyamNumber } from "@/features/compliance/rules";
 import { z } from "zod";
 import { isValidGstin, isValidPan } from "@/features/gst/validation";
 import { isValidStateCode } from "@/features/gst/state-codes";
@@ -99,6 +100,27 @@ export const taxInfoSchema = z.discriminatedUnion("gstRegistered", [
 ]);
 
 export type TaxInfoInput = z.infer<typeof taxInfoSchema>;
+
+/** Udyam / MSME details (Track 1.3). Empty number = not registered. */
+export const msmeInfoSchema = z
+  .object({
+    udyamNumber: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .optional()
+      .or(z.literal(""))
+      .transform((v) => (v ? v : undefined))
+      .refine((v) => !v || isValidUdyamNumber(v), "Enter it as UDYAM-XX-00-0000000"),
+    udyamCategory: z.enum(["micro", "small", "medium"]).optional(),
+    msmeInterestInReminders: z.boolean().default(false),
+  })
+  .refine((v) => !v.udyamNumber || v.udyamCategory, {
+    message: "Pick the category shown on your Udyam certificate",
+    path: ["udyamCategory"],
+  });
+
+export type MsmeInfoInput = z.input<typeof msmeInfoSchema>;
 
 export const addressSchema = z.object({
   addressLine1: optionalText(200),

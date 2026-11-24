@@ -53,6 +53,10 @@ export interface BusinessProfile {
   gstRegistered: boolean;
   gstin: string | null;
   pan: string | null;
+  /** Udyam registration for MSMED Act protection (Track 1.3). */
+  udyamNumber: string | null;
+  udyamCategory: "micro" | "small" | "medium" | null;
+  msmeInterestInReminders: boolean;
   stateCode: string | null;
 
   // Address
@@ -235,6 +239,9 @@ export function mapProfileRow(row: UserProfileRow): BusinessProfile {
     gstRegistered: row.gst_registered,
     gstin: row.gstin,
     pan: row.pan,
+    udyamNumber: row.udyam_number ?? null,
+    udyamCategory: row.udyam_category ?? null,
+    msmeInterestInReminders: row.msme_interest_in_reminders ?? false,
     stateCode: row.state_code,
     addressLine1: row.address_line1,
     addressLine2: row.address_line2,

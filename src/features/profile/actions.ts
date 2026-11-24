@@ -24,6 +24,7 @@ import {
   slugSchema,
   signatureSchema,
   taxInfoSchema,
+  msmeInfoSchema,
   type AddressInput,
   type BrandingInput,
   type BusinessDetailsInput,
@@ -35,6 +36,7 @@ import {
   type PublicProfileInput,
   type SignatureInput,
   type TaxInfoInput,
+  type MsmeInfoInput,
 } from "./schemas";
 import { getProfile } from "./server";
 import { getPublicProfileStats } from "./public-profile-server";
@@ -190,6 +192,28 @@ export async function updateTaxInfo(
   revalidatePath("/dashboard", "layout");
   revalidatePath("/dashboard/settings", "layout");
   return refreshProfileResponse("Tax info updated.");
+}
+
+export async function updateMsmeInfo(
+  input: MsmeInfoInput,
+): Promise<ActionResult<{ profile: Awaited<ReturnType<typeof getProfile>> }>> {
+  const parsed = msmeInfoSchema.safeParse(input);
+  if (!parsed.success) return flatErrors(parsed);
+  const userId = await requireUserId();
+  const supabase = await getServerSupabase();
+  const registered = Boolean(parsed.data.udyamNumber);
+  const { error } = await supabase
+    .from("user_profiles")
+    .update({
+      udyam_number: parsed.data.udyamNumber ?? null,
+      udyam_category: registered ? (parsed.data.udyamCategory ?? null) : null,
+      msme_interest_in_reminders: registered && parsed.data.msmeInterestInReminders,
+    } as never)
+    .eq("id", userId);
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/dashboard/settings", "layout");
+  return refreshProfileResponse("MSME details updated.");
 }
 
 export async function updateBusinessAddress(

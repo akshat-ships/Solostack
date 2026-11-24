@@ -31,6 +31,8 @@ export interface InvoiceItemRecord {
 }
 
 export interface InvoiceRecord {
+  /** Owner (seller) of the invoice. */
+  userId: string;
   id: string;
   invoiceNumber: string;
   clientId: string | null;
@@ -73,6 +75,10 @@ export interface InvoiceRecord {
   tdsCertificateStatus: "not_applicable" | "pending" | "received";
   tdsCertificateRef: string | null;
   tdsCertificateReceivedAt: string | null;
+  /** MSMED Act snapshot (Track 1.3). */
+  msmeApplicable: boolean;
+  msmeUdyamNumber: string | null;
+  msmeDueDate: string | null;
   publicToken: string | null;
   viewedAt: string | null;
   sentAt: string | null;
@@ -121,6 +127,7 @@ function computeEffectiveStatus(row: InvoiceRow): InvoiceStatusRow {
 function mapInvoiceRow(row: InvoiceRow): InvoiceRecord {
   return {
     id: row.id,
+    userId: row.user_id,
     invoiceNumber: row.invoice_number,
     clientId: row.client_id,
     projectId: row.project_id,
@@ -161,6 +168,9 @@ function mapInvoiceRow(row: InvoiceRow): InvoiceRecord {
     tdsCertificateStatus: row.tds_certificate_status ?? "not_applicable",
     tdsCertificateRef: row.tds_certificate_ref ?? null,
     tdsCertificateReceivedAt: row.tds_certificate_received_at ?? null,
+    msmeApplicable: row.msme_applicable ?? false,
+    msmeUdyamNumber: row.msme_udyam_number ?? null,
+    msmeDueDate: row.msme_due_date ?? null,
     publicToken: row.public_token,
     viewedAt: row.viewed_at,
     sentAt: row.sent_at,

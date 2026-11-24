@@ -121,6 +121,9 @@ export interface InvoicePdfData {
   tdsDeductedAmount?: number;
   /** e.g. "Sec 393(1) [194J]" — shown next to the TDS line. */
   tdsSectionLabel?: string | null;
+  /** MSMED Act clause (Track 1.3): set when the seller is a Udyam micro/small enterprise. */
+  msmeUdyamNumber?: string | null;
+  msmeDueDate?: string | null;
   notes: string | null;
   terms: string | null;
   footerNote: string | null;
@@ -623,6 +626,13 @@ export function InvoicePdf({
           {isBillOfSupply ? (
             <Text style={s.legalLine}>
               This is a Bill of Supply. No GST is charged on this document.
+            </Text>
+          ) : null}
+          {data.msmeUdyamNumber && data.msmeDueDate ? (
+            <Text style={s.legalLine}>
+              Supplier is a micro/small enterprise under the MSMED Act, 2006 (Udyam No.{" "}
+              {data.msmeUdyamNumber}). Payment is due by {formatDate(data.msmeDueDate)}; delayed
+              payment attracts compound interest at three times the RBI bank rate (section 16).
             </Text>
           ) : null}
           {data.isExport ? (

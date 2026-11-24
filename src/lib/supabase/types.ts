@@ -160,6 +160,10 @@ export interface UserProfileRow {
   gst_registered: boolean;
   gstin: string | null;
   pan: string | null;
+  /** 0105: Udyam registration (MSMED Act protection). */
+  udyam_number: string | null;
+  udyam_category: "micro" | "small" | "medium" | null;
+  msme_interest_in_reminders: boolean;
   address_line1: string | null;
   address_line2: string | null;
   city: string | null;
@@ -671,6 +675,10 @@ export interface InvoiceRow {
   tds_certificate_status: "not_applicable" | "pending" | "received";
   tds_certificate_ref: string | null;
   tds_certificate_received_at: string | null;
+  // MSMED Act snapshot (0105).
+  msme_applicable: boolean;
+  msme_udyam_number: string | null;
+  msme_due_date: string | null;
   created_at: string;
   updated_at: string;
 }

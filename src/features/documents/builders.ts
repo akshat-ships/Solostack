@@ -418,6 +418,8 @@ async function assembleInvoicePdfData(args: {
     tdsExpectedAmount: invoice.tds_applicable ? Number(invoice.tds_expected_amount) || 0 : 0,
     tdsDeductedAmount: Number(invoice.tds_deducted_amount) || 0,
     tdsSectionLabel: invoice.tds_applicable ? (invoice.tds_section ?? null) : null,
+    msmeUdyamNumber: invoice.msme_applicable ? (invoice.msme_udyam_number ?? null) : null,
+    msmeDueDate: invoice.msme_applicable ? (invoice.msme_due_date ?? null) : null,
     notes: invoice.notes,
     terms: invoice.terms,
     footerNote: invoice.footer_note,

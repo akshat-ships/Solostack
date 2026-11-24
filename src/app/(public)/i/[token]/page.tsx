@@ -18,6 +18,7 @@ import { getOrCreateInvoiceVirtualAccount } from "@/features/billing/razorpay/sm
 import { formatCurrencyAmount } from "@/lib/format";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { loadSettlement } from "@/features/invoices/record-payment";
+import { computeMsmeClaim, istDateOf } from "@/features/compliance/msme/claim";
 import { DEFAULT_DOCUMENT_BRAND } from "@/config/brand-colors";
 
 export const dynamic = "force-dynamic";
@@ -124,6 +125,32 @@ export default async function PublicInvoicePage({ params }: Props) {
   const tdsToDeduct = isPaid ? 0 : (settlement?.tdsOutstanding ?? 0);
   const showRunningBalance = paidSoFar > 0 || tdsToDeduct > 0;
   const balanceDue = payableNow;
+
+  // MSMED Act interest: shown to the client only if the seller opted in
+  // (same switch as interest in overdue reminders).
+  let msmeInterest = 0;
+  if (viewModel.msmeDueDate && settlement && !isPaid && !isCancelled) {
+    const { data: sellerFlags } = await getAdminSupabase()
+      .from("user_profiles")
+      .select("msme_interest_in_reminders")
+      .eq("id", shared.invoice.user_id)
+      .maybeSingle();
+    if ((sellerFlags as { msme_interest_in_reminders?: boolean } | null)?.msme_interest_in_reminders) {
+      const { data: paymentRows } = await getAdminSupabase()
+        .from("invoice_payments")
+        .select("amount, tds_amount, paid_at")
+        .eq("invoice_id", shared.invoice.id);
+      msmeInterest = computeMsmeClaim({
+        msmeDueDate: viewModel.msmeDueDate,
+        asOf: istDateOf(),
+        payments: ((paymentRows as Array<{ amount: number; tds_amount: number; paid_at: string }> | null) ?? []).map((p) => ({
+          amount: Number(p.amount) + Number(p.tds_amount ?? 0),
+          paidOn: istDateOf(p.paid_at),
+        })),
+        balance: settlement.balance,
+      }).interest;
+    }
+  }
 
   const statusChip = isCancelled
     ? "bg-muted text-muted-foreground border-border line-through"
@@ -428,6 +455,17 @@ export default async function PublicInvoicePage({ params }: Props) {
                 ) : null}
                 {isBillOfSupply ? (
                   <p>This is a Bill of Supply. No GST is charged on this document.</p>
+                ) : null}
+                {viewModel.msmeUdyamNumber && viewModel.msmeDueDate ? (
+                  <p>
+                    Supplier is a micro/small enterprise under the MSMED Act, 2006 (Udyam No.{" "}
+                    {viewModel.msmeUdyamNumber}). Payment is due by {fmtDate(viewModel.msmeDueDate)};
+                    delayed payment attracts compound interest at three times the RBI bank rate
+                    (section 16).
+                    {msmeInterest > 0
+                      ? ` Interest accrued so far (estimate): ${fmt(msmeInterest, shared.invoice.currency)}.`
+                      : ""}
+                  </p>
                 ) : null}
               </div>
 

@@ -29,6 +29,7 @@ import { recordActivity } from "@/features/activity/server";
 import { markTimeEntriesInvoiced } from "@/features/time/server";
 import { createNotification } from "@/features/notifications/server";
 import { computeInvoiceTds, type InvoiceTdsColumns } from "./tds-snapshot";
+import { computeInvoiceMsme, type InvoiceMsmeColumns } from "@/features/compliance/msme/snapshot";
 import { formatCurrencyAmount } from "@/lib/format";
 import type { ClientRow, UserProfileRow } from "@/lib/supabase/types";
 
@@ -82,7 +83,13 @@ function readPayload(formData: FormData): unknown {
 }
 
 interface ResolvedParties {
-  seller: { gstRegistered: boolean; stateCode: string | null };
+  seller: {
+    gstRegistered: boolean;
+    stateCode: string | null;
+    udyamNumber: string | null;
+    udyamCategory: "micro" | "small" | "medium" | null;
+  };
+  hasClient: boolean;
   client: {
     gstRegistered: boolean;
     stateCode: string | null;
@@ -100,7 +107,7 @@ async function resolveParties(
   const [{ data: profile }, { data: client }] = await Promise.all([
     supabase
       .from("user_profiles")
-      .select("gst_registered, state_code")
+      .select("gst_registered, state_code, udyam_number, udyam_category")
       .eq("id", userId)
       .maybeSingle(),
     clientId
@@ -112,7 +119,10 @@ async function resolveParties(
       : Promise.resolve({ data: null }),
   ]);
 
-  const sellerRow = profile as Pick<UserProfileRow, "gst_registered" | "state_code"> | null;
+  const sellerRow = profile as Pick<
+    UserProfileRow,
+    "gst_registered" | "state_code" | "udyam_number" | "udyam_category"
+  > | null;
   const clientRow = client as unknown as
     | (Pick<ClientRow, "gst_registered" | "state_code"> & {
         currency?: string | null;
@@ -127,7 +137,10 @@ async function resolveParties(
     seller: {
       gstRegistered: sellerRow?.gst_registered ?? false,
       stateCode: sellerRow?.state_code ?? null,
+      udyamNumber: sellerRow?.udyam_number ?? null,
+      udyamCategory: sellerRow?.udyam_category ?? null,
     },
+    hasClient: Boolean(clientRow),
     client: {
       gstRegistered: clientRow?.gst_registered ?? false,
       stateCode: clientRow?.state_code ?? null,
@@ -199,6 +212,20 @@ function invoiceTds(
     total: intl.grandTotal,
   });
   return { ...cols, tds_certificate_status: cols.tds_applicable ? "pending" : "not_applicable" };
+}
+
+function invoiceMsme(
+  parties: ResolvedParties,
+  data: InvoiceCrudInput,
+): InvoiceMsmeColumns {
+  const r = computeInvoiceMsme({
+    seller: { udyamNumber: parties.seller.udyamNumber, udyamCategory: parties.seller.udyamCategory },
+    clientIsForeign: parties.client.isForeign,
+    hasClient: parties.hasClient,
+    issueDate: data.issueDate,
+    dueDate: data.dueDate,
+  });
+  return { msme_applicable: r.msme_applicable, msme_udyam_number: r.msme_udyam_number, msme_due_date: r.msme_due_date };
 }
 
 /**
@@ -311,6 +338,7 @@ export async function createInvoiceAction(
   const tds = invoiceTds(parties, parsed.data, totals, intl);
   const insertRow = {
     ...tds,
+    ...invoiceMsme(parties, parsed.data),
     user_id: userId,
     client_id: parsed.data.clientId ?? null,
     project_id: parsed.data.projectId ?? null,
@@ -491,6 +519,7 @@ export async function updateInvoiceAction(
   const tds = invoiceTds(parties, parsed.data, totals, intl);
   const update = {
     ...tds,
+    ...invoiceMsme(parties, parsed.data),
     client_id: parsed.data.clientId ?? null,
     project_id: parsed.data.projectId ?? null,
     invoice_number: parsed.data.invoiceNumber,
@@ -830,6 +859,10 @@ export async function duplicateInvoiceAction(
       tds_section: orig.tds_section ?? null,
       tds_expected_amount: orig.tds_expected_amount ?? 0,
       tds_certificate_status: orig.tds_applicable ? "pending" : "not_applicable",
+      // Copy is dated today with a same-day due date, so the legal due date is today.
+      msme_applicable: orig.msme_applicable ?? false,
+      msme_udyam_number: orig.msme_applicable ? orig.msme_udyam_number : null,
+      msme_due_date: orig.msme_applicable ? today : null,
     } as never)
     .select("id")
     .single();

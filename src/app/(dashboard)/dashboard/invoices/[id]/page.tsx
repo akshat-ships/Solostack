@@ -11,6 +11,8 @@ import { getClient } from "@/features/clients/server";
 import { getClientDisplayName } from "@/features/clients/utils";
 import { computeSettlement } from "@/features/invoices/settlement";
 import { TdsCertificateCard } from "@/features/compliance/tds/components/tds-certificate-card";
+import { MsmeClaimCard } from "@/features/compliance/msme/components/msme-claim-card";
+import { getMsmeInvoiceView } from "@/features/compliance/msme/server";
 import { InvoiceStatusBadge } from "@/features/invoices/components/invoice-status-badge";
 import { MarkPaidManuallyDialog } from "@/features/invoices/components/mark-paid-manually-dialog";
 import { InvoiceShareButtons } from "@/features/invoices/components/invoice-share-buttons";
@@ -80,6 +82,7 @@ export default async function InvoiceDetailPage({
   const tdsDeducted = settlement.tdsRecorded;
   const balanceDue = settlement.balance;
   const hasTds = invoice.tdsApplicable || tdsDeducted > 0;
+  const msme = await getMsmeInvoiceView(invoice, payments);
 
   const fmtDate = (iso: string | null) =>
     iso
@@ -433,6 +436,18 @@ export default async function InvoiceDetailPage({
           </dl>
         </CardContent>
       </Card>
+
+      {msme && invoice.msmeUdyamNumber && (
+        <MsmeClaimCard
+          invoiceId={invoice.id}
+          invoiceNumber={invoice.invoiceNumber}
+          currency={cur}
+          udyamNumber={invoice.msmeUdyamNumber}
+          claim={msme.claim}
+          notice={msme.notice}
+          clientEmail={msme.clientEmail}
+        />
+      )}
 
       {hasTds && (
         <TdsCertificateCard

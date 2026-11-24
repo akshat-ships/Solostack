@@ -43,6 +43,7 @@ import { createInvoiceAction } from "../../actions";
 import { sendInvoiceAction } from "../../delivery";
 import { createRecurringInvoiceAction } from "../../recurring-actions";
 import { InvoiceItemRow, InvoiceItemsHeader } from "./invoice-item-row";
+import { MsmeTermsHint } from "./msme-terms-hint";
 import { useTdsPreview } from "./use-tds-preview";
 import { InvoiceSummaryCard } from "./invoice-summary-card";
 import { InvoicePreview } from "./invoice-preview";
@@ -517,6 +518,15 @@ export function CreateInvoiceView({
                   </Field>
                   <Field label="Due date" error={errors.dueDate?.message}>
                     <Input type="date" {...register("dueDate")} />
+                    <MsmeTermsHint
+                      profile={profile}
+                      client={selectedClient}
+                      issueDate={watched.issueDate}
+                      dueDate={watched.dueDate}
+                      onUseLegalDueDate={(iso) =>
+                        setValue("dueDate", iso, { shouldDirty: true, shouldValidate: true })
+                      }
+                    />
                   </Field>
 
                   <Field label="Client" error={errors.clientId?.message}>

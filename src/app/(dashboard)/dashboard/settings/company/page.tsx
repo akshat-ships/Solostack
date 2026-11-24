@@ -23,11 +23,13 @@ import {
   updateBusinessAddress,
   updateBusinessDetails,
   updateTaxInfo,
+  updateMsmeInfo,
 } from "@/features/profile/actions";
 import type {
   AddressInput,
   BusinessDetailsInput,
   TaxInfoInput,
+  MsmeInfoInput,
 } from "@/features/profile/schemas";
 import { BUSINESS_TYPE_OPTIONS } from "@/features/onboarding/types";
 import { StateSelect } from "@/features/onboarding/components/state-select";
@@ -54,6 +56,28 @@ export default function CompanySettingsPage() {
       stateCode: profile?.stateCode ?? undefined,
       country: profile?.country ?? "IN",
     } as TaxInfoInput,
+  });
+
+  const msmeForm = useForm<MsmeInfoInput>({
+    defaultValues: {
+      udyamNumber: profile?.udyamNumber ?? "",
+      udyamCategory: profile?.udyamCategory ?? undefined,
+      msmeInterestInReminders: profile?.msmeInterestInReminders ?? false,
+    },
+  });
+
+  const saveMsme = msmeForm.handleSubmit(async (values) => {
+    const res = await updateMsmeInfo(values);
+    if (!res.ok) {
+      const fe = (res as { fieldErrors?: Record<string, string[] | undefined> }).fieldErrors;
+      if (fe?.udyamNumber?.[0]) msmeForm.setError("udyamNumber", { message: fe.udyamNumber[0] });
+      if (fe?.udyamCategory?.[0]) msmeForm.setError("udyamCategory", { message: fe.udyamCategory[0] });
+      toast.error(res.error);
+      return;
+    }
+    setProfile(res.data?.profile ?? null);
+    msmeForm.reset(values);
+    toast.success(res.message ?? "MSME details saved");
   });
 
   const addressForm = useForm<AddressInput>({
@@ -224,6 +248,67 @@ export default function CompanySettingsPage() {
               placeholder="Select state"
             />
           </SettingsField>
+        </div>
+      </SettingsSection>
+
+      <SettingsSection
+        title="MSME (Udyam) registration"
+        description="Micro and small enterprises registered on Udyam must be paid within 45 days (15 if no term is agreed), with interest at 3× the RBI bank rate if late — MSMED Act, ss. 15–16. Registration is free at udyamregistration.gov.in."
+        onSave={saveMsme}
+        isDirty={msmeForm.formState.isDirty}
+        isSubmitting={msmeForm.formState.isSubmitting}
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
+          <SettingsField
+            label="Udyam registration number"
+            hint="Leave blank if you're not registered"
+            error={msmeForm.formState.errors.udyamNumber?.message}
+          >
+            <Input
+              placeholder="UDYAM-MP-23-0012345"
+              className="font-mono uppercase"
+              {...msmeForm.register("udyamNumber")}
+            />
+          </SettingsField>
+          <SettingsField
+            label="Category"
+            hint="As shown on your Udyam certificate"
+            error={msmeForm.formState.errors.udyamCategory?.message}
+          >
+            <Select
+              value={msmeForm.watch("udyamCategory") ?? ""}
+              onValueChange={(value) =>
+                msmeForm.setValue("udyamCategory", value as "micro" | "small" | "medium", {
+                  shouldDirty: true,
+                })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="micro">Micro</SelectItem>
+                <SelectItem value="small">Small</SelectItem>
+                <SelectItem value="medium">Medium (no payment-term protection)</SelectItem>
+              </SelectContent>
+            </Select>
+          </SettingsField>
+        </div>
+        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+          <div className="space-y-1">
+            <p className="text-sm font-medium">Mention interest in overdue reminders</p>
+            <p className="text-xs text-muted-foreground">
+              Adds one line to automatic overdue reminders saying interest is accruing under
+              the MSMED Act. Off by default — it firms up the tone with clients.
+            </p>
+          </div>
+          <Switch
+            checked={msmeForm.watch("msmeInterestInReminders") ?? false}
+            disabled={!msmeForm.watch("udyamNumber")}
+            onCheckedChange={(v) =>
+              msmeForm.setValue("msmeInterestInReminders", v, { shouldDirty: true })
+            }
+          />
         </div>
       </SettingsSection>
 

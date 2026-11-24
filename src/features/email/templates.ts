@@ -377,6 +377,8 @@ export interface InvoiceReminderInput extends InvoiceSentInput {
   daysOverdue: number;
   /** When true, this overdue reminder is framed as the final notice. */
   finalNotice?: boolean;
+  /** MSMED Act interest line (Track 1.3); only for overdue reminders, seller opt-in. */
+  msmeLine?: string | null;
 }
 
 export function renderInvoiceReminderEmail(
@@ -403,6 +405,7 @@ export function renderInvoiceReminderEmail(
 
   const paragraphs = [`Hi ${input.clientName},`, overdueLine];
   if (input.message?.trim()) paragraphs.push(input.message.trim());
+  if (isOverdue && input.msmeLine?.trim()) paragraphs.push(input.msmeLine.trim());
 
   const subjectLine = isOverdue
     ? isFinal

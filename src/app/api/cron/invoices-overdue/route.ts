@@ -27,6 +27,8 @@ import { getInvoiceShareUrl } from "@/features/documents/urls";
 import { formatCurrencyAmount } from "@/lib/format";
 
 import { recordCronRun } from "@/lib/cron/record";
+import { settlementFromSummary } from "@/features/invoices/settlement";
+import { msmeReminderLine } from "@/features/compliance/msme/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,6 +46,13 @@ interface InvoiceForCron {
   due_date: string | null;
   public_token: string | null;
   status: string;
+  payment_amount: number | null;
+  tds_applicable: boolean | null;
+  tds_expected_amount: number | null;
+  tds_deducted_amount: number | null;
+  msme_applicable: boolean | null;
+  msme_udyam_number: string | null;
+  msme_due_date: string | null;
 }
 
 export async function GET(req: Request): Promise<Response> {
@@ -70,9 +79,12 @@ export async function GET(req: Request): Promise<Response> {
   const { data: rows, error } = await admin
     .from("invoices")
     .select(
-      "id, user_id, client_id, invoice_number, currency, total_amount, due_date, public_token, status",
+      "id, user_id, client_id, invoice_number, currency, total_amount, due_date, public_token, status, payment_amount, tds_applicable, tds_expected_amount, tds_deducted_amount, msme_applicable, msme_udyam_number, msme_due_date",
     )
-    .in("status", ["sent", "viewed"])
+    // Include already-overdue and part-paid invoices: once the first run
+    // flipped an invoice to "overdue", the 7- and 14-day reminders were
+    // never sent because the query only looked at sent/viewed.
+    .in("status", ["sent", "viewed", "overdue", "partially_paid"])
     .lt("due_date", todayIso)
     .limit(1000);
 
@@ -94,7 +106,8 @@ export async function GET(req: Request): Promise<Response> {
     if (!inv.due_date) continue;
 
     // ---- Flip status to overdue (idempotent) ------------------------------
-    if (inv.status !== "overdue") {
+    // Part-paid invoices keep their status so the balance stays visible.
+    if (inv.status === "sent" || inv.status === "viewed") {
       const { error: upErr } = await admin
         .from("invoices")
         .update({ status: "overdue" } as never)
@@ -146,7 +159,7 @@ export async function GET(req: Request): Promise<Response> {
 
     const { data: profile } = await admin
       .from("user_profiles")
-      .select("business_name, legal_name, full_name, email, notification_preferences")
+      .select("business_name, legal_name, full_name, email, notification_preferences, msme_interest_in_reminders")
       .eq("id", inv.user_id)
       .maybeSingle();
     const p = profile as
@@ -156,6 +169,7 @@ export async function GET(req: Request): Promise<Response> {
           full_name?: string | null;
           email?: string | null;
           notification_preferences?: { emailInvoiceOverdue?: boolean } | null;
+          msme_interest_in_reminders?: boolean | null;
         }
       | null;
 
@@ -167,10 +181,21 @@ export async function GET(req: Request): Promise<Response> {
 
     const senderName =
       p?.business_name ?? p?.legal_name ?? p?.full_name ?? "Stackivo";
-    const amountFormatted = formatCurrency(
-      Number(inv.total_amount) || 0,
-      inv.currency,
-    );
+    // Ask for what is due now: balance after payments, minus TDS the client
+    // will deduct (Track 1.2). Nothing due → no reminder.
+    const due = settlementFromSummary(inv);
+    if (due.payableNow <= 0) continue;
+    const amountFormatted = formatCurrency(due.payableNow, inv.currency);
+    const msmeLine =
+      p?.msme_interest_in_reminders && inv.msme_applicable
+        ? await msmeReminderLine({
+            invoiceId: inv.id,
+            msmeDueDate: inv.msme_due_date,
+            udyamNumber: inv.msme_udyam_number,
+            balance: due.balance,
+            currency: inv.currency,
+          }).catch(() => null)
+        : null;
 
     const rendered = renderInvoiceReminderEmail({
       invoiceNumber: inv.invoice_number,
@@ -185,6 +210,7 @@ export async function GET(req: Request): Promise<Response> {
       // The last threshold in REMINDER_DAYS is framed as the final notice;
       // no further client reminders are sent after it.
       finalNotice: daysOverdue >= Math.max(...REMINDER_DAYS),
+      msmeLine,
     });
 
     const dispatch = await dispatchDelivery({
