@@ -167,7 +167,8 @@ export function DeleteOrgPage({ initialData, orgId }: DeleteOrgPageProps) {
                   {deleting ? "Deleting…" : "Yes, delete it"}
                 </AlertDialogAction>
               </AlertDialogFooter>
-            </AlertDialogContent          </AlertDialog>
+            </AlertDialogContent>
+          </AlertDialog>
           <div className="flex justify-end">
             <Button variant="outline" asChild>
               <Link href={`/dashboard/organizations/${orgId}`}>

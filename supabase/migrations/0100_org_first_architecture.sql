@@ -415,6 +415,7 @@ CREATE INDEX IF NOT EXISTS contracts_org_user_idx ON public.contracts (organizat
 -- invoices: invoice_number unique per organization (not per user)
 ALTER TABLE public.invoices
   DROP CONSTRAINT IF EXISTS invoices_user_id_invoice_number_key,
+  DROP CONSTRAINT IF EXISTS invoices_org_invoice_number_unique,
   ADD CONSTRAINT invoices_org_invoice_number_unique UNIQUE (organization_id, invoice_number);
 
 -- clients: email unique per organization (optional, but useful)
@@ -429,12 +430,17 @@ ALTER TABLE public.invoices
 
 -- Drop old user_id-based policies and create org-based ones
 -- We do this table by table
+-- Drop both old (_own) and new (_org) policies to make migration re-runnable
 
 -- --- clients ---
 DROP POLICY IF EXISTS clients_select_own ON public.clients;
 DROP POLICY IF EXISTS clients_insert_own ON public.clients;
 DROP POLICY IF EXISTS clients_update_own ON public.clients;
 DROP POLICY IF EXISTS clients_delete_own ON public.clients;
+DROP POLICY IF EXISTS clients_select_org ON public.clients;
+DROP POLICY IF EXISTS clients_insert_org ON public.clients;
+DROP POLICY IF EXISTS clients_update_org ON public.clients;
+DROP POLICY IF EXISTS clients_delete_org ON public.clients;
 
 CREATE POLICY clients_select_org ON public.clients
   FOR SELECT TO authenticated
@@ -460,6 +466,10 @@ DROP POLICY IF EXISTS projects_select_own ON public.projects;
 DROP POLICY IF EXISTS projects_insert_own ON public.projects;
 DROP POLICY IF EXISTS projects_update_own ON public.projects;
 DROP POLICY IF EXISTS projects_delete_own ON public.projects;
+DROP POLICY IF EXISTS projects_select_org ON public.projects;
+DROP POLICY IF EXISTS projects_insert_org ON public.projects;
+DROP POLICY IF EXISTS projects_update_org ON public.projects;
+DROP POLICY IF EXISTS projects_delete_org ON public.projects;
 
 CREATE POLICY projects_select_org ON public.projects
   FOR SELECT TO authenticated
@@ -485,6 +495,10 @@ DROP POLICY IF EXISTS invoices_select_own ON public.invoices;
 DROP POLICY IF EXISTS invoices_insert_own ON public.invoices;
 DROP POLICY IF EXISTS invoices_update_own ON public.invoices;
 DROP POLICY IF EXISTS invoices_delete_own ON public.invoices;
+DROP POLICY IF EXISTS invoices_select_org ON public.invoices;
+DROP POLICY IF EXISTS invoices_insert_org ON public.invoices;
+DROP POLICY IF EXISTS invoices_update_org ON public.invoices;
+DROP POLICY IF EXISTS invoices_delete_org ON public.invoices;
 
 CREATE POLICY invoices_select_org ON public.invoices
   FOR SELECT TO authenticated
@@ -510,6 +524,10 @@ DROP POLICY IF EXISTS invoice_items_select_own ON public.invoice_items;
 DROP POLICY IF EXISTS invoice_items_insert_own ON public.invoice_items;
 DROP POLICY IF EXISTS invoice_items_update_own ON public.invoice_items;
 DROP POLICY IF EXISTS invoice_items_delete_own ON public.invoice_items;
+DROP POLICY IF EXISTS invoice_items_select_org ON public.invoice_items;
+DROP POLICY IF EXISTS invoice_items_insert_org ON public.invoice_items;
+DROP POLICY IF EXISTS invoice_items_update_org ON public.invoice_items;
+DROP POLICY IF EXISTS invoice_items_delete_org ON public.invoice_items;
 
 CREATE POLICY invoice_items_select_org ON public.invoice_items
   FOR SELECT TO authenticated
@@ -563,6 +581,10 @@ DROP POLICY IF EXISTS contracts_select_own ON public.contracts;
 DROP POLICY IF EXISTS contracts_insert_own ON public.contracts;
 DROP POLICY IF EXISTS contracts_update_own ON public.contracts;
 DROP POLICY IF EXISTS contracts_delete_own ON public.contracts;
+DROP POLICY IF EXISTS contracts_select_org ON public.contracts;
+DROP POLICY IF EXISTS contracts_insert_org ON public.contracts;
+DROP POLICY IF EXISTS contracts_update_org ON public.contracts;
+DROP POLICY IF EXISTS contracts_delete_org ON public.contracts;
 DROP POLICY IF EXISTS contracts_public_token_read ON public.contracts;
 
 CREATE POLICY contracts_select_org ON public.contracts
@@ -594,6 +616,10 @@ DROP POLICY IF EXISTS files_select_own ON public.files;
 DROP POLICY IF EXISTS files_insert_own ON public.files;
 DROP POLICY IF EXISTS files_update_own ON public.files;
 DROP POLICY IF EXISTS files_delete_own ON public.files;
+DROP POLICY IF EXISTS files_select_org ON public.files;
+DROP POLICY IF EXISTS files_insert_org ON public.files;
+DROP POLICY IF EXISTS files_update_org ON public.files;
+DROP POLICY IF EXISTS files_delete_org ON public.files;
 
 CREATE POLICY files_select_org ON public.files
   FOR SELECT TO authenticated
@@ -618,6 +644,9 @@ CREATE POLICY files_delete_org ON public.files
 DROP POLICY IF EXISTS notifications_select_own ON public.notifications;
 DROP POLICY IF EXISTS notifications_update_own ON public.notifications;
 DROP POLICY IF EXISTS notifications_delete_own ON public.notifications;
+DROP POLICY IF EXISTS notifications_select_org ON public.notifications;
+DROP POLICY IF EXISTS notifications_update_org ON public.notifications;
+DROP POLICY IF EXISTS notifications_delete_org ON public.notifications;
 
 CREATE POLICY notifications_select_org ON public.notifications
   FOR SELECT TO authenticated
@@ -710,6 +739,7 @@ WHERE uc.organization_id IS NULL;
 
 -- Update RLS for usage_counters
 DROP POLICY IF EXISTS usage_counters_select_own ON public.usage_counters;
+DROP POLICY IF EXISTS usage_counters_select_org ON public.usage_counters;
 
 CREATE POLICY usage_counters_select_org ON public.usage_counters
   FOR SELECT TO authenticated
@@ -723,6 +753,10 @@ DROP POLICY IF EXISTS time_entries_select_own ON public.time_entries;
 DROP POLICY IF EXISTS time_entries_insert_own ON public.time_entries;
 DROP POLICY IF EXISTS time_entries_update_own ON public.time_entries;
 DROP POLICY IF EXISTS time_entries_delete_own ON public.time_entries;
+DROP POLICY IF EXISTS time_entries_select_org ON public.time_entries;
+DROP POLICY IF EXISTS time_entries_insert_org ON public.time_entries;
+DROP POLICY IF EXISTS time_entries_update_org ON public.time_entries;
+DROP POLICY IF EXISTS time_entries_delete_org ON public.time_entries;
 
 -- Recreate with org check (time_entries table may not exist yet - check)
 DO $$
@@ -761,6 +795,10 @@ BEGIN
     DROP POLICY IF EXISTS proposals_insert_own ON public.proposals;
     DROP POLICY IF EXISTS proposals_update_own ON public.proposals;
     DROP POLICY IF EXISTS proposals_delete_own ON public.proposals;
+    DROP POLICY IF EXISTS proposals_select_org ON public.proposals;
+    DROP POLICY IF EXISTS proposals_insert_org ON public.proposals;
+    DROP POLICY IF EXISTS proposals_update_org ON public.proposals;
+    DROP POLICY IF EXISTS proposals_delete_org ON public.proposals;
 
     CREATE POLICY proposals_select_org ON public.proposals
       FOR SELECT TO authenticated
@@ -794,6 +832,10 @@ BEGIN
     DROP POLICY IF EXISTS document_templates_insert_own ON public.document_templates;
     DROP POLICY IF EXISTS document_templates_update_own ON public.document_templates;
     DROP POLICY IF EXISTS document_templates_delete_own ON public.document_templates;
+    DROP POLICY IF EXISTS document_templates_select_org ON public.document_templates;
+    DROP POLICY IF EXISTS document_templates_insert_org ON public.document_templates;
+    DROP POLICY IF EXISTS document_templates_update_org ON public.document_templates;
+    DROP POLICY IF EXISTS document_templates_delete_org ON public.document_templates;
 
     CREATE POLICY document_templates_select_org ON public.document_templates
       FOR SELECT TO authenticated
@@ -827,6 +869,10 @@ BEGIN
     DROP POLICY IF EXISTS welcome_documents_insert_own ON public.welcome_documents;
     DROP POLICY IF EXISTS welcome_documents_update_own ON public.welcome_documents;
     DROP POLICY IF EXISTS welcome_documents_delete_own ON public.welcome_documents;
+    DROP POLICY IF EXISTS welcome_documents_select_org ON public.welcome_documents;
+    DROP POLICY IF EXISTS welcome_documents_insert_org ON public.welcome_documents;
+    DROP POLICY IF EXISTS welcome_documents_update_org ON public.welcome_documents;
+    DROP POLICY IF EXISTS welcome_documents_delete_org ON public.welcome_documents;
 
     CREATE POLICY welcome_documents_select_org ON public.welcome_documents
       FOR SELECT TO authenticated
@@ -860,6 +906,10 @@ BEGIN
     DROP POLICY IF EXISTS lead_forms_insert_own ON public.lead_forms;
     DROP POLICY IF EXISTS lead_forms_update_own ON public.lead_forms;
     DROP POLICY IF EXISTS lead_forms_delete_own ON public.lead_forms;
+    DROP POLICY IF EXISTS lead_forms_select_org ON public.lead_forms;
+    DROP POLICY IF EXISTS lead_forms_insert_org ON public.lead_forms;
+    DROP POLICY IF EXISTS lead_forms_update_org ON public.lead_forms;
+    DROP POLICY IF EXISTS lead_forms_delete_org ON public.lead_forms;
 
     CREATE POLICY lead_forms_select_org ON public.lead_forms
       FOR SELECT TO authenticated
@@ -893,6 +943,10 @@ BEGIN
     DROP POLICY IF EXISTS recurring_invoices_insert_own ON public.recurring_invoices;
     DROP POLICY IF EXISTS recurring_invoices_update_own ON public.recurring_invoices;
     DROP POLICY IF EXISTS recurring_invoices_delete_own ON public.recurring_invoices;
+    DROP POLICY IF EXISTS recurring_invoices_select_org ON public.recurring_invoices;
+    DROP POLICY IF EXISTS recurring_invoices_insert_org ON public.recurring_invoices;
+    DROP POLICY IF EXISTS recurring_invoices_update_org ON public.recurring_invoices;
+    DROP POLICY IF EXISTS recurring_invoices_delete_org ON public.recurring_invoices;
 
     CREATE POLICY recurring_invoices_select_org ON public.recurring_invoices
       FOR SELECT TO authenticated
@@ -926,6 +980,10 @@ BEGIN
     DROP POLICY IF EXISTS meetings_insert_own ON public.meetings;
     DROP POLICY IF EXISTS meetings_update_own ON public.meetings;
     DROP POLICY IF EXISTS meetings_delete_own ON public.meetings;
+    DROP POLICY IF EXISTS meetings_select_org ON public.meetings;
+    DROP POLICY IF EXISTS meetings_insert_org ON public.meetings;
+    DROP POLICY IF EXISTS meetings_update_org ON public.meetings;
+    DROP POLICY IF EXISTS meetings_delete_org ON public.meetings;
 
     CREATE POLICY meetings_select_org ON public.meetings
       FOR SELECT TO authenticated
@@ -959,6 +1017,10 @@ BEGIN
     DROP POLICY IF EXISTS questionnaires_insert_own ON public.questionnaires;
     DROP POLICY IF EXISTS questionnaires_update_own ON public.questionnaires;
     DROP POLICY IF EXISTS questionnaires_delete_own ON public.questionnaires;
+    DROP POLICY IF EXISTS questionnaires_select_org ON public.questionnaires;
+    DROP POLICY IF EXISTS questionnaires_insert_org ON public.questionnaires;
+    DROP POLICY IF EXISTS questionnaires_update_org ON public.questionnaires;
+    DROP POLICY IF EXISTS questionnaires_delete_org ON public.questionnaires;
 
     CREATE POLICY questionnaires_select_org ON public.questionnaires
       FOR SELECT TO authenticated
@@ -992,6 +1054,10 @@ BEGIN
     DROP POLICY IF EXISTS project_costs_insert_owner ON public.project_costs;
     DROP POLICY IF EXISTS project_costs_update_owner ON public.project_costs;
     DROP POLICY IF EXISTS project_costs_delete_owner ON public.project_costs;
+    DROP POLICY IF EXISTS project_costs_select_org ON public.project_costs;
+    DROP POLICY IF EXISTS project_costs_insert_org ON public.project_costs;
+    DROP POLICY IF EXISTS project_costs_update_org ON public.project_costs;
+    DROP POLICY IF EXISTS project_costs_delete_org ON public.project_costs;
 
     CREATE POLICY project_costs_select_org ON public.project_costs
       FOR SELECT TO authenticated
@@ -1026,6 +1092,10 @@ BEGIN
     DROP POLICY IF EXISTS project_members_insert_owner ON public.project_members;
     DROP POLICY IF EXISTS project_members_update_owner ON public.project_members;
     DROP POLICY IF EXISTS project_members_delete_owner ON public.project_members;
+    DROP POLICY IF EXISTS project_members_select_org ON public.project_members;
+    DROP POLICY IF EXISTS project_members_insert_org ON public.project_members;
+    DROP POLICY IF EXISTS project_members_update_org ON public.project_members;
+    DROP POLICY IF EXISTS project_members_delete_org ON public.project_members;
 
     CREATE POLICY project_members_select_org ON public.project_members
       FOR SELECT TO authenticated
@@ -1060,22 +1130,38 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE
+  v_user_id uuid;
 BEGIN
   -- Try to get organization_id from the request context
   -- This is set by the application via SET LOCAL
+  -- (nullif guards against an empty-string setting, which would fail the uuid cast)
   IF NEW.organization_id IS NULL THEN
-    NEW.organization_id := current_setting('app.current_organization_id', true)::uuid;
+    NEW.organization_id := nullif(current_setting('app.current_organization_id', true), '')::uuid;
   END IF;
-  
-  -- Fallback: use user's personal org
+
+  -- invoice_items has no user_id: inherit the organization from the parent invoice
+  IF NEW.organization_id IS NULL AND TG_TABLE_NAME = 'invoice_items' THEN
+    SELECT i.organization_id INTO NEW.organization_id
+    FROM public.invoices i
+    WHERE i.id = (to_jsonb(NEW) ->> 'invoice_id')::uuid;
+  END IF;
+
+  -- Fallback: use user's personal org.
+  -- Read user_id via to_jsonb so tables without that column don't raise
+  -- 'record "new" has no field "user_id"'.
   IF NEW.organization_id IS NULL THEN
-    SELECT o.id INTO NEW.organization_id
-    FROM public.organizations o
-    WHERE o.owner_user_id = NEW.user_id
-      AND o.deleted_at IS NULL
-    LIMIT 1;
+    v_user_id := (to_jsonb(NEW) ->> 'user_id')::uuid;
+    IF v_user_id IS NOT NULL THEN
+      SELECT o.id INTO NEW.organization_id
+      FROM public.organizations o
+      WHERE o.owner_user_id = v_user_id
+        AND o.deleted_at IS NULL
+      ORDER BY o.created_at
+      LIMIT 1;
+    END IF;
   END IF;
-  
+
   RETURN NEW;
 END $$;
 

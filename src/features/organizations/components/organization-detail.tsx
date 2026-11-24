@@ -562,96 +562,7 @@ export function OrganizationDetail({ initialData, orgId }: OrganizationDetailPro
               </div>
             </CardContent>
           </Card>
-
-          {/* Pending Invitations */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
-                  <Mail className="h-5 w-5" />
-                  Pending Invitations
-                </CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {loadingInvitations ? (
-                <div className="text-center py-4">
-                  <Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" />
-                </div>
-              ) : invitations.length === 0 ? (
-                <div className="text-center py-8">
-                  <Mail className="mx-auto h-10 w-10 text-muted-foreground" />
-                  <h4 className="mt-2 text-lg font-medium">No pending invitations</h4>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Invitations will appear here once sent.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {invitations.map((inv) => (
-                    <div
-                      key={inv.id}
-                      className="flex items-center justify-between p-3 rounded-lg border bg-muted/30"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                          <Mail className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <p className="font-medium">{inv.email}</p>
-                          <p className="text-sm text-muted-foreground">
-                            Role: {inv.role} · Invited by {inv.invited_by_name} ({inv.invited_by_email})
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            Expires {formatDate(inv.expires_at)}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={async () => {
-                            const formData = new FormData();
-                            formData.append("orgId", orgId);
-                            formData.append("invitationId", inv.id);
-                            const result = await resendOrgInvitationAction(undefined, formData);
-                            if (result.ok) {
-                              toast.success("Invitation resent");
-                              loadInvitations();
-                            } else {
-                              toast.error(result.error);
-                            }
-                          }}
-                        >
-                          Resend
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-destructive hover:bg-destructive/10"
-                          onClick={async () => {
-                            const formData = new FormData();
-                            formData.append("orgId", orgId);
-                            formData.append("invitationId", inv.id);
-                            const result = await cancelOrgInvitationAction(undefined, formData);
-                            if (result.ok) {
-                              toast.success("Invitation cancelled");
-                              loadInvitations();
-                            } else {
-                              toast.error(result.error);
-                            }
-                          }}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+        </TabsContent>
 
         {/* BRANDING TAB */}
         <TabsContent value="branding" className="space-y-6">
@@ -752,6 +663,97 @@ export function OrganizationDetail({ initialData, orgId }: OrganizationDetailPro
                   </div>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* INVITATIONS TAB */}
+        <TabsContent value="invitations" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold">Pending Invitations ({invitations.length})</h3>
+              <p className="text-sm text-muted-foreground">Manage pending organization invitations</p>
+            </div>
+          </div>
+
+          <Card>
+            <CardContent className="pt-0">
+              {loadingInvitations ? (
+                <div className="py-8 text-center">
+                  <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : invitations.length === 0 ? (
+                <div className="text-center py-8">
+                  <Mail className="mx-auto h-10 w-10 text-muted-foreground" />
+                  <h4 className="mt-2 text-lg font-medium">No pending invitations</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Invitations will appear here once sent.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {invitations.map((inv) => (
+                    <div
+                      key={inv.id}
+                      className="flex items-center justify-between p-3 rounded-lg border bg-muted/30"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                          <Mail className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <p className="font-medium">{inv.email}</p>
+                          <p className="text-sm text-muted-foreground">
+                            Role: {inv.role} · Invited by {inv.invited_by_name} ({inv.invited_by_email})
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Expires {formatDate(inv.expires_at)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={async () => {
+                            const formData = new FormData();
+                            formData.append("orgId", orgId);
+                            formData.append("invitationId", inv.id);
+                            const result = await resendOrgInvitationAction(undefined, formData);
+                            if (result.ok) {
+                              toast.success("Invitation resent");
+                              loadInvitations();
+                            } else {
+                              toast.error(result.error);
+                            }
+                          }}
+                        >
+                          Resend
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive hover:bg-destructive/10"
+                          onClick={async () => {
+                            const formData = new FormData();
+                            formData.append("orgId", orgId);
+                            formData.append("invitationId", inv.id);
+                            const result = await cancelOrgInvitationAction(undefined, formData);
+                            if (result.ok) {
+                              toast.success("Invitation cancelled");
+                              loadInvitations();
+                            } else {
+                              toast.error(result.error);
+                            }
+                          }}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

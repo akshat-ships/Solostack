@@ -3,6 +3,8 @@
 -- Auto-create personal organization on user signup
 -- =============================================================================
 
+BEGIN;
+
 -- Update the handle_new_auth_user function to also create personal organization
 -- This replaces the version from 0030_auth_trigger_fix.sql
 
@@ -102,3 +104,5 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_auth_user();
+
+COMMIT;

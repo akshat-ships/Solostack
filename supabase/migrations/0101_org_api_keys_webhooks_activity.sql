@@ -107,7 +107,7 @@ add column if not exists organization_id uuid references public.organizations(id
 
 create index if not exists activity_events_organization_id_idx on public.activity_events (organization_id);
 
--- Update entity_type check constraint to include 'organization'
+-- First, add the check constraint as NOT VALID to avoid blocking on existing data
 alter table public.activity_events
 drop constraint if exists activity_events_entity_type_check;
 
@@ -123,7 +123,26 @@ check (entity_type in (
   'system',
   'recurring_invoice',
   'organization'
-));
+)) not valid;
+
+-- Clean up any existing rows that violate the new constraint
+update public.activity_events
+set entity_type = 'system'
+where entity_type not in (
+  'project',
+  'client',
+  'invoice',
+  'contract',
+  'time_entry',
+  'file',
+  'system',
+  'recurring_invoice',
+  'organization'
+);
+
+-- Now validate the constraint
+alter table public.activity_events
+validate constraint activity_events_entity_type_check;
 
 -- Update RLS policies for activity_events to use organization_id
 drop policy if exists activity_events_select_own on public.activity_events;

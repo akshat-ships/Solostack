@@ -1729,6 +1729,7 @@ function IntegrationCard({
               Connect
             </Button>
           )}
+        </div>
       </div>
     </div>
   );
