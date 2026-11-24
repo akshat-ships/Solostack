@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { getServerSupabase } from "@/lib/supabase/server";
+import { getCurrentOrganizationId } from "@/features/organizations/server-context";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { sendEmail } from "@/features/email/service";
 import {
@@ -137,10 +138,13 @@ export async function createMeetingAction(
   let clientId = d.clientId ?? null;
   if (!clientId && d.adHocClientName && d.adHocClientEmail) {
     const admin = getAdminSupabase();
+    // Service-role insert has no request org — set the active one explicitly.
+    const organizationId = await getCurrentOrganizationId();
     const { data: newClient, error: clientError } = await admin
       .from("clients")
       .insert({
         user_id: userId,
+        ...(organizationId ? { organization_id: organizationId } : {}),
         full_name: d.adHocClientName,
         email: d.adHocClientEmail,
         // Default values for required fields

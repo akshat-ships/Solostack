@@ -73,13 +73,14 @@ export async function recordProposalView(token: string): Promise<void> {
   const admin = getAdminSupabase();
   const { data } = await admin
     .from("proposals")
-    .select("id, user_id, title, status, viewed_at")
+    .select("id, user_id, organization_id, title, status, viewed_at")
     .eq("public_token", token)
     .maybeSingle();
   if (!data) return;
   const proposal = data as {
     id: string;
     user_id: string;
+    organization_id: string;
     title: string;
     status: string;
     viewed_at: string | null;
@@ -99,6 +100,7 @@ export async function recordProposalView(token: string): Promise<void> {
 
   await admin.from("activity_events").insert({
     user_id: proposal.user_id,
+    organization_id: proposal.organization_id,
     kind: "proposal_viewed",
     entity_type: "proposal",
     entity_id: proposal.id,

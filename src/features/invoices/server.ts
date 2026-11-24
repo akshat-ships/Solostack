@@ -9,6 +9,7 @@ import "server-only";
  */
 
 import { getServerSupabase } from "@/lib/supabase/server";
+import { asOrgClient } from "@/lib/supabase/org-client";
 import type {
   InvoiceItemRow,
   InvoicePaymentRow,
@@ -244,31 +245,54 @@ export async function listInvoicePayments(
 }
 
 /**
- * Compute the next invoice number from `user_profiles.invoice_prefix` +
- * `invoice_next_number`. Returns the formatted string AND the integer to
- * persist back so the action can atomically bump the counter.
+ * Compute the next invoice number for the ACTIVE ORGANIZATION.
+ *
+ * Invoice numbers are unique per organization (0100), so every member of an
+ * org must draw from one sequence. The org's numbering settings are the
+ * owner's Settings > Invoice values (prefix / next number / padding); in a
+ * personal org that is the user themself, so behaviour there is unchanged.
+ * Resolved by `public.org_invoice_numbering` (0102).
+ *
+ * `_userId` is kept for call-site compatibility and is unused: the org is
+ * resolved from the request. Pass `orgId` for background jobs that run with
+ * the service role (no request org).
+ *
+ * Returns the formatted string AND the integer the caller passes to
+ * `advanceInvoiceCounter` after saving.
  */
-export async function nextInvoiceNumber(userId: string): Promise<{
+export async function nextInvoiceNumber(
+  _userId?: string,
+  options: { orgId?: string | null; client?: unknown } = {},
+): Promise<{
   formatted: string;
   next: number;
   prefix: string;
 }> {
-  const supabase = await getServerSupabase();
-  const { data } = await supabase
-    .from("user_profiles")
-    .select("invoice_prefix, invoice_next_number, invoice_number_padding")
-    .eq("id", userId)
-    .maybeSingle();
-  const prefix =
-    (data as { invoice_prefix?: string | null } | null)?.invoice_prefix ??
-    "INV-";
-  const next =
-    (data as { invoice_next_number?: number } | null)?.invoice_next_number ??
-    1;
-  const padding =
-    (data as { invoice_number_padding?: number } | null)
-      ?.invoice_number_padding ?? 4;
+  const supabase = asOrgClient(options.client ?? (await getServerSupabase()));
+  const { data } = await supabase.rpc("org_invoice_numbering", {
+    p_org: options.orgId ?? null,
+  });
+  const row = data?.[0];
+  const prefix = row?.prefix ?? "INV-";
+  const next = row?.next_number ?? 1;
+  const padding = row?.padding ?? 4;
   return { formatted: formatInvoiceNumber(prefix, next, padding), next, prefix };
+}
+
+/**
+ * Move the org's counter past `used`. Monotonic in SQL
+ * (`greatest(current, used + 1)`), so concurrent saves by teammates can't
+ * move it backwards. Best effort: never throws.
+ */
+export async function advanceInvoiceCounter(
+  used: number,
+  options: { orgId?: string | null; client?: unknown } = {},
+): Promise<void> {
+  const supabase = asOrgClient(options.client ?? (await getServerSupabase()));
+  await supabase.rpc("advance_org_invoice_counter", {
+    p_used: used,
+    p_org: options.orgId ?? null,
+  });
 }
 
 /**

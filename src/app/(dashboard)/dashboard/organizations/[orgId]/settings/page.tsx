@@ -23,7 +23,7 @@ export default async function OrganizationSettingsPage({
     <OrgSettingsPage
       initialData={orgResult.data}
       orgId={orgId}
-      initialSubscription={subResult.ok ? subResult.subscription : null}
+      initialSubscription={subResult.ok ? subResult.subscription ?? null : null}
     />
   );
 }

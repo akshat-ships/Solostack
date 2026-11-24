@@ -129,13 +129,14 @@ export async function recordInvoiceView(token: string): Promise<void> {
   const admin = getAdminSupabase();
   const { data: row } = await admin
     .from("invoices")
-    .select("id, user_id, invoice_number, status, viewed_at")
+    .select("id, user_id, organization_id, invoice_number, status, viewed_at")
     .eq("public_token", token)
     .maybeSingle();
   if (!row) return;
   const inv = row as {
     id: string;
     user_id: string;
+    organization_id: string;
     invoice_number: string;
     status: string;
     viewed_at: string | null;
@@ -154,6 +155,7 @@ export async function recordInvoiceView(token: string): Promise<void> {
 
   await admin.from("activity_events").insert({
     user_id: inv.user_id,
+    organization_id: inv.organization_id,
     kind: "invoice_viewed",
     entity_type: "invoice",
     entity_id: inv.id,
@@ -174,13 +176,14 @@ export async function recordContractView(token: string): Promise<void> {
   const admin = getAdminSupabase();
   const { data: row } = await admin
     .from("contracts")
-    .select("id, user_id, title, status, viewed_at")
+    .select("id, user_id, organization_id, title, status, viewed_at")
     .eq("public_token", token)
     .maybeSingle();
   if (!row) return;
   const c = row as {
     id: string;
     user_id: string;
+    organization_id: string;
     title: string;
     status: string;
     viewed_at: string | null;
@@ -199,6 +202,7 @@ export async function recordContractView(token: string): Promise<void> {
 
   await admin.from("activity_events").insert({
     user_id: c.user_id,
+    organization_id: c.organization_id,
     kind: "contract_viewed",
     entity_type: "contract",
     entity_id: c.id,

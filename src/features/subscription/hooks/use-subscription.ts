@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { asOrgClient } from "@/lib/supabase/org-client";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import type {
   CurrentSubscription,
@@ -43,20 +44,16 @@ export function useSubscription(): UseSubscriptionResult {
       return;
     }
 
-    const { data, error } = await supabase
-      .from("subscriptions")
-      .select("*")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    // Workspace plan (the active org owner's subscription) — same source as
+    // the server-side gates, so client and server gating agree.
+    const { data, error } = await asOrgClient(supabase).rpc("workspace_subscription");
 
     if (error) {
       setState({ status: "error", subscription: null });
       return;
     }
 
-    const row = data as unknown as
-      | import("@/lib/supabase/types").SubscriptionRow
-      | null;
+    const row = data?.[0] ?? null;
 
     setState({
       status: "ready",

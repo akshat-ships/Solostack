@@ -1,8 +1,10 @@
 import "server-only";
+import { paywallsDisabled } from "@/features/subscription/paywalls";
+import { SEAT_LIMITS } from "@/features/subscription/plans";
 
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { OrganizationDatabase, OrgRole, ProjectMemberRole } from "@/lib/supabase/types";
+import type { Json, OrganizationDatabase, OrgRole, ProjectMemberRole, WebhookRow } from "@/lib/supabase/types";
 import type { OrganizationRow, OrganizationMemberRow, OrganizationInvitationRow } from "./types";
 
 const ORG_SLUG_REGEX = /^[a-z0-9][a-z0-9-]*[a-z0-9]$|^[a-z0-9]$/;
@@ -336,25 +338,42 @@ export async function inviteOrgMember(
     throw new OrgAccessError("forbidden", "User is already a member.");
   }
 
+  // Pending invitation for this email? Re-issue it instead of adding another.
+  // (The uniqueness rule is a partial index on (organization_id, lower(email))
+  // WHERE accepted_at IS NULL, which ON CONFLICT can't target — so the old
+  // upsert failed on every invite.)
+  const { data: pending } = await admin
+    .from("organization_invitations")
+    .select("id")
+    .eq("organization_id", orgId)
+    .ilike("email", email)
+    .is("accepted_at", null)
+    .maybeSingle();
+
+  await assertSeatAvailable(admin, orgId, { excludeInvitationId: pending?.id ?? null });
+
   // Generate token
   const token = randomBytes(32).toString("hex");
   const tokenHash = await hashToken(token);
+  const fields = {
+    role: input.role,
+    token_hash: tokenHash,
+    invited_by: invitedBy,
+    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+  };
 
-  const { data: invitation, error } = await admin
-    .from("organization_invitations")
-    .upsert(
-      {
-        organization_id: orgId,
-        email,
-        role: input.role,
-        token_hash: tokenHash,
-        invited_by: invitedBy,
-        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-      },
-      { onConflict: "organization_id,email" },
-    )
-    .select("*")
-    .single();
+  const { data: invitation, error } = pending
+    ? await admin
+        .from("organization_invitations")
+        .update(fields)
+        .eq("id", pending.id)
+        .select("*")
+        .single()
+    : await admin
+        .from("organization_invitations")
+        .insert({ organization_id: orgId, email, ...fields })
+        .select("*")
+        .single();
 
   if (error || !invitation) throw new OrgAccessError("forbidden", error?.message ?? "Could not create invitation.");
 
@@ -401,6 +420,11 @@ const { data: invitation, error: invitationError } = await admin
       .eq("id", invitation.id);
     return { alreadyMember: true, organization_id: invitation.organization_id };
   }
+
+  // Re-check seats at accept time: the plan may have changed since the invite.
+  await assertSeatAvailable(admin, invitation.organization_id, {
+    excludeInvitationId: invitation.id,
+  });
 
   // Add as member
   const upsertData = {
@@ -956,7 +980,7 @@ export async function updateOrgSettings(
 
   const { error } = await admin
     .from("organizations")
-    .update({ settings })
+    .update({ settings: settings as Json })
     .eq("id", orgId);
 
   if (error) throw new OrgAccessError("forbidden", error.message);
@@ -1130,6 +1154,7 @@ export async function createOrgWebhook(
       events: input.events,
       status: "active",
       secret: secret,
+      secret_prefix: secret.slice(0, 14),
       created_by: actorId,
     })
     .select("*")
@@ -1169,7 +1194,7 @@ export async function updateOrgWebhook(
 
   const { error } = await admin
     .from("webhooks")
-    .update(patch as unknown as { url?: string; events?: string[]; status?: string })
+    .update(patch as Partial<WebhookRow>)
     .eq("id", webhookId)
     .eq("organization_id", orgId);
 
@@ -1222,6 +1247,18 @@ export async function listOrgActivity(
   const limit = options.limit ?? 20;
   const from = (page - 1) * limit;
 
+  // activity_events columns: user_id, kind, entity_type, title, metadata, created_at.
+  // The UI expects actor/action/target fields, so map them here.
+  let actorIds: string[] | null = null;
+  if (options.actor) {
+    const { data: actors } = await admin
+      .from("user_profiles")
+      .select("id")
+      .or(`full_name.ilike.%${options.actor}%,email.ilike.%${options.actor}%`);
+    actorIds = (actors ?? []).map((a) => a.id);
+    if (actorIds.length === 0) return { items: [], total: 0 };
+  }
+
   let query = admin
     .from("activity_events")
     .select("*", { count: "exact" })
@@ -1229,11 +1266,11 @@ export async function listOrgActivity(
     .order("created_at", { ascending: false })
     .range(from, from + limit - 1);
 
-  if (options.actor) {
-    query = query.ilike("actor_name", `%${options.actor}%`);
+  if (actorIds) {
+    query = query.in("user_id", actorIds);
   }
   if (options.action) {
-    query = query.ilike("action", `%${options.action}%`);
+    query = query.ilike("kind", `%${options.action}%`);
   }
   if (options.dateFrom) {
     query = query.gte("created_at", options.dateFrom);
@@ -1246,17 +1283,27 @@ export async function listOrgActivity(
 
   if (error) throw new OrgAccessError("forbidden", error.message);
 
+  const rows = data ?? [];
+  const userIds = [...new Set(rows.map((r) => r.user_id))];
+  const { data: profiles } = userIds.length
+    ? await admin.from("user_profiles").select("id, full_name, email").in("id", userIds)
+    : { data: [] as Array<{ id: string; full_name: string; email: string }> };
+  const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+
   return {
-    items: (data ?? []) as Array<{
-      id: string;
-      action: string;
-      actor_name: string;
-      actor_email: string;
-      target_type: string;
-      target_name: string;
-      metadata: Record<string, unknown>;
-      created_at: string;
-    }>,
+    items: rows.map((r) => {
+      const actor = byId.get(r.user_id);
+      return {
+        id: r.id,
+        action: r.kind,
+        actor_name: actor?.full_name ?? "Unknown",
+        actor_email: actor?.email ?? "",
+        target_type: r.entity_type,
+        target_name: r.title,
+        metadata: (r.metadata ?? {}) as Record<string, unknown>,
+        created_at: r.created_at,
+      };
+    }),
     total: count ?? 0,
   };
 }
@@ -1288,10 +1335,15 @@ export async function revokeAllOrgSessions(
 
   const userIds = (members ?? []).map((m) => m.user_id);
 
-  if (userIds.length > 0) {
-    // Revoke all refresh tokens for these users
-    await admin.auth.admin.revokeRefreshTokens(userIds);
-  }
+  // Everyone except the owner doing this, so they aren't logged out mid-action.
+  const targets = userIds.filter((id) => id !== actorId);
+  if (targets.length === 0) return;
+
+  // public.revoke_user_sessions (0102, service role only) deletes the users'
+  // sessions + refresh tokens. Already-issued access tokens stay valid until
+  // they expire (JWT expiry, 1 hour by default).
+  const { error } = await admin.rpc("revoke_user_sessions", { p_user_ids: targets });
+  if (error) throw new OrgAccessError("forbidden", `Could not revoke sessions: ${error.message}`);
 }
 
 /** Delete organization (soft delete). */
@@ -1317,4 +1369,65 @@ export async function deleteOrg(
     .eq("id", orgId);
 
   if (error) throw new OrgAccessError("forbidden", error.message);
+}
+
+// ---------------------------------------------------------------------------
+// Seats
+// ---------------------------------------------------------------------------
+
+/** Seat usage for an org, based on the OWNER's plan. */
+export async function getOrgSeatStatus(
+  admin: SupabaseClient<OrganizationDatabase>,
+  orgId: string,
+  options: { excludeInvitationId?: string | null } = {},
+): Promise<{ plan: keyof typeof SEAT_LIMITS; limit: number; used: number }> {
+  const { data: org } = await admin
+    .from("organizations")
+    .select("owner_user_id")
+    .eq("id", orgId)
+    .maybeSingle();
+  if (!org) throw new OrgAccessError("not_found", "Organization not found.");
+
+  const { data: sub } = await admin
+    .from("subscriptions")
+    .select("plan, status")
+    .eq("user_id", org.owner_user_id)
+    .maybeSingle();
+  const inactive = !sub || sub.status === "canceled" || sub.status === "expired";
+  const plan = (inactive ? "free" : sub.plan) as keyof typeof SEAT_LIMITS;
+  const limit = SEAT_LIMITS[plan] ?? SEAT_LIMITS.free;
+
+  const { count: members } = await admin
+    .from("organization_members")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", orgId)
+    .not("joined_at", "is", null)
+    .is("revoked_at", null);
+
+  let invites = admin
+    .from("organization_invitations")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", orgId)
+    .is("accepted_at", null)
+    .gt("expires_at", new Date().toISOString());
+  if (options.excludeInvitationId) invites = invites.neq("id", options.excludeInvitationId);
+  const { count: pending } = await invites;
+
+  return { plan, limit, used: (members ?? 0) + (pending ?? 0) };
+}
+
+/** Throws when adding one more member would exceed the owner's plan. */
+async function assertSeatAvailable(
+  admin: SupabaseClient<OrganizationDatabase>,
+  orgId: string,
+  options: { excludeInvitationId?: string | null } = {},
+): Promise<void> {
+  if (paywallsDisabled()) return;
+  const { plan, limit, used } = await getOrgSeatStatus(admin, orgId, options);
+  if (used >= limit) {
+    throw new OrgAccessError(
+      "forbidden",
+      `Your ${plan} plan includes ${limit} seats and all are in use (pending invitations count). Upgrade the plan or remove a member.`,
+    );
+  }
 }

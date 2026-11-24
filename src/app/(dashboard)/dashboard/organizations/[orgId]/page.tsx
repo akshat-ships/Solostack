@@ -22,6 +22,6 @@ export default async function OrganizationPage({
   return <OrganizationDetail 
     initialData={orgResult.data} 
     orgId={orgId}
-    initialSubscription={subResult.ok ? subResult.subscription : null}
+    initialSubscription={subResult.ok ? subResult.subscription ?? null : null}
   />;
 }

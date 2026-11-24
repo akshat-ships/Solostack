@@ -17,6 +17,17 @@ import type {
   UsageMetric,
 } from "./types";
 
+// --- Team seats per plan -----------------------------------------------------
+/**
+ * Max members (owner included) in an organization, by the OWNER's plan.
+ * Pending, unexpired invitations count against the limit.
+ */
+export const SEAT_LIMITS: Readonly<Record<PlanId, number>> = {
+  free: 3,
+  pro: 10,
+  business: 50,
+};
+
 // --- Order plans from least to most powerful --------------------------------
 export const PLAN_ORDER: readonly PlanId[] = ["free", "pro", "business"] as const;
 

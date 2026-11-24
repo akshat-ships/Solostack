@@ -19,10 +19,9 @@ import { log } from "@/lib/logger";
 import { recordCronRun } from "@/lib/cron/record";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
-import { nextInvoiceNumber } from "@/features/invoices/server";
+import { advanceInvoiceCounter, nextInvoiceNumber } from "@/features/invoices/server";
 import { calculateInvoice } from "@/features/invoices/engine";
 import { getFxRateToInr } from "@/features/payments/fx";
-import { replaceInvoiceItems } from "@/features/invoices/actions";
 import { recordActivity } from "@/features/activity/server";
 import { formatInvoiceNumber } from "@/features/invoices/engine";
 
@@ -32,6 +31,7 @@ export const dynamic = "force-dynamic";
 interface RecurringInvoiceRow {
   id: string;
   user_id: string;
+  organization_id: string;
   client_id: string | null;
   project_id: string | null;
   frequency: string;
@@ -176,15 +176,23 @@ async function generateInvoiceFromTemplate(
     inrEquivalent = grandTotal;
   }
 
-  // Determine invoice prefix and next number
-  const prefix = recurring.invoice_prefix ?? seller.invoice_prefix ?? "INV-";
+  // Determine invoice prefix and next number from the template's ORG
+  // counter (shared by all members), with per-template overrides.
+  const orgNumbering = await nextInvoiceNumber(undefined, {
+    orgId: recurring.organization_id,
+    client: admin,
+  });
+  const prefix = recurring.invoice_prefix ?? orgNumbering.prefix;
   const padding = recurring.invoice_number_padding ?? seller.invoice_number_padding ?? 4;
-  const nextNumber = seller.invoice_next_number ?? 1;
+  const nextNumber = orgNumbering.next;
   const invoiceNumber = formatInvoiceNumber(prefix, nextNumber, padding);
 
   // Insert invoice
   const insertRow = {
     user_id: userId,
+    // Service-role insert: no request org, so set it explicitly or the
+    // trigger would file a team org's invoice under the owner's personal org.
+    organization_id: recurring.organization_id,
     client_id: recurring.client_id,
     project_id: recurring.project_id,
     invoice_number: invoiceNumber,
@@ -229,21 +237,33 @@ async function generateInvoiceFromTemplate(
 
   const invoiceId = (invoice as { id: string }).id;
 
-  // Insert line items
-  await replaceInvoiceItems(invoiceId, totals.lines.map((l, i) => ({
-    description: l.description,
-    quantity: l.quantity,
-    unitPrice: l.unitPrice,
-    gstRate: l.gstRate,
-    amount: l.amount,
-    position: i,
-  })));
+  // Insert line items with the service-role client. (replaceInvoiceItems
+  // uses the signed-in user's session, which a cron run doesn't have — RLS
+  // silently dropped the rows, so generated invoices had no line items.)
+  if (totals.lines.length > 0) {
+    const { error: itemsError } = await admin.from("invoice_items").insert(
+      totals.lines.map((l, i) => ({
+        invoice_id: invoiceId,
+        description: l.description,
+        quantity: l.quantity,
+        unit_price: l.unitPrice,
+        gst_rate: l.gstRate,
+        amount: l.amount,
+        position: i,
+      })) as never,
+    );
+    if (itemsError) {
+      // Don't leave a header-only invoice behind.
+      await admin.from("invoices").delete().eq("id", invoiceId);
+      return { ok: false, error: `Failed to create line items: ${itemsError.message}` };
+    }
+  }
 
-  // Bump invoice counter
-  await admin
-    .from("user_profiles")
-    .update({ invoice_next_number: nextNumber + 1 } as never)
-    .eq("id", userId);
+  // Bump the org's invoice counter (monotonic).
+  await advanceInvoiceCounter(nextNumber, {
+    orgId: recurring.organization_id,
+    client: admin,
+  });
 
   // Record activity
   await recordActivity({

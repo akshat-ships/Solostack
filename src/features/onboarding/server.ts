@@ -8,12 +8,14 @@ import "server-only";
  */
 
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { getProfile } from "@/features/profile/server";
-import { getAdminSupabase } from "@/lib/supabase/admin";
+import { getCurrentOrganizationId } from "@/features/organizations/server-context";
 import type { BusinessProfile } from "./types";
 import { ONBOARDING_BASE, pathForStep } from "./routes";
+
+const ORG_CREATE_ROUTE = "/dashboard/organizations/new";
 
 /**
  * Returns the authenticated user's full business profile, or null when
@@ -21,31 +23,6 @@ import { ONBOARDING_BASE, pathForStep } from "./routes";
  */
 export async function getBusinessProfile(): Promise<BusinessProfile | null> {
   return getProfile();
-}
-
-/**
- * Get the user's current organization ID from cookie or default to personal org.
- */
-export async function getCurrentOrganizationId(): Promise<string | null> {
-  const cookieStore = await cookies();
-  const orgId = cookieStore.get("stackivo_current_org_id")?.value;
-  if (orgId) return orgId;
-
-  // Fallback: get user's first organization (personal org)
-  // Use admin client to avoid circular dependency
-  const supabase = getAdminSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-
-  const { data } = await supabase
-    .from("organizations")
-    .select("id")
-    .eq("owner_user_id", user.id)
-    .is("deleted_at", null)
-    .limit(1)
-    .maybeSingle();
-
-  return data?.id ?? null;
 }
 
 /**
@@ -62,11 +39,16 @@ export async function requireOnboarded(): Promise<BusinessProfile & { currentOrg
 
   const currentOrgId = await getCurrentOrganizationId();
   if (!currentOrgId) {
-    // User has no organization - redirect to create one
-    redirect("/dashboard/organizations/new");
+    // No org at all (personal-org creation failed at signup). Send them to
+    // create one — but never redirect the create page to itself, which would
+    // loop because it renders inside this same dashboard layout.
+    const pathname = (await headers()).get("x-pathname") ?? "";
+    if (!pathname.startsWith(ORG_CREATE_ROUTE)) {
+      redirect(ORG_CREATE_ROUTE);
+    }
   }
 
-  return { ...profile, currentOrgId };
+  return { ...profile, currentOrgId: currentOrgId ?? "" };
 }
 
 /**

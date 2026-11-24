@@ -15,6 +15,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { asOrgClient } from "@/lib/supabase/org-client";
 import { getCurrentUser } from "@/features/auth/server";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { paywallsDisabled } from "./paywalls";
@@ -38,28 +39,32 @@ import type {
 // --- Loaders ----------------------------------------------------------------
 
 /**
- * Returns the current user's subscription, or `null` when unauthenticated.
+ * Returns the subscription that governs the ACTIVE WORKSPACE, or `null`
+ * when unauthenticated.
+ *
+ * Plans belong to the organization owner: in your personal org this is your
+ * own subscription (unchanged behaviour); in a team org every member gets the
+ * owner's plan. Resolved in Postgres by `public.workspace_subscription()`
+ * (0102), which uses the same active-org resolver as RLS.
  *
  * Because the DB trigger `on_user_profile_created` auto-provisions a `free`
- * subscription row for every new user, an authenticated user will almost
- * always have a row. We still return `null` defensively if the row is
- * missing so callers can fall through to `free` entitlements.
+ * subscription row for every new user, there is almost always a row. We
+ * still return `null` defensively so callers fall through to `free`.
+ *
+ * For "what am I personally paying for" (billing pages), query the user's
+ * own `subscriptions` row instead.
  */
 export const getCurrentSubscription = cache(
   async (): Promise<CurrentSubscription | null> => {
     const user = await getCurrentUser();
     if (!user) return null;
 
-    const supabase = await getServerSupabase();
-    const { data, error } = await supabase
-      .from("subscriptions")
-      .select("*")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    const supabase = asOrgClient(await getServerSupabase());
+    const { data, error } = await supabase.rpc("workspace_subscription");
 
-    if (error || !data) return null;
+    if (error || !data || data.length === 0) return null;
 
-    const row = data as unknown as import("@/lib/supabase/types").SubscriptionRow;
+    const row = data[0];
     return {
       userId: row.user_id,
       plan: row.plan,
@@ -126,7 +131,8 @@ async function readActualUsageCount(
     const { count } = await supabase
       .from("invoices")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
+      // No user_id filter: RLS scopes this to the active org, so limits
+      // are counted per workspace, not per member.
       .gte("created_at", periodStart);
     return { data: count ?? 0 };
   }
@@ -135,7 +141,8 @@ async function readActualUsageCount(
     const { count } = await supabase
       .from("projects")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
+      // No user_id filter: RLS scopes this to the active org, so limits
+      // are counted per workspace, not per member.
       .gte("created_at", periodStart);
     return { data: count ?? 0 };
   }
@@ -144,7 +151,7 @@ async function readActualUsageCount(
     const { count } = await supabase
       .from("contracts")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
+      // Workspace-wide (RLS-scoped to the active org).
       .gte("created_at", periodStart)
       .neq("status", "draft");
     return { data: count ?? 0 };

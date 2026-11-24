@@ -280,6 +280,9 @@ export async function createInvoiceAction(
     .select("id")
     .single();
 
+  if (isDuplicateInvoiceNumber(error)) {
+    return { ok: false, error: await duplicateNumberMessage(parsed.data.invoiceNumber) };
+  }
   if (error || !data) {
     return { ok: false, error: error?.message ?? "Could not save invoice." };
   }
@@ -305,13 +308,13 @@ export async function createInvoiceAction(
     await markTimeEntriesInvoiced(userId, parsed.data.timeEntryIds, invoiceId);
   }
 
-  // Bump invoice numbering so the next invoice gets a fresh number. Best
-  // effort — a failure here does NOT roll back the invoice.
-  const currentCounter = await getCurrentInvoiceCounter(userId);
-  await supabase
-    .from("user_profiles")
-    .update({ invoice_next_number: currentCounter + 1 } as never)
-    .eq("id", userId);
+  // Bump the org's invoice counter so the next invoice gets a fresh number.
+  // Best effort — a failure here does NOT roll back the invoice.
+  {
+    const { nextInvoiceNumber, advanceInvoiceCounter } = await import("./server");
+    const { next } = await nextInvoiceNumber();
+    await advanceInvoiceCounter(next);
+  }
 
   await recordActivity({
     kind: "invoice_created",
@@ -330,14 +333,19 @@ export async function createInvoiceAction(
   };
 }
 
-async function getCurrentInvoiceCounter(userId: string): Promise<number> {
-  const supabase = await getServerSupabase();
-  const { data } = await supabase
-    .from("user_profiles")
-    .select("invoice_next_number")
-    .eq("id", userId)
-    .maybeSingle();
-  return (data as { invoice_next_number?: number } | null)?.invoice_next_number ?? 1;
+/** Postgres unique violation on the per-org invoice number constraint. */
+function isDuplicateInvoiceNumber(error: { code?: string; message?: string } | null): boolean {
+  return (
+    !!error &&
+    error.code === "23505" &&
+    (error.message ?? "").includes("invoice_number")
+  );
+}
+
+async function duplicateNumberMessage(invoiceNumber: string): Promise<string> {
+  const { nextInvoiceNumber } = await import("./server");
+  const { formatted } = await nextInvoiceNumber();
+  return `Invoice number ${invoiceNumber} is already used in this workspace. The next free number is ${formatted}.`;
 }
 
 // --- Update -----------------------------------------------------------------
@@ -431,6 +439,9 @@ export async function updateInvoiceAction(
     .update(update as never)
     .eq("id", idParse.data);
 
+  if (isDuplicateInvoiceNumber(error)) {
+    return { ok: false, error: await duplicateNumberMessage(parsed.data.invoiceNumber) };
+  }
   if (error) return { ok: false, error: error.message };
 
   await replaceInvoiceItems(
@@ -698,11 +709,11 @@ export async function duplicateInvoiceAction(
 
   const newId = (newInvoice as { id: string }).id;
 
-  // Bump the invoice counter so the next number doesn't collide
-  await supabase
-    .from("user_profiles")
-    .update({ invoice_next_number: currentNext + 1 } as never)
-    .eq("id", userId);
+  // Bump the org's invoice counter so the next number doesn't collide
+  {
+    const { advanceInvoiceCounter } = await import("./server");
+    await advanceInvoiceCounter(currentNext);
+  }
 
   // Copy line items
   if (originalItems && originalItems.length > 0) {

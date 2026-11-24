@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Key, ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -25,15 +26,22 @@ interface TransferOrgPageProps {
     user_role: string;
     is_owner: boolean;
   };
+  members: Array<{
+    id: string;
+    user_id: string;
+    role: string;
+    user_name: string;
+    user_email: string;
+  }>;
   orgId: string;
 }
 
-export function TransferOrgPage({ initialData, orgId }: TransferOrgPageProps) {
+export function TransferOrgPage({ initialData, members, orgId }: TransferOrgPageProps) {
   const router = useRouter();
   const [transferConfirm, setTransferConfirm] = React.useState<string | null>(null);
   const [transferring, setTransferring] = React.useState(false);
 
-  const { org, members, is_owner } = initialData;
+  const { org, is_owner } = initialData;
 
   if (!is_owner) {
     return (
@@ -100,6 +108,10 @@ export function TransferOrgPage({ initialData, orgId }: TransferOrgPageProps) {
             This will make another member the organization owner. You will be demoted to admin.
             This action cannot be undone.
           </CardDescription>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Billing follows the owner: after the transfer, this organization uses the new
+            owner&apos;s plan and seat limit, and invoice numbering uses their invoice settings.
+          </p>
         </CardHeader>
         <CardContent className="space-y-6">
           {eligibleMembers.length === 0 ? (

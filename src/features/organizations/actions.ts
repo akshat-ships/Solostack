@@ -528,7 +528,7 @@ export async function addProjectCostAction(
   // Verify user owns the project
   const { data: project } = await admin
     .from("projects")
-    .select("user_id")
+    .select("user_id, organization_id")
     .eq("id", parsed.data.projectId)
     .maybeSingle();
 
@@ -541,6 +541,8 @@ export async function addProjectCostAction(
       .from("project_costs")
       .insert({
         project_id: parsed.data.projectId,
+        // Service-role insert: inherit the project's org explicitly.
+        organization_id: (project as { organization_id?: string }).organization_id,
         user_id: userId,
         description: parsed.data.description ?? null,
         amount: parsed.data.amount,
@@ -810,7 +812,16 @@ export async function getOrgSubscriptionAction(orgId: string): Promise<{
   try {
     await requireOrgAccess(supabase, orgId, ["owner", "admin", "member", "viewer"]);
     
-    const subscription = await getOrgSubscription(orgId);
+    const sub = await getOrgSubscription(orgId);
+    const subscription = sub
+      ? {
+          plan: sub.plan,
+          status: sub.status,
+          trialEndsAt: sub.trial_ends_at,
+          currentPeriodEnd: sub.current_period_end,
+          razorpaySubscriptionId: sub.razorpay_subscription_id,
+        }
+      : null;
     return { ok: true, subscription };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Failed to load subscription" };

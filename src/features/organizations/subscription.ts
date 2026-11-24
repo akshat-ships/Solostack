@@ -1,8 +1,23 @@
-"use server";
+import "server-only";
 
-import { getServerSupabase } from "@/lib/supabase/server";
-import { getAdminSupabase } from "@/lib/supabase/admin";
-import type { Database } from "@/lib/supabase/types";
+import { getAdminSupabase as getBaseAdminSupabase } from "@/lib/supabase/admin";
+import { asOrgClient } from "@/lib/supabase/org-client";
+
+/**
+ * Org billing model
+ * -----------------
+ * An organization's plan is its OWNER's subscription (`subscriptions` has one
+ * row per user: `user_id NOT NULL UNIQUE`). Personal orgs therefore behave
+ * exactly as before, and every member of a team org gets the owner's plan.
+ * The same rule lives in SQL as `public.workspace_subscription()` (0102),
+ * which drives the plan gates. Upgrading/cancelling goes through the owner's
+ * normal billing flow.
+ *
+ * Transferring ownership moves the org onto the NEW owner's plan.
+ *
+ * This module is server-only (it was previously `"use server"`, which exposed
+ * the lookup as a public server action for any org id).
+ */
 
 export interface OrgSubscription {
   id: string;
@@ -18,115 +33,28 @@ export interface OrgSubscription {
 }
 
 /**
- * Get the organization's subscription (org-level, not user-level).
- * Falls back to the owner's personal subscription if no org subscription exists.
+ * The subscription that governs `orgId` (its owner's).
+ *
+ * CALLER MUST VERIFY ACCESS FIRST (e.g. `requireOrgAccess`). The owner's row
+ * is read with the service role because members can't read another user's
+ * subscription under RLS.
  */
 export async function getOrgSubscription(orgId: string): Promise<OrgSubscription | null> {
-  const supabase = await getServerSupabase();
-  
-  // First check for org-level subscription
-  const { data, error } = await supabase
-    .from("subscriptions")
-    .select("*")
-    .eq("organization_id", orgId)
-    .is("deleted_at", null)
-    .maybeSingle();
-
-  if (data && !error) {
-    return data as unknown as OrgSubscription;
-  }
-
-  // Fallback: get owner's personal subscription
-  const { data: org } = await supabase
+  const admin = asOrgClient(getBaseAdminSupabase());
+  const { data: org } = await admin
     .from("organizations")
     .select("owner_user_id")
     .eq("id", orgId)
+    .is("deleted_at", null)
     .maybeSingle();
+  if (!org) return null;
 
-  if (org?.owner_user_id) {
-    const { data: userSub } = await supabase
-      .from("subscriptions")
-      .select("*")
-      .eq("user_id", org.owner_user_id)
-      .is("deleted_at", null)
-      .maybeSingle();
-
-    if (userSub) {
-      return userSub as unknown as OrgSubscription;
-    }
-  }
-
-  return null;
-}
-
-/**
- * Get all subscriptions for an organization (including member subscriptions if needed)
- */
-export async function getOrgSubscriptions(orgId: string): Promise<OrgSubscription[]> {
-  const admin = getAdminSupabase();
-  
-  const { data, error } = await admin
+  const { data: sub } = await admin
     .from("subscriptions")
     .select("*")
-    .eq("organization_id", orgId)
-    .is("deleted_at", null);
-
-  if (error || !data) return [];
-  return data as unknown as OrgSubscription[];
-}
-
-/**
- * Create or update organization subscription
- */
-export async function upsertOrgSubscription(
-  orgId: string,
-  patch: Partial<Omit<OrgSubscription, "id" | "organization_id" | "created_at" | "updated_at">>
-): Promise<OrgSubscription | null> {
-  const admin = getAdminSupabase();
-
-  const { data: existing } = await admin
-    .from("subscriptions")
-    .select("id")
-    .eq("organization_id", orgId)
+    .eq("user_id", org.owner_user_id)
     .maybeSingle();
+  if (!sub) return null;
 
-  if (existing) {
-    const { data, error } = await admin
-      .from("subscriptions")
-      .update(patch as unknown as Database["public"]["Tables"]["subscriptions"]["Update"])
-      .eq("id", existing.id)
-      .select("*")
-      .single();
-
-    if (error || !data) return null;
-    return data as unknown as OrgSubscription;
-  } else {
-    const { data, error } = await admin
-      .from("subscriptions")
-      .insert({
-        organization_id: orgId,
-        plan: "free",
-        status: "active",
-        ...patch,
-      } as never)
-      .select("*")
-      .single();
-
-    if (error || !data) return null;
-    return data as unknown as OrgSubscription;
-  }
-}
-
-/**
- * Cancel organization subscription
- */
-export async function cancelOrgSubscription(orgId: string): Promise<boolean> {
-  const admin = getAdminSupabase();
-
-  const { error } = await admin
-    .from("subscriptions")
-    .update({ status: "canceled" })
-    .eq("organization_id", orgId);
-
-  return !error;
+  return { ...(sub as unknown as OrgSubscription), organization_id: orgId };
 }

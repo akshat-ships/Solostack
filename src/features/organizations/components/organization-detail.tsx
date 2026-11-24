@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useState, useEffect, useCallback } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SEAT_LIMITS } from "@/features/subscription/plans";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -70,7 +71,7 @@ interface OrganizationDetailProps {
   initialSubscription: OrgSubscription | null;
 }
 
-export function OrganizationDetail({ initialData, orgId }: OrganizationDetailProps) {
+export function OrganizationDetail({ initialData, orgId, initialSubscription }: OrganizationDetailProps) {
   const [activeTab, setActiveTab] = useState("overview");
   const [members, setMembers] = React.useState<Member[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
@@ -961,18 +962,8 @@ function getPlanBadgeStyles(plan?: string | null): string {
 }
 
 function getSeatLimit(plan?: string | null): string {
-  switch (plan) {
-    case "free":
-      return "3";
-    case "pro":
-      return "10";
-    case "business":
-      return "50";
-    case "enterprise":
-      return "Unlimited";
-    default:
-      return "3";
-  }
+  const key = (plan ?? "free") as keyof typeof SEAT_LIMITS;
+  return String(SEAT_LIMITS[key] ?? SEAT_LIMITS.free);
 }
 
 function formatDate(dateString?: string | null): string {

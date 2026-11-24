@@ -1116,6 +1116,7 @@ export interface TimeEntryRow {
 export interface ActivityEventRow {
   id: string;
   user_id: string;
+  organization_id?: string | null;
   kind: string;
   entity_type: ActivityEntityType;
   entity_id: string | null;
@@ -1123,6 +1124,36 @@ export interface ActivityEventRow {
   message: string | null;
   metadata: Json;
   created_at: string;
+}
+
+/** public.api_keys (0101_org_api_keys_webhooks_activity.sql) */
+export interface ApiKeyRow {
+  id: string;
+  organization_id: string;
+  name: string;
+  key_prefix: string;
+  key_hash: string;
+  scopes: string[];
+  last_used_at: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** public.webhooks (0101_org_api_keys_webhooks_activity.sql) */
+export interface WebhookRow {
+  id: string;
+  organization_id: string;
+  url: string;
+  events: string[];
+  status: "active" | "inactive" | "failed";
+  secret: string;
+  secret_prefix: string;
+  last_triggered_at: string | null;
+  failure_count: number;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface FileRow {
@@ -1151,6 +1182,7 @@ export type BillingCycle = "monthly" | "yearly";
 export interface SubscriptionRow {
   id: string;
   user_id: string;
+  organization_id?: string | null;
   plan: SubscriptionPlanRow;
   status: SubscriptionStatusRow;
   razorpay_subscription_id: string | null;
@@ -2274,6 +2306,20 @@ recurring_invoices: {
     Update: Partial<ProjectCostRow>;
     Relationships: [];
   };
+  api_keys: {
+    Row: ApiKeyRow;
+    Insert: Partial<ApiKeyRow> &
+      Pick<ApiKeyRow, "organization_id" | "name" | "key_prefix" | "key_hash" | "created_by">;
+    Update: Partial<ApiKeyRow>;
+    Relationships: [];
+  };
+  webhooks: {
+    Row: WebhookRow;
+    Insert: Partial<WebhookRow> &
+      Pick<WebhookRow, "organization_id" | "url" | "secret" | "secret_prefix" | "created_by">;
+    Update: Partial<WebhookRow>;
+    Relationships: [];
+  };
 };
 Views: {
       admin_user_overview: {
@@ -2329,6 +2375,31 @@ Functions: {
       };
       Returns: boolean;
     };
+    /** 0102: validated active org for the signed-in user. */
+    my_active_org: {
+      Args: { p_requested?: string | null };
+      Returns: string | null;
+    };
+    /** 0102: the active org owner's subscription row (plan gates). */
+    workspace_subscription: {
+      Args: Record<string, never>;
+      Returns: SubscriptionRow[];
+    };
+    /** 0102: numbering settings for an org (defaults to the active org). */
+    org_invoice_numbering: {
+      Args: { p_org?: string | null };
+      Returns: Array<{ prefix: string; next_number: number; padding: number }>;
+    };
+    /** 0102: monotonic counter advance; returns the new next number. */
+    advance_org_invoice_counter: {
+      Args: { p_used: number; p_org?: string | null };
+      Returns: number;
+    };
+    /** 0102: service role only. */
+    revoke_user_sessions: {
+      Args: { p_user_ids: string[] };
+      Returns: number;
+    };
   };
   Enums: Record<string, never>;
   CompositeTypes: Record<string, never>;
@@ -2382,13 +2453,24 @@ export type OrganizationDatabase = {
         | "user_profiles"
         | "portals"
         | "portal_projects"
+        | "subscriptions"
+        | "activity_events"
+        | "api_keys"
+        | "webhooks"
       >
     >;
     Views: Record<string, never>;
     Functions: TypedFunctions<
       Pick<
         Database["public"]["Functions"],
-        "is_org_member" | "has_org_role" | "is_project_member"
+        | "is_org_member"
+        | "has_org_role"
+        | "is_project_member"
+        | "my_active_org"
+        | "workspace_subscription"
+        | "org_invoice_numbering"
+        | "advance_org_invoice_counter"
+        | "revoke_user_sessions"
       >
     >;
     Enums: Record<string, never>;

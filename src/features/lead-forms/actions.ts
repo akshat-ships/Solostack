@@ -291,7 +291,7 @@ export async function submitPublicLeadAction(
   const admin = getAdminSupabase();
   const { data: form, error: formError } = await admin
     .from("lead_forms")
-    .select("id, user_id, active, title, slug, fields")
+    .select("id, user_id, organization_id, active, title, slug, fields")
     .eq("id", parsed.data.formId)
     .maybeSingle();
 
@@ -300,6 +300,10 @@ export async function submitPublicLeadAction(
   }
 
   const ownerId = (form as { user_id: string }).user_id;
+  // Service-role inserts have no request org: file the lead under the form's
+  // organization explicitly (otherwise a team form's leads land in the
+  // creator's personal org).
+  const orgId = (form as { organization_id: string }).organization_id;
   const countryMeta = countryForLeadForm(parsed.data.country);
   const country = countryMeta.code;
   const currency = (parsed.data.currency || countryMeta.currency).toUpperCase();
@@ -330,7 +334,7 @@ export async function submitPublicLeadAction(
   const { data: existingClient } = await admin
     .from("clients")
     .select("id")
-    .eq("user_id", ownerId)
+    .eq("organization_id", orgId)
     .ilike("email", parsed.data.email)
     .limit(1)
     .maybeSingle();
@@ -345,6 +349,7 @@ export async function submitPublicLeadAction(
       .from("clients")
       .insert({
         user_id: ownerId,
+        organization_id: orgId,
         full_name: parsed.data.name,
         business_name: parsed.data.company || null,
         email: parsed.data.email,
@@ -385,6 +390,7 @@ export async function submitPublicLeadAction(
     .from("projects")
     .insert({
       user_id: ownerId,
+      organization_id: orgId,
       client_id: clientId,
       name: projectName,
       description,

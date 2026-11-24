@@ -19,8 +19,9 @@ import { getCurrentOrganizationId } from "@/features/organizations/server-contex
 
 /**
  * Build a request-scoped Supabase client bound to the current cookie store.
- * Automatically sets the Postgres session variable `app.current_organization_id`
- * so triggers and RLS policies can access the organization context.
+ * Sends the active organization in the `x-organization-id` header; Postgres
+ * reads it via `public.current_org_id()` (0102), which re-validates
+ * membership, and uses it for RLS scoping and the org insert trigger.
  *
  * Usage:
  * ```ts
@@ -49,22 +50,11 @@ export async function getServerSupabase() {
     },
     global: {
       headers: {
-        // Pass organization ID via header so PostgREST can set session variable
+        // Read by public.requested_org_id() in Postgres (0102).
         "x-organization-id": orgId ?? "",
       },
     },
   });
-
-  // Set the Postgres session variable for triggers/RLS
-  if (orgId) {
-    // Use a lightweight RPC to set the session variable
-    // This runs in the same transaction as subsequent queries
-    await client.rpc("set_config", {
-      setting: "app.current_organization_id",
-      value: orgId,
-      is_local: true,
-    });
-  }
 
   return client;
 }
