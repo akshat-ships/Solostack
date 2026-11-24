@@ -63,6 +63,16 @@ export interface InvoiceRecord {
   paymentReference: string | null;
   paymentAmount: number | null;
   paymentRecordedAt: string | null;
+  /** TDS snapshot + tracking (Track 1.2). Amounts are estimates. */
+  tdsApplicable: boolean;
+  tdsKind: "professional" | "technical" | null;
+  tdsRatePct: number | null;
+  tdsSection: string | null;
+  tdsExpectedAmount: number;
+  tdsDeductedAmount: number;
+  tdsCertificateStatus: "not_applicable" | "pending" | "received";
+  tdsCertificateRef: string | null;
+  tdsCertificateReceivedAt: string | null;
   publicToken: string | null;
   viewedAt: string | null;
   sentAt: string | null;
@@ -77,6 +87,8 @@ export interface InvoicePaymentRecord {
   source: InvoicePaymentRow["source"];
   method: InvoicePaymentRow["method"];
   amount: number;
+  /** TDS deducted with this payment. */
+  tdsAmount: number;
   currency: string;
   receivedAmount: number;
   receivedCurrency: string;
@@ -140,6 +152,15 @@ function mapInvoiceRow(row: InvoiceRow): InvoiceRecord {
     paymentReference: row.payment_reference,
     paymentAmount: row.payment_amount,
     paymentRecordedAt: row.payment_recorded_at,
+    tdsApplicable: row.tds_applicable ?? false,
+    tdsKind: row.tds_kind ?? null,
+    tdsRatePct: row.tds_rate_pct == null ? null : Number(row.tds_rate_pct),
+    tdsSection: row.tds_section ?? null,
+    tdsExpectedAmount: Number(row.tds_expected_amount ?? 0),
+    tdsDeductedAmount: Number(row.tds_deducted_amount ?? 0),
+    tdsCertificateStatus: row.tds_certificate_status ?? "not_applicable",
+    tdsCertificateRef: row.tds_certificate_ref ?? null,
+    tdsCertificateReceivedAt: row.tds_certificate_received_at ?? null,
     publicToken: row.public_token,
     viewedAt: row.viewed_at,
     sentAt: row.sent_at,
@@ -168,6 +189,7 @@ function mapPaymentRow(row: InvoicePaymentRow): InvoicePaymentRecord {
     source: row.source,
     method: row.method,
     amount: Number(row.amount),
+    tdsAmount: Number(row.tds_amount ?? 0),
     currency: row.currency,
     receivedAmount: Number(row.received_amount),
     receivedCurrency: row.received_currency,

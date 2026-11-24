@@ -300,6 +300,8 @@ export interface InvoicePaymentRow {
     | "cash"
     | "other";
   amount: number;
+  /** 0104: TDS the client deducted with this payment (settles the invoice too). */
+  tds_amount: number;
   currency: string;
   received_amount: number;
   received_currency: string;
@@ -532,6 +534,11 @@ export interface ClientRow {
   locale: string | null;
   is_foreign: boolean;
   needs_review: boolean;
+  /** 0104: this client deducts TDS from payments. */
+  tds_applicable: boolean;
+  tds_kind: "professional" | "technical";
+  /** Rate the client actually applies, when it differs (e.g. lower-deduction certificate). */
+  tds_rate_override: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -654,6 +661,16 @@ export interface InvoiceRow {
   sent_at: string | null;
   viewed_at: string | null;
   paid_at: string | null;
+  // TDS snapshot + tracking (0104). Estimates; the client deducts TDS.
+  tds_applicable: boolean;
+  tds_kind: "professional" | "technical" | null;
+  tds_rate_pct: number | null;
+  tds_section: string | null;
+  tds_expected_amount: number;
+  tds_deducted_amount: number;
+  tds_certificate_status: "not_applicable" | "pending" | "received";
+  tds_certificate_ref: string | null;
+  tds_certificate_received_at: string | null;
   created_at: string;
   updated_at: string;
 }

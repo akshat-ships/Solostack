@@ -20,6 +20,7 @@ interface InvoicePreviewProps {
   clientCompany?: string;
   clientEmail?: string;
   currency?: string;
+  tds?: { amount: number; ratePct: number | null; section: string | null } | null;
 }
 
 /**
@@ -39,6 +40,7 @@ export function InvoicePreview({
   clientCompany,
   clientEmail,
   currency = "INR",
+  tds = null,
 }: InvoicePreviewProps) {
   const { profile } = useProfile();
   const issueDate = values.issueDate
@@ -205,6 +207,7 @@ export function InvoicePreview({
               taxMode={values.taxMode}
               currency={currency}
               variant="document"
+              tds={tds}
               className={cn("[&>div>span:first-child]:text-muted-foreground")}
             />
           </div>

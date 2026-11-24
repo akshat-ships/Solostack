@@ -8,6 +8,8 @@ interface InvoiceTotalsProps {
   gstRate: number;
   taxMode: "intra" | "inter";
   currency?: string;
+  /** Estimated TDS the client deducts (Track 1.2). Shows a net-payable line. */
+  tds?: { amount: number; ratePct: number | null; section: string | null } | null;
   /** When true, uses a larger "document" style (used in the paper preview). */
   variant?: "compact" | "document";
   className?: string;
@@ -25,6 +27,7 @@ export function InvoiceTotalsBreakdown({
   currency = "INR",
   variant = "compact",
   className,
+  tds = null,
 }: InvoiceTotalsProps) {
   const labelClass =
     variant === "document"
@@ -99,6 +102,26 @@ export function InvoiceTotalsBreakdown({
           {formatMoney(totals.total, currency)}
         </span>
       </div>
+
+      {tds && tds.amount > 0 && (
+        <>
+          <Row
+            label={`Less: TDS${tds.ratePct != null ? ` @ ${tds.ratePct}%` : ""} (est.)`}
+            value={`−${formatMoney(tds.amount, currency)}`}
+            labelClass={labelClass}
+            valueClass={cn(valueClass, "text-muted-foreground")}
+          />
+          <div className="flex items-baseline justify-between">
+            <span className="text-sm font-semibold">Net payable</span>
+            <span className="text-sm font-semibold tabular-nums">
+              {formatMoney(Math.max(0, totals.total - tds.amount), currency)}
+            </span>
+          </div>
+          {tds.section && (
+            <p className="text-right text-micro text-muted-foreground">{tds.section} · deducted by client</p>
+          )}
+        </>
+      )}
     </div>
   );
 }

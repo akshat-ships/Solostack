@@ -9,6 +9,8 @@ import { formatMoney } from "@/lib/format";
 import { getInvoice, listInvoicePayments, type InvoicePaymentRecord } from "@/features/invoices/server";
 import { getClient } from "@/features/clients/server";
 import { getClientDisplayName } from "@/features/clients/utils";
+import { computeSettlement } from "@/features/invoices/settlement";
+import { TdsCertificateCard } from "@/features/compliance/tds/components/tds-certificate-card";
 import { InvoiceStatusBadge } from "@/features/invoices/components/invoice-status-badge";
 import { MarkPaidManuallyDialog } from "@/features/invoices/components/mark-paid-manually-dialog";
 import { InvoiceShareButtons } from "@/features/invoices/components/invoice-share-buttons";
@@ -67,12 +69,17 @@ export default async function InvoiceDetailPage({
       ? getClientBehaviorInsights(invoice.clientId).catch(() => [])
       : Promise.resolve([]),
   ]);
-  const ledgerPaid = payments.reduce((sum, payment) => sum + payment.amount, 0);
-  const paidAmount = Math.max(ledgerPaid, invoice.paymentAmount ?? 0);
-  const balanceDue = Math.max(
-    0,
-    Math.round((invoice.totalAmount - paidAmount) * 100) / 100,
-  );
+  // Settlement from the ledger: cash + TDS the client deducted (Track 1.2).
+  const settlement = computeSettlement({
+    total: Number(invoice.totalAmount),
+    payments: payments.map((p) => ({ amount: p.amount, tdsAmount: p.tdsAmount })),
+    tdsApplicable: invoice.tdsApplicable,
+    tdsExpected: invoice.tdsExpectedAmount,
+  });
+  const paidAmount = settlement.cashReceived;
+  const tdsDeducted = settlement.tdsRecorded;
+  const balanceDue = settlement.balance;
+  const hasTds = invoice.tdsApplicable || tdsDeducted > 0;
 
   const fmtDate = (iso: string | null) =>
     iso
@@ -188,10 +195,12 @@ export default async function InvoiceDetailPage({
             <MarkPaidManuallyDialog
               invoiceId={invoice.id}
               invoiceNumber={invoice.invoiceNumber}
-              amountLabel={formatMoney(balanceDue || invoice.totalAmount, cur)}
-              defaultAmount={balanceDue || invoice.totalAmount}
+              amountLabel={formatMoney(balanceDue, cur)}
+              defaultAmount={settlement.payableNow}
               currency={cur}
-              alreadyPaid={invoice.status === "paid"}
+              alreadyPaid={invoice.status === "paid" || settlement.settled}
+              tdsEnabled={hasTds}
+              defaultTds={settlement.tdsOutstanding}
             />
           )}
         </div>
@@ -269,9 +278,11 @@ export default async function InvoiceDetailPage({
                   Paid {fmtDate(invoice.paidAt)}
                 </p>
               )}
-              {paidAmount > 0 && invoice.status !== "paid" && (
+              {paidAmount + tdsDeducted > 0 && invoice.status !== "paid" && (
                 <p className="mt-2 text-xs text-warning-strong">
-                  {formatMoney(paidAmount, cur)} received · {formatMoney(balanceDue, cur)} due
+                  {formatMoney(paidAmount, cur)} received
+                  {tdsDeducted > 0 ? ` + ${formatMoney(tdsDeducted, cur)} TDS` : ""} ·{" "}
+                  {formatMoney(balanceDue, cur)} due
                 </p>
               )}
             </div>
@@ -407,12 +418,35 @@ export default async function InvoiceDetailPage({
             {paidAmount > 0 && (
               <Row label="Received" value={`-${formatMoney(paidAmount, cur)}`} />
             )}
-            {paidAmount > 0 && invoice.status !== "paid" && (
-              <Row label="Balance due" value={formatMoney(balanceDue, cur)} bold />
+            {tdsDeducted > 0 && (
+              <Row label="TDS deducted" value={`-${formatMoney(tdsDeducted, cur)}`} />
+            )}
+            {settlement.tdsOutstanding > 0 && (
+              <Row
+                label="TDS to be deducted (est.)"
+                value={`-${formatMoney(settlement.tdsOutstanding, cur)}`}
+              />
+            )}
+            {(paidAmount > 0 || hasTds) && !settlement.settled && (
+              <Row label="Net payable" value={formatMoney(settlement.payableNow, cur)} bold />
             )}
           </dl>
         </CardContent>
       </Card>
+
+      {hasTds && (
+        <TdsCertificateCard
+          invoiceId={invoice.id}
+          currency={cur}
+          section={invoice.tdsSection}
+          ratePct={invoice.tdsRatePct}
+          expected={invoice.tdsExpectedAmount}
+          deducted={tdsDeducted}
+          status={invoice.tdsCertificateStatus}
+          certificateRef={invoice.tdsCertificateRef}
+          receivedAt={invoice.tdsCertificateReceivedAt}
+        />
+      )}
 
       <PaymentLedgerCard payments={payments} invoiceCurrency={cur} />
 
@@ -529,6 +563,11 @@ function PaymentLedgerCard({
                   <p className="font-semibold tabular-nums">
                     {formatMoney(payment.amount, payment.currency)}
                   </p>
+                  {payment.tdsAmount > 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      + {formatMoney(payment.tdsAmount, payment.currency)} TDS
+                    </p>
+                  ) : null}
                   {payment.inrEquivalent !== null && payment.currency !== "INR" ? (
                     <p className="text-xs text-muted-foreground">
                       {formatMoney(payment.inrEquivalent, "INR")}

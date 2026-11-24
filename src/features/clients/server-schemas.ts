@@ -63,6 +63,21 @@ const currencySchema = z
   });
 
 /**
+ * TDS the client deducts from payments (Track 1.2). Off by default; ignored
+ * for foreign clients. Rate override is for clients with a lower-deduction
+ * certificate or who tell you a different rate.
+ */
+const tdsShape = {
+  tdsApplicable: z.boolean().default(false),
+  tdsKind: z.enum(["professional", "technical"]).default("professional"),
+  tdsRateOverride: z.coerce
+    .number()
+    .min(0, "Rate can't be negative")
+    .max(100, "Rate can't exceed 100%")
+    .optional(),
+};
+
+/**
  * Discriminated by `gstRegistered` so the resolver can require GSTIN +
  * billing address only on the GST branch.
  */
@@ -86,6 +101,7 @@ export const clientCrudSchema = z.discriminatedUnion("gstRegistered", [
     billingAddress: billingAddressSchema,
     notes: optionalText(500),
     gstin: z.literal("").optional(),
+    ...tdsShape,
   }),
   z.object({
     gstRegistered: z.literal(true),
@@ -104,6 +120,7 @@ export const clientCrudSchema = z.discriminatedUnion("gstRegistered", [
     billingAddress: billingAddressSchema,
     notes: optionalText(500),
     gstin: gstinSchema,
+    ...tdsShape,
   }),
 ]);
 

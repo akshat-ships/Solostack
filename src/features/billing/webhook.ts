@@ -227,113 +227,23 @@ async function applyInvoicePaymentEvent(
     return;
   }
 
-  const admin = getAdminSupabase();
-  const { data: invoiceRow } = await admin
-    .from("invoices")
-    .select(
-      "id, user_id, client_id, invoice_number, currency, total_amount, status",
-    )
-    .eq("id", invoiceId)
-    .maybeSingle();
-  const invoice = invoiceRow as
-    | {
-        id: string;
-        user_id: string;
-        client_id: string | null;
-        invoice_number: string;
-        currency: string;
-        total_amount: number;
-        status: string;
-      }
-    | null;
-  if (!invoice) return;
-
   // Record the attempt regardless — useful for reconciliation.
   await recordAttempt(p, invoiceId, "captured");
 
-  if (invoice.status === "paid") {
-    // Synchronous verify path already handled it; nothing more to do.
-    return;
-  }
-
-  const paidAtIso = new Date(p.created_at * 1000).toISOString();
-  const total = Number(invoice.total_amount);
-
-  await admin
-    .from("invoices")
-    .update({
-      status: "paid",
-      paid_at: paidAtIso,
-      payment_status: "captured",
-      payment_method: "razorpay",
-      payment_method_used: "stackivo_managed",
-      payment_reference: p.id,
-      payment_amount: total,
-      payment_recorded_at: paidAtIso,
-    } as never)
-    .eq("id", invoice.id)
-    .neq("status", "paid");
-
-  // Receipt — lazy import to keep this module's compile graph tight.
-  let payerEmail: string | null = null;
-  let payerName: string | null = null;
-  if (invoice.client_id) {
-    const { data: client } = await admin
-      .from("clients")
-      .select("email, full_name")
-      .eq("id", invoice.client_id)
-      .maybeSingle();
-    const c = client as { email?: string | null; full_name?: string | null } | null;
-    payerEmail = c?.email ?? null;
-    payerName = c?.full_name ?? null;
-  }
-  try {
-    const { generateReceiptForInvoice } = await import(
-      "@/features/invoices/receipts"
-    );
-    await generateReceiptForInvoice({
-      invoiceId: invoice.id,
-      userId: invoice.user_id,
-      paymentMethod: "stackivo_managed",
-      amount: total,
-      currency: invoice.currency,
-      paidAt: paidAtIso,
-      payerEmail,
-      payerName,
-      reference: p.id,
-    });
-  } catch {
-    /* receipt generation failure is non-fatal — the row exists; receipt can be regenerated. */
-  }
-
-  // Activity + notification + receipt email.
-  await admin.from("activity_events").insert({
-    user_id: invoice.user_id,
-    kind: "invoice_paid",
-    entity_type: "invoice",
-    entity_id: invoice.id,
-    title: `Invoice ${invoice.invoice_number} paid`,
-    metadata: {
-      via: "webhook_backstop",
-      payment_id: p.id,
-      amount: total,
-      currency: invoice.currency,
-    },
-  } as never);
-  await admin.from("notifications").insert({
-    user_id: invoice.user_id,
-    type: "invoice_paid",
-    title: `Invoice ${invoice.invoice_number} paid`,
-    message: `Payment captured. Payout in 1-2 business days.`,
-  } as never);
-  if (payerEmail) {
-    const { sendInvoiceReceipt } = await import("@/features/invoices/receipt-email");
-    void sendInvoiceReceipt({
-      invoiceId: invoice.id,
-      toEmail: payerEmail,
-      toName: payerName,
-    });
-  }
+  // Ledger row for the CAPTURED amount (not the invoice total), status from
+  // the ledger, receipt + notifications. Idempotent on the payment id, so it
+  // is a no-op when the checkout verify path got there first.
+  const { settleGatewayPayment } = await import("@/features/invoices/gateway-settlement");
+  await settleGatewayPayment({
+    invoiceId,
+    paymentId: p.id,
+    amountPaise: p.amount,
+    currency: p.currency,
+    paidAt: new Date(p.created_at * 1000).toISOString(),
+    via: "stackivo_managed",
+    origin: "webhook_backstop",
+    orderId: p.order_id ?? null,
+  });
 }
 
 // --- Smart Collect payment handler ----------------------------------------
@@ -347,121 +257,32 @@ async function applySmartCollectPayment(
   p: RazorpayPayment,
 ): Promise<void> {
   // Resolve the invoice from the virtual account id.
-  const { resolveVirtualAccountInvoice, closeInvoiceVirtualAccount } =
+  const { resolveVirtualAccountInvoice, retireInvoiceVirtualAccount } =
     await import("./razorpay/smart-collect");
 
   const invoiceId = await resolveVirtualAccountInvoice(virtualAccountId);
   if (!invoiceId) return; // VA not tracked — probably not ours.
 
-  const admin = getAdminSupabase();
-  const { data: invoiceRow } = await admin
-    .from("invoices")
-    .select(
-      "id, user_id, client_id, invoice_number, currency, total_amount, status",
-    )
-    .eq("id", invoiceId)
-    .maybeSingle();
-
-  const invoice = invoiceRow as {
-    id: string;
-    user_id: string;
-    client_id: string | null;
-    invoice_number: string;
-    currency: string;
-    total_amount: number;
-    status: string;
-  } | null;
-  if (!invoice) return;
-
   // Record attempt regardless.
   await recordAttempt(p, invoiceId, p.status === "captured" ? "captured" : "failed", "upi_smart");
-
-  if (invoice.status === "paid") return; // Already handled.
-
   if (p.status !== "captured") return; // Only act on captured.
 
-  const paidAtIso = new Date(p.created_at * 1000).toISOString();
-  const total = Number(invoice.total_amount);
+  const { settleGatewayPayment } = await import("@/features/invoices/gateway-settlement");
+  const result = await settleGatewayPayment({
+    invoiceId,
+    paymentId: p.id,
+    amountPaise: p.amount,
+    currency: p.currency,
+    paidAt: new Date(p.created_at * 1000).toISOString(),
+    via: "upi_smart",
+    origin: "smart_collect",
+  });
 
-  await admin
-    .from("invoices")
-    .update({
-      status: "paid",
-      paid_at: paidAtIso,
-      payment_status: "captured",
-      payment_method: "upi",
-      payment_method_used: "upi_smart",
-      payment_reference: p.id,
-      payment_amount: total,
-      payment_recorded_at: paidAtIso,
-    } as never)
-    .eq("id", invoice.id)
-    .neq("status", "paid");
-
-  // Close the virtual account so it can't receive duplicate payments.
-  await closeInvoiceVirtualAccount(invoiceId);
-
-  // Receipt + notification.
-  let payerEmail: string | null = null;
-  let payerName: string | null = null;
-  if (invoice.client_id) {
-    const { data: client } = await admin
-      .from("clients")
-      .select("email, full_name")
-      .eq("id", invoice.client_id)
-      .maybeSingle();
-    const c = client as { email?: string | null; full_name?: string | null } | null;
-    payerEmail = c?.email ?? null;
-    payerName = c?.full_name ?? null;
-  }
-
-  try {
-    const { generateReceiptForInvoice } = await import(
-      "@/features/invoices/receipts"
-    );
-    await generateReceiptForInvoice({
-      invoiceId: invoice.id,
-      userId: invoice.user_id,
-      paymentMethod: "upi_smart",
-      amount: total,
-      currency: invoice.currency,
-      paidAt: paidAtIso,
-      payerEmail,
-      payerName,
-      reference: p.id,
-    });
-  } catch {
-    /* receipt generation failure is non-fatal */
-  }
-
-  await admin.from("activity_events").insert({
-    user_id: invoice.user_id,
-    kind: "invoice_paid",
-    entity_type: "invoice",
-    entity_id: invoice.id,
-    title: `Invoice ${invoice.invoice_number} paid`,
-    metadata: {
-      via: "smart_collect",
-      payment_id: p.id,
-      amount: total,
-      currency: invoice.currency,
-    },
-  } as never);
-
-  await admin.from("notifications").insert({
-    user_id: invoice.user_id,
-    type: "invoice_paid",
-    title: `Invoice ${invoice.invoice_number} paid`,
-    message: `UPI payment received. Payout in 1-2 business days.`,
-  } as never);
-
-  if (payerEmail) {
-    const { sendInvoiceReceipt } = await import("@/features/invoices/receipt-email");
-    void sendInvoiceReceipt({
-      invoiceId: invoice.id,
-      toEmail: payerEmail,
-      toName: payerName,
-    });
+  // A Smart Collect VA expects one fixed amount. After any payment the amount
+  // due has changed, so retire this VA; the next view creates one for the
+  // new amount due (or none, once settled).
+  if (result.ok && !result.duplicate) {
+    await retireInvoiceVirtualAccount(invoiceId);
   }
 }
 

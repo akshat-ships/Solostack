@@ -40,6 +40,7 @@ import type { InvoiceFormValues, PaymentMethod } from "../../schema";
 import type { InvoiceRecord, InvoiceItemRecord } from "../../server";
 import { updateInvoiceAction } from "../../actions";
 import { InvoiceItemRow, InvoiceItemsHeader } from "../new-invoice/invoice-item-row";
+import { useTdsPreview } from "../new-invoice/use-tds-preview";
 import { InvoiceSummaryCard } from "../new-invoice/invoice-summary-card";
 import { InvoicePreview } from "../new-invoice/invoice-preview";
 import { useProfile } from "@/features/profile/context";
@@ -219,6 +220,13 @@ export function EditInvoiceView({
     ? getClientDisplayName(selectedClient)
     : undefined;
   const selectedCurrency = (selectedClient?.currency || invoice.currency || "INR").toUpperCase();
+  const tdsPreview = useTdsPreview({
+    client: selectedClient,
+    issueDate: watched.issueDate,
+    totals,
+    currency: selectedCurrency,
+    initial: invoice.tdsApplicable,
+  });
 
   const previewValues = React.useMemo(
     () => ({ ...watched, taxMode: effectiveTaxMode, gstRate: effectiveGstRate }),
@@ -253,6 +261,7 @@ export function EditInvoiceView({
         terms: values.terms || undefined,
         hsnSac: gstEnabled ? (values.hsnSac || "").trim() || undefined : undefined,
         lines: totalsForLines,
+        tdsApplicable: tdsPreview.payloadValue,
       };
       const fd = new FormData();
       fd.set("id", invoice.id);
@@ -266,7 +275,7 @@ export function EditInvoiceView({
       router.push(`/dashboard/invoices/${invoice.id}`);
       router.refresh();
     },
-    [gstEnabled, invoice.id, router],
+    [gstEnabled, invoice.id, router, tdsPreview.payloadValue],
   );
 
   const onSave = handleSubmit(
@@ -586,6 +595,7 @@ export function EditInvoiceView({
                 <div className="sticky top-20 space-y-4">
                   <InvoiceSummaryCard
                     totals={totals}
+                    tds={tdsPreview}
                     gstRate={effectiveGstRate}
                     taxMode={effectiveTaxMode}
                     dueDate={watched.dueDate}
@@ -595,6 +605,7 @@ export function EditInvoiceView({
                     <InvoicePreview
                       values={previewValues}
                       totals={totals}
+                      tds={tdsPreview.enabled ? tdsPreview : null}
                       clientName={selectedClientName}
                       clientCompany={
                         selectedClient?.businessName ?? undefined

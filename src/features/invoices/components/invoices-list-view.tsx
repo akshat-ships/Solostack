@@ -318,6 +318,11 @@ export function InvoicesListView({
                 label="Ask Ivo"
                 variant="secondary"
               />
+              {invoices.some((i) => i.tdsApplicable || i.tdsDeductedAmount > 0) ? (
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/dashboard/invoices/tds">TDS ledger</Link>
+                </Button>
+              ) : null}
               <Button asChild size="sm">
                 <Link href="/dashboard/invoices/new">
                   <Plus /> New invoice

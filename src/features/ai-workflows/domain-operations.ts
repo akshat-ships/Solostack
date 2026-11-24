@@ -18,6 +18,7 @@ import "server-only";
  * Do not add `"use server"` to this file.
  */
 
+import { settlementFromSummary } from "@/features/invoices/settlement";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -3331,7 +3332,7 @@ export async function remindOverdueInvoicesFromAiAction(input: { invoiceId?: str
 
   let invoiceQuery = supabase
     .from("invoices")
-    .select("id, client_id, invoice_number, currency, total_amount, payment_amount, due_date, public_token, status")
+    .select("id, client_id, invoice_number, currency, total_amount, payment_amount, tds_applicable, tds_expected_amount, tds_deducted_amount, due_date, public_token, status")
     .eq("user_id", userId)
     .in("status", ["sent", "viewed", "overdue", "partially_paid"])
     .lt("due_date", todayIso);
@@ -3345,6 +3346,9 @@ export async function remindOverdueInvoicesFromAiAction(input: { invoiceId?: str
     currency: string;
     total_amount: number | null;
     payment_amount: number | null;
+    tds_applicable: boolean | null;
+    tds_expected_amount: number | null;
+    tds_deducted_amount: number | null;
     due_date: string | null;
     public_token: string | null;
     status: string;
@@ -3386,9 +3390,8 @@ export async function remindOverdueInvoicesFromAiAction(input: { invoiceId?: str
       continue;
     }
 
-    const total = Number(inv.total_amount) || 0;
-    const paid = Math.min(total, Math.max(0, Number(inv.payment_amount) || 0));
-    const balance = Math.max(0, Math.round((total - paid) * 100) / 100);
+    // Chase only the cash still due: the balance minus TDS the client will deduct.
+    const balance = settlementFromSummary(inv).payableNow;
     if (balance <= 0) {
       skipped += 1;
       continue;

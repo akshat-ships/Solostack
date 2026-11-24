@@ -75,6 +75,8 @@ export const invoiceCrudSchema = z.object({
   terms: optionalText(2000),
   hsnSac: optionalText(20),
   lines: z.array(invoiceLineSchema).min(1, "Add at least one line item"),
+  /** Per-invoice TDS toggle; omitted = follow the client's TDS setting (Track 1.2). */
+  tdsApplicable: z.boolean().optional(),
   /** Billable time entries this invoice covers — marked invoiced on create. */
   timeEntryIds: z.array(z.string().uuid()).max(500).optional(),
 });

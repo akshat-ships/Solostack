@@ -115,6 +115,12 @@ export function ClientFormDialog({
   const [selectedStateCode, setSelectedStateCode] = React.useState<string>(
     client?.stateCode ?? "",
   );
+  const [tdsApplicable, setTdsApplicable] = React.useState<boolean>(
+    client?.tdsApplicable ?? false,
+  );
+  const [tdsKind, setTdsKind] = React.useState<"professional" | "technical">(
+    client?.tdsKind ?? "professional",
+  );
 
   // Reset transient state when the dialog re-opens or switches client.
   React.useEffect(() => {
@@ -125,6 +131,8 @@ export function ClientFormDialog({
       setCurrency(client?.currency ?? "INR");
       setGstin(client?.gstin ?? "");
       setSelectedStateCode(client?.stateCode ?? "");
+      setTdsApplicable(client?.tdsApplicable ?? false);
+      setTdsKind(client?.tdsKind ?? "professional");
     }
   }, [open, client]);
 
@@ -149,6 +157,8 @@ export function ClientFormDialog({
     const normalizedPhone = normalizePhoneForCountry(formData.get("phone"), country);
     if (normalizedPhone) formData.set("phone", normalizedPhone);
     formData.set("gstRegistered", finalGstRegistered ? "true" : "false");
+    formData.set("tdsApplicable", isDomestic && tdsApplicable ? "true" : "false");
+    formData.set("tdsKind", tdsKind);
     if (isEdit) formData.set("id", client.id);
     startTransition(async () => {
       const res = isEdit
@@ -348,6 +358,61 @@ export function ClientFormDialog({
               }
             />
           </Field>
+
+          {isDomestic && (
+            <div className="space-y-3 rounded-lg border p-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <Label htmlFor="tdsApplicable" className="text-sm font-medium">
+                    Client deducts TDS?
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Turn on if this client (usually a company or firm) deducts TDS before paying
+                    you. Invoices will show the net amount to pay, and the TDS ledger will track
+                    their Form 16A certificates.
+                  </p>
+                </div>
+                <Switch
+                  id="tdsApplicable"
+                  checked={tdsApplicable}
+                  onCheckedChange={setTdsApplicable}
+                />
+              </div>
+              {tdsApplicable && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Type of work" error={errs?.tdsKind?.[0]}>
+                    <select
+                      name="tdsKindSelect"
+                      value={tdsKind}
+                      onChange={(e) =>
+                        setTdsKind(e.target.value === "technical" ? "technical" : "professional")
+                      }
+                      className="block h-9 w-full rounded-lg border bg-background px-3 text-sm"
+                    >
+                      <option value="professional">Professional services (10%)</option>
+                      <option value="technical">Technical services (2%)</option>
+                    </select>
+                  </Field>
+                  <Field label="Rate they apply (optional)" error={errs?.tdsRateOverride?.[0]}>
+                    <Input
+                      name="tdsRateOverride"
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      max={100}
+                      step="0.01"
+                      defaultValue={client?.tdsRateOverride ?? ""}
+                      placeholder="Leave blank for the standard rate"
+                    />
+                  </Field>
+                  <p className="text-xs text-muted-foreground sm:col-span-2">
+                    Rates are estimates under the Income-tax Act. The client decides the final
+                    deduction — confirm the category with them or your CA.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
 
           <Field label="Notes" error={errs?.notes?.[0]}>
             <Textarea

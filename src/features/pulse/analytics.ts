@@ -143,7 +143,7 @@ type RangeRow = Pick<
 
 type OpenRow = Pick<
   InvoiceRow,
-  "total_amount" | "due_date" | "status" | "payment_amount"
+  "total_amount" | "due_date" | "status" | "payment_amount" | "tds_deducted_amount"
 > & { inr_equivalent?: number | null };
 
 const OPEN_STATUSES = ["sent", "viewed", "overdue", "partially_paid"];
@@ -167,7 +167,7 @@ export async function getPulseAnalytics(opts: {
         .lte("issue_date", to),
       supabase
         .from("invoices")
-        .select("total_amount, inr_equivalent, due_date, status, payment_amount")
+        .select("total_amount, inr_equivalent, due_date, status, payment_amount, tds_deducted_amount")
         .in("status", OPEN_STATUSES),
       supabase
         .from("user_profiles")
@@ -340,7 +340,9 @@ export async function getPulseAnalytics(opts: {
 
   for (const r of openRows) {
     const nativeTotal = Number(r.total_amount) || 0;
-    const nativeBalance = nativeTotal - (Number(r.payment_amount) || 0);
+    // Outstanding = total − cash received − TDS the client deducted.
+    const nativeBalance =
+      nativeTotal - (Number(r.payment_amount) || 0) - (Number(r.tds_deducted_amount) || 0);
     if (nativeBalance <= 0) continue;
     // Convert outstanding to INR using the invoice's locked FX rate.
     const ratio =

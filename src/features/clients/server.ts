@@ -30,6 +30,10 @@ export interface ClientRecord {
   stateCode: string | null;
   billingAddress: string | null;
   notes: string | null;
+  /** Client deducts TDS from payments (Track 1.2). */
+  tdsApplicable: boolean;
+  tdsKind: "professional" | "technical";
+  tdsRateOverride: number | null;
   /** Auto-created from a lead form and awaiting manual detail verification. */
   needsReview: boolean;
   createdAt: string;
@@ -58,6 +62,9 @@ export function mapClientRow(row: ClientRow): ClientRecord {
     stateCode: row.state_code,
     billingAddress: row.billing_address ?? row.address,
     notes: row.notes,
+    tdsApplicable: row.tds_applicable ?? false,
+    tdsKind: row.tds_kind ?? "professional",
+    tdsRateOverride: row.tds_rate_override == null ? null : Number(row.tds_rate_override),
     needsReview:
       (row as unknown as { needs_review?: boolean }).needs_review ?? false,
     createdAt: row.created_at,

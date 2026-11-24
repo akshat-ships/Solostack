@@ -81,6 +81,9 @@ function parseFromFormData(formData: FormData) {
       billingAddress: formData.get("billingAddress") ?? "",
       notes: formData.get("notes"),
       gstin: formData.get("gstin") ?? "",
+      tdsApplicable: formData.get("tdsApplicable") === "true",
+      tdsKind: formData.get("tdsKind") || undefined,
+      tdsRateOverride: formData.get("tdsRateOverride") || undefined,
     }),
   );
 }
@@ -140,6 +143,10 @@ export async function createClientAction(
     state_code: isForeign ? null : parsed.data.stateCode,
     billing_address: parsed.data.billingAddress ?? null,
     notes: parsed.data.notes ?? null,
+    // TDS only applies to Indian clients.
+    tds_applicable: !isForeign && parsed.data.tdsApplicable,
+    tds_kind: parsed.data.tdsKind,
+    tds_rate_override: !isForeign && parsed.data.tdsApplicable ? (parsed.data.tdsRateOverride ?? null) : null,
   };
 
   const { data, error } = await supabase
@@ -209,6 +216,10 @@ export async function updateClientAction(
     state_code: isForeign ? null : parsed.data.stateCode,
     billing_address: parsed.data.billingAddress ?? null,
     notes: parsed.data.notes ?? null,
+    // TDS only applies to Indian clients.
+    tds_applicable: !isForeign && parsed.data.tdsApplicable,
+    tds_kind: parsed.data.tdsKind,
+    tds_rate_override: !isForeign && parsed.data.tdsApplicable ? (parsed.data.tdsRateOverride ?? null) : null,
   };
 
   const { error } = await supabase

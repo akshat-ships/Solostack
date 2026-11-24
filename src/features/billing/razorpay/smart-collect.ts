@@ -80,7 +80,13 @@ export async function getOrCreateInvoiceVirtualAccount(
       )
     : Math.floor(Date.now() / 1000 + 30 * 24 * 60 * 60);
 
-  const amountPaise = Math.round(Number(invoice.total_amount) * 100);
+  // Expect what is due NOW (balance minus TDS the client will deduct), not the
+  // invoice total — Track 1.2.
+  const { loadSettlement } = await import("@/features/invoices/record-payment");
+  const loaded = await loadSettlement(admin, invoiceId);
+  const payable = loaded?.settlement.payableNow ?? 0;
+  if (payable <= 0) throw new Error("Nothing is due on this invoice right now.");
+  const amountPaise = Math.round(payable * 100);
 
   const va = await createVirtualAccount({
     name: `Invoice ${invoice.invoice_number}`,
@@ -150,4 +156,21 @@ export async function resolveVirtualAccountInvoice(
     .maybeSingle();
 
   return (data as { id: string } | null)?.id ?? null;
+}
+
+/**
+ * Close the invoice's VA and forget it, so the next request creates a fresh
+ * VA for the new amount due. Called after a Smart Collect payment.
+ */
+export async function retireInvoiceVirtualAccount(invoiceId: string): Promise<void> {
+  await closeInvoiceVirtualAccount(invoiceId);
+  const admin = getAdminSupabase();
+  await admin
+    .from("invoices")
+    .update({
+      smart_collect_virtual_account_id: null,
+      smart_collect_vpa: null,
+      smart_collect_expires_at: null,
+    } as never)
+    .eq("id", invoiceId);
 }

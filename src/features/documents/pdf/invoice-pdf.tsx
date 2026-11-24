@@ -115,6 +115,12 @@ export interface InvoicePdfData {
   igstAmount: number;
   taxTotal: number;
   totalAmount: number;
+  /** TDS the client is expected to deduct (estimate, Track 1.2). 0 = none. */
+  tdsExpectedAmount?: number;
+  /** TDS recorded as deducted so far. */
+  tdsDeductedAmount?: number;
+  /** e.g. "Sec 393(1) [194J]" — shown next to the TDS line. */
+  tdsSectionLabel?: string | null;
   notes: string | null;
   terms: string | null;
   footerNote: string | null;
@@ -410,9 +416,21 @@ export function InvoicePdf({
     data.status === "partially_paid" && safe(data.paymentAmount) > 0
       ? Math.min(safe(data.paymentAmount), totals.total)
       : 0;
-  const heroAmount = isPaid
-    ? totals.paidAmount
-    : round(totals.total - paidSoFar);
+  // TDS: the client pays the net; TDS they deduct settles the rest.
+  const tdsDeducted = isPaid ? 0 : Math.max(0, safe(data.tdsDeductedAmount));
+  const tdsOutstanding = isPaid
+    ? 0
+    : Math.max(
+        0,
+        Math.min(
+          safe(data.tdsExpectedAmount) - tdsDeducted,
+          round(totals.total - paidSoFar - tdsDeducted),
+        ),
+      );
+  const netDue = Math.max(0, round(totals.total - paidSoFar - tdsDeducted - tdsOutstanding));
+  const showNet = tdsDeducted > 0 || tdsOutstanding > 0;
+  // Settled invoices: cash + TDS cover the total, so "paid" is the total.
+  const heroAmount = isPaid ? totals.total : netDue;
 
   const paidMethodSuffix = [
     data.paymentMethod,
@@ -574,17 +592,16 @@ export function InvoicePdf({
         {/* ── 6. TOTALS ─────────────────────────────────────── */}
         <TotalsBlock
           brandAccent={brand.accent}
-          rows={buildTotalsRows(data, totals, paidSoFar)}
+          rows={buildTotalsRows(data, totals, paidSoFar, tdsDeducted, tdsOutstanding)}
           grand={{
             label: isPaid
               ? "Total paid"
-              : paidSoFar > 0
-                ? "Balance due"
-                : "Amount due",
-            value: formatCurrency(
-              isPaid ? totals.total : round(totals.total - paidSoFar),
-              data.currency,
-            ),
+              : showNet
+                ? "Net payable"
+                : paidSoFar > 0
+                  ? "Balance due"
+                  : "Amount due",
+            value: formatCurrency(isPaid ? totals.total : netDue, data.currency),
           }}
         />
 
@@ -759,6 +776,8 @@ function buildTotalsRows(
   data: InvoicePdfData,
   totals: ReturnType<typeof resolveTotals>,
   paidSoFar = 0,
+  tdsDeducted = 0,
+  tdsOutstanding = 0,
 ): { label: string; value: string }[] {
   const rows: { label: string; value: string }[] = [
     { label: "Subtotal", value: formatCurrency(totals.subtotal, data.currency) },
@@ -789,6 +808,22 @@ function buildTotalsRows(
     rows.push({
       label: "Paid to date",
       value: `-${formatCurrency(paidSoFar, data.currency)}`,
+    });
+  }
+  const section = data.tdsSectionLabel ? ` (${data.tdsSectionLabel})` : "";
+  if (data.status === "paid" && safe(data.tdsDeductedAmount) > 0) {
+    rows.push({
+      label: `of which TDS deducted by client${section}`,
+      value: formatCurrency(safe(data.tdsDeductedAmount), data.currency),
+    });
+  }
+  if (tdsDeducted > 0) {
+    rows.push({ label: `TDS deducted${section}`, value: `-${formatCurrency(tdsDeducted, data.currency)}` });
+  }
+  if (tdsOutstanding > 0) {
+    rows.push({
+      label: `Less: TDS${section}, deducted by client`,
+      value: `-${formatCurrency(tdsOutstanding, data.currency)}`,
     });
   }
   return rows;

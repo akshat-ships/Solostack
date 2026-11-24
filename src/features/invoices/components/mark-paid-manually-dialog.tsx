@@ -31,6 +31,10 @@ interface Props {
   currency: string;
   /** When already paid we render the trigger disabled with a different label. */
   alreadyPaid: boolean;
+  /** Show the TDS field (the invoice expects TDS, or some was recorded). */
+  tdsEnabled?: boolean;
+  /** TDS still expected — prefilled in the TDS field. */
+  defaultTds?: number;
 }
 
 export function MarkPaidManuallyDialog({
@@ -40,6 +44,8 @@ export function MarkPaidManuallyDialog({
   defaultAmount,
   currency,
   alreadyPaid,
+  tdsEnabled = false,
+  defaultTds = 0,
 }: Props) {
   const [open, setOpen] = React.useState(false);
   const [state, action] = useActionState<
@@ -108,12 +114,29 @@ export function MarkPaidManuallyDialog({
                 id="mp-amount"
                 name="amount"
                 type="number"
-                min="0.01"
+                min="0"
                 step="0.01"
                 defaultValue={defaultAmount}
               />
             </div>
           </div>
+
+          {tdsEnabled && (
+            <div className="space-y-1.5">
+              <Label htmlFor="mp-tds">TDS deducted by client</Label>
+              <Input
+                id="mp-tds"
+                name="tdsAmount"
+                type="number"
+                min="0"
+                step="0.01"
+                defaultValue={defaultTds}
+              />
+              <p className="text-xs text-muted-foreground">
+                Cash received + TDS settle the invoice. Set to 0 if they paid without deducting.
+              </p>
+            </div>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-[1fr_110px]">
             <div className="space-y-1.5">

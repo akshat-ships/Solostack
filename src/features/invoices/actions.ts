@@ -21,13 +21,14 @@ import {
   invoiceCrudSchema,
   invoiceIdSchema,
   invoiceStatusSchema,
+  type InvoiceCrudInput,
 } from "./server-schemas";
 import { calculateInvoice } from "./engine";
 import { getFxRateToInr } from "@/features/payments/fx";
 import { recordActivity } from "@/features/activity/server";
 import { markTimeEntriesInvoiced } from "@/features/time/server";
 import { createNotification } from "@/features/notifications/server";
-import { generateReceiptForInvoice } from "./receipts";
+import { computeInvoiceTds, type InvoiceTdsColumns } from "./tds-snapshot";
 import { formatCurrencyAmount } from "@/lib/format";
 import type { ClientRow, UserProfileRow } from "@/lib/supabase/types";
 
@@ -87,6 +88,7 @@ interface ResolvedParties {
     stateCode: string | null;
     currency: string;
     isForeign: boolean;
+    tds: { tdsApplicable: boolean; tdsKind: "professional" | "technical"; tdsRateOverride: number | null } | null;
   };
 }
 
@@ -104,7 +106,7 @@ async function resolveParties(
     clientId
       ? supabase
           .from("clients")
-          .select("gst_registered, state_code, currency, is_foreign")
+          .select("gst_registered, state_code, currency, is_foreign, tds_applicable, tds_kind, tds_rate_override")
           .eq("id", clientId)
           .maybeSingle()
       : Promise.resolve({ data: null }),
@@ -115,6 +117,9 @@ async function resolveParties(
     | (Pick<ClientRow, "gst_registered" | "state_code"> & {
         currency?: string | null;
         is_foreign?: boolean | null;
+        tds_applicable?: boolean | null;
+        tds_kind?: "professional" | "technical" | null;
+        tds_rate_override?: number | string | null;
       })
     | null;
 
@@ -128,6 +133,14 @@ async function resolveParties(
       stateCode: clientRow?.state_code ?? null,
       currency: clientRow?.currency ?? "INR",
       isForeign: clientRow?.is_foreign ?? false,
+      tds: clientRow
+        ? {
+            tdsApplicable: clientRow.tds_applicable ?? false,
+            tdsKind: clientRow.tds_kind ?? "professional",
+            tdsRateOverride:
+              clientRow.tds_rate_override == null ? null : Number(clientRow.tds_rate_override),
+          }
+        : null,
     },
   };
 }
@@ -168,6 +181,62 @@ async function computeIntl(
     fxRate,
     inrEquivalent,
   };
+}
+
+function invoiceTds(
+  parties: ResolvedParties,
+  data: InvoiceCrudInput,
+  totals: ReturnType<typeof calculateInvoice>,
+  intl: Awaited<ReturnType<typeof computeIntl>>,
+): InvoiceTdsColumns & { tds_certificate_status: "not_applicable" | "pending" } {
+  const cols = computeInvoiceTds({
+    client: parties.client.tds,
+    invoiceToggle: data.tdsApplicable,
+    isForeign: intl.isForeign,
+    currency: intl.currency,
+    issueDate: data.issueDate,
+    taxableValue: Math.round((totals.subtotal - totals.discount) * 100) / 100,
+    total: intl.grandTotal,
+  });
+  return { ...cols, tds_certificate_status: cols.tds_applicable ? "pending" : "not_applicable" };
+}
+
+/**
+ * An invoice saved straight as "paid" needs a ledger row, or settlement
+ * (computed from the ledger) would call it unpaid. Cash = total − expected
+ * TDS; the TDS is recorded as deducted, certificate pending.
+ */
+async function recordPaidAtSave(
+  supabase: Awaited<ReturnType<typeof getServerSupabase>>,
+  args: { invoiceId: string; userId: string; currency: string; total: number; tds: number },
+): Promise<void> {
+  const { count } = await supabase
+    .from("invoice_payments")
+    .select("id", { count: "exact", head: true })
+    .eq("invoice_id", args.invoiceId);
+  if ((count ?? 0) > 0) return;
+  const tds = Math.min(args.tds, args.total);
+  const cash = Math.round((args.total - tds) * 100) / 100;
+  if (cash <= 0 && tds <= 0) return;
+  await supabase.from("invoice_payments").insert({
+    invoice_id: args.invoiceId,
+    user_id: args.userId,
+    source: "manual",
+    method: "other",
+    amount: cash,
+    tds_amount: tds,
+    currency: args.currency,
+    received_amount: cash,
+    received_currency: args.currency,
+    paid_at: new Date().toISOString(),
+    notes: "Recorded as paid when the invoice was saved.",
+  } as never);
+  if (tds > 0) {
+    await supabase
+      .from("invoices")
+      .update({ tds_deducted_amount: tds, payment_amount: cash } as never)
+      .eq("id", args.invoiceId);
+  }
 }
 
 /**
@@ -239,7 +308,9 @@ export async function createInvoiceAction(
     throw err;
   }
 
+  const tds = invoiceTds(parties, parsed.data, totals, intl);
   const insertRow = {
+    ...tds,
     user_id: userId,
     client_id: parsed.data.clientId ?? null,
     project_id: parsed.data.projectId ?? null,
@@ -269,7 +340,8 @@ export async function createInvoiceAction(
     is_export: intl.isForeign,
     fx_rate_to_inr: intl.fxRate,
     inr_equivalent: intl.inrEquivalent,
-    payment_amount: parsed.data.status === "paid" ? intl.grandTotal : null,
+    payment_amount:
+      parsed.data.status === "paid" ? intl.grandTotal - tds.tds_expected_amount : null,
     payment_recorded_at:
       parsed.data.status === "paid" ? new Date().toISOString() : null,
   };
@@ -288,6 +360,16 @@ export async function createInvoiceAction(
   }
 
   const invoiceId = (data as { id: string }).id;
+
+  if (parsed.data.status === "paid") {
+    await recordPaidAtSave(supabase, {
+      invoiceId,
+      userId,
+      currency: intl.currency,
+      total: intl.grandTotal,
+      tds: tds.tds_expected_amount,
+    });
+  }
 
   await replaceInvoiceItems(
     invoiceId,
@@ -406,7 +488,9 @@ export async function updateInvoiceAction(
     throw err;
   }
 
+  const tds = invoiceTds(parties, parsed.data, totals, intl);
   const update = {
+    ...tds,
     client_id: parsed.data.clientId ?? null,
     project_id: parsed.data.projectId ?? null,
     invoice_number: parsed.data.invoiceNumber,
@@ -443,6 +527,16 @@ export async function updateInvoiceAction(
     return { ok: false, error: await duplicateNumberMessage(parsed.data.invoiceNumber) };
   }
   if (error) return { ok: false, error: error.message };
+
+  if (parsed.data.status === "paid") {
+    await recordPaidAtSave(supabase, {
+      invoiceId: idParse.data,
+      userId,
+      currency: intl.currency,
+      total: intl.grandTotal,
+      tds: tds.tds_expected_amount,
+    });
+  }
 
   await replaceInvoiceItems(
     idParse.data,
@@ -562,6 +656,68 @@ export async function cancelInvoiceAction(
 
 // --- Status transitions ----------------------------------------------------
 
+/**
+ * "Mark paid" from the list/menu: settle the remaining balance through the
+ * same ledger path as every other payment. If the client deducts TDS, the
+ * expected TDS is recorded as deducted (certificate pending) and the rest
+ * as cash.
+ */
+async function markPaidInFull(invoiceId: string, userId: string, now: string): Promise<ActionResult> {
+  const { getAdminSupabase } = await import("@/lib/supabase/admin");
+  const { loadSettlement, recordInvoicePayment, issueReceiptForPayment } = await import("./record-payment");
+  const loaded = await loadSettlement(getAdminSupabase(), invoiceId);
+  if (!loaded || loaded.invoice.user_id !== userId) return { ok: false, error: "Invoice not found." };
+  const { invoice, settlement } = loaded;
+  if (settlement.settled) return { ok: true, message: "Already paid." };
+
+  const tds = settlement.tdsOutstanding;
+  const cash = Math.round((settlement.balance - tds) * 100) / 100;
+  const recorded = await recordInvoicePayment({
+    invoiceId,
+    source: "manual",
+    method: "other",
+    cashAmount: cash,
+    tds,
+    paidAt: now,
+    reference: null,
+    notes: "Marked paid in full.",
+    paymentMethodUsed: "upi_manual",
+  });
+  if (!recorded.ok) return { ok: false, error: recorded.error };
+
+  if (!recorded.duplicate && cash > 0) {
+    // Best-effort: the "Download receipt" button needs a receipt row.
+    void issueReceiptForPayment({
+      invoice,
+      ledgerId: recorded.ledgerId,
+      paymentMethod: "upi_manual",
+      cashAmount: cash,
+      tdsAmount: tds,
+      paidAt: now,
+      reference: `manual-${invoice.id.slice(0, 8)}-${Date.now()}`,
+    }).catch(() => {});
+  }
+
+  await recordActivity({
+    kind: "invoice_paid",
+    entityType: "invoice",
+    entityId: invoiceId,
+    title: "Invoice marked paid",
+  });
+  await createNotification({
+    type: "invoice_paid",
+    title: `Invoice ${invoice.invoice_number} marked paid`,
+    message:
+      tds > 0
+        ? `${formatCurrencyAmount(cash, invoice.currency)} received + ${formatCurrencyAmount(tds, invoice.currency)} TDS recorded. Collect the client's Form 16A.`
+        : `${formatCurrencyAmount(cash, invoice.currency)} has been recorded as paid.`,
+  });
+
+  revalidatePath("/dashboard/invoices");
+  revalidatePath(`/dashboard/invoices/${invoiceId}`);
+  return { ok: true, message: "Marked paid." };
+}
+
 export async function setInvoiceStatusAction(
   _prev: ActionResult | undefined,
   formData: FormData,
@@ -574,29 +730,19 @@ export async function setInvoiceStatusAction(
   const userId = await requireUserId();
   const supabase = await getServerSupabase();
   const now = new Date().toISOString();
-  const patch: Record<string, unknown> = { status: statusParse.data };
-  if (statusParse.data === "sent") patch.sent_at = now;
+
   if (statusParse.data === "paid") {
-    patch.paid_at = now;
-    patch.payment_recorded_at = now;
-    patch.payment_status = "paid";
+    return markPaidInFull(idParse.data, userId, now);
   }
 
-  const { data: invoiceRow, error } = await supabase
+  const patch: Record<string, unknown> = { status: statusParse.data };
+  if (statusParse.data === "sent") patch.sent_at = now;
+
+  const { error } = await supabase
     .from("invoices")
     .update(patch as never)
-    .select("id, user_id, invoice_number, total_amount, currency")
     .eq("id", idParse.data);
   if (error) return { ok: false, error: error.message };
-  const invoice = (invoiceRow?.[0] as
-    | {
-        id: string;
-        user_id: string;
-        invoice_number: string;
-        total_amount: number;
-        currency: string;
-      }
-    | undefined);
 
   await recordActivity({
     kind: `invoice_${statusParse.data}`,
@@ -604,27 +750,6 @@ export async function setInvoiceStatusAction(
     entityId: idParse.data,
     title: `Invoice marked ${statusParse.data}`,
   });
-
-  if (statusParse.data === "paid" && invoice) {
-    // Generate receipt row so the "Download Receipt" button on the detail
-    // page works even when paid from the list (no manual dialog used).
-    void generateReceiptForInvoice({
-      invoiceId: invoice.id,
-      userId,
-      paymentMethod: "upi_manual",
-      amount: Number(invoice.total_amount),
-      currency: invoice.currency,
-      paidAt: now,
-    }).catch(() => {
-      // Best-effort — don't fail the status flip if receipt minting fails.
-    });
-
-    await createNotification({
-      type: "invoice_paid",
-      title: `Invoice ${invoice.invoice_number} marked paid`,
-      message: `${formatCurrencyAmount(Number(invoice.total_amount), invoice.currency)} has been recorded as paid.`,
-    });
-  }
 
   revalidatePath("/dashboard/invoices");
   revalidatePath(`/dashboard/invoices/${idParse.data}`);
@@ -699,6 +824,12 @@ export async function duplicateInvoiceAction(
       client_state_code: orig.client_state_code,
       footer_note: orig.footer_note,
       hsn_sac: orig.hsn_sac,
+      tds_applicable: orig.tds_applicable ?? false,
+      tds_kind: orig.tds_kind ?? null,
+      tds_rate_pct: orig.tds_rate_pct ?? null,
+      tds_section: orig.tds_section ?? null,
+      tds_expected_amount: orig.tds_expected_amount ?? 0,
+      tds_certificate_status: orig.tds_applicable ? "pending" : "not_applicable",
     } as never)
     .select("id")
     .single();

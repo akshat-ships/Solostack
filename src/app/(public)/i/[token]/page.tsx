@@ -16,6 +16,8 @@ import { PublicUpiPanel } from "@/features/invoices/components/public-upi-panel"
 import { renderUpiQrSvg } from "@/features/invoices/upi";
 import { getOrCreateInvoiceVirtualAccount } from "@/features/billing/razorpay/smart-collect";
 import { formatCurrencyAmount } from "@/lib/format";
+import { getAdminSupabase } from "@/lib/supabase/admin";
+import { loadSettlement } from "@/features/invoices/record-payment";
 import { DEFAULT_DOCUMENT_BRAND } from "@/config/brand-colors";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +59,13 @@ export default async function PublicInvoicePage({ params }: Props) {
   const isInvoiceBranded = await ownerHasCustomBranding(shared.invoice.user_id);
   const payConnections = await getActiveConnectionsForOwner(shared.invoice.user_id);
   const accent = viewModel.brandColor ?? DEFAULT_DOCUMENT_BRAND;
-  const amountFormatted = fmt(Number(shared.invoice.total_amount), shared.invoice.currency);
+  // Settlement from the payment ledger (cash + TDS). The client pays
+  // `payableNow`: the balance minus TDS they are expected to deduct.
+  const settlementLoaded = await loadSettlement(getAdminSupabase(), shared.invoice.id);
+  const settlement = settlementLoaded?.settlement ?? null;
+  const invoiceTotal = Number(shared.invoice.total_amount);
+  const payableNow = settlement ? settlement.payableNow : invoiceTotal;
+  const amountFormatted = fmt(payableNow, shared.invoice.currency);
   const isInrInvoice = (shared.invoice.currency || "INR").toUpperCase() === "INR";
   const isInternationalInvoice = Boolean(viewModel.isExport) || !isInrInvoice;
 
@@ -68,19 +76,19 @@ export default async function PublicInvoicePage({ params }: Props) {
     const { svg, uri } = await renderUpiQrSvg({
       vpa: method.payout.vpa,
       payeeName: senderName,
-      amount: Number(shared.invoice.total_amount),
+      amount: payableNow,
       note: `Invoice ${viewModel.invoiceNumber}`,
       ref: viewModel.invoiceNumber,
     });
     upiPanelProps = { qrSvg: svg, vpa: method.payout.vpa, upiUri: uri };
-  } else if (method?.type === "upi_smart" && isInrInvoice && !isPaid) {
+  } else if (method?.type === "upi_smart" && isInrInvoice && !isPaid && payableNow > 0) {
     // Smart Collect: lazily create (or reuse) a per-invoice virtual account.
     try {
       const va = await getOrCreateInvoiceVirtualAccount(shared.invoice.id);
       const { svg, uri } = await renderUpiQrSvg({
         vpa: va.vpa,
         payeeName: senderName,
-        amount: Number(shared.invoice.total_amount),
+        amount: payableNow,
         note: `Invoice ${viewModel.invoiceNumber}`,
         ref: viewModel.invoiceNumber,
       });
@@ -110,11 +118,12 @@ export default async function PublicInvoicePage({ params }: Props) {
   const pdfUrl = getInvoicePdfShareUrl(token);
 
   const isPartiallyPaid = status === "partially_paid";
-  const paidSoFar =
-    isPartiallyPaid && Number(shared.invoice.payment_amount ?? 0) > 0
-      ? Math.min(Number(shared.invoice.payment_amount), Number(shared.invoice.total_amount))
-      : 0;
-  const balanceDue = Number(shared.invoice.total_amount) - paidSoFar;
+  const cashSoFar = isPaid ? 0 : (settlement?.cashReceived ?? 0);
+  const tdsSoFar = isPaid ? 0 : (settlement?.tdsRecorded ?? 0);
+  const paidSoFar = Math.min(cashSoFar + tdsSoFar, invoiceTotal);
+  const tdsToDeduct = isPaid ? 0 : (settlement?.tdsOutstanding ?? 0);
+  const showRunningBalance = paidSoFar > 0 || tdsToDeduct > 0;
+  const balanceDue = payableNow;
 
   const statusChip = isCancelled
     ? "bg-muted text-muted-foreground border-border line-through"
@@ -207,11 +216,16 @@ export default async function PublicInvoicePage({ params }: Props) {
                     {isPaid ? "Amount Paid" : "Amount Due"}
                   </p>
                   <p className="mt-1 text-3xl font-bold tabular-nums text-foreground">
-                    {paidSoFar > 0 ? fmt(balanceDue, shared.invoice.currency) : amountFormatted}
+                    {isPaid ? fmt(invoiceTotal, shared.invoice.currency) : amountFormatted}
                   </p>
                   {paidSoFar > 0 && (
                     <p className="mt-1 text-xs font-medium text-warning-strong">
                       {fmt(paidSoFar, shared.invoice.currency)} received
+                    </p>
+                  )}
+                  {tdsToDeduct > 0 && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      After {fmt(tdsToDeduct, shared.invoice.currency)} TDS you deduct
                     </p>
                   )}
                 </div>
@@ -363,19 +377,37 @@ export default async function PublicInvoicePage({ params }: Props) {
                       <dd className="text-right text-xs text-muted-foreground">Not applicable</dd>
                     </>
                   )}
-                  {paidSoFar > 0 && (
+                  {cashSoFar > 0 && (
                     <>
                       <dt className="text-xs text-muted-foreground">Paid to date</dt>
                       <dd className="text-right text-sm tabular-nums text-success-strong">
-                        -{fmt(paidSoFar, viewModel.currency)}
+                        -{fmt(cashSoFar, viewModel.currency)}
+                      </dd>
+                    </>
+                  )}
+                  {tdsSoFar > 0 && (
+                    <>
+                      <dt className="text-xs text-muted-foreground">TDS deducted</dt>
+                      <dd className="text-right text-sm tabular-nums text-success-strong">
+                        -{fmt(tdsSoFar, viewModel.currency)}
+                      </dd>
+                    </>
+                  )}
+                  {tdsToDeduct > 0 && (
+                    <>
+                      <dt className="text-xs text-muted-foreground">
+                        Less: TDS{viewModel.tdsSectionLabel ? ` (${viewModel.tdsSectionLabel})` : ""}, deducted by you
+                      </dt>
+                      <dd className="text-right text-sm tabular-nums text-muted-foreground">
+                        -{fmt(tdsToDeduct, viewModel.currency)}
                       </dd>
                     </>
                   )}
                   <dt className="border-t border-border pt-2 text-sm font-bold text-foreground">
-                    {isPaid ? "Total Paid" : paidSoFar > 0 ? "Balance Due" : "Amount Due"}
+                    {isPaid ? "Total Paid" : showRunningBalance ? "Net Payable" : "Amount Due"}
                   </dt>
                   <dd className="border-t border-border pt-2 text-right text-sm font-bold tabular-nums text-foreground">
-                    {fmt(paidSoFar > 0 ? balanceDue : viewModel.totalAmount, viewModel.currency)}
+                    {fmt(isPaid ? viewModel.totalAmount : balanceDue, viewModel.currency)}
                   </dd>
                 </dl>
               </div>

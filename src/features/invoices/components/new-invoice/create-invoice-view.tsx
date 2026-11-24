@@ -43,6 +43,7 @@ import { createInvoiceAction } from "../../actions";
 import { sendInvoiceAction } from "../../delivery";
 import { createRecurringInvoiceAction } from "../../recurring-actions";
 import { InvoiceItemRow, InvoiceItemsHeader } from "./invoice-item-row";
+import { useTdsPreview } from "./use-tds-preview";
 import { InvoiceSummaryCard } from "./invoice-summary-card";
 import { InvoicePreview } from "./invoice-preview";
 import { useProfile } from "@/features/profile/context";
@@ -216,6 +217,12 @@ export function CreateInvoiceView({
       }),
     [watched.items, effectiveTaxMode, effectiveGstRate, watched.discount],
   );
+  const tdsPreview = useTdsPreview({
+    client: selectedClient,
+    issueDate: watched.issueDate,
+    totals,
+    currency: selectedCurrency,
+  });
 
   // ── Inline Ivo drafting for Notes + Terms ─────────────────────────────────
   const [ivoDrafting, setIvoDrafting] = React.useState<null | "notes" | "terms">(null);
@@ -331,6 +338,7 @@ export function CreateInvoiceView({
         terms: values.terms || undefined,
         hsnSac: gstEnabled ? (values.hsnSac || "").trim() || undefined : undefined,
         lines: totalsForLines,
+        tdsApplicable: tdsPreview.payloadValue,
         timeEntryIds: Object.values(addedTime)
           .filter((meta) =>
             (values.items ?? []).some((it) => it.description === meta.description),
@@ -406,7 +414,7 @@ export function CreateInvoiceView({
       router.push("/dashboard/invoices");
       router.refresh();
     },
-    [addedTime, gstEnabled, router, selectedCurrency],
+    [addedTime, gstEnabled, router, selectedCurrency, tdsPreview.payloadValue],
   );
 
   const onSend = handleSubmit(
@@ -917,6 +925,7 @@ export function CreateInvoiceView({
                 <div className="sticky top-20 space-y-4">
                   <InvoiceSummaryCard
                     totals={totals}
+                    tds={tdsPreview}
                     gstRate={effectiveGstRate}
                     taxMode={effectiveTaxMode}
                     currency={selectedCurrency}
@@ -926,6 +935,7 @@ export function CreateInvoiceView({
                     <InvoicePreview
                       values={previewValues}
                       totals={totals}
+                      tds={tdsPreview.enabled ? tdsPreview : null}
                       clientName={selectedClientName}
                       clientCompany={selectedClient?.businessName ?? undefined}
                       clientEmail={selectedClient?.email ?? undefined}

@@ -36,9 +36,8 @@ import {
 } from "@/features/billing/razorpay/platform-orders";
 import { getUserPaymentMethod } from "@/features/billing/payment-methods";
 import { requireServerEnv } from "@/config/env";
-import { generateReceiptForInvoice } from "./receipts";
-import { sendInvoiceReceipt } from "./receipt-email";
-import { formatCurrencyAmount } from "@/lib/format";
+import { loadSettlement } from "./record-payment";
+import { settleGatewayPayment } from "./gateway-settlement";
 import type { InvoicePaymentAttemptRow, InvoiceRow } from "@/lib/supabase/types";
 
 export type PublicPaymentResult =
@@ -84,12 +83,26 @@ export async function createInvoicePaymentOrderAction(
   if (invoice.status === "paid") {
     return { ok: false, error: "This invoice has already been paid." };
   }
+  if (invoice.status === "cancelled") {
+    return { ok: false, error: "This invoice has been cancelled." };
+  }
 
-  const total = Number(invoice.total_amount);
-  if (!Number.isFinite(total) || total <= 0) {
+  // Charge what is due NOW: the balance after earlier payments, minus any TDS
+  // the client is expected to deduct (Track 1.2). Not the invoice total.
+  const loaded = await loadSettlement(admin, invoice.id);
+  if (!loaded || loaded.settlement.total <= 0) {
     return { ok: false, error: "This invoice has no amount due." };
   }
-  const amountPaise = Math.round(total * 100);
+  const payable = loaded.settlement.payableNow;
+  if (payable <= 0) {
+    return {
+      ok: false,
+      error: loaded.settlement.settled
+        ? "This invoice has already been paid."
+        : "Nothing is left to pay online. The remaining amount is TDS for your accounts team to deposit.",
+    };
+  }
+  const amountPaise = Math.round(payable * 100);
   const currency = invoice.currency || "INR";
 
   // Gate: freelancer must be on stackivo_managed.
@@ -121,7 +134,18 @@ export async function createInvoicePaymentOrderAction(
     .limit(1)
     .maybeSingle();
   const existing = existingRow as InvoicePaymentAttemptRow | null;
-  if (existing?.razorpay_order_id) {
+  // Reuse only if it is for the amount due now (a part-payment changes it)
+  // and that order hasn't already been paid.
+  let reusable = Boolean(existing?.razorpay_order_id) && Math.round(Number(existing?.amount) * 100) === amountPaise;
+  if (reusable && existing?.razorpay_order_id) {
+    const { count } = await admin
+      .from("invoice_payment_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("razorpay_order_id", existing.razorpay_order_id)
+      .eq("status", "captured");
+    reusable = (count ?? 0) === 0;
+  }
+  if (reusable && existing?.razorpay_order_id) {
     return {
       ok: true,
       keyId: env.razorpayKeyId,
@@ -154,7 +178,7 @@ export async function createInvoicePaymentOrderAction(
     await admin.from("invoice_payment_attempts").insert({
       invoice_id: invoice.id,
       user_id: invoice.user_id,
-      amount: total,
+      amount: payable,
       currency,
       status: "failed",
       payment_method: "stackivo_managed",
@@ -168,7 +192,7 @@ export async function createInvoicePaymentOrderAction(
     invoice_id: invoice.id,
     user_id: invoice.user_id,
     razorpay_order_id: order.id,
-    amount: total,
+    amount: payable,
     currency,
     status: "created",
     payment_method: "stackivo_managed",
@@ -256,14 +280,16 @@ export async function verifyInvoicePaymentAction(input: {
   if (!attempt) {
     return { ok: false, error: "Payment order does not match this invoice." };
   }
-  const expectedAmount = Number(invoice.total_amount);
+  // The order amount was fixed server-side when the order was created, and
+  // the signature below binds this payment to that order, so the attempt's
+  // amount is what was captured.
   const attemptAmount = Number(attempt.amount);
   if (
     !Number.isFinite(attemptAmount) ||
-    Math.round(attemptAmount * 100) !== Math.round(expectedAmount * 100) ||
+    attemptAmount <= 0 ||
     (attempt.currency || "INR").toUpperCase() !== (invoice.currency || "INR").toUpperCase()
   ) {
-    return { ok: false, error: "Payment order amount does not match this invoice." };
+    return { ok: false, error: "Payment order does not match this invoice." };
   }
 
   // HMAC verify with PLATFORM secret -----------------------------------
@@ -282,31 +308,20 @@ export async function verifyInvoicePaymentAction(input: {
     return { ok: false, error: "Invalid payment signature." };
   }
 
-  // Persist payment + flip invoice ------------------------------------
+  // Ledger + status + receipt + notifications (shared with the webhook) --
   const now = new Date().toISOString();
-  const total = Number(invoice.total_amount);
-
-  const { data: flipped, error: flipError } = await admin
-    .from("invoices")
-    .update({
-      status: "paid",
-      paid_at: now,
-      payment_status: "captured",
-      payment_method: "razorpay",
-      payment_method_used: "stackivo_managed",
-      payment_reference: input.razorpayPaymentId,
-      payment_amount: total,
-      payment_recorded_at: now,
-    } as never)
-    .eq("id", invoice.id)
-    // Guard against racing with the webhook — only flip if not paid yet.
-    .neq("status", "paid")
-    .select("id");
-  if (flipError) return { ok: false, error: "Could not record the payment. Please contact the sender." };
-  if (!flipped || flipped.length === 0) {
-    // The webhook (or a double-submit) already recorded this payment. Stop
-    // here so the owner doesn't get duplicate "paid" notifications/activity.
-    return { ok: true, alreadyPaid: true };
+  const settled = await settleGatewayPayment({
+    invoiceId: invoice.id,
+    paymentId: input.razorpayPaymentId,
+    amountPaise: Math.round(attemptAmount * 100),
+    currency: invoice.currency,
+    paidAt: now,
+    via: "stackivo_managed",
+    origin: "checkout_verify",
+    orderId: input.razorpayOrderId,
+  });
+  if (!settled.ok) {
+    return { ok: false, error: "Could not record the payment. Please contact the sender." };
   }
 
   await admin
@@ -317,7 +332,7 @@ export async function verifyInvoicePaymentAction(input: {
         user_id: invoice.user_id,
         razorpay_order_id: input.razorpayOrderId,
         razorpay_payment_id: input.razorpayPaymentId,
-        amount: total,
+        amount: attemptAmount,
         currency: invoice.currency,
         status: "captured",
         payment_method: "stackivo_managed",
@@ -326,66 +341,7 @@ export async function verifyInvoicePaymentAction(input: {
       { onConflict: "razorpay_payment_id" },
     );
 
-  // Receipt + client lookup -------------------------------------------
-  let payerEmail: string | null = null;
-  let payerName: string | null = null;
-  if (invoice.client_id) {
-    const { data: client } = await admin
-      .from("clients")
-      .select("email, full_name")
-      .eq("id", invoice.client_id)
-      .maybeSingle();
-    const c = client as { email?: string | null; full_name?: string | null } | null;
-    payerEmail = c?.email ?? null;
-    payerName = c?.full_name ?? null;
-  }
-
-  try {
-    await generateReceiptForInvoice({
-      invoiceId: invoice.id,
-      userId: invoice.user_id,
-      paymentMethod: "stackivo_managed",
-      amount: total,
-      currency: invoice.currency,
-      paidAt: now,
-      payerEmail,
-      payerName,
-      reference: input.razorpayPaymentId,
-    });
-  } catch {
-    // Receipt generation failures don't reverse the payment — log and
-    // continue. The receipt will be generated lazily on first read if
-    // missing.
-  }
-
-  await admin.from("activity_events").insert({
-    user_id: invoice.user_id,
-    kind: "invoice_paid",
-    entity_type: "invoice",
-    entity_id: invoice.id,
-    title: `Invoice ${invoice.invoice_number} paid`,
-    metadata: {
-      via: "stackivo_managed",
-      payment_id: input.razorpayPaymentId,
-      amount: total,
-      currency: invoice.currency,
-    },
-  } as never);
-
-  await admin.from("notifications").insert({
-    user_id: invoice.user_id,
-    type: "invoice_paid",
-    title: `Invoice ${invoice.invoice_number} paid`,
-    message: `Your client just paid ${formatCurrencyAmount(Number(invoice.total_amount), invoice.currency)}. Payout to your bank in 1-2 business days.`,
-  } as never);
-
-  if (payerEmail) {
-    void sendInvoiceReceipt({
-      invoiceId: invoice.id,
-      toEmail: payerEmail,
-      toName: payerName,
-    });
-  }
+  if (settled.duplicate) return { ok: true, alreadyPaid: true };
 
   revalidatePath("/dashboard/invoices");
   revalidatePath(`/dashboard/invoices/${invoice.id}`);

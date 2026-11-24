@@ -11,6 +11,7 @@
  * dedupe key in automation_runs to prevent double-generation on retries.
  */
 
+import { computeInvoiceTds } from "@/features/invoices/tds-snapshot";
 import { NextResponse } from "next/server";
 
 import { requireServerEnv } from "@/config/env";
@@ -85,7 +86,7 @@ async function getClient(supabase: SupabaseClient<Database>, clientId: string | 
   if (!clientId) return null;
   const { data } = await supabase
     .from("clients")
-    .select("gst_registered, state_code, currency, is_foreign")
+    .select("gst_registered, state_code, currency, is_foreign, tds_applicable, tds_kind, tds_rate_override")
     .eq("id", clientId)
     .maybeSingle();
   return data as {
@@ -93,6 +94,9 @@ async function getClient(supabase: SupabaseClient<Database>, clientId: string | 
     state_code: string | null;
     currency: string;
     is_foreign: boolean;
+    tds_applicable: boolean | null;
+    tds_kind: "professional" | "technical" | null;
+    tds_rate_override: number | string | null;
   } | null;
 }
 
@@ -187,8 +191,26 @@ async function generateInvoiceFromTemplate(
   const nextNumber = orgNumbering.next;
   const invoiceNumber = formatInvoiceNumber(prefix, nextNumber, padding);
 
+  // TDS snapshot (Track 1.2): same rule as invoices created by hand.
+  const tds = computeInvoiceTds({
+    client: client
+      ? {
+          tdsApplicable: client.tds_applicable ?? false,
+          tdsKind: client.tds_kind ?? "professional",
+          tdsRateOverride: client.tds_rate_override == null ? null : Number(client.tds_rate_override),
+        }
+      : null,
+    isForeign,
+    currency,
+    issueDate: issueDateStr,
+    taxableValue: Math.round((totals.subtotal - totals.discount) * 100) / 100,
+    total: grandTotal,
+  });
+
   // Insert invoice
   const insertRow = {
+    ...tds,
+    tds_certificate_status: tds.tds_applicable ? "pending" : "not_applicable",
     user_id: userId,
     // Service-role insert: no request org, so set it explicitly or the
     // trigger would file a team org's invoice under the owner's personal org.
@@ -221,8 +243,11 @@ async function generateInvoiceFromTemplate(
     is_export: isForeign,
     fx_rate_to_inr: fxRate,
     inr_equivalent: inrEquivalent,
-    payment_amount: recurring.status_on_create === "sent" ? grandTotal : null,
-    payment_recorded_at: recurring.status_on_create === "sent" ? new Date().toISOString() : null,
+    // A SENT invoice is unpaid: no payment amount. (Setting it to the total
+    // here made every auto-sent invoice look fully paid in Pulse and stopped
+    // Ivo's reminders.)
+    payment_amount: null,
+    payment_recorded_at: null,
   };
 
   const { data: invoice, error: insertError } = await admin
