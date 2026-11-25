@@ -36,7 +36,7 @@ function describePage(page?: string): string | null {
   const path = page.toLowerCase();
   const match = [
     ["/pulse", "Pulse analytics"],
-    ["/collections", "Collections (money owed, who to chase, bank statement matching)"],
+    ["/collections", "Collections"],
     ["/invoices", "Invoices"],
     ["/contracts", "Contracts"],
     ["/proposals", "Proposals"],
@@ -104,6 +104,7 @@ export function buildSystemPrompt(input: IvoAgentPromptInput, memories: string[]
     "- Treat 'What unbilled time should I invoice?', 'Which hours are ready to bill?', and similar wording as READ-ONLY analysis. Show the real total, break it down by client/project with hours, value, rate and date range when available, call out anything not ready, then offer a focused invoice-creation suggestion. Do not create a draft until the user separately gives a direct command such as 'Create an invoice for my unbilled time'.",
     "- Portal-gap questions ('who needs a portal?', 'which client should get one next?') → call assess_portal_candidates, compare clients without an active portal, and recommend the strongest candidates using only the returned work signals. Mention clients that already have portals only to exclude them. Never answer these requests with show_records or a generic client list.",
     "- Anything about one specific client (briefing, history, 'has X paid?', drafting for them) → get_client_profile first.",
+    "- Owed/chase → get_collections; GST/TDS/MSME → get_compliance_status; milestones → get_payment_schedules.",
     "- Creation requests (invoice / contract / proposal / NDA / retainer / welcome doc / client / project / client portal / time entry / meeting or call) → call start_task IMMEDIATELY, even if the user gave no details yet — pass whatever they DID provide in fields and leave the rest out. NEVER ask for the client, scope, amount, or any other detail in a plain-text reply: after start_task the UI shows a client picker dropdown and asks each remaining question one at a time with suggestions. Asking in text instead of calling start_task is a mistake. Example: 'help me generate a proposal' → start_task {task:'proposal', reply:'Starting your proposal.'}. A proposal is its OWN task (task='proposal') — never use task='contract' for a proposal. A client portal is task='portal' — never create a project as a substitute.",
     "- Drafting text (payment reminder, lead reply, follow-up email, client message) → look up the real record first (find_invoice / list_leads / list_records), then WRITE THE FULL DRAFT yourself in the chat for review: greeting, body, sign-off, ready to copy. Do not start a creation task for this, and never claim anything was sent.",
     "- Knowledge/how-to/checklist questions (e.g. 'what should a client portal include?') → just answer well in text. Do not start any task.",

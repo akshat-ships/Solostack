@@ -26,6 +26,17 @@ describe("knowledge retrieval — routing", () => {
     ["how do I delete my data", "data-privacy"],
     ["is my data safe", "data-privacy"],
     ["how do I contact support", "support"],
+    // Track 4.1: Tracks 1–3 features.
+    ["where do I see TDS deducted by clients", "tds"],
+    ["client has not paid after 45 days msme interest", "msme"],
+    ["how do I issue a credit note", "credit-notes"],
+    ["export gstr-1 for my CA", "compliance-page"],
+    ["can I upload my bank statement to match payments", "collections"],
+    ["client says they've paid with a UTR", "payment-reports"],
+    ["can I pause reminders for one client", "reminders"],
+    ["can I take a deposit upfront", "milestones"],
+    ["how do I remove powered by stackivo", "white-label"],
+    ["can my chartered accountant get read only access", "accountant"],
   ];
 
   for (const [question, expected] of cases) {

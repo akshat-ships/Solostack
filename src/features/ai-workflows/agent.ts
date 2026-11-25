@@ -45,6 +45,7 @@ import { AI_WORKFLOWS, NO_CLIENT_SENTINEL, NO_PROJECT_SENTINEL } from "./types";
 import type { IvoMode, IvoRuntimeDecision } from "./conversation-types";
 import type { IvoResolvedResource } from "./resource-mentions";
 import { buildSystemPrompt } from "./agent-prompt";
+import { readCollections, readCompliance, readPaymentSchedules } from "./money-reads";
 
 const MAX_ROUNDS = 4;
 // Tool-result size is now budgeted in `retrieval.ts`, which drops whole
@@ -221,6 +222,34 @@ function buildTools(input: IvoAgentInput): GroqToolDefinition[] {
           },
           required: ["query"],
         },
+      },
+    },
+    // ---- Track 4.1: money & compliance reads ------------------------------
+    {
+      type: "function",
+      function: {
+        name: "get_collections",
+        description:
+          "Read what the user is owed right now: ageing buckets (not due / 1-30 / 31-60 / 61-90 / 90+ days), who to chase today and why, cash likely this week / in 8-30 days (an ESTIMATE from client payment habits), clients owing most with how late they usually pay, and client 'I've paid' reports waiting for the user to confirm. ALWAYS call this for questions like 'who owes me', 'who should I chase', 'how much will come in this week', 'any payments reported', 'what's overdue'. Quote expectedCash as likely, never certain. A pending payment report is the client's claim, not money received: tell the user to check their bank and confirm it on the invoice.",
+        parameters: { type: "object", properties: {}, required: [] },
+      },
+    },
+    {
+      type: "function",
+      function: {
+        name: "get_compliance_status",
+        description:
+          "Read the user's Indian compliance position: upcoming GSTR-1/GSTR-3B due dates (from their filing frequency), GST registration threshold vs this FY's turnover, invoices failing GST document checks, TDS deducted and Form 16A certificates still pending (per client), invoices past the MSME 45-day limit, and the credit-note cut-off. ALWAYS call this for GST/TDS/MSME/credit-note/due-date questions. Give dates and counts exactly as returned; never state a tax rate, section, threshold or due date from memory. If filing frequency isn't set, say so and point to the Compliance page. Mention that Stackivo doesn't file returns and a CA should confirm anything material.",
+        parameters: { type: "object", properties: {}, required: [] },
+      },
+    },
+    {
+      type: "function",
+      function: {
+        name: "get_payment_schedules",
+        description:
+          "Read proposal payment schedules (deposit + milestones + balance): which payments are paid, invoiced, or ready to invoice now that the client accepted. Use for 'what can I bill now', 'did they pay the deposit', 'milestones' questions.",
+        parameters: { type: "object", properties: {}, required: [] },
       },
     },
     // ---- ROUTE tools (terminate the loop) --------------------------------
@@ -942,6 +971,12 @@ async function executeReadTool(
       );
     } else if (name === "remember") {
       output = await execRemember(input.userId, String(args.fact ?? ""));
+    } else if (name === "get_collections") {
+      output = await readCollections();
+    } else if (name === "get_compliance_status") {
+      output = await readCompliance();
+    } else if (name === "get_payment_schedules") {
+      output = await readPaymentSchedules();
     } else {
       output = { error: `Unknown tool ${name}` };
     }
@@ -1126,6 +1161,12 @@ function statusLabel(tool: string, args: Record<string, unknown>): string {
         : "Pulling up that client…";
     case "remember":
       return "Noting that down…";
+    case "get_collections":
+      return "Checking who owes you…";
+    case "get_compliance_status":
+      return "Checking GST, TDS and MSME…";
+    case "get_payment_schedules":
+      return "Checking payment schedules…";
     default:
       return "Working on it…";
   }
@@ -1162,6 +1203,12 @@ function retrievalScope(tool: string, args: Record<string, unknown>): string {
       return "trailing 12 months plus current month";
     case "assess_portal_candidates":
       return "all owned clients, portals, and current shared-work signals";
+    case "get_collections":
+      return "open invoices of the active workspace, as of today (IST)";
+    case "get_compliance_status":
+      return "current financial year, active workspace";
+    case "get_payment_schedules":
+      return "8 most recent proposals with a payment schedule";
     default:
       return "all";
   }

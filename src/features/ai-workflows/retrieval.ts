@@ -167,3 +167,13 @@ export function asRetrieval(source: string, scope: string, output: unknown): Ivo
   if (Array.isArray(output)) return retrievedRecords(source, scope, output);
   return retrievedValue(source, scope, output);
 }
+
+/**
+ * Keep a read under the retrieval budget by dropping trailing list items
+ * (least important last) rather than letting the whole read fail as too large.
+ */
+export function fitList<T>(base: Record<string, unknown>, key: string, items: T[], budget = 5500) {
+  let kept = items;
+  while (kept.length > 1 && JSON.stringify({ ...base, [key]: kept }).length > budget) kept = kept.slice(0, -1);
+  return { ...base, [key]: kept, ...(kept.length < items.length ? { omitted: items.length - kept.length } : {}) };
+}
