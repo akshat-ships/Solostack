@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AlertTriangle, CalendarClock, CheckCircle2, ExternalLink, FileCheck2, Scale } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Download, ExternalLink, FileCheck2, FileSpreadsheet, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
@@ -9,6 +9,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { runHealthCheck } from "@/features/compliance/check/server";
 import { setGstFilingFrequencyAction } from "@/features/compliance/check/actions";
+import { loadGstr1 } from "@/features/compliance/gstr1/server";
 import {
   GST_REGISTRATION_THRESHOLDS,
   daysBetween,
@@ -22,7 +23,39 @@ export const dynamic = "force-dynamic";
 const fmtDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-export default async function CompliancePage() {
+/** Recent return periods, newest first: "2026-11" months or "2026-27-Q3" quarters. */
+function recentPeriods(today: string, quarterly: boolean): Array<{ key: string; label: string }> {
+  const y = Number(today.slice(0, 4));
+  const m = Number(today.slice(5, 7));
+  const out: Array<{ key: string; label: string }> = [];
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  if (!quarterly) {
+    for (let i = 0; i < 4; i += 1) {
+      const d = new Date(Date.UTC(y, m - 1 - i, 1));
+      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      out.push({ key, label: `${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}` });
+    }
+    return out;
+  }
+  // FY quarter of a month: Apr–Jun = Q1 … Jan–Mar = Q4.
+  let fy = m >= 4 ? y : y - 1;
+  let q = m >= 4 ? Math.floor((m - 4) / 3) + 1 : 4;
+  for (let i = 0; i < 3; i += 1) {
+    out.push({ key: `${fy}-${String((fy + 1) % 100).padStart(2, "0")}-Q${q}`, label: `Q${q} FY ${fy}-${String((fy + 1) % 100).padStart(2, "0")}` });
+    q -= 1;
+    if (q === 0) {
+      q = 4;
+      fy -= 1;
+    }
+  }
+  return out;
+}
+
+export default async function CompliancePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const supabase = await getServerSupabase();
   const {
     data: { user },
@@ -30,6 +63,7 @@ export default async function CompliancePage() {
   if (!user) redirect(AUTH_LOGIN_ROUTE);
 
   const h = await runHealthCheck();
+  const sp = await searchParams;
   const inr = (n: number) => formatMoney(n, "INR");
   const gstRegistered = h.seller?.gst_registered ?? false;
   const frequency = h.seller?.gst_filing_frequency ?? null;
@@ -40,6 +74,12 @@ export default async function CompliancePage() {
   const threshold = gstRegistrationThreshold(h.seller?.state_code ?? null);
   const nearThreshold = !gstRegistered && h.turnover >= threshold * 0.75;
   const nearEInvoice = gstRegistered && h.turnover >= GST_REGISTRATION_THRESHOLDS.eInvoicing * 0.8;
+
+  // GSTR-1: default to the period just finished (that's the one being filed now).
+  const periods = recentPeriods(h.today, frequency === "quarterly");
+  const requested = typeof sp.gstr1 === "string" ? sp.gstr1 : null;
+  const selectedPeriod = periods.find((p) => p.key === requested)?.key ?? periods[1]?.key ?? periods[0].key;
+  const gstr1 = gstRegistered ? await loadGstr1(selectedPeriod) : null;
 
   return (
     <div className="space-y-6">
@@ -137,6 +177,69 @@ export default async function CompliancePage() {
               {nearThreshold
                 ? `Invoices in Stackivo this year add up to ${inr(h.turnover)}. Service providers must register for GST above ${inr(threshold)} of turnover in a year (counting all your income, not just Stackivo). Talk to your CA before you cross it.`
                 : `Invoices in Stackivo this year add up to ${inr(h.turnover)}. Above ${inr(GST_REGISTRATION_THRESHOLDS.eInvoicing)} of aggregate turnover, B2B invoices need an e-invoice (IRN) from the GST portal, which Stackivo doesn't generate yet.`}
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* GSTR-1 export */}
+      {gstRegistered && gstr1 && (
+        <Card>
+          <CardContent className="space-y-4 p-4 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
+                <h2 className="text-sm font-semibold">GSTR-1 for {gstr1.label}</h2>
+              </div>
+              <Button asChild size="sm">
+                <a href={`/api/compliance/gstr1?period=${selectedPeriod}`}>
+                  <Download className="h-4 w-4" /> Download workbook
+                </a>
+              </Button>
+            </div>
+            <nav className="flex flex-wrap gap-2" aria-label="Return period">
+              {periods.map((p) => (
+                <Button key={p.key} asChild size="sm" variant={p.key === selectedPeriod ? "default" : "outline"}>
+                  <Link href={`/dashboard/compliance?gstr1=${p.key}`} scroll={false}>{p.label}</Link>
+                </Button>
+              ))}
+            </nav>
+            {gstr1.summary.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No invoices or credit notes with GST in this period.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-muted-foreground">
+                      <th className="py-1.5 pr-4 font-medium">Table</th>
+                      <th className="py-1.5 pr-4 text-right font-medium">Documents</th>
+                      <th className="py-1.5 pr-4 text-right font-medium">Taxable value</th>
+                      <th className="py-1.5 text-right font-medium">Tax</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {gstr1.summary.map((s) => (
+                      <tr key={s.section}>
+                        <td className="py-2 pr-4">{s.section}</td>
+                        <td className="py-2 pr-4 text-right tabular-nums">{s.documents}</td>
+                        <td className="py-2 pr-4 text-right tabular-nums">{inr(s.taxable)}</td>
+                        <td className="py-2 text-right tabular-nums">{inr(s.tax)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {gstr1.warnings.length > 0 && (
+              <ul className="space-y-1 rounded-lg border border-warning-subtle bg-warning-subtle p-3">
+                {gstr1.warnings.slice(0, 8).map((w) => (
+                  <li key={w} className="text-xs text-warning-strong">{w}</li>
+                ))}
+              </ul>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Sheets follow the GST offline tool&apos;s columns (b2b, b2cl, b2cs, cdnr, cdnur, exp, HSN B2B/B2C, docs). Give it to your
+              CA or paste into the offline tool, and check the totals against these figures before filing.
             </p>
           </CardContent>
         </Card>
