@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { primaryNav, secondaryNav, type NavItem } from "@/constants/navigation";
 import { SidebarNav } from "./sidebar-nav";
+import { ACCOUNTANT_NAV_HREFS } from "@/features/organizations/accountant-access";
 
 const SIDEBAR_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
@@ -18,7 +19,7 @@ const SIDEBAR_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
     label: "Documents",
     items: primaryNav.filter((item) =>
-      ["Documents", "Templates", "Invoices"].includes(item.title),
+      ["Documents", "Templates", "Invoices", "Compliance"].includes(item.title),
     ),
   },
   {
@@ -27,7 +28,11 @@ const SIDEBAR_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   },
 ];
 
-export function AppSidebar() {
+export function AppSidebar({ accountant = false }: { accountant?: boolean }) {
+  // Accountants (Track 1.8) see only the money side.
+  const groups = accountant
+    ? [{ label: "Accounts", items: primaryNav.filter((i) => ACCOUNTANT_NAV_HREFS.has(i.href)) }]
+    : SIDEBAR_GROUPS;
   const [collapsed, setCollapsed] = React.useState(() => {
     if (typeof window === "undefined") return false;
     const pref = localStorage.getItem("stackivo:sidebar-behaviour");
@@ -107,7 +112,7 @@ export function AppSidebar() {
 
       <div className="min-h-0 flex-1 overflow-hidden px-2 py-3 [@media(max-height:720px)]:overflow-y-auto">
         <div className="space-y-3">
-          {SIDEBAR_GROUPS.map((group) => (
+          {groups.map((group) => (
             <div key={group.label}>
               {!collapsed && (
                 <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/55">

@@ -32,6 +32,8 @@ interface Props {
   /** Cash + TDS already received — a credit beyond what's unpaid means a refund. */
   received: number;
   canIssue: boolean;
+  /** Viewer/accountant: list and PDFs only. */
+  readOnly?: boolean;
   today: string;
 }
 
@@ -119,7 +121,7 @@ export function CreditNotesCard(props: Props) {
                       <Download className="h-4 w-4" /> PDF
                     </a>
                   </Button>
-                  {cn.status === "issued" && (
+                  {cn.status === "issued" && !props.readOnly && (
                     <form
                       action={cancel}
                       onSubmit={async (e) => {

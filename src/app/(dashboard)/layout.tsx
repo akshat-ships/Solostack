@@ -3,6 +3,10 @@ import { requireOnboarded } from "@/features/onboarding/server";
 import { getCurrentSubscription } from "@/features/subscription/server";
 import { DashboardSupportLayer } from "@/features/support/dashboard-support";
 import { OnboardingTour } from "@/features/onboarding/components/onboarding-tour";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { getCurrentOrgRole } from "@/features/organizations/server-context";
+import { ACCOUNTANT_HOME, accountantCanOpen } from "@/features/organizations/accountant-access";
 
 /**
  * Dashboard group layout.
@@ -29,11 +33,20 @@ export default async function DashboardGroupLayout({
 
   const { currentOrgId, ...profile } = onboarded;
 
+  // Accountants (Track 1.8) only get the money side; RLS (0109) enforces the
+  // same boundary, this just avoids showing them empty pages.
+  const role = currentOrgId ? await getCurrentOrgRole() : null;
+  const accountant = role === "accountant";
+  if (accountant) {
+    const pathname = (await headers()).get("x-pathname") ?? "";
+    if (pathname.startsWith("/dashboard") && !accountantCanOpen(pathname)) redirect(ACCOUNTANT_HOME);
+  }
+
   return (
-    <DashboardShell profile={profile} subscription={subscription} currentOrgId={currentOrgId}>
+    <DashboardShell profile={profile} subscription={subscription} currentOrgId={currentOrgId} accountant={accountant}>
       {children}
       <DashboardSupportLayer identity={{ plan: subscription?.plan ?? "free" }} />
-      <OnboardingTour done={profile.tourCompleted} />
+      {!accountant && <OnboardingTour done={profile.tourCompleted} />}
     </DashboardShell>
   );
 }

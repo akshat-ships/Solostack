@@ -28,17 +28,20 @@ export function DashboardShell({
   profile,
   subscription,
   currentOrgId,
+  accountant = false,
 }: {
   children: React.ReactNode;
   profile: BusinessProfile;
   subscription: CurrentSubscription | null;
   currentOrgId: string;
+  /** Read-only accountant in this org (Track 1.8): trimmed navigation. */
+  accountant?: boolean;
 }) {
   return (
     <DashboardShellProviders profile={profile} subscription={subscription} currentOrgId={currentOrgId}>
       <div className="flex min-h-[100dvh] w-full bg-background">
-        <AppSidebar />
-        <MobileNav />
+        <AppSidebar accountant={accountant} />
+        <MobileNav accountant={accountant} />
         <div
           data-dashboard-content
           className="flex min-w-0 flex-1 flex-col"
@@ -70,7 +73,7 @@ export function DashboardShell({
           <div id="stackivo-ai-panel-slot" className="flex h-full w-full" />
         </div>
         <PullToRefresh />
-        <MobileBottomNav />
+        {!accountant && <MobileBottomNav />}
       </div>
     </DashboardShellProviders>
   );

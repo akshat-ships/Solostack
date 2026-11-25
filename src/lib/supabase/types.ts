@@ -104,7 +104,7 @@ export type SubscriptionPlanRow = "free" | "pro" | "business";
 
 // --- Organization / Team enums ----------------------------------------------
 
-export type OrgRole = "owner" | "admin" | "member" | "viewer";
+export type OrgRole = "owner" | "admin" | "member" | "viewer" | "accountant";
 export type ProjectMemberRole = "lead" | "member" | "viewer";
 
 // --- Table row types --------------------------------------------------------

@@ -101,7 +101,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<"admin" | "member" | "viewer">("member");
+  const [inviteRole, setInviteRole] = useState<"admin" | "member" | "viewer" | "accountant">("member");
   const [removeConfirm, setRemoveConfirm] = useState<string | null>(null);
   const [transferConfirm, setTransferConfirm] = useState<string | null>(null);
   const [profitability, setProfitability] = React.useState<Profitability | null>(null);
@@ -373,6 +373,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
       case "admin": return "secondary";
       case "member": return "outline";
       case "viewer": return "secondary";
+      case "accountant": return "outline";
       default: return "outline";
     }
   };
@@ -383,6 +384,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
       case "admin": return "Manage members, projects, organization settings";
       case "member": return "Access projects, create invoices, contracts, time entries";
       case "viewer": return "Read-only access to projects and documents";
+      case "accountant": return "Read-only invoices, credit notes, TDS and GST reports. No projects, contracts or client conversations";
       default: return "";
     }
   };
@@ -628,7 +630,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="invite-role">Role</Label>
-                    <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as "admin" | "member" | "viewer")}>
+                    <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as "admin" | "member" | "viewer" | "accountant")}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
@@ -636,6 +638,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                         <SelectItem value="admin">Admin — manage members, projects, settings</SelectItem>
                         <SelectItem value="member">Member — access projects, create content</SelectItem>
                         <SelectItem value="viewer">Viewer — read-only access</SelectItem>
+                        <SelectItem value="accountant">Accountant / CA — invoices, GST and TDS only (free seat)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -719,6 +722,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                                   <SelectItem value="admin">Admin</SelectItem>
                                   <SelectItem value="member">Member</SelectItem>
                                   <SelectItem value="viewer">Viewer</SelectItem>
+                                  <SelectItem value="accountant" disabled>Accountant</SelectItem>
                                 </SelectContent>
                               </Select>
                             )}
@@ -745,7 +749,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                               </AlertDialog>
                             )}
                             {/* Transfer Ownership */}
-                            {is_owner && member.user_id !== org.owner_user_id && member.role !== "viewer" && (
+                            {is_owner && member.user_id !== org.owner_user_id && member.role !== "viewer" && member.role !== "accountant" && (
                               <AlertDialog open={transferConfirm === member.id} onOpenChange={(open) => setTransferConfirm(open ? member.id : null)}>
                                 <AlertDialogTrigger asChild>
                                   <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
@@ -782,12 +786,13 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
               <CardTitle>Role permissions</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 {[
                   { role: "owner", desc: "Full control including billing, deletion, ownership transfer" },
                   { role: "admin", desc: "Manage members, projects, organization settings" },
                   { role: "member", desc: "Access projects, create invoices, contracts, time entries" },
                   { role: "viewer", desc: "Read-only access to projects and documents" },
+                  { role: "accountant", desc: "Your CA: read-only invoices, credit notes, TDS and GST reports. Doesn't use a paid seat" },
                 ].map(({ role, desc }) => (
                   <div key={role} className="space-y-1 p-3 rounded-lg border bg-muted/30">
                     <div className="flex items-center gap-2">

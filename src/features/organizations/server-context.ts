@@ -82,3 +82,32 @@ function isUuid(value: string | null): value is string {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
   );
 }
+
+/**
+ * The signed-in user's role in the active organization (Track 1.8).
+ * Null when there is no active org or membership. Memoised per request.
+ */
+export const getCurrentOrgRole = cache(async (): Promise<import("@/lib/supabase/types").OrgRole | null> => {
+  const orgId = await getCurrentOrganizationId();
+  if (!orgId) return null;
+  const { getServerSupabase } = await import("@/lib/supabase/server");
+  const supabase = await getServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data } = await supabase
+    .from("organization_members")
+    .select("role, joined_at, revoked_at")
+    .eq("organization_id", orgId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const m = data as { role: import("@/lib/supabase/types").OrgRole; joined_at: string | null; revoked_at: string | null } | null;
+  if (!m || !m.joined_at || m.revoked_at) return null;
+  return m.role;
+});
+
+/** Roles that can only read (no creating, sending or recording). */
+export function isReadOnlyRole(role: import("@/lib/supabase/types").OrgRole | null): boolean {
+  return role === "viewer" || role === "accountant";
+}

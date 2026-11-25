@@ -17,6 +17,7 @@ import { CreditNotesCard } from "@/features/compliance/credit-notes/components/c
 import { listCreditNotesForInvoice } from "@/features/compliance/credit-notes/server";
 import { istDateOf } from "@/features/compliance/msme/claim";
 import { checkInvoiceById } from "@/features/compliance/check/server";
+import { getCurrentOrgRole, isReadOnlyRole } from "@/features/organizations/server-context";
 import { InvoiceStatusBadge } from "@/features/invoices/components/invoice-status-badge";
 import { MarkPaidManuallyDialog } from "@/features/invoices/components/mark-paid-manually-dialog";
 import { InvoiceShareButtons } from "@/features/invoices/components/invoice-share-buttons";
@@ -93,6 +94,8 @@ export default async function InvoiceDetailPage({
     checkInvoiceById(invoice.id).then((r) => r ?? []),
   ]);
   const complianceErrors = complianceIssues.filter((i) => i.severity === "error");
+  // Viewers and accountants (Track 1.8) can read but not change anything.
+  const readOnly = isReadOnlyRole(await getCurrentOrgRole());
 
   const fmtDate = (iso: string | null) =>
     iso
@@ -132,7 +135,7 @@ export default async function InvoiceDetailPage({
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           {/* Send button — only for draft invoices that haven't been sent yet */}
-          {invoice.status === "draft" && (
+          {!readOnly && invoice.status === "draft" && (
             <SendInvoiceButton
               invoiceId={invoice.id}
               invoiceNumber={invoice.invoiceNumber}
@@ -143,7 +146,7 @@ export default async function InvoiceDetailPage({
 
           {/* Draft → Edit. Once sent, the invoice is locked for credibility +
               legal integrity; corrections go through "Duplicate to edit". */}
-          {invoice.status === "draft" ? (
+          {readOnly ? null : invoice.status === "draft" ? (
             <Button
               asChild
               variant="outline"
@@ -197,7 +200,8 @@ export default async function InvoiceDetailPage({
               </a>
             </Button>
           )}
-          {(invoice.status === "sent" ||
+          {!readOnly &&
+            (invoice.status === "sent" ||
             invoice.status === "viewed" ||
             invoice.status === "overdue") && (
             <CancelInvoiceButton
@@ -205,7 +209,7 @@ export default async function InvoiceDetailPage({
               invoiceNumber={invoice.invoiceNumber}
             />
           )}
-          {invoice.status !== "cancelled" && (
+          {!readOnly && invoice.status !== "cancelled" && (
             <MarkPaidManuallyDialog
               invoiceId={invoice.id}
               invoiceNumber={invoice.invoiceNumber}
@@ -502,7 +506,8 @@ export default async function InvoiceDetailPage({
         }}
         creditNotes={creditNotes}
         received={paidAmount + tdsDeducted}
-        canIssue={invoice.status !== "draft" && invoice.status !== "cancelled"}
+        canIssue={!readOnly && invoice.status !== "draft" && invoice.status !== "cancelled"}
+        readOnly={readOnly}
         today={istDateOf()}
       />
 
@@ -529,6 +534,7 @@ export default async function InvoiceDetailPage({
           status={invoice.tdsCertificateStatus}
           certificateRef={invoice.tdsCertificateRef}
           receivedAt={invoice.tdsCertificateReceivedAt}
+          readOnly={readOnly}
         />
       )}
 

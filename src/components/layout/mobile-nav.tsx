@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
 import { primaryNav, secondaryNav } from "@/constants/navigation";
+import { ACCOUNTANT_NAV_HREFS } from "@/features/organizations/accountant-access";
 import { SidebarNav } from "./sidebar-nav";
 import { useMobileNav } from "./mobile-nav-context";
 import { useProfile } from "@/features/profile/context";
@@ -38,7 +39,7 @@ export function MobileNavTrigger() {
  * Mobile navigation drawer. State lives in `MobileNavProvider` so both the
  * top-nav hamburger and the bottom-nav "More" tab can drive it.
  */
-export function MobileNav() {
+export function MobileNav({ accountant = false }: { accountant?: boolean }) {
   const { open, setOpen } = useMobileNav();
   const { profile } = useProfile();
   const workspaceName =
@@ -78,7 +79,7 @@ export function MobileNav() {
             Workspace
           </p>
           <SidebarNav
-            items={primaryNav}
+            items={accountant ? primaryNav.filter((i) => ACCOUNTANT_NAV_HREFS.has(i.href)) : primaryNav}
             onNavigate={() => setOpen(false)}
             isFreePlan={false}
           />

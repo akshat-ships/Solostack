@@ -265,7 +265,7 @@ export async function listOrgMembersAction(orgId: string): Promise<ActionResult<
 const inviteMemberSchema = z.object({
   orgId: z.string().uuid(),
   email: z.string().email("Enter a valid email"),
-  role: z.enum(["admin", "member", "viewer"]).default("member"),
+  role: z.enum(["admin", "member", "viewer", "accountant"]).default("member"),
 });
 
 export async function inviteOrgMemberAction(
@@ -1348,6 +1348,28 @@ export async function acceptOrgInvitationAction(
     const result = await acceptOrgInvitation(admin, userId, token);
     if (!result.organization_id) {
       return { ok: false, error: "This invitation has expired or was already used. Ask for a new one." };
+    }
+
+    // A CA invited as accountant (Track 1.8) has no business of their own to
+    // set up: skip the freelancer onboarding so the link lands them straight
+    // in their client's books. They can still set up their own workspace later.
+    if (result.role === "accountant" && !result.alreadyMember) {
+      const { data: me } = await admin
+        .from("user_profiles")
+        .select("onboarding_completed")
+        .eq("id", userId)
+        .maybeSingle();
+      if (me && !(me as { onboarding_completed?: boolean }).onboarding_completed) {
+        await admin
+          .from("user_profiles")
+          .update({
+            onboarding_completed: true,
+            onboarding_completed_at: new Date().toISOString(),
+            onboarding_step: "done",
+            onboarding_tour_done: true,
+          } as never)
+          .eq("id", userId);
+      }
     }
 
     // Land the new member in the org they just joined.

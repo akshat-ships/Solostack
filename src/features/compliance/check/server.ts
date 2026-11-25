@@ -15,6 +15,7 @@ import type { ClientRow, InvoiceRow, UserProfileRow } from "@/lib/supabase/types
 import { financialYearBounds, financialYearOf, creditNoteDeadline } from "@/features/compliance/rules";
 import { istDateOf } from "@/features/compliance/msme/claim";
 import { checkInvoiceCompliance, type ComplianceIssue } from "./invoice-check";
+import { getCurrentOrganizationId } from "@/features/organizations/server-context";
 
 type SellerFields = Pick<
   UserProfileRow,
@@ -124,13 +125,17 @@ export async function runHealthCheck(): Promise<HealthCheck> {
   const admin = getAdminSupabase();
   const sellerIds = [...new Set(invoices.map((i) => i.user_id))];
   const clientIds = [...new Set(invoices.map((i) => i.client_id).filter((v): v is string => Boolean(v)))];
-  const {
-    data: { user },
-  } = await (await getServerSupabase()).auth.getUser();
+  // The business being checked is the active org's OWNER — an accountant or
+  // team member viewing the page has their own (irrelevant) profile.
+  const orgId = await getCurrentOrganizationId();
+  const { data: orgRow } = orgId
+    ? await admin.from("organizations").select("owner_user_id").eq("id", orgId).maybeSingle()
+    : { data: null };
+  const ownerId = (orgRow as { owner_user_id?: string } | null)?.owner_user_id ?? null;
   const [sellersRes, clientsRes, meRes] = await Promise.all([
     sellerIds.length ? admin.from("user_profiles").select(SELLER_COLS).in("id", sellerIds) : Promise.resolve({ data: [] }),
     clientIds.length ? admin.from("clients").select(CLIENT_COLS).in("id", clientIds) : Promise.resolve({ data: [] }),
-    user ? admin.from("user_profiles").select(SELLER_COLS).eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+    ownerId ? admin.from("user_profiles").select(SELLER_COLS).eq("id", ownerId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const sellers = new Map(((sellersRes.data as SellerFields[] | null) ?? []).map((s) => [s.id, s]));
   const clients = new Map(((clientsRes.data as ClientFields[] | null) ?? []).map((c) => [c.id, c]));

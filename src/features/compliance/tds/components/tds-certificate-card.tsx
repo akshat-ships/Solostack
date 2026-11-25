@@ -20,6 +20,7 @@ interface Props {
   status: "not_applicable" | "pending" | "received";
   certificateRef: string | null;
   receivedAt: string | null;
+  readOnly?: boolean;
 }
 
 /** TDS summary + Form 16A tracking on the invoice detail page. */
@@ -69,7 +70,7 @@ export function TdsCertificateCard(props: Props) {
           ) : null}
         </dl>
 
-        {props.deducted > 0 && (
+        {props.deducted > 0 && !props.readOnly && (
           <form action={action} className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <input type="hidden" name="invoiceId" value={props.invoiceId} />
             <input type="hidden" name="received" value={received ? "false" : "true"} />

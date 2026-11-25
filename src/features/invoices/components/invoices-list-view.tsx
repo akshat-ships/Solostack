@@ -47,6 +47,8 @@ interface InvoicesListViewProps {
   clients: ClientRecord[];
   projects: ProjectRecord[];
   nextInvoiceNumber: string;
+  /** Viewer/accountant (Track 1.8): no creating. */
+  readOnly?: boolean;
 }
 
 const invoiceFlow = [
@@ -160,6 +162,7 @@ export function InvoicesListView({
   invoices,
   clients,
   nextInvoiceNumber,
+  readOnly = false,
 }: InvoicesListViewProps) {
   const router = useRouter();
   const [pendingDeleteIds, setPendingDeleteIds] = React.useState<string[]>([]);
@@ -323,17 +326,21 @@ export function InvoicesListView({
                   <Link href="/dashboard/invoices/tds">TDS ledger</Link>
                 </Button>
               ) : null}
-              <Button asChild size="sm">
-                <Link href="/dashboard/invoices/new">
-                  <Plus /> New invoice
-                </Link>
-              </Button>
+              {!readOnly && (
+                <Button asChild size="sm">
+                  <Link href="/dashboard/invoices/new">
+                    <Plus /> New invoice
+                  </Link>
+                </Button>
+              )}
             </>
           ) : null}
         </div>
       </div>
 
-      {invoices.length === 0 ? (
+      {invoices.length === 0 && readOnly ? (
+        <p className="rounded-2xl border p-8 text-center text-sm text-muted-foreground">No invoices in this workspace yet.</p>
+      ) : invoices.length === 0 ? (
         <EmptyInvoiceDesk nextInvoiceNumber={nextInvoiceNumber} />
       ) : (
         <>

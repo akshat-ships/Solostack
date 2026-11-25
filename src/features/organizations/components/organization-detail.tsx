@@ -77,7 +77,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<"admin" | "member" | "viewer">("member");
+  const [inviteRole, setInviteRole] = useState<"admin" | "member" | "viewer" | "accountant">("member");
   const [removeConfirm, setRemoveConfirm] = useState<string | null>(null);
   const [transferConfirm, setTransferConfirm] = useState<string | null>(null);
   const [profitability, setProfitability] = React.useState<Profitability | null>(null);
@@ -212,6 +212,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
       case "admin": return "secondary";
       case "member": return "outline";
       case "viewer": return "secondary";
+      case "accountant": return "outline";
       default: return "outline";
     }
   };
@@ -222,6 +223,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
       case "admin": return "Manage members, projects, and settings";
       case "member": return "Access to projects and create content";
       case "viewer": return "Read-only access to projects";
+      case "accountant": return "Read-only invoices, GST and TDS reports";
       default: return "";
     }
   };
@@ -392,7 +394,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="invite-role">Role</Label>
-                    <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as "admin" | "member" | "viewer")}>
+                    <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as "admin" | "member" | "viewer" | "accountant")}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
@@ -400,6 +402,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
                         <SelectItem value="admin">Admin — manage members, projects, settings</SelectItem>
                         <SelectItem value="member">Member — access projects, create content</SelectItem>
                         <SelectItem value="viewer">Viewer — read-only access</SelectItem>
+                        <SelectItem value="accountant">Accountant / CA — invoices, GST and TDS only (free seat)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -483,6 +486,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
                                   <SelectItem value="admin">Admin</SelectItem>
                                   <SelectItem value="member">Member</SelectItem>
                                   <SelectItem value="viewer">Viewer</SelectItem>
+                                  <SelectItem value="accountant" disabled>Accountant</SelectItem>
                                 </SelectContent>
                               </Select>
                             )}
@@ -552,6 +556,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
                   { role: "admin", desc: "Manage members, projects, organization settings" },
                   { role: "member", desc: "Access projects, create invoices, contracts, time entries" },
                   { role: "viewer", desc: "Read-only access to projects and documents" },
+                  { role: "accountant", desc: "Your CA: read-only invoices, credit notes, TDS and GST reports. Doesn't use a paid seat" },
                 ].map(({ role, desc }) => (
                   <div key={role} className="space-y-1 p-3 rounded-lg border bg-muted/30">
                     <div className="flex items-center gap-2">

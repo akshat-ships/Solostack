@@ -353,7 +353,13 @@ export async function inviteOrgMember(
     .is("accepted_at", null)
     .maybeSingle();
 
-  await assertSeatAvailable(admin, orgId, { excludeInvitationId: pending?.id ?? null });
+  // Accountants (Track 1.8) are read-only and don't take a paid seat; a small
+  // cap stops the role being used as a free extra seat.
+  if (input.role === "accountant") {
+    await assertAccountantSlot(admin, orgId, { excludeInvitationId: pending?.id ?? null });
+  } else {
+    await assertSeatAvailable(admin, orgId, { excludeInvitationId: pending?.id ?? null });
+  }
 
   // Generate token
   const token = randomBytes(32).toString("hex");
@@ -388,7 +394,7 @@ export async function acceptOrgInvitation(
   admin: SupabaseClient<OrganizationDatabase>,
   userId: string,
   token: string,
-): Promise<{ alreadyMember: boolean; organization_id: string }> {
+): Promise<{ alreadyMember: boolean; organization_id: string; role?: OrgRole }> {
   const tokenHash = await hashToken(token);
 
 const { data: invitation, error: invitationError } = await admin
@@ -432,13 +438,17 @@ const { data: invitation, error: invitationError } = await admin
       .from("organization_invitations")
       .update({ accepted_at: new Date().toISOString(), accepted_by: userId })
       .eq("id", invitation.id);
-    return { alreadyMember: true, organization_id: invitation.organization_id };
+    return { alreadyMember: true, organization_id: invitation.organization_id, role: invitation.role as OrgRole };
   }
 
   // Re-check seats at accept time: the plan may have changed since the invite.
-  await assertSeatAvailable(admin, invitation.organization_id, {
-    excludeInvitationId: invitation.id,
-  });
+  if (invitation.role === "accountant") {
+    await assertAccountantSlot(admin, invitation.organization_id, { excludeInvitationId: invitation.id });
+  } else {
+    await assertSeatAvailable(admin, invitation.organization_id, {
+      excludeInvitationId: invitation.id,
+    });
+  }
 
   // Add as member
   const upsertData = {
@@ -462,7 +472,7 @@ const { data: invitation, error: invitationError } = await admin
     .update({ accepted_at: new Date().toISOString(), accepted_by: userId })
     .eq("id", invitation.id);
 
-  return { alreadyMember: false, organization_id: invitation.organization_id };
+  return { alreadyMember: false, organization_id: invitation.organization_id, role: invitation.role as OrgRole };
 }
 
 /** Cancel a pending organization invitation. */
@@ -626,7 +636,7 @@ export async function transferOwnership(
   // Verify new owner is member
   const { data: newOwnerMember } = await admin
     .from("organization_members")
-    .select("id")
+    .select("id, role")
     .eq("organization_id", orgId)
     .eq("user_id", newOwnerId)
     .not("joined_at", "is", null)
@@ -635,6 +645,9 @@ export async function transferOwnership(
 
   if (!newOwnerMember) {
     throw new OrgAccessError("forbidden", "New owner must be an active member.");
+  }
+  if ((newOwnerMember as { role?: string }).role === "accountant") {
+    throw new OrgAccessError("forbidden", "An accountant can't become the owner. Invite them as a member first.");
   }
 
   // Demote current owner, promote new owner
@@ -697,6 +710,15 @@ export async function updateOrgMemberRole(
 
   if (newRole === "owner") {
     throw new OrgAccessError("forbidden", "Use ownership transfer to make someone an owner.");
+  }
+
+  // Accountant is a separate kind of seat (read-only, unpaid). Switching in or
+  // out of it would bypass the seat limit, so remove and re-invite instead.
+  if ((targetMember.role === "accountant") !== (newRole === "accountant")) {
+    throw new OrgAccessError(
+      "forbidden",
+      "Accountant access can't be switched to or from another role. Remove the person and invite them again.",
+    );
   }
 
   await admin
@@ -1411,10 +1433,12 @@ export async function getOrgSeatStatus(
   const plan = (inactive ? "free" : sub.plan) as keyof typeof SEAT_LIMITS;
   const limit = SEAT_LIMITS[plan] ?? SEAT_LIMITS.free;
 
+  // Accountants don't take a paid seat (Track 1.8).
   const { count: members } = await admin
     .from("organization_members")
     .select("id", { count: "exact", head: true })
     .eq("organization_id", orgId)
+    .neq("role", "accountant")
     .not("joined_at", "is", null)
     .is("revoked_at", null);
 
@@ -1422,12 +1446,45 @@ export async function getOrgSeatStatus(
     .from("organization_invitations")
     .select("id", { count: "exact", head: true })
     .eq("organization_id", orgId)
+    .neq("role", "accountant")
     .is("accepted_at", null)
     .gt("expires_at", new Date().toISOString());
   if (options.excludeInvitationId) invites = invites.neq("id", options.excludeInvitationId);
   const { count: pending } = await invites;
 
   return { plan, limit, used: (members ?? 0) + (pending ?? 0) };
+}
+
+/** Most accountants an organisation can have (members + pending invites). */
+export const MAX_ACCOUNTANTS = 3;
+
+async function assertAccountantSlot(
+  admin: SupabaseClient<OrganizationDatabase>,
+  orgId: string,
+  options: { excludeInvitationId?: string | null } = {},
+): Promise<void> {
+  const { count: members } = await admin
+    .from("organization_members")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", orgId)
+    .eq("role", "accountant")
+    .not("joined_at", "is", null)
+    .is("revoked_at", null);
+  let invites = admin
+    .from("organization_invitations")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", orgId)
+    .eq("role", "accountant")
+    .is("accepted_at", null)
+    .gt("expires_at", new Date().toISOString());
+  if (options.excludeInvitationId) invites = invites.neq("id", options.excludeInvitationId);
+  const { count: pending } = await invites;
+  if ((members ?? 0) + (pending ?? 0) >= MAX_ACCOUNTANTS) {
+    throw new OrgAccessError(
+      "forbidden",
+      `You can give up to ${MAX_ACCOUNTANTS} accountants access. Remove one to invite another.`,
+    );
+  }
 }
 
 /** Throws when adding one more member would exceed the owner's plan. */

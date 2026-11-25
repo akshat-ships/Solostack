@@ -5,6 +5,7 @@ import { listProjects } from "@/features/projects/server";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
+import { getCurrentOrgRole, isReadOnlyRole } from "@/features/organizations/server-context";
 
 export const metadata = { title: "Invoices" };
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ export default async function InvoicesPage() {
       clients={clients}
       projects={projects}
       nextInvoiceNumber={nextNumber.formatted}
+      readOnly={isReadOnlyRole(await getCurrentOrgRole())}
     />
   );
 }
