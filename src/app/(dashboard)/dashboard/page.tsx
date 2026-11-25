@@ -14,12 +14,13 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProfileCompletenessAlert } from "@/features/onboarding/components/profile-completeness-alert";
-import { DashboardSetupChecklist } from "@/components/dashboard/setup-checklist";
+import { FirstPaymentChecklist } from "@/components/dashboard/first-payment-checklist";
 import {
   getKpiSnapshot,
   getRecentFeedSnapshot,
   getRecentClientsSnapshot,
   getRemindersSnapshot,
+  getActivationState,
 } from "@/features/dashboard/server";
 import { getBusinessProfile } from "@/features/onboarding/server";
 import { getCurrentSubscription } from "@/features/subscription/server";
@@ -226,17 +227,22 @@ function BottomGridSkeleton() {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function DashboardPage() {
-  const [profile, sub] = await Promise.all([
+  const [profile, sub, activation] = await Promise.all([
     getBusinessProfile(),
     getCurrentSubscription(),
+    getActivationState(),
   ]);
   const greetingName = firstNameOf(profile);
 
   return (
     <div className="space-y-6 sm:space-y-8">
       <PageHeader
-        title={`Welcome back, ${greetingName}`}
-        description="Your money, work, and next moves in one clear view."
+        title={activation.activated || activation.hasInvoice ? `Welcome back, ${greetingName}` : `Welcome, ${greetingName}`}
+        description={
+          activation.activated
+            ? "Your money, work, and next moves in one clear view."
+            : "One invoice away from getting paid through Stackivo."
+        }
         className="border-b-0 pb-0 sm:pb-0"
         actions={
           <div className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
@@ -263,46 +269,50 @@ export default async function DashboardPage() {
         }
       />
 
-      <Suspense fallback={<Skeleton className="h-40 w-full rounded-lg" />}>
-        <MoneyBriefSection />
-      </Suspense>
+      {!activation.activated ? (
+        // Not activated yet (no invoice sent): one job on screen — get paid
+        // once. Money brief, KPIs, charts and feeds would all be empty.
+        <>
+          <FirstPaymentChecklist state={activation} />
+          {profile ? <ProfileCompletenessAlert profile={profile} /> : null}
+          {activation.hasInvoice ? (
+            <Suspense fallback={<FeedSkeleton />}>
+              <FeedSection />
+            </Suspense>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <Suspense fallback={<Skeleton className="h-40 w-full rounded-lg" />}>
+            <MoneyBriefSection />
+          </Suspense>
 
-      {/* KPI tiles + revenue chart — fast DB aggregates */}
-      <Suspense fallback={<KpiSkeleton />}>
-        <KpiSection />
-      </Suspense>
+          {/* KPI tiles + revenue chart — fast DB aggregates */}
+          <Suspense fallback={<KpiSkeleton />}>
+            <KpiSection />
+          </Suspense>
 
-      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)]">
-        {profile ? (
-          <DashboardSetupChecklist
-            hasSignature={Boolean(
-              profile.signatureType ||
-                profile.signatureImageUrl ||
-                profile.signatureTextValue ||
-                profile.signatureUpdatedAt,
-            )}
-          />
-        ) : null}
-        {!EARLY_ACCESS_MODE && (!sub || sub.plan === "free") && (
-          <FreePlanBanner clientsUsed={profile?.lifetimeClientsCreated ?? 0} />
-        )}
-      </div>
+          {!EARLY_ACCESS_MODE && (!sub || sub.plan === "free") ? (
+            <FreePlanBanner clientsUsed={profile?.lifetimeClientsCreated ?? 0} />
+          ) : null}
 
-      {profile ? <ProfileCompletenessAlert profile={profile} /> : null}
+          {profile ? <ProfileCompletenessAlert profile={profile} /> : null}
 
-      {/* Recent invoices + activity — hydration waterfall */}
-      <Suspense fallback={<FeedSkeleton />}>
-        <FeedSection />
-      </Suspense>
+          {/* Recent invoices + activity — hydration waterfall */}
+          <Suspense fallback={<FeedSkeleton />}>
+            <FeedSection />
+          </Suspense>
 
-      <Suspense fallback={<AutomationSkeleton />}>
-        <AutomationSection />
-      </Suspense>
+          <Suspense fallback={<AutomationSkeleton />}>
+            <AutomationSection />
+          </Suspense>
 
-      {/* Recent clients + quick actions + reminders */}
-      <Suspense fallback={<BottomGridSkeleton />}>
-        <BottomGridSection />
-      </Suspense>
+          {/* Recent clients + quick actions + reminders */}
+          <Suspense fallback={<BottomGridSkeleton />}>
+            <BottomGridSection />
+          </Suspense>
+        </>
+      )}
     </div>
   );
 }

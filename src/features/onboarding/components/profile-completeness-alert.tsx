@@ -24,6 +24,7 @@ export function ProfileCompletenessAlert({
   if (!profile.legalName) issues.push("legal name");
   if (!profile.stateCode) issues.push("state");
   if (profile.gstRegistered && !profile.gstin) issues.push("GSTIN");
+  if (profile.gstRegistered && !profile.addressLine1) issues.push("business address");
 
   if (issues.length === 0) return null;
 

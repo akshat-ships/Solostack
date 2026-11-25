@@ -24,6 +24,7 @@ import {
   firstClientStepSchema,
   gstStepSchema,
   invoiceStepSchema,
+  quickSetupSchema,
   signatureSchema,
 } from "./schemas";
 
@@ -117,6 +118,58 @@ export async function saveBusinessStep(
 
   revalidatePath("/onboarding", "layout");
   redirect(pathForStep("gst"));
+}
+
+/**
+ * One-screen onboarding (v3): identity + GST in a single submit, then
+ * straight to the dashboard. Replaces business → gst for new signups; the
+ * two-step pages still work for anyone who stopped half-way through them.
+ */
+export async function saveQuickSetup(
+  _prev: ActionResult | undefined,
+  formData: FormData,
+): Promise<ActionResult> {
+  const parsed = quickSetupSchema.safeParse(
+    coerceFormValues({
+      legalName: formData.get("legalName"),
+      businessName: formData.get("businessName"),
+      gstRegistered: formData.get("gstRegistered") === "true",
+      stateCode: formData.get("stateCode"),
+      gstin: formData.get("gstin"),
+      addressLine1: formData.get("addressLine1"),
+      city: formData.get("city"),
+      postalCode: formData.get("postalCode"),
+    }),
+  );
+  if (!parsed.success) return flatErrors(parsed);
+  const v = parsed.data;
+
+  const userId = await requireUserId();
+  const result = await advanceStep(userId, "done", {
+    legal_name: v.legalName,
+    business_name: v.businessName ?? null,
+    state_code: v.stateCode,
+    country: "IN",
+    gst_registered: v.gstRegistered,
+    gstin: v.gstRegistered && v.gstin ? normaliseGstin(v.gstin) : null,
+    // A GSTIN embeds the PAN (characters 3–12) — no need to ask for it.
+    ...(v.gstRegistered && v.gstin ? { pan: v.gstin.slice(2, 12).toUpperCase() } : {}),
+    ...(v.addressLine1 ? { address_line1: v.addressLine1 } : {}),
+    ...(v.city ? { city: v.city } : {}),
+    ...(v.postalCode ? { postal_code: v.postalCode } : {}),
+  });
+  if (!result.ok) return result;
+
+  await applyPendingReferralAction().catch(() => null);
+  await completeReferralForUser(userId).catch(() => null);
+  await trackServerEvent(userId, "onboarding.flow.completed", {
+    flow_version: "v3_single",
+    step_count: 1,
+    gst_registered: v.gstRegistered,
+  });
+
+  revalidatePath("/onboarding", "layout");
+  redirect("/dashboard");
 }
 
 export async function saveGstStep(

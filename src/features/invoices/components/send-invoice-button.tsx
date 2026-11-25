@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { sendInvoiceAction } from "../delivery";
+import { usePaymentSetupGate } from "@/features/billing/components/payment-setup-gate";
 
 interface SendInvoiceButtonProps {
   invoiceId: string;
@@ -15,6 +16,8 @@ interface SendInvoiceButtonProps {
   compact?: boolean;
   /** GST compliance errors found on this invoice (Track 1.6); asks before sending. */
   complianceErrors?: string[];
+  /** False when no UPI/bank is set — asks for a UPI ID before sending. */
+  paymentReady?: boolean;
 }
 
 export function SendInvoiceButton({
@@ -22,8 +25,10 @@ export function SendInvoiceButton({
   invoiceNumber,
   compact,
   complianceErrors = [],
+  paymentReady = true,
 }: SendInvoiceButtonProps) {
   const router = useRouter();
+  const paymentGate = usePaymentSetupGate(paymentReady);
   const confirm = useConfirm();
   const [pending, setPending] = React.useState(false);
 
@@ -37,6 +42,7 @@ export function SendInvoiceButton({
       });
       if (!ok) return;
     }
+    if (!(await paymentGate.ensure())) return;
     setPending(true);
     try {
       const result = await sendInvoiceAction({ invoiceId });
@@ -52,6 +58,8 @@ export function SendInvoiceButton({
   }
 
   return (
+    <>
+    {paymentGate.dialog}
     <Button
       size="sm"
       onClick={handleSend}
@@ -68,5 +76,6 @@ export function SendInvoiceButton({
         "Send invoice"
       )}
     </Button>
+    </>
   );
 }

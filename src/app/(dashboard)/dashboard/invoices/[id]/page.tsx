@@ -1,3 +1,4 @@
+import { isCurrentUserPaymentReady } from "@/features/billing/payment-ready";
 import * as React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -99,6 +100,7 @@ export default async function InvoiceDetailPage({
     listClaimsForInvoice(invoice.id),
   ]);
   const complianceErrors = complianceIssues.filter((i) => i.severity === "error");
+  const paymentReady = invoice.status === "draft" ? await isCurrentUserPaymentReady() : true;
   const reminderView = await getReminderView({
     invoice,
     client: client
@@ -193,6 +195,7 @@ export default async function InvoiceDetailPage({
               invoiceNumber={invoice.invoiceNumber}
               compact
               complianceErrors={complianceErrors.map((i) => i.message)}
+              paymentReady={paymentReady}
             />
           )}
 

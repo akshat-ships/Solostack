@@ -197,3 +197,42 @@ export const signatureSchema = z.object({
 });
 
 export type SignatureInput = z.infer<typeof signatureSchema>;
+
+// --- One-screen setup (v3) ---------------------------------------------------
+
+/**
+ * The whole onboarding on one screen. Non-GST freelancers give a name and a
+ * state (place of supply) and are done. GST-registered users also give their
+ * GSTIN and the business address Rule 46 requires on a tax invoice; their
+ * state is taken from the GSTIN so they can't disagree.
+ */
+export const quickSetupSchema = z
+  .object({
+    legalName: requiredText("Your name", 120),
+    businessName: optionalText(120),
+    gstRegistered: z.boolean(),
+    stateCode: optionalText(2),
+    gstin: optionalText(15).transform((v) => v?.toUpperCase()),
+    addressLine1: optionalText(200),
+    city: optionalText(100),
+    postalCode: optionalText(20),
+  })
+  .superRefine((v, ctx) => {
+    if (v.gstRegistered) {
+      if (!v.gstin || !isValidGstin(v.gstin)) {
+        ctx.addIssue({ code: "custom", path: ["gstin"], message: "Enter a valid 15-character GSTIN" });
+      }
+      if (!v.addressLine1) {
+        ctx.addIssue({ code: "custom", path: ["addressLine1"], message: "Address is required on GST invoices" });
+      }
+      if (!v.city) ctx.addIssue({ code: "custom", path: ["city"], message: "City is required" });
+    } else if (!v.stateCode || !isValidStateCode(v.stateCode)) {
+      ctx.addIssue({ code: "custom", path: ["stateCode"], message: "Pick your state" });
+    }
+  })
+  .transform((v) => ({
+    ...v,
+    stateCode: v.gstRegistered && v.gstin ? v.gstin.slice(0, 2) : v.stateCode!,
+  }));
+
+export type QuickSetupInput = z.infer<typeof quickSetupSchema>;

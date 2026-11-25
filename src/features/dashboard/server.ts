@@ -12,6 +12,7 @@ import { istDate, istDaysSince } from "@/lib/ist-days";
  */
 
 import { getServerSupabase } from "@/lib/supabase/server";
+import { isCurrentUserPaymentReady } from "@/features/billing/payment-ready";
 import { getInvoiceAggregates, type InvoiceRecord } from "@/features/invoices/server";
 import { getProjectAggregates } from "@/features/projects/server";
 import {
@@ -414,4 +415,41 @@ export async function getSidebarCounters() {
     contractsAwaitingSignature: contracts.awaitingSignature,
     notificationsUnread: unread,
    };
+}
+
+/**
+ * Where a user is on the road to their first payment. "Activated" = they have
+ * sent at least one invoice; until then the dashboard leads with the
+ * first-payment checklist instead of empty charts and feeds.
+ */
+export interface ActivationState {
+  activated: boolean;
+  paymentReady: boolean;
+  hasInvoice: boolean;
+  /** Most recent unsent draft, so "Send it" can link straight to it. */
+  draftId: string | null;
+}
+
+export async function getActivationState(): Promise<ActivationState> {
+  const supabase = await getServerSupabase();
+  const [{ count: sentCount }, { data: latest }, paymentReady] = await Promise.all([
+    supabase
+      .from("invoices")
+      .select("id", { count: "exact", head: true })
+      .not("status", "in", "(draft,cancelled)"),
+    supabase
+      .from("invoices")
+      .select("id, status")
+      .neq("status", "cancelled")
+      .order("created_at", { ascending: false })
+      .limit(1),
+    isCurrentUserPaymentReady(),
+  ]);
+  const row = ((latest ?? []) as Array<{ id: string; status: string }>)[0];
+  return {
+    activated: (sentCount ?? 0) > 0,
+    paymentReady,
+    hasInvoice: Boolean(row),
+    draftId: row?.status === "draft" ? row.id : null,
+  };
 }

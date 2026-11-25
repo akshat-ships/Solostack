@@ -41,6 +41,7 @@ import {
 import type { InvoiceFormValues } from "../../schema";
 import { createInvoiceAction } from "../../actions";
 import { sendInvoiceAction } from "../../delivery";
+import { usePaymentSetupGate } from "@/features/billing/components/payment-setup-gate";
 import { createRecurringInvoiceAction } from "../../recurring-actions";
 import { InvoiceItemRow, InvoiceItemsHeader } from "./invoice-item-row";
 import { MsmeTermsHint } from "./msme-terms-hint";
@@ -119,6 +120,8 @@ interface CreateInvoiceViewProps {
   unbilledTime?: UnbilledEntryLite[];
   /** Pre-fill from a barter deal (Track 1.7): invoice the promotion at fair value. */
   barterPrefill?: { barterId: string; clientId: string | null; description: string; amount: number } | null;
+  /** False when no UPI/bank is set — "Create & send" asks for a UPI ID first. */
+  paymentReady?: boolean;
 }
 
 export function CreateInvoiceView({
@@ -127,8 +130,10 @@ export function CreateInvoiceView({
   nextInvoiceNumber,
   unbilledTime = [],
   barterPrefill = null,
+  paymentReady = true,
 }: CreateInvoiceViewProps) {
   const router = useRouter();
+  const paymentGate = usePaymentSetupGate(paymentReady);
   const [previewOpen, setPreviewOpen] = React.useState(true);
   const { profile } = useProfile();
   const sellerGstEnabled = Boolean(profile?.gstRegistered);
@@ -431,7 +436,11 @@ export function CreateInvoiceView({
   );
 
   const onSend = handleSubmit(
-    (values) => { submitModeRef.current = "send"; return submit(values); },
+    async (values) => {
+      if (!(await paymentGate.ensure())) return;
+      submitModeRef.current = "send";
+      return submit(values);
+    },
     () => toast.error("Please fix the errors before creating the invoice"),
   );
 
@@ -1000,6 +1009,7 @@ export function CreateInvoiceView({
           </div>
         </div>
       </div>
+      {paymentGate.dialog}
     </FormProvider>
   );
 }

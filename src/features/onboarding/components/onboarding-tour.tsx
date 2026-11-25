@@ -66,44 +66,14 @@ const STEPS: TourStep[] = [
   {
     target: '[data-tour="/dashboard/clients"]',
     icon: Users,
-    title: "1. Add your clients",
+    title: "Add your clients",
     body: "Start here. Add the people you work with — Indian or international. Each client has their own currency, so foreign clients get correct, export-ready invoices automatically.",
-  },
-  {
-    target: '[data-tour="/dashboard/projects"]',
-    icon: FolderKanban,
-    title: "2. Organise work into projects",
-    body: "Group work under a project per client to keep scope, time and invoices tidy — and to see exactly what each engagement is earning you.",
   },
   {
     target: '[data-tour="/dashboard/invoices"]',
     icon: FileText,
-    title: "3. Invoice and get paid",
+    title: "Invoice and get paid",
     body: "Create GST-ready invoices, or zero-rated export invoices for overseas clients, and share a clean pay link. Due-soon and overdue reminders go out automatically.",
-  },
-  {
-    target: '[data-tour="/dashboard/contracts"]',
-    icon: FileSignature,
-    title: "4. Send contracts to sign",
-    body: "Draft agreements and proposals your clients can review and sign online — legally compliant, with a signed PDF saved for your records.",
-  },
-  {
-    target: '[data-tour="/dashboard/welcome"]',
-    icon: BookOpen,
-    title: "5. Onboard with welcome docs",
-    body: "Kick off every engagement with a polished welcome document — scope, process and payment terms — so projects start clear and stay clear.",
-  },
-  {
-    target: '[data-tour="/dashboard/time"]',
-    icon: Clock,
-    title: "6. Track billable time",
-    body: "Log hours against a project and turn unbilled time into an invoice in one click — nothing you've worked on slips through.",
-  },
-  {
-    target: '[data-tour="/dashboard/pulse"]',
-    icon: Activity,
-    title: "7. See the whole picture",
-    body: "Pulse shows revenue, receivables, your best clients and aging — every currency consolidated to INR so the numbers always compare. Export GST-ready reports anytime.",
   },
   {
     target: '[data-tour="/dashboard/settings"]',
@@ -120,7 +90,7 @@ const STEPS: TourStep[] = [
   {
     icon: Check,
     title: "You're all set \u{1F389}",
-    body: "The best first step is adding a client — everything else flows from there. You can replay this tour anytime from Help & support.",
+    body: "Your dashboard's first-payment checklist shows the next step. You can replay this tour anytime from Help & support.",
   },
 ];
 
@@ -141,8 +111,7 @@ export function OnboardingTour({ done = false }: { done?: boolean }) {
 
   React.useEffect(() => setMounted(true), []);
 
-  // Auto-start: first time only (per account + per session), and only from the
-  // dashboard home so we never interrupt a deeper task. ?tour=1 forces a replay.
+  // Only runs when replayed (?tour=1, from Help).
   React.useEffect(() => {
     if (typeof window === "undefined") return;
     const forced = new URLSearchParams(window.location.search).get("tour") === "1";
@@ -151,17 +120,9 @@ export function OnboardingTour({ done = false }: { done?: boolean }) {
       const t = window.setTimeout(() => setActive(true), 300);
       return () => window.clearTimeout(t);
     }
-    if (done) return;
-    let shown = false;
-    try {
-      shown = window.sessionStorage.getItem(SESSION_KEY) === "1";
-    } catch {
-      shown = false;
-    }
-    if (shown) return;
-    if (pathname !== "/dashboard") return;
-    const t = window.setTimeout(() => setActive(true), 650);
-    return () => window.clearTimeout(t);
+    // No auto-start: new users land on the first-payment checklist, which
+    // is the guide. A 12-stop sidebar tour right after signup was one more
+    // screen to dismiss. Replay stays available from Help (?tour=1).
   }, [pathname, done]);
 
   const finish = React.useCallback(() => {

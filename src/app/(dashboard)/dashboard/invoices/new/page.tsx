@@ -7,6 +7,7 @@ import { getUnbilledTime } from "@/features/time/server";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { getProfile } from "@/features/profile/server";
+import { isCurrentUserPaymentReady } from "@/features/billing/payment-ready";
 import { hasFreelancerSignature } from "@/features/profile/signature";
 import { SignatureRequiredGate } from "@/features/profile/components/signature-required-gate";
 import { getBarter } from "@/features/compliance/barter/server";
@@ -25,12 +26,13 @@ export default async function NewInvoicePage({
   } = await supabase.auth.getUser();
   if (!user) redirect(AUTH_LOGIN_ROUTE);
 
-  const [clients, projects, nextNumber, profile, unbilled] = await Promise.all([
+  const [clients, projects, nextNumber, profile, unbilled, paymentReady] = await Promise.all([
     listClients({ limit: 200 }),
     listProjects({ limit: 200 }),
     nextInvoiceNumber(user.id),
     getProfile(),
     getUnbilledTime(),
+    isCurrentUserPaymentReady(),
   ]);
 
   // ?barter=<id>: bill a barter deal's promotion at its fair value (Track 1.7).
@@ -63,6 +65,7 @@ export default async function NewInvoicePage({
       clients={clients}
       projects={projects}
       nextInvoiceNumber={nextNumber.formatted}
+      paymentReady={paymentReady}
       unbilledTime={unbilled.entries.map((e) => ({
         id: e.id,
         clientId: e.clientId,
