@@ -164,6 +164,8 @@ export interface UserProfileRow {
   udyam_number: string | null;
   udyam_category: "micro" | "small" | "medium" | null;
   msme_interest_in_reminders: boolean;
+  /** 0107: GST return frequency; null = not set. */
+  gst_filing_frequency: "monthly" | "quarterly" | null;
   address_line1: string | null;
   address_line2: string | null;
   city: string | null;

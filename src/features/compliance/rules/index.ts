@@ -15,3 +15,4 @@ export * from "./sources";
 export * from "./tds";
 export * from "./msme";
 export * from "./gst-documents";
+export * from "./gst-returns";

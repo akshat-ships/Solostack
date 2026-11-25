@@ -16,6 +16,7 @@ import { getMsmeInvoiceView } from "@/features/compliance/msme/server";
 import { CreditNotesCard } from "@/features/compliance/credit-notes/components/credit-notes-card";
 import { listCreditNotesForInvoice } from "@/features/compliance/credit-notes/server";
 import { istDateOf } from "@/features/compliance/msme/claim";
+import { checkInvoiceById } from "@/features/compliance/check/server";
 import { InvoiceStatusBadge } from "@/features/invoices/components/invoice-status-badge";
 import { MarkPaidManuallyDialog } from "@/features/invoices/components/mark-paid-manually-dialog";
 import { InvoiceShareButtons } from "@/features/invoices/components/invoice-share-buttons";
@@ -86,10 +87,12 @@ export default async function InvoiceDetailPage({
   const tdsDeducted = settlement.tdsRecorded;
   const balanceDue = settlement.balance;
   const hasTds = invoice.tdsApplicable || tdsDeducted > 0;
-  const [msme, creditNotes] = await Promise.all([
+  const [msme, creditNotes, complianceIssues] = await Promise.all([
     getMsmeInvoiceView(invoice, payments),
     listCreditNotesForInvoice(invoice.id),
+    checkInvoiceById(invoice.id).then((r) => r ?? []),
   ]);
+  const complianceErrors = complianceIssues.filter((i) => i.severity === "error");
 
   const fmtDate = (iso: string | null) =>
     iso
@@ -134,6 +137,7 @@ export default async function InvoiceDetailPage({
               invoiceId={invoice.id}
               invoiceNumber={invoice.invoiceNumber}
               compact
+              complianceErrors={complianceErrors.map((i) => i.message)}
             />
           )}
 
@@ -449,6 +453,39 @@ export default async function InvoiceDetailPage({
           </dl>
         </CardContent>
       </Card>
+
+      {complianceIssues.length > 0 && (
+        <Card className={complianceErrors.length ? "border-warning-subtle" : undefined}>
+          <CardContent className="space-y-2 p-4 sm:p-6">
+            <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+              GST check · {complianceErrors.length} problem{complianceErrors.length === 1 ? "" : "s"},{" "}
+              {complianceIssues.length - complianceErrors.length} warning
+              {complianceIssues.length - complianceErrors.length === 1 ? "" : "s"}
+            </p>
+            <ul className="space-y-1.5">
+              {complianceIssues.map((i) => (
+                <li key={i.code} className={"text-sm " + (i.severity === "error" ? "text-destructive" : "text-muted-foreground")}>
+                  {i.message}{" "}
+                  <Link
+                    className="underline"
+                    href={
+                      i.fix === "profile"
+                        ? "/dashboard/settings/company"
+                        : i.fix === "client" && invoice.clientId
+                          ? `/dashboard/clients/${invoice.clientId}`
+                          : invoice.status === "draft"
+                            ? `/dashboard/invoices/${invoice.id}/edit`
+                            : "#credit-notes"
+                    }
+                  >
+                    {i.fix === "profile" ? "Fix in settings" : i.fix === "client" ? "Fix client" : invoice.status === "draft" ? "Edit invoice" : "Use a credit note"}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <CreditNotesCard
         invoiceId={invoice.id}

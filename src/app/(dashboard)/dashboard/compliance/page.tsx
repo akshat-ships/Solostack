@@ -1,0 +1,236 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { AlertTriangle, CalendarClock, CheckCircle2, ExternalLink, FileCheck2, Scale } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/shared/page-header";
+import { formatMoney } from "@/lib/format";
+import { getServerSupabase } from "@/lib/supabase/server";
+import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
+import { runHealthCheck } from "@/features/compliance/check/server";
+import { setGstFilingFrequencyAction } from "@/features/compliance/check/actions";
+import {
+  GST_REGISTRATION_THRESHOLDS,
+  daysBetween,
+  gstRegistrationThreshold,
+  upcomingGstReturns,
+} from "@/features/compliance/rules";
+
+export const metadata = { title: "Compliance" };
+export const dynamic = "force-dynamic";
+
+const fmtDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+export default async function CompliancePage() {
+  const supabase = await getServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect(AUTH_LOGIN_ROUTE);
+
+  const h = await runHealthCheck();
+  const inr = (n: number) => formatMoney(n, "INR");
+  const gstRegistered = h.seller?.gst_registered ?? false;
+  const frequency = h.seller?.gst_filing_frequency ?? null;
+  const returns =
+    gstRegistered && frequency
+      ? upcomingGstReturns({ asOf: h.today, frequency, stateCode: h.seller?.state_code ?? null, count: 4 })
+      : [];
+  const threshold = gstRegistrationThreshold(h.seller?.state_code ?? null);
+  const nearThreshold = !gstRegistered && h.turnover >= threshold * 0.75;
+  const nearEInvoice = gstRegistered && h.turnover >= GST_REGISTRATION_THRESHOLDS.eInvoicing * 0.8;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Compliance"
+        description={`GST, TDS and MSME checks across invoices issued in FY ${h.financialYear}. A guide, not a substitute for your CA.`}
+      />
+
+      {/* Health summary */}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Stat
+          icon={h.invoicesWithErrors.length ? AlertTriangle : CheckCircle2}
+          tone={h.invoicesWithErrors.length ? "warning" : "success"}
+          label="Invoices to fix"
+          value={`${h.invoicesWithErrors.length}`}
+          hint={`${h.invoicesChecked} checked · ${h.invoicesWithWarnings} with minor warnings`}
+        />
+        <Stat
+          icon={FileCheck2}
+          tone={h.tdsCertificatesPending ? "warning" : "success"}
+          label="Form 16A pending"
+          value={`${h.tdsCertificatesPending}`}
+          hint={h.tdsCertificatesPending ? `${inr(h.tdsAwaitingAmount)} of TDS credit unproven` : "Nothing outstanding"}
+          href="/dashboard/invoices/tds"
+        />
+        <Stat
+          icon={Scale}
+          tone={h.msmeOverdue ? "warning" : "success"}
+          label="Past MSME due date"
+          value={`${h.msmeOverdue}`}
+          hint={h.msmeOverdue ? "Interest is accruing — see each invoice" : "None overdue"}
+        />
+      </div>
+
+      {/* Deadlines */}
+      <Card>
+        <CardContent className="space-y-4 p-4 sm:p-6">
+          <div className="flex items-center gap-2">
+            <CalendarClock className="h-4 w-4 text-muted-foreground" />
+            <h2 className="text-sm font-semibold">Coming up</h2>
+          </div>
+
+          {h.creditNoteCutoff && (
+            <Deadline
+              date={h.creditNoteCutoff.date}
+              today={h.today}
+              title={`Last day to issue credit notes that reduce GST on FY ${h.creditNoteCutoff.forFy} invoices`}
+              note="After this, discounts or cancellations on those invoices can't reduce your GST (CGST s. 34). Some sources read this date differently — confirm with your CA."
+            />
+          )}
+
+          {gstRegistered && !frequency && (
+            <form action={setGstFilingFrequencyAction} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm">How do you file GST returns? We&apos;ll show your GSTR-1 and GSTR-3B dates.</p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" name="frequency" value="monthly">Monthly</Button>
+                <Button size="sm" variant="outline" name="frequency" value="quarterly">Quarterly (QRMP)</Button>
+              </div>
+            </form>
+          )}
+
+          {returns.map((r) => (
+            <Deadline
+              key={`${r.form}-${r.period}`}
+              date={r.dueDate}
+              today={h.today}
+              title={`${r.form} for ${r.period}`}
+              note={r.form === "GSTR-1" ? "Report your invoices and credit notes." : "Summary return and tax payment."}
+            />
+          ))}
+
+          {gstRegistered && frequency && (
+            <form action={setGstFilingFrequencyAction} className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span>Filing {frequency === "monthly" ? "monthly" : "quarterly (QRMP)"} —</span>
+              <button className="underline" name="frequency" value={frequency === "monthly" ? "quarterly" : "monthly"}>
+                switch to {frequency === "monthly" ? "quarterly" : "monthly"}
+              </button>
+              <span>· Dates are the standard ones; the government often extends them — check the GST portal.</span>
+            </form>
+          )}
+          {!gstRegistered && !h.creditNoteCutoff && (
+            <p className="text-sm text-muted-foreground">Nothing due. You&apos;re not GST-registered, so there are no GST returns to file.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Thresholds */}
+      {(nearThreshold || nearEInvoice) && (
+        <Card className="border-warning-subtle">
+          <CardContent className="space-y-1 p-4 sm:p-6 text-sm">
+            <p className="font-semibold">
+              {nearThreshold ? "You're close to the GST registration limit" : "You're close to the e-invoicing limit"}
+            </p>
+            <p className="text-muted-foreground">
+              {nearThreshold
+                ? `Invoices in Stackivo this year add up to ${inr(h.turnover)}. Service providers must register for GST above ${inr(threshold)} of turnover in a year (counting all your income, not just Stackivo). Talk to your CA before you cross it.`
+                : `Invoices in Stackivo this year add up to ${inr(h.turnover)}. Above ${inr(GST_REGISTRATION_THRESHOLDS.eInvoicing)} of aggregate turnover, B2B invoices need an e-invoice (IRN) from the GST portal, which Stackivo doesn't generate yet.`}
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Invoices to fix */}
+      <Card>
+        <CardContent className="p-0">
+          <div className="border-b px-4 py-3 text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+            Invoices with GST problems
+          </div>
+          {h.invoicesWithErrors.length === 0 ? (
+            <p className="px-4 py-6 text-center text-sm text-muted-foreground">
+              No problems found on {h.invoicesChecked} invoice{h.invoicesChecked === 1 ? "" : "s"} this year.
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {h.invoicesWithErrors.slice(0, 50).map((inv) => (
+                <li key={inv.id}>
+                  <Link href={`/dashboard/invoices/${inv.id}`} className="block px-4 py-3 hover:bg-muted/40">
+                    <p className="text-sm font-medium">
+                      {inv.number} <span className="font-normal text-muted-foreground">· {fmtDate(inv.issueDate)}</span>
+                    </p>
+                    <ul className="mt-1 space-y-0.5">
+                      {inv.issues.filter((i) => i.severity === "error").map((i) => (
+                        <li key={i.code} className="text-xs text-destructive">{i.message}</li>
+                      ))}
+                    </ul>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="border-t px-4 py-3 text-xs text-muted-foreground">
+            Sent invoices can&apos;t be edited. Fix the client or your profile for future invoices, or issue a credit note and a corrected invoice.
+          </p>
+        </CardContent>
+      </Card>
+
+      <p className="flex items-center gap-1 text-xs text-muted-foreground">
+        Rules come with sources and are marked when sources disagree. File on the{" "}
+        <a className="inline-flex items-center gap-0.5 underline" href="https://www.gst.gov.in/" target="_blank" rel="noreferrer">
+          GST portal <ExternalLink className="h-3 w-3" />
+        </a>
+        .
+      </p>
+    </div>
+  );
+}
+
+function Stat({
+  icon: Icon,
+  tone,
+  label,
+  value,
+  hint,
+  href,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  tone: "success" | "warning";
+  label: string;
+  value: string;
+  hint: string;
+  href?: string;
+}) {
+  const body = (
+    <Card className={href ? "transition-colors hover:bg-muted/40" : undefined}>
+      <CardContent className="p-4">
+        <div className="flex items-center justify-between">
+          <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+          <Icon className={"h-4 w-4 " + (tone === "success" ? "text-success" : "text-warning-strong")} />
+        </div>
+        <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+      </CardContent>
+    </Card>
+  );
+  return href ? <Link href={href}>{body}</Link> : body;
+}
+
+function Deadline({ date, today, title, note }: { date: string; today: string; title: string; note: string }) {
+  const days = daysBetween(today, date);
+  return (
+    <div className="flex items-start justify-between gap-4 border-t pt-3 first:border-0 first:pt-0">
+      <div>
+        <p className="text-sm font-medium">{title}</p>
+        <p className="text-xs text-muted-foreground">{note}</p>
+      </div>
+      <div className="shrink-0 text-right">
+        <p className="text-sm font-semibold tabular-nums">{fmtDate(date)}</p>
+        <p className={"text-xs " + (days <= 7 ? "text-warning-strong" : "text-muted-foreground")}>
+          {days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`}
+        </p>
+      </div>
+    </div>
+  );
+}

@@ -83,7 +83,7 @@ export function CreditNotesCard(props: Props) {
   if (props.creditNotes.length === 0 && !props.canIssue) return null;
 
   return (
-    <Card>
+    <Card id="credit-notes">
       <CardContent className="space-y-4 p-4 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>

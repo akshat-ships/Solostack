@@ -5,6 +5,7 @@ import { Send } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { sendInvoiceAction } from "../delivery";
 
 interface SendInvoiceButtonProps {
@@ -12,17 +13,30 @@ interface SendInvoiceButtonProps {
   invoiceNumber: string;
   /** Rendered as compact icon-only on xs screens when true */
   compact?: boolean;
+  /** GST compliance errors found on this invoice (Track 1.6); asks before sending. */
+  complianceErrors?: string[];
 }
 
 export function SendInvoiceButton({
   invoiceId,
   invoiceNumber,
   compact,
+  complianceErrors = [],
 }: SendInvoiceButtonProps) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [pending, setPending] = React.useState(false);
 
   async function handleSend() {
+    if (complianceErrors.length > 0) {
+      const ok = await confirm({
+        title: `Send with ${complianceErrors.length} GST problem${complianceErrors.length === 1 ? "" : "s"}?`,
+        description: `${complianceErrors.join(" ")} Once sent, the invoice can't be edited — fix these first if you can.`,
+        confirmLabel: "Send anyway",
+        variant: "destructive",
+      });
+      if (!ok) return;
+    }
     setPending(true);
     try {
       const result = await sendInvoiceAction({ invoiceId });

@@ -45,6 +45,14 @@ export const SOURCES = {
     title: "CBDT Circular 23/2017: TDS on the value excluding GST when GST is shown separately (NOT re-verified on 25 Nov 2026; confirm)",
     url: "https://incometaxindia.gov.in/communications/circular/circular23_2017.pdf",
   },
+  gstReturnDates: {
+    title: "GSTR-1: 11th monthly / 13th after the quarter (QRMP); GSTR-3B: 20th monthly / 22nd (Category X) or 24th (Category Y) after the quarter. Extensions are notified often — check the GST portal.",
+    url: "https://cleartax.in/s/gst-returns",
+  },
+  gstThresholds: {
+    title: "GST registration: ₹20 lakh aggregate turnover for services (₹10 lakh in special-category states); inter-state taxable services need registration only above the threshold",
+    url: "https://cleartax.in/s/gst-registration",
+  },
   rule46: {
     title: "CGST Rule 46: invoice serial ≤ 16 characters, unique per financial year; e-invoicing above ₹5 crore",
     url: "https://www.mastersindia.co/blog/gst-invoice-e-invoice-credit-note-debit-note-guide/",
