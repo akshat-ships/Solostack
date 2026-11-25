@@ -57,6 +57,9 @@ const ENTITY_ROUTES: Record<IvoToolSpec["entityType"], ((id: string) => string) 
   support_ticket: null,
   welcome_document_template: null,
   prepared_action: null,
+  // Track 4.2: no page of their own; the receipt summary names the invoice.
+  payment_claim: null,
+  payment_milestone: null,
 };
 
 export function receiptHref(
@@ -110,6 +113,15 @@ const TOOL_SUMMARIES: Record<IvoToolKey, string> = {
   "contract.whatsapp_prepare": "Prepared a contract WhatsApp share",
   "welcome_document.whatsapp_prepare": "Prepared a welcome document WhatsApp share",
   "project.completion_actions": "Suggested next steps for a completed project",
+  "payment_claim.confirm": "Confirmed a client's payment report",
+  "payment_claim.reject": "Rejected a client's payment report",
+  "milestone.invoice": "Invoiced a scheduled payment and emailed the client",
+  "invoice.reminders_pause": "Paused reminders for an invoice",
+  "invoice.reminders_resume": "Resumed reminders for an invoice",
+  "client.reminders_pause": "Paused reminders for a client",
+  "client.reminders_resume": "Resumed reminders for a client",
+  "credit_note.issue": "Issued a credit note",
+  "invoice.whatsapp_reminder": "Prepared a WhatsApp payment reminder",
 };
 
 /** Maps a ledger status to the receipt vocabulary shown to the user. */

@@ -183,6 +183,10 @@ import type {
   IvoWorkflowTool,
   IvoWorkflowState,
 } from "@/features/ai-workflows/conversation-types";
+import { MoneyActionCardBlock } from "./money-action-card";
+import { prepareMoneyActionAction } from "../money-actions";
+import { runMoneyActionIvoToolAction } from "../tool-actions";
+import type { MoneyActionRequest } from "../money-action-types";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -1354,6 +1358,43 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
     push({ role: "assistant", content: summary });
     router.refresh();
   }, [ensureConversation, push, router]);
+
+  // ----- Track 4.2: approval-gated money & compliance actions -----
+
+  const runMoneyAction = React.useCallback(
+    async (request: MoneyActionRequest) => {
+      const prepared = await prepareMoneyActionAction(request);
+      if (!prepared.ok) {
+        push({ role: "assistant", content: prepared.error });
+        return;
+      }
+      const card = prepared.data;
+      push({
+        role: "assistant",
+        content: (
+          <MoneyActionCardBlock
+            card={card}
+            onApprove={async () => {
+              await ensureConversation();
+              const activeConversationId = conversationIdRef.current;
+              if (!activeConversationId) return { ok: false, error: "I couldn't safely start this. Please try again." };
+              const res = await runMoneyActionIvoToolAction({
+                conversationId: activeConversationId,
+                runId: activeRunIdRef.current ?? undefined,
+                approvalId: card.approvalId,
+                request: { action: card.action, entityId: card.entityId, params: card.params },
+              });
+              if (!res.ok) return { ok: false, error: res.error ?? "That didn't work." };
+              router.refresh();
+              const r = res as { response?: { content?: string }; data?: { url?: string | null } };
+              return { ok: true, message: r.response?.content ?? "Done.", url: r.data?.url ?? null };
+            }}
+          />
+        ),
+      });
+    },
+    [ensureConversation, push, router],
+  );
 
   // ----- One-tap action: invoice unbilled tracked time -----
 
@@ -3124,6 +3165,11 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
             suggestions: ["Yes, send reminders", "Not now"],
           });
         }
+        return;
+      }
+      if (decision.kind === "money_action") {
+        if (pendingProposal) setPendingProposal(null);
+        await runMoneyAction(decision.request);
         return;
       }
       if (decision.kind === "unbilled_invoice") {

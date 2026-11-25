@@ -1,3 +1,4 @@
+import type { MoneyActionRequest } from "./money-action-types";
 import type { AiFields, AiMissingField } from "./types";
 import type { Json } from "@/lib/supabase/types";
 
@@ -174,6 +175,8 @@ export type IvoRuntimeDecision =
   | { kind: "refine"; entityType: IvoMessageBlockEntity | "questionnaire"; entityId: string }
   | { kind: "overdue_reminders"; action: "propose" | "execute" | "dismiss" }
   | { kind: "unbilled_invoice"; send: boolean; clientId?: string }
+  /** Track 4.2: an approval-gated money/compliance action Ivo prepared. */
+  | { kind: "money_action"; request: MoneyActionRequest }
   | { kind: "field_error"; message: string }
   | {
       kind: "workflow";

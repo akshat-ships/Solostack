@@ -62,6 +62,16 @@ export const IVO_TOOL_KEYS = [
   "invoice.whatsapp_prepare",
   "contract.whatsapp_prepare",
   "welcome_document.whatsapp_prepare",
+  // Track 4.2: get-paid and compliance actions (all approval-gated).
+  "payment_claim.confirm",
+  "payment_claim.reject",
+  "milestone.invoice",
+  "invoice.reminders_pause",
+  "invoice.reminders_resume",
+  "client.reminders_pause",
+  "client.reminders_resume",
+  "credit_note.issue",
+  "invoice.whatsapp_reminder",
 ] as const;
 
 export type IvoToolKey = (typeof IVO_TOOL_KEYS)[number];
@@ -98,7 +108,9 @@ export interface IvoToolSpec {
     | "time_entry"
     | "support_ticket"
     | "welcome_document_template"
-    | "prepared_action";
+    | "prepared_action"
+    | "payment_claim"
+    | "payment_milestone";
   /**
    * Whether the user must explicitly approve this exact action before it runs.
    * Draft creation is exempt because the draft itself IS the approval surface —
@@ -175,6 +187,19 @@ export const IVO_TOOL_REGISTRY: Record<IvoToolKey, IvoToolSpec> = {
   "invoice.whatsapp_prepare": spec("invoice.whatsapp_prepare", "invoice", "share_preparation", "explicit_user_share_preparation", APPROVED),
   "contract.whatsapp_prepare": spec("contract.whatsapp_prepare", "contract", "share_preparation", "explicit_user_share_preparation", APPROVED),
   "welcome_document.whatsapp_prepare": spec("welcome_document.whatsapp_prepare", "welcome_document", "share_preparation", "explicit_user_share_preparation", APPROVED),
+
+  // Track 4.2. Confirming a client's payment report records money; a credit
+  // note reduces what the client owes — both financial. Raising a milestone
+  // invoice emails the client.
+  "payment_claim.confirm": spec("payment_claim.confirm", "payment_claim", "financial", "explicit_user_status_action", APPROVED),
+  "payment_claim.reject": spec("payment_claim.reject", "payment_claim", "status_change", "explicit_user_status_action", APPROVED),
+  "milestone.invoice": spec("milestone.invoice", "payment_milestone", "external_delivery", "explicit_user_external_delivery", APPROVED),
+  "invoice.reminders_pause": spec("invoice.reminders_pause", "invoice", "status_change", "explicit_user_status_action", APPROVED),
+  "invoice.reminders_resume": spec("invoice.reminders_resume", "invoice", "status_change", "explicit_user_status_action", APPROVED),
+  "client.reminders_pause": spec("client.reminders_pause", "client", "status_change", "explicit_user_status_action", APPROVED),
+  "client.reminders_resume": spec("client.reminders_resume", "client", "status_change", "explicit_user_status_action", APPROVED),
+  "credit_note.issue": spec("credit_note.issue", "invoice", "financial", "explicit_user_status_action", APPROVED),
+  "invoice.whatsapp_reminder": spec("invoice.whatsapp_reminder", "invoice", "share_preparation", "explicit_user_share_preparation", APPROVED),
 };
 
 /** Risk classes where an action reaches a client or moves money. */

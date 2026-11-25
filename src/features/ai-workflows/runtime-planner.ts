@@ -5,6 +5,7 @@ import { z } from "zod";
 import { AI_SKIP_SENTINEL, type AiFields, type AiInterpretation } from "./types";
 import { IVO_WORKFLOW_TOOLS, type IvoMode, type IvoRuntimeDecision } from "./conversation-types";
 import { planIvoWorkflowNextAction } from "./workflow-progress";
+import { moneyActionRequestSchema } from "./money-action-types";
 
 const missingFieldSchema = z.object({
   field: z.string().min(1).max(100),
@@ -75,6 +76,7 @@ export const ivoRuntimeDecisionSchema = z.union([
     send: z.boolean(),
     clientId: z.string().uuid().optional(),
   }),
+  z.object({ kind: z.literal("money_action"), request: moneyActionRequestSchema }),
   z.object({ kind: z.literal("field_error"), message: z.string().min(1).max(2000) }),
   z.object({
     kind: z.literal("workflow"),

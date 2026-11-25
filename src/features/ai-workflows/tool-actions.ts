@@ -50,6 +50,19 @@ import {
   resolveIvoPreparedActionAction,
   updateIvoPreparedActionDraft,
 } from "./prepared-actions";
+import { moneyActionRequestSchema } from "./money-action-types";
+import { asOrgClient } from "@/lib/supabase/org-client";
+import { getAdminSupabase } from "@/lib/supabase/admin";
+import { ensureInvoicePublicToken } from "@/features/share/server";
+import { confirmPaymentClaimAction, rejectPaymentClaimAction } from "@/features/invoices/payment-claims/actions";
+import { logWhatsappReminderAction, setClientRemindersPausedAction, setInvoiceRemindersPausedAction } from "@/features/invoices/reminders/actions";
+import { daysFromDue, whatsappLink, whatsappReminderText } from "@/features/invoices/reminders/engine";
+import { raiseMilestoneInvoiceAction } from "@/features/proposals/schedule/actions";
+import { issueCreditNoteAction } from "@/features/compliance/credit-notes/actions";
+import { settlementFromSummary } from "@/features/invoices/settlement";
+import { istDateOf } from "@/features/compliance/msme/claim";
+import { formatCurrencyAmount } from "@/lib/format";
+import { getInvoiceShareUrl } from "@/features/documents/urls";
 
 type IvoCreateToolKey =
   | "client.create"
@@ -82,6 +95,8 @@ const statusToolInputSchema = z.object({
   conversationId: z.string().uuid(),
   runId: z.string().uuid().optional(),
   entityId: z.string().uuid(),
+  /** Track 4.2 approval-card id (scopes idempotency to one approval). */
+  approvalId: z.string().uuid().optional(),
 });
 const deliveryToolInputSchema = statusToolInputSchema.extend({
   requestId: z.string().uuid(),
@@ -1111,8 +1126,17 @@ async function runApprovedStatusTool<T extends { ok: boolean; error?: string }>(
     | "welcome_document.publish"
     | "invoice.whatsapp_prepare"
     | "contract.whatsapp_prepare"
-    | "welcome_document.whatsapp_prepare",
-  entityType: "invoice" | "proposal" | "contract" | "welcome_document" | "portal",
+    | "welcome_document.whatsapp_prepare"
+    | "payment_claim.confirm"
+    | "payment_claim.reject"
+    | "milestone.invoice"
+    | "invoice.reminders_pause"
+    | "invoice.reminders_resume"
+    | "client.reminders_pause"
+    | "client.reminders_resume"
+    | "credit_note.issue"
+    | "invoice.whatsapp_reminder",
+  entityType: "invoice" | "proposal" | "contract" | "welcome_document" | "portal" | "payment_claim" | "payment_milestone" | "client",
   rawInput: z.input<typeof statusToolInputSchema>,
   invoke: (entityId: string) => Promise<T>,
   readCompleted: (entityId: string, userId: string) => Promise<T | null>,
@@ -1124,7 +1148,11 @@ async function runApprovedStatusTool<T extends { ok: boolean; error?: string }>(
   const context = await requireOwnedContext(parsed.data.conversationId, parsed.data.runId);
   if (!context) return { ok: false, error: "This Ivo action is no longer available." };
   const { supabase, userId } = context;
-  const requestKey = `${toolKey}:${parsed.data.entityId}`;
+  // Track 4.2: an approval card carries its own id, so the same action can be
+  // approved again later (pause → resume → pause) while a double click on one
+  // card still runs once.
+  // Existing tools (incl. one-time conversions) stay keyed to the entity alone.
+  const requestKey = `${toolKey}:${parsed.data.entityId}` + (parsed.data.approvalId ? `:${parsed.data.approvalId}` : "");
   const hash = createHash("sha256").update(requestKey).digest("hex");
 
   const readAttempt = async () => {
@@ -3302,4 +3330,200 @@ export async function rejectIvoToolAction(input: z.input<typeof rejectToolSchema
     return { ok: false as const, error: "Ivo couldn't save that cancellation." };
   }
   return { ok: true as const };
+}
+
+// ---------------------------------------------------------------------------
+// Track 4.2 — get-paid & compliance actions. Every one is approval-gated:
+// Ivo prepares a card (money-actions.ts), the user approves it, and only
+// then does the matching branch below run through runApprovedStatusTool.
+// ---------------------------------------------------------------------------
+
+const moneyRunSchema = z.object({
+  conversationId: z.string().uuid(),
+  runId: z.string().uuid().optional(),
+  approvalId: z.string().uuid(),
+  request: moneyActionRequestSchema,
+});
+
+async function whatsappReminderUrl(invoiceId: string): Promise<string | null> {
+  const db = asOrgClient(await getServerSupabase());
+  const { data } = await db
+    .from("invoices")
+    .select("id, user_id, client_id, invoice_number, status, currency, due_date, total_amount, payment_amount, tds_applicable, tds_expected_amount, tds_deducted_amount, credited_amount")
+    .eq("id", invoiceId)
+    .maybeSingle();
+  const inv = data as (Record<string, unknown> & { id: string; user_id: string; client_id: string | null; invoice_number: string; status: string; currency: string; due_date: string | null }) | null;
+  if (!inv || !inv.due_date || !["sent", "viewed", "overdue", "partially_paid"].includes(inv.status)) return null;
+  const payable = settlementFromSummary(inv as never).payableNow;
+  if (payable <= 0) return null;
+  const token = await ensureInvoicePublicToken(inv.id);
+  if (!token) return null;
+  const admin = getAdminSupabase();
+  const [{ data: client }, { data: seller }] = await Promise.all([
+    inv.client_id ? db.from("clients").select("full_name, phone").eq("id", inv.client_id).maybeSingle() : Promise.resolve({ data: null }),
+    admin.from("user_profiles").select("business_name, full_name").eq("id", inv.user_id).maybeSingle(),
+  ]);
+  const c = client as { full_name?: string | null; phone?: string | null } | null;
+  const s = seller as { business_name?: string | null; full_name?: string | null } | null;
+  const today = istDateOf();
+  return whatsappLink(
+    c?.phone ?? null,
+    whatsappReminderText({
+      clientName: c?.full_name ?? "there",
+      senderName: s?.business_name || s?.full_name || "",
+      invoiceNumber: inv.invoice_number,
+      amountFormatted: formatCurrencyAmount(payable, inv.currency),
+      dueDate: inv.due_date,
+      daysFromDue: daysFromDue(inv.due_date, today),
+      payUrl: getInvoiceShareUrl(token),
+    }),
+  );
+}
+
+function toOk(r: { ok: boolean; error?: string }): { ok: true } | { ok: false; error: string } {
+  return r.ok ? { ok: true } : { ok: false, error: r.error ?? "That didn't work." };
+}
+
+function claimForm(claimId: string, extra: Record<string, string> = {}) {
+  const fd = new FormData();
+  fd.set("claimId", claimId);
+  for (const [k, v] of Object.entries(extra)) fd.set(k, v);
+  return fd;
+}
+
+export async function runMoneyActionIvoToolAction(input: z.input<typeof moneyRunSchema>) {
+  const parsed = moneyRunSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: "That approval is no longer valid. Ask Ivo again." };
+  const { conversationId, runId, approvalId, request } = parsed.data;
+  const { action, entityId, params } = request;
+  const base = { conversationId, runId, entityId, approvalId };
+  const claimStatus = async (id: string, want: string) => {
+    const { data } = await asOrgClient(await getServerSupabase()).from("payment_claims").select("status").eq("id", id).maybeSingle();
+    return (data as { status?: string } | null)?.status === want ? { ok: true as const } : null;
+  };
+  const invoicePaused = async (id: string, want: boolean) => {
+    const { data } = await asOrgClient(await getServerSupabase()).from("invoices").select("reminders_paused").eq("id", id).maybeSingle();
+    return Boolean((data as { reminders_paused?: boolean } | null)?.reminders_paused) === want ? { ok: true as const } : null;
+  };
+  const clientPaused = async (id: string, want: boolean) => {
+    const { data } = await asOrgClient(await getServerSupabase()).from("clients").select("reminders_paused").eq("id", id).maybeSingle();
+    return Boolean((data as { reminders_paused?: boolean } | null)?.reminders_paused) === want ? { ok: true as const } : null;
+  };
+
+  switch (action) {
+    case "payment_claim.confirm": {
+      const result = await runApprovedStatusTool(
+        "payment_claim.confirm",
+        "payment_claim",
+        base,
+        async (id) => {
+          const r = await confirmPaymentClaimAction(undefined, claimForm(id));
+          return r.ok ? { ok: true as const } : { ok: false as const, error: r.error };
+        },
+        (id) => claimStatus(id, "confirmed"),
+      );
+      return withResponse(result, () => outcomeResponse("Payment confirmed and recorded. A receipt was issued."));
+    }
+    case "payment_claim.reject": {
+      const result = await runApprovedStatusTool(
+        "payment_claim.reject",
+        "payment_claim",
+        base,
+        async (id) => {
+          const r = await rejectPaymentClaimAction(
+            undefined,
+            claimForm(id, { notifyClient: "false", ...(params.reason ? { reason: params.reason } : {}) }),
+          );
+          return r.ok ? { ok: true as const } : { ok: false as const, error: r.error };
+        },
+        (id) => claimStatus(id, "rejected"),
+      );
+      return withResponse(result, () => outcomeResponse("Payment report rejected. Reminders can resume."));
+    }
+    case "milestone.invoice": {
+      let message = "Invoice created and emailed to the client.";
+      const result = await runApprovedStatusTool(
+        "milestone.invoice",
+        "payment_milestone",
+        base,
+        async (id) => {
+          const r = await raiseMilestoneInvoiceAction(id);
+          if (r.ok) message = r.message;
+          return r.ok ? { ok: true as const } : { ok: false as const, error: r.error };
+        },
+        async (id) => {
+          const { data } = await asOrgClient(await getServerSupabase()).from("payment_milestones").select("status, invoice_id").eq("id", id).maybeSingle();
+          const m = data as { status?: string; invoice_id?: string | null } | null;
+          return m?.status === "invoiced" && m.invoice_id ? { ok: true as const } : null;
+        },
+      );
+      return withResponse(result, () => outcomeResponse(message));
+    }
+    case "invoice.reminders_pause":
+    case "invoice.reminders_resume": {
+      const pause = action === "invoice.reminders_pause";
+      const result = pause
+        ? await runApprovedStatusTool("invoice.reminders_pause", "invoice", base, async (id) => toOk(await setInvoiceRemindersPausedAction(id, true)), (id) => invoicePaused(id, true))
+        : await runApprovedStatusTool("invoice.reminders_resume", "invoice", base, async (id) => toOk(await setInvoiceRemindersPausedAction(id, false)), (id) => invoicePaused(id, false));
+      return withResponse(result, () => outcomeResponse(pause ? "Reminders paused for this invoice." : "Reminders are back on for this invoice."));
+    }
+    case "client.reminders_pause":
+    case "client.reminders_resume": {
+      const pause = action === "client.reminders_pause";
+      const result = pause
+        ? await runApprovedStatusTool("client.reminders_pause", "client", base, async (id) => toOk(await setClientRemindersPausedAction(id, true)), (id) => clientPaused(id, true))
+        : await runApprovedStatusTool("client.reminders_resume", "client", base, async (id) => toOk(await setClientRemindersPausedAction(id, false)), (id) => clientPaused(id, false));
+      return withResponse(result, () => outcomeResponse(pause ? "Reminders paused for this client." : "Reminders are back on for this client."));
+    }
+    case "credit_note.issue": {
+      const startedAt = new Date(Date.now() - 1000).toISOString();
+      let number = "";
+      const result = await runApprovedStatusTool(
+        "credit_note.issue",
+        "invoice",
+        base,
+        async (id) => {
+          const fd = new FormData();
+          fd.set("invoiceId", id);
+          fd.set("mode", params.creditMode ?? (params.creditTaxableAmount ? "partial" : "full"));
+          if (params.creditTaxableAmount) fd.set("taxableAmount", String(params.creditTaxableAmount));
+          if (params.creditReason) fd.set("reason", params.creditReason);
+          if (params.reason) fd.set("reasonNote", params.reason);
+          const r = await issueCreditNoteAction(undefined, fd);
+          if (r.ok) number = (r as { number?: string }).number ?? "";
+          return r.ok ? { ok: true as const } : { ok: false as const, error: (r as { error?: string }).error ?? "Couldn't issue the credit note." };
+        },
+        async (id) => {
+          const { data } = await asOrgClient(await getServerSupabase())
+            .from("credit_notes")
+            .select("id")
+            .eq("invoice_id", id)
+            .gte("created_at", startedAt)
+            .limit(1);
+          return (data as unknown[] | null)?.length ? { ok: true as const } : null;
+        },
+      );
+      return withResponse(result, () => outcomeResponse(number ? `Credit note ${number} issued.` : "Credit note issued."));
+    }
+    case "invoice.whatsapp_reminder": {
+      let url: string | null = null;
+      const result = await runApprovedStatusTool(
+        "invoice.whatsapp_reminder",
+        "invoice",
+        base,
+        async (id) => {
+          url = await whatsappReminderUrl(id);
+          if (!url) return { ok: false as const, error: "This invoice has nothing left to pay, or its link couldn't be made." };
+          await logWhatsappReminderAction(id);
+          return { ok: true as const };
+        },
+        async (id) => {
+          url = url ?? (await whatsappReminderUrl(id));
+          return url ? { ok: true as const } : null;
+        },
+      );
+      const withUrl = result.ok ? { ...result, data: { url } } : result;
+      return withResponse(withUrl, () => outcomeResponse("WhatsApp is open with the reminder ready — press send there."));
+    }
+  }
 }

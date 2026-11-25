@@ -46,6 +46,7 @@ import type { IvoMode, IvoRuntimeDecision } from "./conversation-types";
 import type { IvoResolvedResource } from "./resource-mentions";
 import { buildSystemPrompt } from "./agent-prompt";
 import { readCollections, readCompliance, readPaymentSchedules } from "./money-reads";
+import { moneyActionRequestSchema } from "./money-action-types";
 
 const MAX_ROUNDS = 4;
 // Tool-result size is now budgeted in `retrieval.ts`, which drops whole
@@ -253,6 +254,35 @@ function buildTools(input: IvoAgentInput): GroqToolDefinition[] {
       },
     },
     // ---- ROUTE tools (terminate the loop) --------------------------------
+    {
+      type: "function",
+      function: {
+        name: "propose_money_action",
+        description:
+          "Prepare ONE get-paid/compliance action for the user to approve. Nothing happens until they press approve on the card. Use only when the user asks for the action in this message. Get the id from a read first (get_collections → claimId/invoiceId/clientId, get_payment_schedules → milestoneId, find_invoice → invoiceId). Actions: payment_claim.confirm / payment_claim.reject (entityId = claimId; only after the user says the money is / isn't in their bank), milestone.invoice (milestoneId), invoice.reminders_pause / invoice.reminders_resume (invoiceId), client.reminders_pause / client.reminders_resume (clientId), credit_note.issue (invoiceId; params.creditReason required, params.creditMode full|partial, params.creditTaxableAmount for partial = amount BEFORE GST), invoice.whatsapp_reminder (invoiceId).",
+        parameters: {
+          type: "object",
+          properties: {
+            action: {
+              type: "string",
+              enum: ["payment_claim.confirm", "payment_claim.reject", "milestone.invoice", "invoice.reminders_pause", "invoice.reminders_resume", "client.reminders_pause", "client.reminders_resume", "credit_note.issue", "invoice.whatsapp_reminder"],
+            },
+            entityId: { type: "string", description: "Exact id from a read tool. Never invent one." },
+            params: {
+              type: "object",
+              properties: {
+                reason: { type: "string", description: "Short note (reject reason or credit-note note)." },
+                creditMode: { type: "string", enum: ["full", "partial"] },
+                creditTaxableAmount: { type: "number" },
+                creditReason: { type: "string", enum: ["deficiency", "post_sale_discount", "rate_correction", "cancellation", "return", "other"] },
+              },
+            },
+            reply: { type: "string", description: "One short line introducing the card, e.g. 'Here it is — approve when ready.' Never say it's done." },
+          },
+          required: ["action", "entityId", "reply"],
+        },
+      },
+    },
     {
       type: "function",
       function: {
@@ -1014,6 +1044,16 @@ function decisionFromRouteCall(
     };
   }
 
+  if (name === "propose_money_action") {
+    const parsed = moneyActionRequestSchema.safeParse({
+      action: args.action,
+      entityId: args.entityId,
+      params: args.params && typeof args.params === "object" ? args.params : {},
+    });
+    if (!parsed.success) return null;
+    return { say: reply, decision: { kind: "money_action", request: parsed.data } };
+  }
+
   if (name === "propose_overdue_reminders") {
     return { say: reply, decision: { kind: "overdue_reminders", action: "propose" } };
   }
@@ -1247,7 +1287,7 @@ export async function runIvoAgent(input: IvoAgentInput): Promise<IvoAgentResult 
 
     // Route tool → terminate with a decision.
     const routeCall = result.toolCalls.find((call) =>
-      ["start_task", "show_records", "propose_overdue_reminders", "invoice_unbilled_time", "refine_active_draft"].includes(call.function.name),
+      ["start_task", "show_records", "propose_overdue_reminders", "invoice_unbilled_time", "refine_active_draft", "propose_money_action"].includes(call.function.name),
     );
     if (routeCall) {
       const translated = decisionFromRouteCall(routeCall.function.name, parseArgs(routeCall), input);
