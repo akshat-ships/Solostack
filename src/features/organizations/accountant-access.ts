@@ -9,6 +9,7 @@ export const ACCOUNTANT_HOME = "/dashboard/compliance";
 const ALLOWED_PREFIXES = [
   "/dashboard/compliance",
   "/dashboard/invoices",
+  "/dashboard/collections",
   "/dashboard/settings/profile",
   "/dashboard/settings/security",
   "/dashboard/settings/appearance",
@@ -18,7 +19,8 @@ const ALLOWED_PREFIXES = [
 
 export function accountantCanOpen(pathname: string): boolean {
   if (/^\/dashboard\/invoices\/(new|[^/]+\/edit)(\/|$)/.test(pathname)) return false;
+  if (/^\/dashboard\/collections\/import(\/|$)/.test(pathname)) return false;
   return ALLOWED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-export const ACCOUNTANT_NAV_HREFS = new Set(["/dashboard/compliance", "/dashboard/invoices"]);
+export const ACCOUNTANT_NAV_HREFS = new Set(["/dashboard/compliance", "/dashboard/invoices", "/dashboard/collections"]);

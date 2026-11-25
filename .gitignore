@@ -45,3 +45,4 @@ next-env.d.ts
 
 # gstack local browser/runtime state
 /.gstack/
+Claude outputs/

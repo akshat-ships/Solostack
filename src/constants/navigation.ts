@@ -18,6 +18,7 @@ import {
   Building2,
   ShieldCheck,
   type LucideIcon,
+  HandCoins,
 } from "lucide-react";
 
 export interface NavItem {
@@ -43,6 +44,7 @@ export const primaryNav: NavItem[] = [
   { title: "Proposals",    href: "/dashboard/proposals",icon: FilePlus2 },
   { title: "Templates",    href: "/dashboard/templates", icon: BookTemplate },
   { title: "Invoices",     href: "/dashboard/invoices", icon: FileText },
+  { title: "Collections",  href: "/dashboard/collections", icon: HandCoins },
   { title: "Compliance",   href: "/dashboard/compliance", icon: ShieldCheck },
   { title: "Contracts",    href: "/dashboard/contracts",icon: FileSignature },
   { title: "Welcome Docs", href: "/dashboard/welcome",  icon: BookOpen },

@@ -19,7 +19,7 @@ const SIDEBAR_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
     label: "Documents",
     items: primaryNav.filter((item) =>
-      ["Documents", "Templates", "Invoices", "Compliance"].includes(item.title),
+      ["Documents", "Templates", "Invoices", "Collections", "Compliance"].includes(item.title),
     ),
   },
   {

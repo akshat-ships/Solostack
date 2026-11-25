@@ -4,12 +4,12 @@ import { accountantCanOpen } from "./accountant-access";
 
 describe("accountant routes", () => {
   it("allows the money side and personal settings", () => {
-    for (const p of ["/dashboard/compliance", "/dashboard/invoices", "/dashboard/invoices/abc", "/dashboard/invoices/tds", "/dashboard/settings/profile", "/dashboard/organizations"]) {
+    for (const p of ["/dashboard/compliance", "/dashboard/invoices", "/dashboard/invoices/abc", "/dashboard/invoices/tds", "/dashboard/collections", "/dashboard/settings/profile", "/dashboard/organizations"]) {
       assert.equal(accountantCanOpen(p), true, p);
     }
   });
   it("blocks creating/editing invoices and the rest of the workspace", () => {
-    for (const p of ["/dashboard", "/dashboard/invoices/new", "/dashboard/invoices/abc/edit", "/dashboard/projects", "/dashboard/clients", "/dashboard/contracts/x", "/dashboard/settings/company", "/dashboard/pulse", "/dashboard/invoicesX"]) {
+    for (const p of ["/dashboard", "/dashboard/invoices/new", "/dashboard/invoices/abc/edit", "/dashboard/collections/import", "/dashboard/projects", "/dashboard/clients", "/dashboard/contracts/x", "/dashboard/settings/company", "/dashboard/pulse", "/dashboard/invoicesX"]) {
       assert.equal(accountantCanOpen(p), false, p);
     }
   });
