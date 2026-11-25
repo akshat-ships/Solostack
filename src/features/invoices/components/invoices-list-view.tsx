@@ -49,6 +49,8 @@ interface InvoicesListViewProps {
   nextInvoiceNumber: string;
   /** Viewer/accountant (Track 1.8): no creating. */
   readOnly?: boolean;
+  /** Client-reported payments waiting for confirmation (Track 2.1). */
+  pendingClaims?: Array<{ invoiceId: string; amount: number; currency: string }>;
 }
 
 const invoiceFlow = [
@@ -163,6 +165,7 @@ export function InvoicesListView({
   clients,
   nextInvoiceNumber,
   readOnly = false,
+  pendingClaims = [],
 }: InvoicesListViewProps) {
   const router = useRouter();
   const [pendingDeleteIds, setPendingDeleteIds] = React.useState<string[]>([]);
@@ -304,8 +307,25 @@ export function InvoicesListView({
     [lookup],
   );
 
+  const claimInvoices = Array.from(new Set(pendingClaims.map((c) => c.invoiceId)));
   return (
     <div className="space-y-6 sm:space-y-8">
+      {claimInvoices.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-subtle bg-warning-subtle px-4 py-3 text-sm">
+          <span className="text-warning-strong">
+            {pendingClaims.length} payment{pendingClaims.length === 1 ? "" : "s"} reported by clients — check your bank and confirm.
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {claimInvoices.slice(0, 5).map((id) => (
+              <Button key={id} asChild size="sm" variant="outline">
+                <Link href={`/dashboard/invoices/${id}`}>
+                  {invoices.find((i) => i.id === id)?.invoiceNumber ?? "Open"}
+                </Link>
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">Invoices</h1>

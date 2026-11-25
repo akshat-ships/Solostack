@@ -166,6 +166,8 @@ export interface UserProfileRow {
   msme_interest_in_reminders: boolean;
   /** 0107: GST return frequency; null = not set. */
   gst_filing_frequency: "monthly" | "quarterly" | null;
+  /** 0112: reminder days relative to due date. */
+  reminder_offsets: number[] | null;
   address_line1: string | null;
   address_line2: string | null;
   city: string | null;
@@ -545,6 +547,8 @@ export interface ClientRow {
   tds_kind: "professional" | "technical";
   /** Rate the client actually applies, when it differs (e.g. lower-deduction certificate). */
   tds_rate_override: number | null;
+  /** 0112 */
+  reminders_paused: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -617,6 +621,27 @@ export interface DocumentTemplateRow {
   active: boolean;
   created_at: string;
   updated_at: string;
+}
+
+/** 0111: client-reported payment awaiting the freelancer's confirmation (Track 2.1). */
+export interface PaymentClaimRow {
+  id: string;
+  organization_id: string | null;
+  invoice_id: string;
+  user_id: string;
+  amount: number;
+  currency: string;
+  paid_on: string;
+  method: "upi" | "bank_transfer" | "cheque" | "cash" | "card" | "other";
+  reference: string | null;
+  payer_name: string | null;
+  note: string | null;
+  status: "pending" | "confirmed" | "rejected";
+  decided_at: string | null;
+  decided_by: string | null;
+  reject_reason: string | null;
+  ledger_id: string | null;
+  created_at: string;
 }
 
 /** 0110: barter / paid-in-kind deal (Track 1.7). */
@@ -730,6 +755,11 @@ export interface InvoiceRow {
   msme_due_date: string | null;
   /** 0106: sum of issued credit notes (kept by trigger). */
   credited_amount: number;
+  /** 0112: reminders */
+  reminders_paused: boolean;
+  reminder_last_offset: number | null;
+  reminder_last_sent_at: string | null;
+  reminder_count: number;
   created_at: string;
   updated_at: string;
 }
@@ -754,6 +784,8 @@ export type DeliveryKind =
   | "meeting_reminder"
   | "review_request"
   | "org_invite"
+  | "payment_claim"
+  | "payment_claim_rejected"
   | "custom";
 
 export type DeliveryChannel = "email" | "sms" | "inapp";
@@ -1872,6 +1904,12 @@ export interface Database {
             "invoice_id" | "description" | "quantity" | "unit_price" | "amount"
           >;
         Update: Partial<InvoiceItemRow>;
+      };
+      payment_claims: {
+        Row: PaymentClaimRow;
+        Insert: Partial<PaymentClaimRow> & Pick<PaymentClaimRow, "invoice_id" | "user_id" | "amount" | "paid_on">;
+        Update: Partial<PaymentClaimRow>;
+        Relationships: [];
       };
       barter_deals: {
         Row: BarterDealRow;

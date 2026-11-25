@@ -57,6 +57,8 @@ export interface BusinessProfile {
   udyamNumber: string | null;
   udyamCategory: "micro" | "small" | "medium" | null;
   msmeInterestInReminders: boolean;
+  /** Reminder schedule: days from due date (Track 2.2). */
+  reminderOffsets: number[];
   stateCode: string | null;
 
   // Address
@@ -242,6 +244,7 @@ export function mapProfileRow(row: UserProfileRow): BusinessProfile {
     udyamNumber: row.udyam_number ?? null,
     udyamCategory: row.udyam_category ?? null,
     msmeInterestInReminders: row.msme_interest_in_reminders ?? false,
+    reminderOffsets: Array.isArray(row.reminder_offsets) ? row.reminder_offsets : [-3, -1, 1, 7, 14],
     stateCode: row.state_code,
     addressLine1: row.address_line1,
     addressLine2: row.address_line2,

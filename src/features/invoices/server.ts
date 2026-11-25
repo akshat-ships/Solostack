@@ -81,6 +81,11 @@ export interface InvoiceRecord {
   msmeDueDate: string | null;
   /** Issued credit notes against this invoice (Track 1.4). */
   creditedAmount: number;
+  /** Reminders (Track 2.2). */
+  remindersPaused: boolean;
+  reminderLastOffset: number | null;
+  reminderLastSentAt: string | null;
+  reminderCount: number;
   publicToken: string | null;
   viewedAt: string | null;
   sentAt: string | null;
@@ -174,6 +179,10 @@ function mapInvoiceRow(row: InvoiceRow): InvoiceRecord {
     msmeUdyamNumber: row.msme_udyam_number ?? null,
     msmeDueDate: row.msme_due_date ?? null,
     creditedAmount: Number(row.credited_amount ?? 0),
+    remindersPaused: row.reminders_paused ?? false,
+    reminderLastOffset: row.reminder_last_offset ?? null,
+    reminderLastSentAt: row.reminder_last_sent_at ?? null,
+    reminderCount: row.reminder_count ?? 0,
     publicToken: row.public_token,
     viewedAt: row.viewed_at,
     sentAt: row.sent_at,

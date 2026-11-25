@@ -379,6 +379,10 @@ export interface InvoiceReminderInput extends InvoiceSentInput {
   finalNotice?: boolean;
   /** MSMED Act interest line (Track 1.3); only for overdue reminders, seller opt-in. */
   msmeLine?: string | null;
+  /** Firmer wording for later overdue steps (Track 2.2). */
+  firm?: boolean;
+  /** Amount already received, when part-paid. */
+  receivedFormatted?: string | null;
 }
 
 export function renderInvoiceReminderEmail(
@@ -394,7 +398,9 @@ export function renderInvoiceReminderEmail(
   const overdueLine = isOverdue
     ? isFinal
       ? `Final reminder: invoice ${input.invoiceNumber} is ${input.daysOverdue} days past due. Please arrange payment as soon as possible — the amount and pay link below are still valid.`
-      : `Invoice ${input.invoiceNumber} is ${input.daysOverdue} day${input.daysOverdue === 1 ? "" : "s"} past due. The amount and pay link below are still valid.`
+      : input.firm
+        ? `Invoice ${input.invoiceNumber} is now ${input.daysOverdue} days past due and we haven't received payment yet. Please settle it this week, or reply if something is holding it up.`
+        : `Invoice ${input.invoiceNumber} is ${input.daysOverdue} day${input.daysOverdue === 1 ? "" : "s"} past due. The amount and pay link below are still valid.`
     : isDueTomorrow
       ? `Just a heads-up — invoice ${input.invoiceNumber} is due tomorrow (${input.dueDate}). Please arrange payment at your earliest convenience.`
       : isDueToday
@@ -404,6 +410,9 @@ export function renderInvoiceReminderEmail(
           : `This is a friendly reminder that invoice ${input.invoiceNumber} is due ${input.dueDate}.`;
 
   const paragraphs = [`Hi ${input.clientName},`, overdueLine];
+  if (input.receivedFormatted) {
+    paragraphs.push(`Thank you for the ${input.receivedFormatted} received so far — the amount below is what's still due.`);
+  }
   if (input.message?.trim()) paragraphs.push(input.message.trim());
   if (isOverdue && input.msmeLine?.trim()) paragraphs.push(input.msmeLine.trim());
 
@@ -872,6 +881,84 @@ export function renderLeadCapturedEmail(input: LeadCapturedInput): EmailRender {
       undefined,
       facts,
     ),
+  };
+}
+
+// --- Payment claims (Track 2.1) ------------------------------------------
+
+export interface PaymentClaimInput {
+  invoiceNumber: string;
+  clientName: string;
+  amountFormatted: string;
+  paidOn: string;
+  methodLabel: string;
+  reference: string | null;
+  payerName: string | null;
+  note: string | null;
+  dashboardUrl: string;
+}
+
+/** To the freelancer: a client says they've paid. */
+export function renderPaymentClaimEmail(input: PaymentClaimInput): EmailRender {
+  const subject = `${input.clientName} says they paid ${input.amountFormatted} for ${input.invoiceNumber}`;
+  const paragraphs = [
+    `${input.clientName} reported a payment of ${input.amountFormatted} for invoice ${input.invoiceNumber}. Check your bank or UPI app for it, then confirm in Stackivo — that records the payment and emails them a receipt.`,
+    ...(input.note ? [`Their note: “${input.note.slice(0, 400)}”`] : []),
+  ];
+  const facts = [
+    { label: "Amount", value: input.amountFormatted },
+    { label: "Paid on", value: input.paidOn },
+    { label: "Method", value: input.methodLabel },
+    ...(input.reference ? [{ label: "UTR / reference", value: input.reference }] : []),
+    ...(input.payerName ? [{ label: "Paid by", value: input.payerName }] : []),
+  ];
+  return {
+    subject,
+    html: envelope({
+      preheader: `${input.amountFormatted} · ${input.reference ?? input.methodLabel}`,
+      eyebrow: "Payment reported",
+      heading: `${input.clientName} says they've paid`,
+      subheading: `Invoice ${input.invoiceNumber}`,
+      paragraphs,
+      facts,
+      cta: { label: "Confirm or reject", href: input.dashboardUrl },
+      secondaryParagraphs: ["Reminders for this invoice are paused until you decide."],
+    }),
+    text: plain(paragraphs, { label: "Confirm or reject", href: input.dashboardUrl }, undefined, facts),
+  };
+}
+
+export interface PaymentClaimRejectedInput {
+  clientName: string;
+  senderName: string;
+  invoiceNumber: string;
+  amountFormatted: string;
+  reason: string | null;
+  publicUrl: string;
+  brand?: EmailBrand;
+}
+
+/** To the client: the freelancer couldn't match their reported payment. */
+export function renderPaymentClaimRejectedEmail(input: PaymentClaimRejectedInput): EmailRender {
+  const subject = `About your payment for invoice ${input.invoiceNumber}`;
+  const paragraphs = [
+    `Hi ${input.clientName},`,
+    `${input.senderName} couldn't find the payment of ${input.amountFormatted} you reported for invoice ${input.invoiceNumber}.`,
+    ...(input.reason ? [`Their note: “${input.reason.slice(0, 300)}”`] : []),
+    "If you've paid, reply with the UTR / transaction reference or a screenshot and they'll check again.",
+  ];
+  return {
+    subject,
+    html: envelope({
+      preheader: `Payment for ${input.invoiceNumber} not found yet`,
+      eyebrow: "Payment check",
+      heading: "We couldn't match your payment yet",
+      subheading: `Invoice ${input.invoiceNumber}`,
+      paragraphs,
+      cta: { label: "View invoice", href: input.publicUrl },
+      brand: input.brand,
+    }),
+    text: plain(paragraphs, { label: "View invoice", href: input.publicUrl }),
   };
 }
 

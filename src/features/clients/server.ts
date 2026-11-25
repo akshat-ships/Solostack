@@ -34,6 +34,8 @@ export interface ClientRecord {
   tdsApplicable: boolean;
   tdsKind: "professional" | "technical";
   tdsRateOverride: number | null;
+  /** Reminders paused for all this client's invoices (Track 2.2). */
+  remindersPaused: boolean;
   /** Auto-created from a lead form and awaiting manual detail verification. */
   needsReview: boolean;
   createdAt: string;
@@ -65,6 +67,7 @@ export function mapClientRow(row: ClientRow): ClientRecord {
     tdsApplicable: row.tds_applicable ?? false,
     tdsKind: row.tds_kind ?? "professional",
     tdsRateOverride: row.tds_rate_override == null ? null : Number(row.tds_rate_override),
+    remindersPaused: row.reminders_paused ?? false,
     needsReview:
       (row as unknown as { needs_review?: boolean }).needs_review ?? false,
     createdAt: row.created_at,

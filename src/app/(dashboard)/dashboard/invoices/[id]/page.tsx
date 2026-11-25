@@ -17,6 +17,10 @@ import { CreditNotesCard } from "@/features/compliance/credit-notes/components/c
 import { listCreditNotesForInvoice } from "@/features/compliance/credit-notes/server";
 import { istDateOf } from "@/features/compliance/msme/claim";
 import { checkInvoiceById } from "@/features/compliance/check/server";
+import { PaymentClaimsCard } from "@/features/invoices/payment-claims/components/payment-claims-card";
+import { listClaimsForInvoice } from "@/features/invoices/payment-claims/server";
+import { InvoiceRemindersCard } from "@/features/invoices/reminders/components/invoice-reminders-card";
+import { getReminderView } from "@/features/invoices/reminders/server";
 import { getCurrentOrgRole, isReadOnlyRole } from "@/features/organizations/server-context";
 import { InvoiceStatusBadge } from "@/features/invoices/components/invoice-status-badge";
 import { MarkPaidManuallyDialog } from "@/features/invoices/components/mark-paid-manually-dialog";
@@ -88,12 +92,21 @@ export default async function InvoiceDetailPage({
   const tdsDeducted = settlement.tdsRecorded;
   const balanceDue = settlement.balance;
   const hasTds = invoice.tdsApplicable || tdsDeducted > 0;
-  const [msme, creditNotes, complianceIssues] = await Promise.all([
+  const [msme, creditNotes, complianceIssues, claims] = await Promise.all([
     getMsmeInvoiceView(invoice, payments),
     listCreditNotesForInvoice(invoice.id),
     checkInvoiceById(invoice.id).then((r) => r ?? []),
+    listClaimsForInvoice(invoice.id),
   ]);
   const complianceErrors = complianceIssues.filter((i) => i.severity === "error");
+  const reminderView = await getReminderView({
+    invoice,
+    client: client
+      ? { id: client.id, email: client.email, phone: client.phone, remindersPaused: client.remindersPaused, name: client.fullName }
+      : null,
+    payableNow: settlement.payableNow,
+    paymentReported: claims.some((c) => c.status === "pending"),
+  });
   // Viewers and accountants (Track 1.8) can read but not change anything.
   const readOnly = isReadOnlyRole(await getCurrentOrgRole());
 
@@ -457,6 +470,39 @@ export default async function InvoiceDetailPage({
           </dl>
         </CardContent>
       </Card>
+
+      {reminderView.open && (
+        <InvoiceRemindersCard
+          invoiceId={invoice.id}
+          paused={invoice.remindersPaused}
+          clientPaused={reminderView.clientPaused}
+          sellerOff={reminderView.sellerOff}
+          paymentReported={claims.some((c) => c.status === "pending")}
+          nextReminder={reminderView.nextReminder}
+          history={reminderView.history}
+          whatsappHref={reminderView.whatsappHref}
+          hasClientEmail={Boolean(client?.email)}
+          readOnly={readOnly}
+        />
+      )}
+
+      <PaymentClaimsCard
+        readOnly={readOnly}
+        tdsOutstanding={settlement.tdsOutstanding}
+        claims={claims.map((c) => ({
+          id: c.id,
+          amount: Number(c.amount),
+          currency: c.currency,
+          paidOn: c.paid_on,
+          method: c.method,
+          reference: c.reference,
+          payerName: c.payer_name,
+          note: c.note,
+          status: c.status,
+          rejectReason: c.reject_reason,
+          createdAt: c.created_at,
+        }))}
+      />
 
       {complianceIssues.length > 0 && (
         <Card className={complianceErrors.length ? "border-warning-subtle" : undefined}>

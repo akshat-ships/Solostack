@@ -121,6 +121,7 @@ export function ClientFormDialog({
   const [tdsKind, setTdsKind] = React.useState<"professional" | "technical">(
     client?.tdsKind ?? "professional",
   );
+  const [remindersPaused, setRemindersPaused] = React.useState<boolean>(client?.remindersPaused ?? false);
 
   // Reset transient state when the dialog re-opens or switches client.
   React.useEffect(() => {
@@ -133,6 +134,7 @@ export function ClientFormDialog({
       setSelectedStateCode(client?.stateCode ?? "");
       setTdsApplicable(client?.tdsApplicable ?? false);
       setTdsKind(client?.tdsKind ?? "professional");
+      setRemindersPaused(client?.remindersPaused ?? false);
     }
   }, [open, client]);
 
@@ -159,6 +161,7 @@ export function ClientFormDialog({
     formData.set("gstRegistered", finalGstRegistered ? "true" : "false");
     formData.set("tdsApplicable", isDomestic && tdsApplicable ? "true" : "false");
     formData.set("tdsKind", tdsKind);
+    formData.set("remindersPaused", remindersPaused ? "true" : "false");
     if (isEdit) formData.set("id", client.id);
     startTransition(async () => {
       const res = isEdit
@@ -413,6 +416,18 @@ export function ClientFormDialog({
               )}
             </div>
           )}
+
+          <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+            <div className="space-y-1">
+              <Label htmlFor="remindersPaused" className="text-sm font-medium">
+                Pause payment reminders
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                No automatic reminder emails to this client — e.g. while you sort out a dispute.
+              </p>
+            </div>
+            <Switch id="remindersPaused" checked={remindersPaused} onCheckedChange={setRemindersPaused} />
+          </div>
 
           <Field label="Notes" error={errs?.notes?.[0]}>
             <Textarea

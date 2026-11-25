@@ -242,6 +242,19 @@ export async function publicSignLimit(key: string): Promise<LimitResult> {
   );
 }
 
+/** Client "I've paid" reports on a public invoice (Track 2.1). */
+export async function paymentClaimLimit(key: string): Promise<LimitResult> {
+  return runLimiter(
+    {
+      prefix: "pclaim",
+      limit: 5,
+      windowSeconds: 60 * 60,
+      blockedMessage: "Too many payment reports. Please wait an hour or contact the sender.",
+    },
+    key,
+  );
+}
+
 export async function shareViewLimit(key: string): Promise<LimitResult> {
   return runLimiter(
     {

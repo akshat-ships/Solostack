@@ -20,6 +20,7 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
 import { loadSettlement } from "@/features/invoices/record-payment";
 import { computeMsmeClaim, istDateOf } from "@/features/compliance/msme/claim";
 import { DEFAULT_DOCUMENT_BRAND } from "@/config/brand-colors";
+import { ReportPaymentForm } from "@/features/invoices/payment-claims/components/report-payment-form";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -126,6 +127,20 @@ export default async function PublicInvoicePage({ params }: Props) {
   const creditedSoFar = isPaid ? 0 : (settlement?.credited ?? 0);
   const showRunningBalance = paidSoFar > 0 || tdsToDeduct > 0 || creditedSoFar > 0;
   const balanceDue = payableNow;
+
+  // Client-reported payment still waiting for the freelancer (Track 2.1).
+  const { data: pendingClaimRow } =
+    !isPaid && !isCancelled
+      ? await getAdminSupabase()
+          .from("payment_claims")
+          .select("amount, paid_on")
+          .eq("invoice_id", shared.invoice.id)
+          .eq("status", "pending")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : { data: null };
+  const pendingClaim = pendingClaimRow as { amount: number; paid_on: string } | null;
 
   // MSMED Act interest: shown to the client only if the seller opted in
   // (same switch as interest in overdue reminders).
@@ -595,6 +610,21 @@ export default async function PublicInvoicePage({ params }: Props) {
                   email for their UPI or bank details before paying.
                 </p>
               </div>
+            )}
+
+            {!isPaid && !isCancelled && (
+              <ReportPaymentForm
+                token={token}
+                senderName={senderName}
+                defaultAmount={payableNow}
+                today={istDateOf()}
+                pendingReport={
+                  pendingClaim
+                    ? { amountFormatted: fmt(Number(pendingClaim.amount), shared.invoice.currency), paidOn: pendingClaim.paid_on }
+                    : null
+                }
+                defaultMethod={method?.type === "upi_manual" || method?.type === "upi_smart" ? "upi" : "bank_transfer"}
+              />
             )}
 
             <div className="rounded-lg border border-border bg-white p-4 shadow-sm">

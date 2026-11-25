@@ -84,6 +84,7 @@ function parseFromFormData(formData: FormData) {
       tdsApplicable: formData.get("tdsApplicable") === "true",
       tdsKind: formData.get("tdsKind") || undefined,
       tdsRateOverride: formData.get("tdsRateOverride") || undefined,
+      remindersPaused: formData.get("remindersPaused") === "true",
     }),
   );
 }
@@ -147,6 +148,7 @@ export async function createClientAction(
     tds_applicable: !isForeign && parsed.data.tdsApplicable,
     tds_kind: parsed.data.tdsKind,
     tds_rate_override: !isForeign && parsed.data.tdsApplicable ? (parsed.data.tdsRateOverride ?? null) : null,
+    reminders_paused: parsed.data.remindersPaused,
   };
 
   const { data, error } = await supabase
@@ -220,6 +222,7 @@ export async function updateClientAction(
     tds_applicable: !isForeign && parsed.data.tdsApplicable,
     tds_kind: parsed.data.tdsKind,
     tds_rate_override: !isForeign && parsed.data.tdsApplicable ? (parsed.data.tdsRateOverride ?? null) : null,
+    reminders_paused: parsed.data.remindersPaused,
   };
 
   const { error } = await supabase

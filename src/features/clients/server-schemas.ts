@@ -75,6 +75,8 @@ const tdsShape = {
     .min(0, "Rate can't be negative")
     .max(100, "Rate can't exceed 100%")
     .optional(),
+  /** Stop automatic payment reminders to this client (Track 2.2). */
+  remindersPaused: z.boolean().default(false),
 };
 
 /**

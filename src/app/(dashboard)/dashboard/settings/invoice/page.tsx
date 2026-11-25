@@ -1,5 +1,7 @@
 "use client";
 
+import { ReminderScheduleEditor } from "@/features/invoices/reminders/components/reminder-schedule-editor";
+
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -259,7 +261,7 @@ export default function InvoiceSettingsPage() {
         </SettingsField>
         <SettingsToggleRow
           label="Automatically send payment reminders"
-          description="Email the client 3 days before due, on the due date, and 7 days after."
+          description="Email clients on the days below until the invoice is paid. Pause it for a single client or invoice from their page."
         >
           <Switch
             checked={form.watch("invoiceSendReminders")}
@@ -268,6 +270,10 @@ export default function InvoiceSettingsPage() {
             }
           />
         </SettingsToggleRow>
+        <ReminderScheduleEditor
+          initial={profile?.reminderOffsets ?? [-3, -1, 1, 7, 14]}
+          disabled={!form.watch("invoiceSendReminders")}
+        />
       </SettingsSection>
     </>
   );

@@ -20,6 +20,7 @@ import "server-only";
 
 import { settlementFromSummary } from "@/features/invoices/settlement";
 import { msmeReminderLine } from "@/features/compliance/msme/server";
+import { invoicesWithPendingClaims } from "@/features/invoices/payment-claims/paused";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -3333,7 +3334,7 @@ export async function remindOverdueInvoicesFromAiAction(input: { invoiceId?: str
 
   let invoiceQuery = supabase
     .from("invoices")
-    .select("id, client_id, invoice_number, currency, total_amount, payment_amount, tds_applicable, tds_expected_amount, tds_deducted_amount, credited_amount, msme_applicable, msme_udyam_number, msme_due_date, due_date, public_token, status")
+    .select("id, client_id, invoice_number, currency, total_amount, payment_amount, tds_applicable, tds_expected_amount, tds_deducted_amount, credited_amount, msme_applicable, msme_udyam_number, msme_due_date, reminders_paused, due_date, public_token, status")
     .eq("user_id", userId)
     .in("status", ["sent", "viewed", "overdue", "partially_paid"])
     .lt("due_date", todayIso);
@@ -3354,6 +3355,7 @@ export async function remindOverdueInvoicesFromAiAction(input: { invoiceId?: str
     msme_applicable: boolean | null;
     msme_udyam_number: string | null;
     msme_due_date: string | null;
+    reminders_paused: boolean | null;
     due_date: string | null;
     public_token: string | null;
     status: string;
@@ -3377,20 +3379,21 @@ export async function remindOverdueInvoicesFromAiAction(input: { invoiceId?: str
   let sent = 0;
   let skipped = 0;
   let amount = 0;
+  const claimed = await invoicesWithPendingClaims(invoices.map((i) => i.id));
 
   for (const inv of invoices) {
-    if (!inv.client_id || !inv.public_token) {
+    if (!inv.client_id || !inv.public_token || claimed.has(inv.id) || inv.reminders_paused) {
       skipped += 1;
       continue;
     }
     const { data: client } = await supabase
       .from("clients")
-      .select("email, full_name")
+      .select("email, full_name, reminders_paused")
       .eq("id", inv.client_id)
       .eq("user_id", userId)
       .maybeSingle();
-    const c = client as { email?: string | null; full_name?: string | null } | null;
-    if (!c?.email) {
+    const c = client as { email?: string | null; full_name?: string | null; reminders_paused?: boolean | null } | null;
+    if (!c?.email || c.reminders_paused) {
       skipped += 1;
       continue;
     }

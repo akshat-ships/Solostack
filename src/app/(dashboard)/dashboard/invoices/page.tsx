@@ -6,6 +6,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { getCurrentOrgRole, isReadOnlyRole } from "@/features/organizations/server-context";
+import { listPendingClaims } from "@/features/invoices/payment-claims/server";
 
 export const metadata = { title: "Invoices" };
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export default async function InvoicesPage() {
       projects={projects}
       nextInvoiceNumber={nextNumber.formatted}
       readOnly={isReadOnlyRole(await getCurrentOrgRole())}
+      pendingClaims={(await listPendingClaims()).map((c) => ({ invoiceId: c.invoice_id, amount: Number(c.amount), currency: c.currency }))}
     />
   );
 }
