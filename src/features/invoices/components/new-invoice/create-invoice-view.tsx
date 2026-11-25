@@ -117,6 +117,8 @@ interface CreateInvoiceViewProps {
   nextInvoiceNumber: string;
   /** Billable, uninvoiced time entries (all clients; filtered client-side). */
   unbilledTime?: UnbilledEntryLite[];
+  /** Pre-fill from a barter deal (Track 1.7): invoice the promotion at fair value. */
+  barterPrefill?: { barterId: string; clientId: string | null; description: string; amount: number } | null;
 }
 
 export function CreateInvoiceView({
@@ -124,6 +126,7 @@ export function CreateInvoiceView({
   projects,
   nextInvoiceNumber,
   unbilledTime = [],
+  barterPrefill = null,
 }: CreateInvoiceViewProps) {
   const router = useRouter();
   const [previewOpen, setPreviewOpen] = React.useState(true);
@@ -132,7 +135,15 @@ export function CreateInvoiceView({
 
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceFormSchema),
-    defaultValues: buildDefaults(nextInvoiceNumber, profile),
+    defaultValues: (() => {
+      const d = buildDefaults(nextInvoiceNumber, profile);
+      if (!barterPrefill) return d;
+      return {
+        ...d,
+        clientId: barterPrefill.clientId ?? "",
+        items: [{ id: newItemId(), description: barterPrefill.description, quantity: 1, rate: barterPrefill.amount }],
+      };
+    })(),
     mode: "onBlur",
   });
 
@@ -340,6 +351,7 @@ export function CreateInvoiceView({
         hsnSac: gstEnabled ? (values.hsnSac || "").trim() || undefined : undefined,
         lines: totalsForLines,
         tdsApplicable: tdsPreview.payloadValue,
+        barterId: barterPrefill?.barterId,
         timeEntryIds: Object.values(addedTime)
           .filter((meta) =>
             (values.items ?? []).some((it) => it.description === meta.description),
@@ -415,7 +427,7 @@ export function CreateInvoiceView({
       router.push("/dashboard/invoices");
       router.refresh();
     },
-    [addedTime, gstEnabled, router, selectedCurrency, tdsPreview.payloadValue],
+    [addedTime, gstEnabled, router, selectedCurrency, tdsPreview.payloadValue, barterPrefill?.barterId],
   );
 
   const onSend = handleSubmit(

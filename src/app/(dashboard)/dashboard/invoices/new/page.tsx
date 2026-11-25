@@ -9,11 +9,16 @@ import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { getProfile } from "@/features/profile/server";
 import { hasFreelancerSignature } from "@/features/profile/signature";
 import { SignatureRequiredGate } from "@/features/profile/components/signature-required-gate";
+import { getBarter } from "@/features/compliance/barter/server";
 
 export const metadata = { title: "New invoice" };
 export const dynamic = "force-dynamic";
 
-export default async function NewInvoicePage() {
+export default async function NewInvoicePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const supabase = await getServerSupabase();
   const {
     data: { user },
@@ -27,6 +32,20 @@ export default async function NewInvoicePage() {
     getProfile(),
     getUnbilledTime(),
   ]);
+
+  // ?barter=<id>: bill a barter deal's promotion at its fair value (Track 1.7).
+  const sp = await searchParams;
+  const barterId = typeof sp.barter === "string" && /^[0-9a-f-]{36}$/i.test(sp.barter) ? sp.barter : null;
+  const barter = barterId ? await getBarter(barterId) : null;
+  const barterPrefill =
+    barter && !barter.invoiceId
+      ? {
+          barterId: barter.id,
+          clientId: barter.clientId,
+          description: `Promotional services for ${barter.brandName}${barter.deliverables ? ` — ${barter.deliverables}` : ""} (consideration in kind: ${barter.description})`.slice(0, 480),
+          amount: barter.fairValue,
+        }
+      : null;
 
   if (!hasFreelancerSignature(profile)) {
     return (
@@ -51,6 +70,7 @@ export default async function NewInvoicePage() {
         amount: e.amount,
         startedAt: e.startedAt,
       }))}
+      barterPrefill={barterPrefill}
     />
   );
 }

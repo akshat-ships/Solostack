@@ -619,6 +619,27 @@ export interface DocumentTemplateRow {
   updated_at: string;
 }
 
+/** 0110: barter / paid-in-kind deal (Track 1.7). */
+export interface BarterDealRow {
+  id: string;
+  organization_id: string | null;
+  user_id: string;
+  client_id: string | null;
+  brand_name: string;
+  received_on: string;
+  kind: "product" | "service" | "travel" | "voucher" | "event" | "other";
+  description: string;
+  deliverables: string | null;
+  fair_value: number;
+  kept: boolean;
+  returned_on: string | null;
+  tds_amount: number;
+  invoice_id: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 /** 0106: GST credit note against an issued invoice (Track 1.4). */
 export interface CreditNoteRow {
   id: string;
@@ -1851,6 +1872,13 @@ export interface Database {
             "invoice_id" | "description" | "quantity" | "unit_price" | "amount"
           >;
         Update: Partial<InvoiceItemRow>;
+      };
+      barter_deals: {
+        Row: BarterDealRow;
+        Insert: Partial<BarterDealRow> &
+          Pick<BarterDealRow, "user_id" | "brand_name" | "received_on" | "description" | "fair_value">;
+        Update: Partial<BarterDealRow>;
+        Relationships: [];
       };
       credit_notes: {
         Row: CreditNoteRow;

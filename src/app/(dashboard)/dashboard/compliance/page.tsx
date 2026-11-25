@@ -10,6 +10,9 @@ import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { runHealthCheck } from "@/features/compliance/check/server";
 import { setGstFilingFrequencyAction } from "@/features/compliance/check/actions";
 import { loadGstr1 } from "@/features/compliance/gstr1/server";
+import { listBarter } from "@/features/compliance/barter/server";
+import { summarizeBarter } from "@/features/compliance/barter/summary";
+import { financialYearBounds } from "@/features/compliance/rules";
 import {
   GST_REGISTRATION_THRESHOLDS,
   daysBetween,
@@ -80,6 +83,7 @@ export default async function CompliancePage({
   const requested = typeof sp.gstr1 === "string" ? sp.gstr1 : null;
   const selectedPeriod = periods.find((p) => p.key === requested)?.key ?? periods[1]?.key ?? periods[0].key;
   const gstr1 = gstRegistered ? await loadGstr1(selectedPeriod) : null;
+  const barter = summarizeBarter(await listBarter(financialYearBounds(h.today)), h.financialYear);
 
   return (
     <div className="space-y-6">
@@ -181,6 +185,25 @@ export default async function CompliancePage({
           </CardContent>
         </Card>
       )}
+
+      {/* Barter log */}
+      <Link href="/dashboard/compliance/barter" className="block">
+        <Card className="transition-colors hover:bg-muted/40">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-6">
+            <div>
+              <p className="text-sm font-semibold">Barter log</p>
+              <p className="text-xs text-muted-foreground">
+                {barter.deals === 0
+                  ? "Paid in products, trips or services? Log them — kept items are taxable income."
+                  : `${barter.deals} deal${barter.deals === 1 ? "" : "s"} this year · ${inr(barter.keptValue)} kept as income${
+                      barter.brands.some((b) => b.overThreshold) ? " · TDS expected from some brands" : ""
+                    }${gstRegistered && barter.withoutInvoice ? ` · ${barter.withoutInvoice} without a GST invoice` : ""}`}
+              </p>
+            </div>
+            <span className="text-sm text-primary">Open →</span>
+          </CardContent>
+        </Card>
+      </Link>
 
       {/* GSTR-1 export */}
       {gstRegistered && gstr1 && (

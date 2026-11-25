@@ -414,6 +414,16 @@ export async function createInvoiceAction(
   // Claim the billable time entries this invoice covers. The update is
   // self-guarding (only unbilled+billable+owned rows match), so duplicates
   // or stale ids are silently skipped rather than double-billed.
+  if (parsed.data.barterId) {
+    // Link the barter deal to the GST invoice for its promotion (RLS-scoped;
+    // only if not already linked).
+    await supabase
+      .from("barter_deals")
+      .update({ invoice_id: invoiceId } as never)
+      .eq("id", parsed.data.barterId)
+      .is("invoice_id", null);
+  }
+
   if (parsed.data.timeEntryIds && parsed.data.timeEntryIds.length > 0) {
     await markTimeEntriesInvoiced(userId, parsed.data.timeEntryIds, invoiceId);
   }

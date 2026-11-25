@@ -53,6 +53,14 @@ export const SOURCES = {
     title: "GST registration: ₹20 lakh aggregate turnover for services (₹10 lakh in special-category states); inter-state taxable services need registration only above the threshold",
     url: "https://cleartax.in/s/gst-registration",
   },
+  benefitTds: {
+    title: "TDS on benefits/perquisites: old s. 194R, now s. 393(1) Table Sl. 8(iv) of the Income-tax Act 2025 — 10% above ₹20,000 a year from one provider",
+    url: "https://blog.tdsman.com/2026/05/tds-on-benefit-or-perquisite-section-3931-194r/",
+  },
+  barterGst: {
+    title: "GST on barter: both legs are supplies; value at open market value (CGST Rule 27)",
+    url: "https://taxclue.in/blog/barter-and-non-monetary-consideration-under-gst",
+  },
   rule46: {
     title: "CGST Rule 46: invoice serial ≤ 16 characters, unique per financial year; e-invoicing above ₹5 crore",
     url: "https://www.mastersindia.co/blog/gst-invoice-e-invoice-credit-note-debit-note-guide/",
