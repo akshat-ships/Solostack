@@ -184,6 +184,8 @@ import type {
   IvoWorkflowState,
 } from "@/features/ai-workflows/conversation-types";
 import { MoneyActionCardBlock } from "./money-action-card";
+import { MoneyBriefCard } from "./money-brief-card";
+import type { MoneyBrief } from "../money-brief";
 import { prepareMoneyActionAction } from "../money-actions";
 import { runMoneyActionIvoToolAction } from "../tool-actions";
 import type { MoneyActionRequest } from "../money-action-types";
@@ -340,6 +342,7 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
   const [activityOpen, setActivityOpen] = React.useState(false);
   const [activityUnavailable, setActivityUnavailable] = React.useState(false);
   const todayLoaded = React.useRef(false);
+  const [moneyBrief, setMoneyBrief] = React.useState<(MoneyBrief & { readOnly: boolean }) | null>(null);
   const submitRef = React.useRef<((text?: string) => void) | null>(null);
   const pushMessageRef = React.useRef<((message: Omit<Message, "id">) => string) | null>(null);
   const userFirstName = React.useMemo(
@@ -354,6 +357,7 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
     setPreparedActions(result.data.preparedActions);
     setAutomationSuggestions(result.data.automationSuggestions);
     setSuggestions(result.data.insights);
+    setMoneyBrief(result.data.brief);
   }, []);
 
   React.useEffect(() => {
@@ -3584,6 +3588,13 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
   React.useEffect(() => {
     const handleAskIvo = (event: Event) => {
       const detail = (event as CustomEvent<IvoAskDetail>).detail;
+      if (detail?.moneyAction) {
+        // Track 4.3/4.4: a one-tap action from the brief or a page opens its
+        // approval card directly — deterministic, no model call.
+        setOpen(true);
+        void runMoneyAction(detail.moneyAction);
+        return;
+      }
       const prompt = detail?.prompt?.trim();
 
       // If there's an in-progress workflow that doesn't match the new prompt's intent,
@@ -3633,7 +3644,7 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
     };
     window.addEventListener(IVO_ASK_EVENT, handleAskIvo);
     return () => window.removeEventListener(IVO_ASK_EVENT, handleAskIvo);
-  }, [mode, pendingField, activeContract, activeInvoice, activeWelcomeDoc, activeQuestionnaire, pendingConfirm, resetWorkflowState]);
+  }, [mode, pendingField, activeContract, activeInvoice, activeWelcomeDoc, activeQuestionnaire, pendingConfirm, resetWorkflowState, runMoneyAction]);
 
   // Listen for route changes and reset workflow state when user navigates to a different page
   React.useEffect(() => {
@@ -4300,6 +4311,12 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
                   pagePrompts={pagePrompts}
                   onPagePrompt={(prompt) => submitRef.current?.(prompt)}
                 />
+
+                {moneyBrief && !moneyBrief.allClear ? (
+                  <div className="mt-5">
+                    <MoneyBriefCard brief={moneyBrief} readOnly={moneyBrief.readOnly} variant="compact" />
+                  </div>
+                ) : null}
 
                 {preparedActions.length > 0 ||
                 automationSuggestions.length > 0 ||

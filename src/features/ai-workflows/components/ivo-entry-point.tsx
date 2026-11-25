@@ -4,12 +4,15 @@ import { Sparkles } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { IvoResourceReference } from "@/features/ai-workflows/resource-mentions";
+import type { MoneyActionRequest } from "@/features/ai-workflows/money-action-types";
 
 export const IVO_ASK_EVENT = "stackivo:ask-ivo";
 
 export interface IvoAskDetail {
   prompt?: string;
   resources?: Array<IvoResourceReference & { label: string; subtitle: string }>;
+  /** Track 4.3/4.4: open Ivo straight to an approval card (no model call). */
+  moneyAction?: MoneyActionRequest;
 }
 
 interface IvoEntryPointProps
@@ -26,6 +29,11 @@ export function openIvo(prompt?: string, resources?: IvoAskDetail["resources"]) 
       detail: { prompt, resources },
     }),
   );
+}
+
+/** Open Ivo with an approval card for one money action. Nothing runs until approved there. */
+export function openIvoMoneyAction(request: MoneyActionRequest) {
+  window.dispatchEvent(new CustomEvent<IvoAskDetail>(IVO_ASK_EVENT, { detail: { moneyAction: request } }));
 }
 
 export function IvoEntryPoint({

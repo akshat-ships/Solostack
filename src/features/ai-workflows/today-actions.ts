@@ -11,6 +11,8 @@ import { refreshIvoPreparedActionsAction as refreshPreparedActions } from "./pre
 import type { IvoPreparedAction } from "./prepared-actions";
 import { getAssistantSuggestions, type AssistantSuggestion } from "./suggestions";
 import { removeCoveredAutomation, removeCoveredInsights } from "./today-core";
+import { getMoneyBriefAction } from "./money-brief-actions";
+import type { MoneyBrief } from "./money-brief";
 
 export async function getIvoTodayAction(): Promise<{
   ok: true;
@@ -18,12 +20,15 @@ export async function getIvoTodayAction(): Promise<{
     preparedActions: IvoPreparedAction[];
     automationSuggestions: AutomationSuggestionRecord[];
     insights: AssistantSuggestion[];
+    /** Track 4.3: today's money brief (null if it couldn't be read). */
+    brief: (MoneyBrief & { readOnly: boolean }) | null;
   };
 }> {
-  const [preparedResult, automationResult, insightResult] = await Promise.allSettled([
+  const [preparedResult, automationResult, insightResult, briefResult] = await Promise.allSettled([
     refreshPreparedActions(),
     getAutomationLiteSnapshot(),
     getAssistantSuggestions(),
+    getMoneyBriefAction(),
   ]);
 
   const preparedActions =
@@ -41,6 +46,7 @@ export async function getIvoTodayAction(): Promise<{
       preparedActions,
       automationSuggestions,
       insights: removeCoveredInsights(rawInsights, preparedActions, automationSuggestions),
+      brief: briefResult.status === "fulfilled" && briefResult.value.ok ? briefResult.value.data : null,
     },
   };
 }

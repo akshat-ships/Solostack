@@ -172,8 +172,13 @@ export function asRetrieval(source: string, scope: string, output: unknown): Ivo
  * Keep a read under the retrieval budget by dropping trailing list items
  * (least important last) rather than letting the whole read fail as too large.
  */
-export function fitList<T>(base: Record<string, unknown>, key: string, items: T[], budget = 5500) {
+export function fitList<B extends Record<string, unknown>, K extends string, T>(
+  base: B,
+  key: K,
+  items: T[],
+  budget = 5500,
+): B & Record<K, T[]> & { omitted?: number } {
   let kept = items;
   while (kept.length > 1 && JSON.stringify({ ...base, [key]: kept }).length > budget) kept = kept.slice(0, -1);
-  return { ...base, [key]: kept, ...(kept.length < items.length ? { omitted: items.length - kept.length } : {}) };
+  return { ...base, [key]: kept, ...(kept.length < items.length ? { omitted: items.length - kept.length } : {}) } as B & Record<K, T[]> & { omitted?: number };
 }

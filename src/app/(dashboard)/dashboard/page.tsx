@@ -26,6 +26,8 @@ import { getCurrentSubscription } from "@/features/subscription/server";
 import { FreePlanBanner } from "@/components/dashboard/free-plan-banner";
 import { EARLY_ACCESS_MODE } from "@/config/product-mode";
 import { getAutomationLiteSnapshot } from "@/features/automation/server";
+import { getMoneyBriefAction } from "@/features/ai-workflows/money-brief-actions";
+import { MoneyBriefCard } from "@/features/ai-workflows/components/money-brief-card";
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -62,6 +64,14 @@ async function KpiSection() {
       revenueSeries={revenueSeries}
     />
   );
+}
+
+// Track 4.3: what needs the user today — cash, chasing, approvals, deadlines.
+async function MoneyBriefSection() {
+  const res = await getMoneyBriefAction();
+  if (!res.ok) return null;
+  const { readOnly, ...brief } = res.data;
+  return <MoneyBriefCard brief={brief} readOnly={readOnly} />;
 }
 
 async function FeedSection() {
@@ -250,6 +260,10 @@ export default async function DashboardPage() {
           </div>
         }
       />
+
+      <Suspense fallback={<Skeleton className="h-40 w-full rounded-lg" />}>
+        <MoneyBriefSection />
+      </Suspense>
 
       {/* KPI tiles + revenue chart — fast DB aggregates */}
       <Suspense fallback={<KpiSkeleton />}>

@@ -73,3 +73,15 @@ describe("money actions — request validation", () => {
     assert.equal(moneyActionRequestSchema.safeParse({ action: "invoice.reminders_pause", entityId: "11111111-1111-1111-1111-111111111111" }).success, true);
   });
 });
+
+describe("money brief (Track 4.3) — never acts on its own", () => {
+  const CARD = read("components/money-brief-card.tsx");
+  const BRIEF = read("money-brief.ts");
+  it("the brief card can only open Ivo, never call an action", () => {
+    assert.doesNotMatch(CARD, /tool-actions|money-actions"|runMoneyAction|prepareMoneyAction/);
+    assert.match(CARD, /openIvoMoneyAction\(action\.request\)/);
+  });
+  it("the brief builder is pure (no I/O)", () => {
+    assert.doesNotMatch(BRIEF, /supabase|server-only|fetch\(/);
+  });
+});
