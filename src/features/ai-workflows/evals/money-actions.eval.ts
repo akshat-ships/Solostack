@@ -85,3 +85,23 @@ describe("money brief (Track 4.3) — never acts on its own", () => {
     assert.doesNotMatch(BRIEF, /supabase|server-only|fetch\(/);
   });
 });
+
+describe("Ivo on every page (Track 4.4) — buttons only open approval cards", () => {
+  const root = path.join(dir, "..", "..");
+  const src = (f: string) => readFileSync(path.join(root, f), "utf8");
+  it("page-level Ivo buttons can't run an action themselves", () => {
+    for (const f of ["features/ai-workflows/components/ivo-context-actions.tsx", "features/ai-workflows/components/ivo-money-button.tsx"]) {
+      const s = src(f);
+      assert.doesNotMatch(s, /tool-actions|runMoneyAction|prepareMoneyAction/, f);
+      assert.match(s, /openIvoMoneyAction\(/, f);
+    }
+  });
+  it("money buttons on the invoice and collections pages are hidden for read-only roles", () => {
+    const invoicePage = src("app/(dashboard)/dashboard/invoices/[id]/page.tsx");
+    for (const m of invoicePage.matchAll(/moneyAction: \{ action: "([^"]+)"/g)) {
+      const before = invoicePage.slice(Math.max(0, m.index! - 260), m.index!);
+      assert.match(before, /!readOnly/, `invoice page ${m[1]} must be gated by !readOnly`);
+    }
+    assert.match(src("app/(dashboard)/dashboard/collections/page.tsx"), /!readOnly && c\.reason\.kind !== "claim" \? \(\s*<IvoMoneyButton/);
+  });
+});

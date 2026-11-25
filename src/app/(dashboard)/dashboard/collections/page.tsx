@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
+import { IvoContextActions } from "@/features/ai-workflows/components/ivo-context-actions";
+import { IvoMoneyButton } from "@/features/ai-workflows/components/ivo-money-button";
 import { formatMoney } from "@/lib/format";
 import { getCurrentOrgRole, isReadOnlyRole } from "@/features/organizations/server-context";
 import { loadCollections } from "@/features/collections/server";
@@ -71,6 +73,18 @@ export default async function CollectionsPage() {
           )
         }
       />
+
+      {open.length > 0 ? (
+        <IvoContextActions
+          title="Collections with Ivo"
+          description="Ivo reads the same numbers as this page. Shield buttons open an approval card — nothing sends until you approve."
+          actions={[
+            { label: "Who do I chase first?", prompt: "Look at my collections and tell me who to chase first today and why, with the amount and how late each is." },
+            { label: "Draft reminder emails", prompt: "Draft short, polite payment reminder emails for my top 3 overdue invoices, one per client, ready to review." },
+            { label: "Explain my cash forecast", prompt: "Explain my likely cash this week and this month, which clients drive it, and what's long overdue." },
+          ]}
+        />
+      ) : null}
 
       {open.length === 0 ? (
         <Card>
@@ -153,6 +167,12 @@ export default async function CollectionsPage() {
                         </div>
                         <div className="flex shrink-0 items-center gap-3">
                           <span className="font-medium tabular-nums">{formatMoney(c.invoice.outstanding, c.invoice.currency)}</span>
+                          {!readOnly && c.reason.kind !== "claim" ? (
+                            <IvoMoneyButton
+                              label="WhatsApp"
+                              request={{ action: "invoice.whatsapp_reminder", entityId: c.invoice.id, params: {} }}
+                            />
+                          ) : null}
                           <Button asChild variant="outline" size="sm">
                             <Link href={`/dashboard/invoices/${c.invoice.id}`}>
                               {c.reason.kind === "claim" ? "Check" : "Chase"}

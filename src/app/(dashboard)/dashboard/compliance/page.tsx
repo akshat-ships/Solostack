@@ -4,6 +4,7 @@ import { AlertTriangle, CalendarClock, CheckCircle2, Download, ExternalLink, Fil
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
+import { IvoContextActions } from "@/features/ai-workflows/components/ivo-context-actions";
 import { formatMoney } from "@/lib/format";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
@@ -90,6 +91,34 @@ export default async function CompliancePage({
       <PageHeader
         title="Compliance"
         description={`GST, TDS and MSME checks across invoices issued in FY ${h.financialYear}. A guide, not a substitute for your CA.`}
+      />
+
+      {/* Track 4.4: Ivo with this page's context. */}
+      <IvoContextActions
+        title="Compliance with Ivo"
+        description="Ivo reads the same checks as this page. Stackivo doesn't file returns — confirm anything material with your CA."
+        actions={[
+          {
+            label: "What needs attention?",
+            prompt: `Go through my compliance for FY ${h.financialYear}: GST return due dates, invoices failing GST checks, TDS certificates pending and MSME breaches. What should I do first this week?`,
+          },
+          ...(h.tdsCertificatesPending > 0
+            ? [{
+                label: "Ask clients for Form 16A",
+                prompt: `${h.tdsCertificatesPending} TDS certificates (Form 16A) are pending. Tell me which clients owe them, and draft a short, polite email asking one of them for their Form 16A.`,
+              }]
+            : []),
+          ...(h.invoicesWithErrors.length > 0
+            ? [{
+                label: "Fix GST errors",
+                prompt: `${h.invoicesWithErrors.length} invoices fail GST document checks. Explain the issues in plain language and how to fix each kind.`,
+              }]
+            : []),
+          {
+            label: "Explain GSTR-1 & 3B",
+            prompt: "In plain language, explain what GSTR-1 and GSTR-3B are, when mine are due, and what I should hand my CA from Stackivo.",
+          },
+        ]}
       />
 
       {/* Health summary */}

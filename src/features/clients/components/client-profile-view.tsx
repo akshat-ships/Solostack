@@ -271,6 +271,14 @@ export function ClientProfileView({
             prompt: `Help me create an invoice for client ${display}. Use their configured currency ${client.currency} and GST/export details from their profile.`,
             resources: [{ type: "client", id: client.id, label: display, subtitle: client.currency }],
           },
+          {
+            label: "What do they owe?",
+            prompt: `What does ${display} owe me right now, how late are they, and how late do they usually pay? Any payment reports or TDS certificates pending from them?`,
+            resources: [{ type: "client", id: client.id, label: display, subtitle: client.currency }],
+          },
+          client.remindersPaused
+            ? { label: "Resume reminders", moneyAction: { action: "client.reminders_resume" as const, entityId: client.id, params: {} } }
+            : { label: "Pause reminders", moneyAction: { action: "client.reminders_pause" as const, entityId: client.id, params: {} } },
         ]}
       />
 

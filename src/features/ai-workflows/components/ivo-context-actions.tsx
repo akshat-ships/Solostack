@@ -1,17 +1,24 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
+import { ShieldCheck, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { openIvo } from "./ivo-entry-point";
+import { openIvo, openIvoMoneyAction } from "./ivo-entry-point";
 import type { IvoResourceReference } from "@/features/ai-workflows/resource-mentions";
+import type { MoneyActionRequest } from "@/features/ai-workflows/money-action-types";
 
-export interface IvoContextAction {
-  label: string;
-  prompt: string;
-  resources?: Array<IvoResourceReference & { label: string; subtitle: string }>;
-}
+export type IvoContextAction =
+  | {
+      label: string;
+      prompt: string;
+      resources?: Array<IvoResourceReference & { label: string; subtitle: string }>;
+    }
+  | {
+      label: string;
+      /** Track 4.4: opens Ivo on an approval card — nothing runs until approved there. */
+      moneyAction: MoneyActionRequest;
+    };
 
 interface IvoContextActionsProps {
   title: string;
@@ -54,9 +61,15 @@ export function IvoContextActions({
               size="sm"
               variant={index === 0 ? "secondary" : "outline"}
               className="h-8 max-w-full gap-1.5 text-xs"
-              onClick={() => openIvo(action.prompt, action.resources)}
+              onClick={() =>
+                "moneyAction" in action ? openIvoMoneyAction(action.moneyAction) : openIvo(action.prompt, action.resources)
+              }
             >
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              {"moneyAction" in action ? (
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              )}
               <span className="truncate">{action.label}</span>
             </Button>
           ))}

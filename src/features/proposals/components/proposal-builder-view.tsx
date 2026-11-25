@@ -512,6 +512,17 @@ export function ProposalBuilderView({
             prompt: `For proposal ${proposal.title}, recommend whether I should convert it to a project, contract, or invoice next. Use the proposal status, client, and pricing context.`,
             resources: [{ type: "proposal", id: proposal.id, label: proposal.title, subtitle: selectedClient?.name ?? "No client selected" }],
           },
+          ["accepted", "converted"].includes(proposal.status)
+            ? {
+                label: "What can I bill now?",
+                prompt: `For proposal ${proposal.title}, check its payment schedule: what's paid, what's invoiced, and what's ready to invoice now. Offer to prepare the next invoice for my approval.`,
+                resources: [{ type: "proposal", id: proposal.id, label: proposal.title, subtitle: selectedClient?.name ?? "No client selected" }],
+              }
+            : {
+                label: "Suggest a payment schedule",
+                prompt: `Suggest a payment schedule (deposit, milestones, balance) for proposal ${proposal.title}, total ${formatMoney(subtotal, currency)} before GST. Explain the reasoning briefly; I'll set it in the Payment schedule card below.`,
+                resources: [{ type: "proposal", id: proposal.id, label: proposal.title, subtitle: selectedClient?.name ?? "No client selected" }],
+              },
         ]}
       />
 

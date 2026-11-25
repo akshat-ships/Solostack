@@ -29,7 +29,7 @@ import { SendInvoiceButton } from "@/features/invoices/components/send-invoice-b
 import { DuplicateInvoiceButton } from "@/features/invoices/components/duplicate-invoice-button";
 import { CancelInvoiceButton } from "@/features/invoices/components/cancel-invoice-button";
 import { listActivity, type ActivityRecord } from "@/features/activity/server";
-import { IvoContextActions } from "@/features/ai-workflows/components/ivo-context-actions";
+import { IvoContextActions, type IvoContextAction } from "@/features/ai-workflows/components/ivo-context-actions";
 import type { IvoResourceReference } from "@/features/ai-workflows/resource-mentions";
 import {
   getClientBehaviorInsights,
@@ -118,6 +118,45 @@ export default async function InvoiceDetailPage({
           year: "numeric",
         })
       : "—";
+
+  // Track 4.4: Ivo on this page — prompts carry the record's context, and
+  // approval-card actions are offered only to roles that can change things.
+  const ivoRes = [{ type: "invoice" as const, id: invoice.id, label: invoice.invoiceNumber, subtitle: client ? getClientDisplayName(client) : "No client" }];
+  const pendingClaim = claims.find((c) => c.status === "pending");
+  const isOpenInvoice = ["sent", "viewed", "overdue", "partially_paid"].includes(invoice.status);
+  const ivoActions: IvoContextAction[] = [
+    ...(!readOnly && pendingClaim
+      ? [{ label: "Confirm reported payment", moneyAction: { action: "payment_claim.confirm" as const, entityId: pendingClaim.id, params: {} } }]
+      : []),
+    ...(!readOnly && isOpenInvoice && settlement.payableNow > 0
+      ? [{ label: "WhatsApp reminder", moneyAction: { action: "invoice.whatsapp_reminder" as const, entityId: invoice.id, params: {} } }]
+      : []),
+    {
+      label: "Explain invoice",
+      prompt: `Explain invoice ${invoice.invoiceNumber}. Client: ${client ? getClientDisplayName(client) : "No client"}. Status: ${invoice.status}. Total: ${formatMoney(invoice.totalAmount, cur)}. Received: ${formatMoney(paidAmount, cur)}. TDS recorded: ${formatMoney(tdsDeducted, cur)}. Credited: ${formatMoney(Number(invoice.creditedAmount) || 0, cur)}. Balance due: ${formatMoney(balanceDue, cur)} (cash payable now ${formatMoney(settlement.payableNow, cur)}). Tax mode: ${invoice.taxMode}. Export: ${isExport ? "yes" : "no"}. MSME: ${invoice.msmeApplicable ? `yes, 45-day limit ${fmtDate(invoice.msmeDueDate)}` : "no"}. Payment report pending: ${pendingClaim ? "yes" : "no"}. Tell me what needs attention.`,
+      resources: ivoRes,
+    },
+    {
+      label: "Follow-up draft",
+      prompt: `Draft a polite payment follow-up email for invoice ${invoice.invoiceNumber}. Status: ${invoice.status}. Due date: ${fmtDate(invoice.dueDate)}. Cash payable now: ${formatMoney(settlement.payableNow, cur)}.`,
+      resources: ivoRes,
+    },
+    ...(!readOnly && isOpenInvoice
+      ? [
+          invoice.remindersPaused
+            ? { label: "Resume reminders", moneyAction: { action: "invoice.reminders_resume" as const, entityId: invoice.id, params: {} } }
+            : { label: "Pause reminders", moneyAction: { action: "invoice.reminders_pause" as const, entityId: invoice.id, params: {} } },
+        ]
+      : []),
+    ...(!readOnly && invoice.status !== "draft" && invoice.status !== "cancelled"
+      ? [{
+          label: "Credit note",
+          prompt: `I want to issue a credit note against invoice ${invoice.invoiceNumber}. Ask me the reason and whether it's full or partial (and the amount before GST), then prepare it for my approval.`,
+          resources: ivoRes,
+        }]
+      : []),
+  ];
+
 
   return (
     <div className="space-y-6">
@@ -239,24 +278,8 @@ export default async function InvoiceDetailPage({
 
       <IvoContextActions
         title={`Invoice help for ${invoice.invoiceNumber}`}
-        description="Use this invoice's client, GST/export, payment, and balance context."
-        actions={[
-          {
-            label: "Explain invoice",
-            prompt: `Explain invoice ${invoice.invoiceNumber}. Client: ${client ? getClientDisplayName(client) : "No client"}. Status: ${invoice.status}. Total: ${formatMoney(invoice.totalAmount, cur)}. Received: ${formatMoney(paidAmount, cur)}. Balance due: ${formatMoney(balanceDue, cur)}. Tax mode: ${invoice.taxMode}. Export invoice: ${isExport ? "yes" : "no"}. Tell me what needs attention.`,
-            resources: [{ type: "invoice", id: invoice.id, label: invoice.invoiceNumber, subtitle: client ? getClientDisplayName(client) : "No client" }],
-          },
-          {
-            label: "Follow-up draft",
-            prompt: `Draft a polite payment follow-up for invoice ${invoice.invoiceNumber}. Status: ${invoice.status}. Due date: ${fmtDate(invoice.dueDate)}. Balance due: ${formatMoney(balanceDue, cur)}.`,
-            resources: [{ type: "invoice", id: invoice.id, label: invoice.invoiceNumber, subtitle: client ? getClientDisplayName(client) : "No client" }],
-          },
-          {
-            label: "Record payment help",
-            prompt: `Help me record a payment for invoice ${invoice.invoiceNumber}. Total: ${formatMoney(invoice.totalAmount, cur)}. Already received: ${formatMoney(paidAmount, cur)}. Remaining balance: ${formatMoney(balanceDue, cur)}. Explain what amount/currency/reference I should enter.`,
-            resources: [{ type: "invoice", id: invoice.id, label: invoice.invoiceNumber, subtitle: client ? getClientDisplayName(client) : "No client" }],
-          },
-        ]}
+        description="Ivo knows this invoice's client, GST, TDS, MSME and payment context. Shield buttons open an approval card."
+        actions={ivoActions}
       />
 
       {insights.length > 0 ? (
