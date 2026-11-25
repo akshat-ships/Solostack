@@ -173,7 +173,8 @@ export function ProposalBuilderView({
         toast.error(res.error);
         return;
       }
-      toast.success("Proposal saved");
+      if (res.message && res.message !== "Proposal saved.") toast.warning(res.message);
+      else toast.success("Proposal saved");
       router.refresh();
     });
   };

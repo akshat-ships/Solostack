@@ -188,6 +188,16 @@ export function ProposalPublicView({
           <PricingTable items={items} proposal={proposal} />
         </SectionPanel>
 
+        {data.schedule.length > 0 ? (
+          <SectionPanel eyebrow="Payments" title="Payment schedule" icon={Landmark}>
+            <PaymentSchedule
+              schedule={data.schedule}
+              currency={proposal.currency}
+              plusGst={taxAmount > 0}
+            />
+          </SectionPanel>
+        ) : null}
+
         <div className="grid gap-5 lg:grid-cols-3">
           <SectionPanel eyebrow="Deliverables" title="What you receive" icon={ListChecks}>
             <TextBlock
@@ -207,7 +217,7 @@ export function ProposalPublicView({
         </div>
 
         <NextSteps />
-        <AcceptancePanel proposal={proposal} />
+        <AcceptancePanel proposal={proposal} schedule={data.schedule} />
       </section>
     </article>
   );
@@ -462,8 +472,76 @@ function NextSteps() {
   );
 }
 
-function AcceptancePanel({ proposal }: { proposal: PublicProposalData["proposal"] }) {
-  if (proposal.status === "accepted") {
+function PaymentSchedule({
+  schedule,
+  currency,
+  plusGst,
+}: {
+  schedule: PublicProposalData["schedule"];
+  currency: string;
+  plusGst: boolean;
+}) {
+  return (
+    <div className="space-y-3">
+      <ol className="divide-y rounded-lg border">
+        {schedule.map((m, i) => (
+          <li key={`${i}-${m.label}`} className="flex items-center justify-between gap-4 p-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                {i + 1}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{m.label}</p>
+                <p className="text-xs text-muted-foreground">
+                  {m.onAcceptance ? "Due when you accept" : m.isBalance ? "The balance, on completion" : "When this stage is delivered"}
+                </p>
+              </div>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-sm font-semibold tabular-nums">{formatMoney(m.amount, currency)}</p>
+              <p className="text-xs text-muted-foreground">{Number.isInteger(m.share) ? m.share : m.share.toFixed(1)}%</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {plusGst ? (
+        <p className="text-xs text-muted-foreground">Amounts are before GST. GST is added on each invoice.</p>
+      ) : null}
+    </div>
+  );
+}
+
+function AcceptancePanel({
+  proposal,
+  schedule,
+}: {
+  proposal: PublicProposalData["proposal"];
+  schedule: PublicProposalData["schedule"];
+}) {
+  const deposit = schedule.find((m) => m.onAcceptance);
+  const depositDue = deposit?.invoice && deposit.invoice.token && deposit.invoice.status !== "paid" ? deposit : null;
+  if ((proposal.status === "accepted" || proposal.status === "converted") && depositDue) {
+    return (
+      <div className="rounded-2xl bg-foreground p-6 text-background shadow-lg sm:p-8">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+              <CheckCircle2 className="h-5 w-5" /> Accepted — thank you
+            </p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+              The next step is the {depositDue.label.toLowerCase()}. Paying it now lets work start straight away. A copy of the invoice is in your email.
+            </p>
+          </div>
+          <Button asChild size="lg" className="w-full bg-white text-foreground shadow-sm hover:bg-muted sm:w-auto sm:px-8">
+            <a href={`/i/${depositDue.invoice!.token}`}>
+              Pay {depositDue.label.toLowerCase()} · {formatMoney(depositDue.invoice!.total, proposal.currency)}
+            </a>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  if (proposal.status === "accepted" || (proposal.status === "converted" && deposit)) {
     return (
       <div className="rounded-2xl border border-success-subtle bg-success-subtle p-6 text-sm text-muted-foreground">
         <div className="flex gap-3">
@@ -471,8 +549,9 @@ function AcceptancePanel({ proposal }: { proposal: PublicProposalData["proposal"
           <div>
             <p className="font-semibold text-foreground">Proposal accepted</p>
             <p className="mt-1 leading-6">
-              This proposal has been acknowledged. The freelancer can now move it into a
-              contract, project, or invoice.
+              {deposit?.invoice?.status === "paid"
+                ? `${deposit.label} received — thank you. Work can begin.`
+                : "This proposal has been acknowledged. The freelancer can now move it into a contract, project, or invoice."}
             </p>
           </div>
         </div>
@@ -488,8 +567,9 @@ function AcceptancePanel({ proposal }: { proposal: PublicProposalData["proposal"
             Ready to move ahead?
           </p>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Accepting lets the freelancer prepare the next step — contract, project, or
-            invoice. It takes one click and is not an e-signature contract.
+            {deposit
+              ? `Accepting agrees to the payment schedule above. You'll get the ${deposit.label.toLowerCase()} invoice right away and can pay it here. It takes one click and is not an e-signature contract.`
+              : "Accepting lets the freelancer prepare the next step — contract, project, or invoice. It takes one click and is not an e-signature contract."}
           </p>
         </div>
         <form action={acceptPublicProposalAction} className="shrink-0">

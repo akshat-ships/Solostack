@@ -1,3 +1,7 @@
+import { getServerSupabase } from "@/lib/supabase/server";
+import { getCurrentOrgRole, isReadOnlyRole } from "@/features/organizations/server-context";
+import { loadSchedule } from "@/features/proposals/schedule/server";
+import { PaymentScheduleCard } from "@/features/proposals/schedule/components/payment-schedule-card";
 import { notFound } from "next/navigation";
 
 import { ProjectDetailView } from "@/features/projects/components/project-detail-view";
@@ -52,10 +56,20 @@ export default async function ProjectDetailPage({ params }: PageProps) {
     getProjectProfitabilityAction(project.id),
   ]);
 
+  // Track 2.4: payment schedules of this project's proposals.
+  const supabase = await getServerSupabase();
+  const role = await getCurrentOrgRole();
+  const schedules = (
+    await Promise.all(
+      proposals.map(async (p) => ({ p, milestones: await loadSchedule(supabase, p.id, Number(p.subtotal) || 0) })),
+    )
+  ).filter((x) => x.milestones.length > 0);
+
   const costs = costsResult.ok && costsResult.data ? costsResult.data.costs : [];
   const profitability = profitabilityResult.ok && profitabilityResult.data ? profitabilityResult.data : null;
 
   return (
+    <div className="space-y-6">
     <ProjectDetailView
       project={project}
       client={client}
@@ -96,5 +110,21 @@ export default async function ProjectDetailPage({ params }: PageProps) {
       costs={costsResult.ok ? costsResult.data.costs : []}
       profitability={profitabilityResult.ok ? profitabilityResult.data : null}
     />
+    {schedules.map(({ p, milestones }) => (
+      <PaymentScheduleCard
+        key={p.id}
+        proposalId={p.id}
+        proposalTitle={p.title}
+        editable={false}
+        billable={["accepted", "converted"].includes(p.status)}
+        hasClient={Boolean(p.clientId)}
+        readOnly={isReadOnlyRole(role)}
+        subtotal={Number(p.subtotal) || 0}
+        currency={p.currency}
+        plusGst={p.taxAmount > 0}
+        milestones={milestones}
+      />
+    ))}
+    </div>
   );
 }

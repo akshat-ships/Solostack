@@ -11,21 +11,15 @@
  * dedupe key in automation_runs to prevent double-generation on retries.
  */
 
-import { computeInvoiceTds } from "@/features/invoices/tds-snapshot";
-import { computeInvoiceMsme } from "@/features/compliance/msme/snapshot";
 import { NextResponse } from "next/server";
 
 import { requireServerEnv } from "@/config/env";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { log } from "@/lib/logger";
 import { recordCronRun } from "@/lib/cron/record";
+import { createInvoiceAsService } from "@/features/invoices/create-service";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
-import { advanceInvoiceCounter, nextInvoiceNumber } from "@/features/invoices/server";
-import { calculateInvoice } from "@/features/invoices/engine";
-import { getFxRateToInr } from "@/features/payments/fx";
-import { recordActivity } from "@/features/activity/server";
-import { formatInvoiceNumber } from "@/features/invoices/engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -67,254 +61,46 @@ interface RecurringInvoiceRow {
   is_active: boolean;
 }
 
-async function getSellerProfile(supabase: SupabaseClient<Database>, userId: string) {
-  const { data } = await supabase
-    .from("user_profiles")
-    .select("gst_registered, state_code, invoice_prefix, invoice_next_number, invoice_number_padding, default_currency, udyam_number, udyam_category")
-    .eq("id", userId)
-    .maybeSingle();
-  return data as {
-    gst_registered: boolean;
-    state_code: string | null;
-    invoice_prefix: string | null;
-    invoice_next_number: number;
-    invoice_number_padding: number;
-    default_currency: string;
-    udyam_number: string | null;
-    udyam_category: "micro" | "small" | "medium" | null;
-  } | null;
-}
-
-async function getClient(supabase: SupabaseClient<Database>, clientId: string | null) {
-  if (!clientId) return null;
-  const { data } = await supabase
-    .from("clients")
-    .select("gst_registered, state_code, currency, is_foreign, tds_applicable, tds_kind, tds_rate_override")
-    .eq("id", clientId)
-    .maybeSingle();
-  return data as {
-    gst_registered: boolean;
-    state_code: string | null;
-    currency: string;
-    is_foreign: boolean;
-    tds_applicable: boolean | null;
-    tds_kind: "professional" | "technical" | null;
-    tds_rate_override: number | string | null;
-  } | null;
-}
-
 async function generateInvoiceFromTemplate(
   admin: SupabaseClient<Database>,
   userId: string,
   recurring: RecurringInvoiceRow,
   periodStart: Date,
 ): Promise<{ ok: boolean; invoiceId?: string; error?: string }> {
-  const seller = await getSellerProfile(admin, userId);
-  const client = await getClient(admin, recurring.client_id);
-
-  if (!seller) return { ok: false, error: "Seller profile not found" };
-
   // Compute issue_date and due_date from periodStart + offsets
   const issueDate = new Date(periodStart);
   issueDate.setDate(issueDate.getDate() + recurring.issue_date_offset);
-  const issueDateStr = issueDate.toISOString().split("T")[0];
-
+  const issueDateStr = issueDate.toISOString().split("T")[0]!;
   const dueDate = new Date(issueDate);
   dueDate.setDate(dueDate.getDate() + recurring.due_date_offset);
-  const dueDateStr = dueDate.toISOString().split("T")[0];
+  const dueDateStr = dueDate.toISOString().split("T")[0]!;
 
-  // Build line items for calculation
-  const lines = recurring.items.map((item) => ({
-    description: item.description,
-    quantity: item.quantity,
-    unitPrice: item.rate,
-    gstRate: item.gst_rate,
-  }));
-
-  // Calculate invoice totals (server-side GST logic)
-  const totals = calculateInvoice({
-    lines,
-    discount: recurring.discount,
-    seller: {
-      gstRegistered: seller.gst_registered,
-      stateCode: seller.state_code,
-    },
-    client: client
-      ? {
-          gstRegistered: client.gst_registered,
-          stateCode: client.state_code,
-          currency: client.currency,
-          isForeign: client.is_foreign,
-        }
-      : {
-          gstRegistered: false,
-          stateCode: null,
-          currency: recurring.currency,
-          isForeign: false,
-        },
-  });
-
-  // Handle multi-currency / export
-  let isForeign = false;
-  let currency = recurring.currency;
-  let cgst = totals.cgstAmount;
-  let sgst = totals.sgstAmount;
-  let igst = totals.igstAmount;
-  let gstTotal = totals.taxTotal;
-  let grandTotal = totals.total;
-  let footerNote = totals.decision.footerNote;
-  let fxRate = 1;
-  let inrEquivalent: number | null = null;
-
-  if (client?.is_foreign) {
-    isForeign = true;
-    currency = client.currency;
-    cgst = 0;
-    sgst = 0;
-    igst = 0;
-    gstTotal = 0;
-    grandTotal = Math.round((totals.subtotal - totals.discount) * 100) / 100;
-    footerNote = "Export of services under LUT, without payment of IGST.";
-    const rate = await getFxRateToInr(currency);
-    if (rate === null) return { ok: false, error: `FX rate unavailable for ${currency}` };
-    fxRate = rate;
-    inrEquivalent = Math.round(grandTotal * fxRate * 100) / 100;
-  } else {
-    inrEquivalent = grandTotal;
-  }
-
-  // Determine invoice prefix and next number from the template's ORG
-  // counter (shared by all members), with per-template overrides.
-  const orgNumbering = await nextInvoiceNumber(undefined, {
-    orgId: recurring.organization_id,
-    client: admin,
-  });
-  const prefix = recurring.invoice_prefix ?? orgNumbering.prefix;
-  const padding = recurring.invoice_number_padding ?? seller.invoice_number_padding ?? 4;
-  const nextNumber = orgNumbering.next;
-  const invoiceNumber = formatInvoiceNumber(prefix, nextNumber, padding);
-
-  // TDS snapshot (Track 1.2): same rule as invoices created by hand.
-  const tds = computeInvoiceTds({
-    client: client
-      ? {
-          tdsApplicable: client.tds_applicable ?? false,
-          tdsKind: client.tds_kind ?? "professional",
-          tdsRateOverride: client.tds_rate_override == null ? null : Number(client.tds_rate_override),
-        }
-      : null,
-    isForeign,
-    currency,
-    issueDate: issueDateStr,
-    taxableValue: Math.round((totals.subtotal - totals.discount) * 100) / 100,
-    total: grandTotal,
-  });
-
-  // MSMED Act snapshot (Track 1.3): same rule as hand-made invoices.
-  const msme = computeInvoiceMsme({
-    seller: { udyamNumber: seller.udyam_number, udyamCategory: seller.udyam_category },
-    clientIsForeign: isForeign,
-    hasClient: Boolean(client),
+  // Shared with deposit invoices (Track 2.4): same GST/TDS/MSME/numbering.
+  const created = await createInvoiceAsService(admin, {
+    userId,
+    organizationId: recurring.organization_id,
+    clientId: recurring.client_id,
+    projectId: recurring.project_id,
+    currency: recurring.currency,
     issueDate: issueDateStr,
     dueDate: dueDateStr,
-  });
-
-  // Insert invoice
-  const insertRow = {
-    ...tds,
-    msme_applicable: msme.msme_applicable,
-    msme_udyam_number: msme.msme_udyam_number,
-    msme_due_date: msme.msme_due_date,
-    tds_certificate_status: tds.tds_applicable ? "pending" : "not_applicable",
-    user_id: userId,
-    // Service-role insert: no request org, so set it explicitly or the
-    // trigger would file a team org's invoice under the owner's personal org.
-    organization_id: recurring.organization_id,
-    client_id: recurring.client_id,
-    project_id: recurring.project_id,
-    invoice_number: invoiceNumber,
-    issue_date: issueDateStr,
-    due_date: dueDateStr,
-    currency,
     status: recurring.status_on_create,
-    sent_at: recurring.status_on_create === "sent" ? new Date().toISOString() : null,
-    paid_at: recurring.status_on_create === "sent" ? null : null,
-    payment_status: recurring.status_on_create === "sent" ? "pending" : null,
+    discount: recurring.discount,
     notes: recurring.notes,
     terms: recurring.terms,
-    subtotal: totals.subtotal,
-    discount_amount: totals.discount,
-    cgst_amount: cgst,
-    sgst_amount: sgst,
-    igst_amount: igst,
-    gst_amount: gstTotal,
-    total_amount: grandTotal,
-    tax_mode: totals.taxMode,
-    classification: totals.decision.classification,
-    seller_state_code: seller.state_code,
-    client_state_code: client?.state_code ?? null,
-    footer_note: footerNote,
-    hsn_sac: recurring.hsn_sac,
-    is_export: isForeign,
-    fx_rate_to_inr: fxRate,
-    inr_equivalent: inrEquivalent,
-    // A SENT invoice is unpaid: no payment amount. (Setting it to the total
-    // here made every auto-sent invoice look fully paid in Pulse and stopped
-    // Ivo's reminders.)
-    payment_amount: null,
-    payment_recorded_at: null,
-  };
-
-  const { data: invoice, error: insertError } = await admin
-    .from("invoices")
-    .insert(insertRow as never)
-    .select("id")
-    .single();
-
-  if (insertError || !invoice) {
-    return { ok: false, error: insertError?.message ?? "Failed to create invoice" };
-  }
-
-  const invoiceId = (invoice as { id: string }).id;
-
-  // Insert line items with the service-role client. (replaceInvoiceItems
-  // uses the signed-in user's session, which a cron run doesn't have — RLS
-  // silently dropped the rows, so generated invoices had no line items.)
-  if (totals.lines.length > 0) {
-    const { error: itemsError } = await admin.from("invoice_items").insert(
-      totals.lines.map((l, i) => ({
-        invoice_id: invoiceId,
-        description: l.description,
-        quantity: l.quantity,
-        unit_price: l.unitPrice,
-        gst_rate: l.gstRate,
-        amount: l.amount,
-        position: i,
-      })) as never,
-    );
-    if (itemsError) {
-      // Don't leave a header-only invoice behind.
-      await admin.from("invoices").delete().eq("id", invoiceId);
-      return { ok: false, error: `Failed to create line items: ${itemsError.message}` };
-    }
-  }
-
-  // Bump the org's invoice counter (monotonic).
-  await advanceInvoiceCounter(nextNumber, {
-    orgId: recurring.organization_id,
-    client: admin,
+    hsnSac: recurring.hsn_sac,
+    lines: recurring.items.map((item) => ({
+      description: item.description,
+      quantity: item.quantity,
+      unitPrice: item.rate,
+      gstRate: item.gst_rate,
+    })),
+    invoicePrefix: recurring.invoice_prefix,
+    invoiceNumberPadding: recurring.invoice_number_padding,
+    activityTitle: "Invoice generated from recurring template",
+    activityMetadata: { recurringId: recurring.id },
   });
-
-  // Record activity
-  await recordActivity({
-    kind: "invoice_created",
-    entityType: "invoice",
-    entityId: invoiceId,
-    title: `Invoice ${invoiceNumber} generated from recurring template`,
-    metadata: { recurringId: recurring.id, total: grandTotal, currency },
-  });
-
-  return { ok: true, invoiceId };
+  return created.ok ? { ok: true, invoiceId: created.invoiceId } : { ok: false, error: created.error };
 }
 
 async function updateRecurringNextGeneration(

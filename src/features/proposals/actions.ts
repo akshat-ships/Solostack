@@ -36,6 +36,7 @@ import {
   applyMergeFieldsDeep,
 } from "@/features/templates/merge-fields";
 import { resolveMergeContextForUser } from "@/features/templates/merge-context";
+import { freezeScheduleAmounts, loadSchedule, raiseMilestoneInvoice, scheduleAddsUp } from "./schedule/server";
 import {
   proposalCrudSchema,
   proposalIdSchema,
@@ -404,6 +405,15 @@ export async function saveProposalBuilderAction(
   revalidatePath("/dashboard/proposals");
   revalidatePath(`/dashboard/proposals/${id.data}`);
   revalidatePath("/dashboard/projects");
+  // Track 2.4: line items changed — does the payment schedule still add up?
+  const schedule = await loadSchedule(supabase, id.data, subtotal);
+  if (schedule.length && !scheduleAddsUp(schedule)) {
+    return {
+      ok: true,
+      data: { id: id.data },
+      message: "Proposal saved — but the payment schedule now adds up to more than the new total. Adjust it below before sending.",
+    };
+  }
   return { ok: true, data: { id: id.data }, message: "Proposal saved." };
 }
 
@@ -638,13 +648,35 @@ export async function acceptPublicProposalAction(formData: FormData): Promise<vo
     } as never)
     .eq("public_token", token)
     .in("status", ["sent", "viewed"])
-    .select("id,user_id,organization_id,title")
+    .select("id,user_id,organization_id,title,subtotal")
     .maybeSingle();
 
   const proposal = data as
-    | (Pick<ProposalRow, "id" | "user_id" | "title"> & { organization_id: string })
+    | (Pick<ProposalRow, "id" | "user_id" | "title" | "subtotal"> & { organization_id: string })
     | null;
   if (proposal) {
+    // Track 2.4: freeze the agreed schedule and raise the deposit right away,
+    // so the client can pay it on this page. Never blocks the acceptance.
+    let depositNote = "";
+    try {
+      await freezeScheduleAmounts(admin, proposal.id, Number(proposal.subtotal) || 0);
+      const { data: dep } = await admin
+        .from("payment_milestones")
+        .select("id")
+        .eq("proposal_id", proposal.id)
+        .eq("on_acceptance", true)
+        .maybeSingle();
+      if (dep) {
+        const raised = await raiseMilestoneInvoice({ milestoneId: (dep as { id: string }).id, via: "acceptance" });
+        depositNote = raised.ok
+          ? ` Deposit invoice ${raised.invoiceNumber} was ${raised.emailed ? "emailed to the client" : "raised (email not sent)"} and they can pay it now.`
+          : ` The deposit invoice couldn't be raised automatically (${raised.error}) — raise it from the proposal's payment schedule.`;
+      }
+    } catch (err) {
+      console.error("[proposal-accept] deposit failed", err);
+      depositNote = " The deposit invoice couldn't be raised automatically — raise it from the proposal's payment schedule.";
+    }
+
     await admin.from("activity_events").insert({
       user_id: proposal.user_id,
       organization_id: proposal.organization_id,
@@ -659,11 +691,11 @@ export async function acceptPublicProposalAction(formData: FormData): Promise<vo
       user_id: proposal.user_id,
       type: "proposal_accepted",
       title: "Proposal accepted",
-      message: `${proposal.title} was acknowledged by the client. You can now convert it to a contract, project, or invoice.`,
+      message: `${proposal.title} was acknowledged by the client.${depositNote || " You can now convert it to a contract, project, or invoice."}`,
     } as never);
   }
 
-  revalidatePath(`/p/${token}`);
+  revalidatePath(`/proposal/${token}`);
 }
 
 function slugifyFileName(value: string) {
@@ -734,6 +766,10 @@ export async function convertProposalToProjectAction(input: {
       .eq("id", loaded.proposal.project_id)
       .eq("user_id", userId);
     if (error) return { ok: false, error: error.message };
+    await supabase
+      .from("payment_milestones")
+      .update({ project_id: loaded.proposal.project_id } as never)
+      .eq("proposal_id", loaded.proposal.id);
     await markProposalConverted({ id: loaded.proposal.id, userId });
     revalidatePath(`/dashboard/projects/${loaded.proposal.project_id}`);
     revalidatePath(`/dashboard/proposals/${loaded.proposal.id}`);
@@ -779,6 +815,11 @@ export async function convertProposalToProjectAction(input: {
     userId,
     patch: { project_id: projectId },
   });
+  // Track 2.4: the payment schedule follows the work into the project.
+  await supabase
+    .from("payment_milestones")
+    .update({ project_id: projectId } as never)
+    .eq("proposal_id", loaded.proposal.id);
   await recordActivity({
     kind: "proposal_converted_to_project",
     entityType: "proposal",
@@ -860,6 +901,16 @@ export async function convertProposalToInvoiceAction(input: {
   if (!loaded) return { ok: false, error: "Proposal not found." };
   if (!loaded.proposal.client_id) {
     return { ok: false, error: "Add a client before converting this proposal to an invoice." };
+  }
+  // Track 2.4: a scheduled proposal is billed milestone by milestone.
+  {
+    const { count } = await (await getServerSupabase())
+      .from("payment_milestones")
+      .select("id", { count: "exact", head: true })
+      .eq("proposal_id", loaded.proposal.id);
+    if ((count ?? 0) > 0) {
+      return { ok: false, error: "This proposal has a payment schedule — invoice each payment from the schedule instead, so nothing is billed twice." };
+    }
   }
 
   const supabase = await getServerSupabase();

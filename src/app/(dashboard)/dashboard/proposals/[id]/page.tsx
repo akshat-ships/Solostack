@@ -6,6 +6,9 @@ import { ProposalBuilderView } from "@/features/proposals/components/proposal-bu
 import { getProposalWithItems } from "@/features/proposals/server";
 import { getServerSupabase } from "@/lib/supabase/server";
 import type { UserProfileRow } from "@/lib/supabase/types";
+import { getCurrentOrgRole, isReadOnlyRole } from "@/features/organizations/server-context";
+import { loadSchedule } from "@/features/proposals/schedule/server";
+import { PaymentScheduleCard } from "@/features/proposals/schedule/components/payment-schedule-card";
 
 export const metadata = {
   title: "Proposal Builder | Stackivo",
@@ -21,12 +24,17 @@ export default async function ProposalBuilderPage({ params }: Props) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [record, clients, projects] = await Promise.all([
+  const [record, clients, projects, role] = await Promise.all([
     getProposalWithItems(id),
     listClients({ limit: 300 }),
     listProjects({ limit: 300 }),
+    getCurrentOrgRole(),
   ]);
   if (!record) notFound();
+  const p = record.proposal;
+  const subtotal = Number(p.subtotal) || 0;
+  // RLS-scoped (request client): only this org's schedule.
+  const milestones = await loadSchedule(supabase, p.id, subtotal);
   const { data: profile } = user
     ? await supabase
         .from("user_profiles")
@@ -40,6 +48,7 @@ export default async function ProposalBuilderPage({ params }: Props) {
   > | null;
 
   return (
+    <div className="space-y-6">
     <ProposalBuilderView
       proposal={record.proposal}
       items={record.items}
@@ -65,5 +74,17 @@ export default async function ProposalBuilderPage({ params }: Props) {
         clientId: project.clientId,
       }))}
     />
+    <PaymentScheduleCard
+      proposalId={p.id}
+      editable={["draft", "sent", "viewed"].includes(p.status) && milestones.every((m) => !m.invoice)}
+      billable={["accepted", "converted"].includes(p.status)}
+      hasClient={Boolean(p.clientId)}
+      readOnly={isReadOnlyRole(role)}
+      subtotal={subtotal}
+      currency={p.currency}
+      plusGst={p.taxAmount > 0}
+      milestones={milestones}
+    />
+    </div>
   );
 }

@@ -10,6 +10,17 @@ import type {
 } from "@/lib/supabase/types";
 import { createSignedStorageUrl } from "@/features/profile/storage";
 import { isValidPublicShareToken } from "@/features/share/server";
+import { loadSchedule, scheduleAddsUp } from "./schedule/server";
+
+/** What the client sees of the payment schedule (Track 2.4). */
+export interface PublicMilestone {
+  label: string;
+  amount: number;
+  share: number;
+  onAcceptance: boolean;
+  isBalance: boolean;
+  invoice: { token: string | null; status: string; total: number } | null;
+}
 
 export interface PublicProposalData {
   proposal: ProposalRow;
@@ -18,6 +29,7 @@ export interface PublicProposalData {
   client: ClientRow | null;
   project: ProjectRow | null;
   logoUrl: string | null;
+  schedule: PublicMilestone[];
 }
 
 export async function getPublicProposal(
@@ -54,6 +66,18 @@ export async function getPublicProposal(
     ]);
 
   const sellerRow = (seller as unknown as UserProfileRow | null) ?? null;
+  const views = await loadSchedule(admin, proposal.id, Number(proposal.subtotal) || 0);
+  // A schedule broken by later edits is not shown (or agreed to).
+  const schedule = (scheduleAddsUp(views) ? views : []).map((m) => ({
+    label: m.label,
+    amount: m.amount,
+    share: m.share,
+    onAcceptance: m.onAcceptance,
+    isBalance: m.kind === "balance",
+    invoice: m.invoice && m.invoice.status !== "cancelled" && m.invoice.status !== "draft"
+      ? { token: m.invoice.token, status: m.invoice.status, total: m.invoice.total }
+      : null,
+  }));
   const logoUrl =
     (await createSignedStorageUrl("branding-assets", sellerRow?.logo_url, admin)) ??
     (await createSignedStorageUrl("branding-assets", sellerRow?.brand_icon_url, admin));
@@ -65,6 +89,7 @@ export async function getPublicProposal(
     client: (client as unknown as ClientRow | null) ?? null,
     project: (project as unknown as ProjectRow | null) ?? null,
     logoUrl,
+    schedule,
   };
 }
 

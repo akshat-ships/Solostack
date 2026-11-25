@@ -624,6 +624,28 @@ export interface DocumentTemplateRow {
 }
 
 /** 0111: client-reported payment awaiting the freelancer's confirmation (Track 2.1). */
+/** 0114: a proposal's payment schedule row (Track 2.4). */
+export interface PaymentMilestoneRow {
+  id: string;
+  organization_id: string | null;
+  user_id: string;
+  proposal_id: string;
+  project_id: string | null;
+  position: number;
+  label: string;
+  percent: number | null;
+  fixed_amount: number | null;
+  is_balance: boolean;
+  on_acceptance: boolean;
+  /** Pre-GST amount, frozen when the client accepts. */
+  amount: number | null;
+  status: "scheduled" | "invoiced" | "cancelled";
+  invoice_id: string | null;
+  invoiced_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface PaymentClaimRow {
   id: string;
   organization_id: string | null;
@@ -1904,6 +1926,12 @@ export interface Database {
             "invoice_id" | "description" | "quantity" | "unit_price" | "amount"
           >;
         Update: Partial<InvoiceItemRow>;
+      };
+      payment_milestones: {
+        Row: PaymentMilestoneRow;
+        Insert: Partial<PaymentMilestoneRow> & Pick<PaymentMilestoneRow, "user_id" | "proposal_id" | "position" | "label">;
+        Update: Partial<PaymentMilestoneRow>;
+        Relationships: [];
       };
       payment_claims: {
         Row: PaymentClaimRow;
