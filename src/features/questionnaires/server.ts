@@ -98,7 +98,7 @@ export async function listSendsForOwner(
 /** Public lookup by token — the client-facing fill page (no auth). */
 export async function getQuestionnaireSendByToken(
   token: string,
-): Promise<{ send: QuestionnaireSend; hostName: string; description: string | null } | null> {
+): Promise<{ send: QuestionnaireSend; hostName: string; description: string | null; ownerId: string; organizationId: string | null } | null> {
   if (!token) return null;
   const admin = getAdminSupabase();
   const { data } = await admin
@@ -159,7 +159,7 @@ export async function getQuestionnaireSendByToken(
     }
   }
 
-  return { send, hostName, description };
+  return { send, hostName, description, ownerId: row.user_id, organizationId: (row as unknown as { organization_id?: string | null }).organization_id ?? null };
 }
 
 export interface QuestionnaireResponsePage {

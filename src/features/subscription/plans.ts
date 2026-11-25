@@ -119,7 +119,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
       "time.reports_export": true,
       "pulse.advanced_reports": true,
       "pulse.gst_reports": true,
-      "platform.remove_branding": true,
+      // White-label (no Stackivo attribution, branded portal) is Business only (Track 3).
     },
     limits: {
       invoices_created: Infinity,
@@ -135,7 +135,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     id: "business",
     name: "Business",
     description:
-      "Everything in Pro, plus API access, collaborators, and priority support.",
+      "Everything in Pro, plus white-label, API access, collaborators, and priority support.",
     priceMonthlyPaise: 149900,  // ₹1,499/mo
     priceYearlyPaise: 1438800,  // ₹1,199/mo × 12 = ₹14,388/yr (2 months free)
     currency: "INR",

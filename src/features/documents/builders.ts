@@ -29,6 +29,7 @@ import type {
   UserProfileRow,
 } from "@/lib/supabase/types";
 import type { InvoicePdfData } from "./pdf/invoice-pdf";
+import { resolveWhiteLabel } from "@/features/white-label/server";
 import type { ContractPdfData } from "./pdf/contract-pdf";
 import type { WelcomeDocumentPdfData } from "./pdf/welcome-document-pdf";
 import type { ReceiptPdfData } from "./pdf/receipt-pdf";
@@ -427,6 +428,7 @@ async function assembleInvoicePdfData(args: {
     hsnSac: invoice.hsn_sac,
     paymentLink: invoice.payment_link,
     publicUrl,
+    whiteLabel: await resolveWhiteLabel(invoice.user_id, ((invoice as unknown as { organization_id?: string | null }).organization_id ?? null)),
     brandColor: customBranding ? (seller?.brand_color ?? null) : null,
     items: items.map((it) => ({
       description: it.description,
@@ -574,6 +576,7 @@ async function assembleContractPdfData(args: {
           }
         : null,
     publicUrl,
+    whiteLabel: await resolveWhiteLabel(contract.user_id, ((contract as unknown as { organization_id?: string | null }).organization_id ?? null)),
     brandColor: customBranding ? (seller?.brand_color ?? null) : null,
     seller: {
       businessName:
@@ -655,6 +658,7 @@ async function assembleProposalPdfData(args: {
     signerEmail: client?.email ?? null,
     clientSignature: null,
     publicUrl,
+    whiteLabel: await resolveWhiteLabel(proposal.user_id, ((proposal as unknown as { organization_id?: string | null }).organization_id ?? null)),
     brandColor: customBranding ? (seller?.brand_color ?? null) : null,
     seller: {
       businessName:

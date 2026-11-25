@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { getSharedInvoice, recordInvoiceView } from "@/features/share/server";
 import { ownerHasCustomBranding } from "@/features/billing/branding-check";
 import { StackivoGrowthCta } from "@/components/marketing/stackivo-growth-cta";
+import { resolveWhiteLabel } from "@/features/white-label/server";
 import { getActiveConnectionsForOwner } from "@/features/payments/connections";
 import { PublicPayOptions } from "@/features/payments/components/public-pay-options";
 import { buildInvoicePdfDataByToken } from "@/features/documents/builders";
@@ -58,7 +59,10 @@ export default async function PublicInvoicePage({ params }: Props) {
   const isCancelled = status === "cancelled";
 
   const senderName = viewModel.seller.businessName ?? "Stackivo";
-  const isInvoiceBranded = await ownerHasCustomBranding(shared.invoice.user_id);
+  const [isInvoiceBranded, whiteLabel] = await Promise.all([
+    ownerHasCustomBranding(shared.invoice.user_id),
+    resolveWhiteLabel(shared.invoice.user_id, (shared.invoice as { organization_id?: string | null }).organization_id),
+  ]);
   const payConnections = await getActiveConnectionsForOwner(shared.invoice.user_id);
   const accent = viewModel.brandColor ?? DEFAULT_DOCUMENT_BRAND;
   // Settlement from the payment ledger (cash + TDS). The client pays
@@ -604,7 +608,7 @@ export default async function PublicInvoicePage({ params }: Props) {
               />
             ) : (
               <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
-                <p className="text-sm font-semibold text-foreground">Pay outside Stackivo</p>
+                <p className="text-sm font-semibold text-foreground">{whiteLabel ? "How to pay" : "Pay outside Stackivo"}</p>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                   {senderName} hasn’t set up UPI payments yet. Reply to the invoice
                   email for their UPI or bank details before paying.
@@ -645,12 +649,14 @@ export default async function PublicInvoicePage({ params }: Props) {
             Sent by{" "}
             <span className="font-medium text-muted-foreground">{senderName}</span>
           </p>
-          <p>
-            Powered by{" "}
-            <Link href="/" className="font-medium text-muted-foreground hover:underline underline-offset-2">
-              Stackivo
-            </Link>
-          </p>
+          {whiteLabel ? null : (
+            <p>
+              Powered by{" "}
+              <Link href="/" className="font-medium text-muted-foreground hover:underline underline-offset-2">
+                Stackivo
+              </Link>
+            </p>
+          )}
         </footer>
       </div>
     </div>

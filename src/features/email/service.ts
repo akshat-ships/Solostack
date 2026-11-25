@@ -44,6 +44,8 @@ export interface SendEmailInput {
    * through to Brevo, which stays the default and the guarantee.
    */
   asUserId?: string | null;
+  /** White-label (Track 3): show this display name instead of "Stackivo …". The address stays ours. */
+  fromName?: string | null;
 }
 
 export interface SendEmailResult {
@@ -55,7 +57,8 @@ export interface SendEmailResult {
 export async function sendEmail(
   input: SendEmailInput,
 ): Promise<SendEmailResult> {
-  const sender = getEmailSender(input.type);
+  const baseSender = getEmailSender(input.type);
+  const sender = input.fromName ? { ...baseSender, name: input.fromName.slice(0, 70) } : baseSender;
 
   // Opt-in Gmail send-as. Deliberately best-effort: if the user's token has
   // expired or Gmail rejects the message we still deliver via Brevo rather

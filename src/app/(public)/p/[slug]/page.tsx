@@ -1,3 +1,4 @@
+import { resolveWhiteLabel } from "@/features/white-label/server";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { Star, Briefcase, MapPin, Languages, Calendar, Clock, ArrowRight, ExternalLink, CheckCircle2, Building2, User, Mail, Phone } from "lucide-react";
@@ -44,8 +45,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const name = getDisplayName(profile) || profile.full_name || "Freelancer";
-  const title = profile.public_seo_title || `${name} | Stackivo`;
-  const description = profile.public_seo_description || profile.public_bio || profile.bio || `${name}'s public profile on Stackivo`;
+  const whiteLabel = await resolveWhiteLabel(profile.id);
+  const title = profile.public_seo_title || (whiteLabel ? name : `${name} | Stackivo`);
+  const description =
+    profile.public_seo_description || profile.public_bio || profile.bio || (whiteLabel ? name : `${name}'s public profile on Stackivo`);
 
   return {
     title,
@@ -73,10 +76,11 @@ export default async function PublicProfilePage({ params }: PageProps) {
     notFound();
   }
 
-  const [stats, portfolio, reviews] = await Promise.all([
+  const [stats, portfolio, reviews, whiteLabel] = await Promise.all([
     getPublicProfileStats(profile.id),
     getPublicPortfolio(profile.id, 6),
     getPublicProfileReviews(profile.id, 5),
+    resolveWhiteLabel(profile.id),
   ]);
 
   const displayName = getDisplayName(profile) || profile.full_name || "Freelancer";
@@ -431,9 +435,11 @@ export default async function PublicProfilePage({ params }: PageProps) {
             <ArrowRight className="ml-2 h-4 w-4" />
           </a>
         </Button>
-        <p className="mt-4 text-sm text-muted-foreground">
-          Powered by <a href="https://stackivo.com" target="_blank" rel="noopener noreferrer" className="underline">Stackivo</a>
-        </p>
+        {whiteLabel ? null : (
+          <p className="mt-4 text-sm text-muted-foreground">
+            Powered by <a href="https://stackivo.com" target="_blank" rel="noopener noreferrer" className="underline">Stackivo</a>
+          </p>
+        )}
       </section>
     </div>
   );

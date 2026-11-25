@@ -81,7 +81,7 @@ const TIERS: Tier[] = [
       "Up to 5 team members",
       "API access & webhooks",
       "Project collaborators",
-      "White-label portal (custom domain)",
+      "White-label: no Stackivo branding, branded portal",
       "Priority + phone support",
       "50 GB file storage",
     ],

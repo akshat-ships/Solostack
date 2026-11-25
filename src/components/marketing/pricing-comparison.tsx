@@ -40,6 +40,7 @@ const ROWS: Array<{ heading: string; rows: Row[] }> = [
       { feature: "Templates library", free: false, pro: true, business: true },
       { feature: "Client portal", free: false, pro: true, business: true },
       { feature: "Custom portal branding", free: false, pro: false, business: true },
+      { feature: "Remove Stackivo branding", free: false, pro: false, business: true },
     ],
   },
   {

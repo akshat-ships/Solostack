@@ -23,6 +23,8 @@ interface Props {
   children: React.ReactNode;
   /** Optional extra CTA in the toolbar (e.g. "Sign now"). */
   primaryAction?: React.ReactNode;
+  /** Business white-label (Track 3): hide the Stackivo attribution. */
+  whiteLabel?: boolean;
 }
 
 /**
@@ -43,6 +45,7 @@ export function PublicDocumentFrame({
   pdfFileName,
   children,
   primaryAction,
+  whiteLabel = false,
 }: Props) {
   const accentColor = accent ?? DEFAULT_DOCUMENT_BRAND;
 
@@ -125,15 +128,17 @@ export function PublicDocumentFrame({
             Secure link · sent by{" "}
             <span className="font-medium text-foreground">{senderName}</span>
           </p>
-          <p>
-            Powered by{" "}
-            <Link
-              href="/"
-              className="font-medium text-foreground underline-offset-2 hover:underline"
-            >
-              Stackivo
-            </Link>
-          </p>
+          {whiteLabel ? null : (
+            <p>
+              Powered by{" "}
+              <Link
+                href="/"
+                className="font-medium text-foreground underline-offset-2 hover:underline"
+              >
+                Stackivo
+              </Link>
+            </p>
+          )}
         </footer>
       </div>
     </div>

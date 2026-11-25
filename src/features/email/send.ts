@@ -1,4 +1,6 @@
 import "server-only";
+import { resolveWhiteLabel } from "@/features/white-label/server";
+import { stripEmailAttribution } from "@/features/white-label/plan";
 
 /**
  * High-level email send orchestrator.
@@ -168,8 +170,14 @@ export async function dispatchDelivery(
     };
   }
 
+  // Track 3: Business white-label — client-facing mail carries the
+  // freelancer's name and no Stackivo attribution.
+  const brand = await whiteLabelEmailBrand(input);
+  const content = brand.whiteLabel ? stripEmailAttribution(input.html, input.text) : { html: input.html, text: input.text };
+
   try {
     const result = await sendEmail({
+      fromName: brand.fromName,
       type: input.senderType,
       asUserId: GMAIL_SEND_AS_ENTITIES.has(input.entityType)
         ? input.userId
@@ -178,8 +186,8 @@ export async function dispatchDelivery(
       cc: input.cc,
       replyTo: input.replyTo,
       subject: input.subject,
-      html: input.html,
-      text: input.text,
+      html: content.html,
+      text: content.text,
       attachments: input.attachments,
       tags: input.tags ?? [input.kind],
       headers: {
@@ -210,6 +218,37 @@ export async function dispatchDelivery(
     });
     return { ok: false, logId, error: message };
   }
+}
+
+/** Mail a freelancer's client receives (not notifications to the freelancer). */
+const CLIENT_FACING_KINDS: ReadonlySet<DeliveryDispatchInput["kind"]> = new Set([
+  "invoice_sent",
+  "invoice_reminder",
+  "invoice_paid",
+  "contract_sent",
+  "proposal_sent",
+  "welcome_document_sent",
+  "portal_invite",
+  "portal_digest",
+  "portal_update",
+  "portal_meeting",
+  "portal_file",
+  "questionnaire_sent",
+  "meeting_reminder",
+  "review_request",
+  "payment_claim_rejected",
+]);
+
+async function whiteLabelEmailBrand(input: DeliveryDispatchInput): Promise<{ whiteLabel: boolean; fromName: string | null }> {
+  if (input.entityType === "system" || !CLIENT_FACING_KINDS.has(input.kind)) return { whiteLabel: false, fromName: null };
+  if (!(await resolveWhiteLabel(input.userId))) return { whiteLabel: false, fromName: null };
+  const { data } = await getAdminSupabase()
+    .from("user_profiles")
+    .select("business_name, legal_name, full_name")
+    .eq("id", input.userId)
+    .maybeSingle();
+  const p = data as { business_name?: string | null; legal_name?: string | null; full_name?: string | null } | null;
+  return { whiteLabel: true, fromName: p?.business_name || p?.legal_name || p?.full_name || null };
 }
 
 async function insertDeliveryLog(

@@ -61,6 +61,7 @@ export function ClientPortalShell({
   freelancerName,
   brandColor = "#2563EB",
   brandLogoUrl,
+  whiteLabel = false,
   title,
   subtitle,
   children,
@@ -71,6 +72,7 @@ export function ClientPortalShell({
   freelancerName?: string | null;
   brandColor?: string;
   brandLogoUrl?: string | null;
+  whiteLabel?: boolean;
   title: string;
   subtitle?: string;
   children: React.ReactNode;
@@ -166,7 +168,7 @@ export function ClientPortalShell({
 
       {/* ── Footer attribution ─────────────────────────────────────── */}
       <p className="mx-auto mt-10 max-w-[1400px] text-center text-xs text-muted-foreground/70 sm:text-left">
-        Powered by Stackivo · A shared workspace between you and{" "}
+        {whiteLabel ? "A shared workspace between you and " : "Powered by Stackivo · A shared workspace between you and "}
         {freelancerName ?? "your freelancer"}
       </p>
 
@@ -306,6 +308,7 @@ export function ClientPortalHome({ data }: { data: ClientPortalProps }) {
       freelancerName={freelancerName(data)}
       brandColor={data.brandColor}
       brandLogoUrl={data.brandLogoUrl}
+      whiteLabel={data.whiteLabel}
       title="Home"
       subtitle="Everything for this project in one place"
     >
@@ -539,6 +542,7 @@ export function ClientPortalUpdates({ data }: { data: ClientPortalProps }) {
       freelancerName={freelancerName(data)}
       brandColor={data.brandColor}
       brandLogoUrl={data.brandLogoUrl}
+      whiteLabel={data.whiteLabel}
       title="Updates"
       subtitle="Structured progress notes and approvals"
     >
@@ -577,6 +581,7 @@ export function ClientPortalInvoices({ data }: { data: ClientPortalProps }) {
       freelancerName={freelancerName(data)}
       brandColor={data.brandColor}
       brandLogoUrl={data.brandLogoUrl}
+      whiteLabel={data.whiteLabel}
       title="Invoices"
       subtitle="Payments and receipts"
     >
@@ -639,6 +644,7 @@ export function ClientPortalProposals({ data }: { data: ClientPortalProps }) {
       freelancerName={freelancerName(data)}
       brandColor={data.brandColor}
       brandLogoUrl={data.brandLogoUrl}
+      whiteLabel={data.whiteLabel}
       title="Proposals"
       subtitle="Review offers, scope, and approvals"
     >
@@ -717,6 +723,7 @@ export function ClientPortalFiles({ data }: { data: ClientPortalProps }) {
       freelancerName={freelancerName(data)}
       brandColor={data.brandColor}
       brandLogoUrl={data.brandLogoUrl}
+      whiteLabel={data.whiteLabel}
       title="Files"
       subtitle="Documents and delivery assets"
     >
@@ -886,6 +893,7 @@ export function ClientPortalMeetings({ data }: { data: ClientPortalProps }) {
       freelancerName={freelancerName(data)}
       brandColor={data.brandColor}
       brandLogoUrl={data.brandLogoUrl}
+      whiteLabel={data.whiteLabel}
       title="Meetings"
       subtitle="Calls, links, and scheduling"
     >
@@ -909,6 +917,7 @@ export function ClientPortalChat({ data }: { data: ClientPortalProps }) {
       freelancerName={freelancerName(data)}
       brandColor={data.brandColor}
       brandLogoUrl={data.brandLogoUrl}
+      whiteLabel={data.whiteLabel}
       title="Chat"
       subtitle="Messages with your freelancer"
     >

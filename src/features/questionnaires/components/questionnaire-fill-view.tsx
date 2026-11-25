@@ -21,7 +21,7 @@ const reachableQuestions = (questions: Question[], answers: Record<string, Answe
   return reachable;
 };
 
-export function QuestionnaireFillView({ token, hostName, send }: { token: string; hostName: string; send: PublicSend }) {
+export function QuestionnaireFillView({ token, hostName, send, whiteLabel = false }: { token: string; hostName: string; send: PublicSend; whiteLabel?: boolean }) {
   const [answers, setAnswers] = React.useState<Record<string, Answer>>({});
   const [respondentName, setRespondentName] = React.useState("");
   const [respondentEmail, setRespondentEmail] = React.useState("");
@@ -145,7 +145,7 @@ export function QuestionnaireFillView({ token, hostName, send }: { token: string
           </div>
         </div>
       </section>
-      <p className="mt-4 text-center text-xs text-slate-400">Powered by Stackivo · Responses are shared privately.</p>
+      <p className="mt-4 text-center text-xs text-slate-400">{whiteLabel ? "Responses are shared privately." : "Powered by Stackivo · Responses are shared privately."}</p>
     </main>
   </div>;
 }

@@ -20,7 +20,7 @@ import {
 } from "../fields";
 import type { LeadFormRecord } from "../server";
 
-export function PublicLeadFormView({ form }: { form: LeadFormRecord }) {
+export function PublicLeadFormView({ form, whiteLabel = false }: { form: LeadFormRecord; whiteLabel?: boolean }) {
   const [state, action] = useActionState<
     LeadFormActionResult<{ projectId: string }> | undefined,
     FormData
@@ -62,8 +62,9 @@ export function PublicLeadFormView({ form }: { form: LeadFormRecord }) {
               </div>
               <h2 className="mt-5 text-2xl font-bold tracking-tight">Inquiry sent</h2>
               <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-                Thanks. Your details are with the freelancer, and they can now respond
-                from their Stackivo workspace.
+                {whiteLabel
+                  ? "Thanks. Your details are with the freelancer, and they'll be in touch soon."
+                  : "Thanks. Your details are with the freelancer, and they can now respond from their Stackivo workspace."}
               </p>
             </div>
           ) : (
@@ -115,13 +116,13 @@ export function PublicLeadFormView({ form }: { form: LeadFormRecord }) {
               <SubmitButton brandColor={form.brand_color} />
               <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
                 <Lock className="h-3 w-3" />
-                Your details stay private · Powered by Stackivo
+                {whiteLabel ? "Your details stay private" : "Your details stay private · Powered by Stackivo"}
               </p>
             </form>
           )}
           </div>
         </section>
-        <p className="mt-4 text-center text-xs text-slate-400">Powered by Stackivo · Your details are shared privately.</p>
+        <p className="mt-4 text-center text-xs text-slate-400">{whiteLabel ? "Your details are shared privately." : "Powered by Stackivo · Your details are shared privately."}</p>
       </div>
     </main>
   );

@@ -61,6 +61,8 @@ export interface ContractPdfParty {
 }
 
 export interface ContractPdfData {
+  /** Business white-label (Track 3): neutral platform disclaimer, no Stackivo name. */
+  whiteLabel?: boolean;
   kind: "contract" | "proposal";
   title: string;
   content: string;
@@ -543,8 +545,9 @@ export function ContractPdf({
             lineHeight: pdfLineHeights.snug,
           }}
         >
-          Created with Stackivo - a document &amp; e-signature platform. Stackivo is not a
-          party to this agreement and does not process or hold payments.
+          {data.whiteLabel
+            ? "Created and signed electronically. The software provider is not a party to this agreement and does not process or hold payments."
+            : "Created with Stackivo - a document & e-signature platform. Stackivo is not a party to this agreement and does not process or hold payments."}
         </Text>
 
         {/* ── 7. FOOTER (fixed on every page) ───────────────── */}

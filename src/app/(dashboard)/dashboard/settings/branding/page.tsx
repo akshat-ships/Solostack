@@ -19,6 +19,7 @@ import type { BrandingInput } from "@/features/profile/schemas";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { useSubscription } from "@/features/subscription/hooks/use-subscription";
 import { UpgradeCard } from "@/components/shared/upgrade-card";
+import { planAllowsWhiteLabel } from "@/features/white-label/plan";
 import {
   removeProfileAsset,
   uploadProfileAsset,
@@ -38,7 +39,7 @@ const BRAND_COLORS = [
 export default function BrandingSettingsPage() {
   const { profile, setProfile, refreshProfile } = useProfile();
   const supabase = getBrowserSupabase();
-  const { status: subscriptionStatus, canUse } = useSubscription();
+  const { status: subscriptionStatus, canUse, subscription } = useSubscription();
   const canCustomizeBranding =
     subscriptionStatus === "ready" && canUse("invoices.custom_branding");
 
@@ -270,6 +271,32 @@ export default function BrandingSettingsPage() {
           </SettingsSection>
         </>
       ) : null}
+
+      {subscriptionStatus === "ready" ? <WhiteLabelStatus on={planAllowsWhiteLabel(subscription)} /> : null}
     </>
+  );
+}
+
+/** Track 3: white-label is Business only (not unlocked by early access). */
+function WhiteLabelStatus({ on }: { on: boolean }) {
+  return (
+    <div className="mt-6 flex flex-col gap-3 rounded-lg border p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="space-y-1">
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          {on ? <Check className="h-4 w-4 text-success-strong" /> : <Lock className="h-4 w-4 text-muted-foreground" />}
+          White-label {on ? "is on" : "is a Business feature"}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {on
+            ? "Clients don't see Stackivo: no \"Powered by\" on your invoices, proposals, contracts, portal, forms or PDFs, and your emails come from your business name. Your portal shows your logo, name and favicon."
+            : "On Business, clients never see Stackivo — no \"Powered by\" on your documents, portal, forms or PDFs, emails from your business name, and a portal with your logo and favicon."}
+        </p>
+      </div>
+      {on ? null : (
+        <a href="/dashboard/settings/billing" className="shrink-0 text-sm font-medium text-primary hover:underline">
+          See Business
+        </a>
+      )}
+    </div>
   );
 }

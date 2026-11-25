@@ -91,6 +91,8 @@ export interface InvoicePdfClient {
 }
 
 export interface InvoicePdfData {
+  /** Business white-label (Track 3): no "Created with Stackivo" line. */
+  whiteLabel?: boolean;
   invoiceNumber: string;
   issueDate: string;
   dueDate: string;
@@ -690,10 +692,12 @@ export function InvoicePdf({
             Declaration: We declare that this {docLabel.toLowerCase()} shows the actual price
             of the goods / services described and that all particulars are true and correct.
           </Text>
-          <Text style={s.legalDecl}>
-            Created with Stackivo - a document &amp; e-signature platform. Stackivo is not a
-            party to this document and does not process or hold payments.
-          </Text>
+          {data.whiteLabel ? null : (
+            <Text style={s.legalDecl}>
+              Created with Stackivo - a document &amp; e-signature platform. Stackivo is not a
+              party to this document and does not process or hold payments.
+            </Text>
+          )}
         </View>
 
         {(data.notes || data.terms) ? (

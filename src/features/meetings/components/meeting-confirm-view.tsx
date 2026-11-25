@@ -61,10 +61,12 @@ export function MeetingConfirmView({
   token,
   hostName,
   meeting,
+  whiteLabel = false,
 }: {
   token: string;
   hostName: string;
   meeting: PublicMeeting;
+  whiteLabel?: boolean;
 }) {
   const [confirmedAt, setConfirmedAt] = React.useState<string | null>(
     meeting.status === "confirmed" ? meeting.scheduledAt : null,
@@ -196,7 +198,7 @@ export function MeetingConfirmView({
           ) : confirmedAt && ended ? (
             <Centered
               title="This meeting has ended"
-              body="Thanks for using Stackivo — you can safely close this tab."
+              body={whiteLabel ? "Thanks — you can safely close this tab." : "Thanks for using Stackivo — you can safely close this tab."}
             />
           ) : confirmedAt ? (
             <div className="space-y-4 text-center">
@@ -312,7 +314,7 @@ export function MeetingConfirmView({
         </article>
 
         <p className="mt-6 text-center text-xs text-slate-400">
-          Powered by Stackivo · This page is private to you.
+          {whiteLabel ? "This page is private to you." : "Powered by Stackivo · This page is private to you."}
         </p>
       </main>
     </div>

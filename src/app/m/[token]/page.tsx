@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getMeetingByToken } from "@/features/meetings/server";
 import { computeOpenSlots } from "@/features/scheduling/server";
 import { MeetingConfirmView } from "@/features/meetings/components/meeting-confirm-view";
+import { resolveWhiteLabel } from "@/features/white-label/server";
 
 interface PageProps {
   params: Promise<{ token: string }>;
@@ -38,6 +39,7 @@ export default async function PublicMeetingPage({ params }: PageProps) {
     <MeetingConfirmView
       token={token}
       hostName={result.hostName}
+      whiteLabel={await resolveWhiteLabel(result.ownerId)}
       meeting={{
         topic: result.meeting.topic,
         notes: result.meeting.notes,

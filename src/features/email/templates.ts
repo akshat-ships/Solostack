@@ -1,4 +1,5 @@
 import "server-only";
+import { ATTRIBUTION_END, ATTRIBUTION_START } from "@/features/white-label/plan";
 
 /**
  * Transactional email templates — premium branded layout.
@@ -251,8 +252,8 @@ function buildFooter({ brand }: { brand?: EmailBrand }): string {
     <td style="padding:18px 32px 0;">
       ${contactBlock}
       <p style="margin:6px 0 0;color:${COLOR.faint};font-size:11px;line-height:1.5;">
-        Sent by ${escapeHtml(businessName)}. Powered by
-        <a href="https://stackivo.in" style="color:${COLOR.faint};text-decoration:none;">Stackivo</a>.
+        Sent by ${escapeHtml(businessName)}.${ATTRIBUTION_START} Powered by
+        <a href="https://stackivo.in" style="color:${COLOR.faint};text-decoration:none;">Stackivo</a>.${ATTRIBUTION_END}
       </p>
     </td>
   </tr>`;

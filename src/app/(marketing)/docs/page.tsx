@@ -1057,7 +1057,7 @@ export default function DocsPage() {
                     ["Project file sharing", "—", "✓", "✓"],
                     ["Billable rates + time export", "—", "✓", "✓"],
                     ["Pulse GST reports", "—", "✓", "✓"],
-                    ["Remove Stackivo branding", "—", "✓", "✓"],
+                    ["Remove Stackivo branding (white-label)", "—", "—", "✓"],
                     ["Team collaborators", "—", "—", "✓"],
                     ["API access", "—", "—", "✓"],
                     ["Priority support", "—", "—", "✓"],

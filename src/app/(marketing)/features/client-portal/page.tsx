@@ -6,18 +6,18 @@ import { Users, Shield, FileText, MessageSquare, CheckCheck, Globe, Zap, Setting
 
 export const metadata: Metadata = {
   title: "Client Portal · Stackivo Feature",
-  description: "White-label client portal — documents, approvals, messages, files, meetings, and payments. Your brand, your domain.",
+  description: "White-label client portal — documents, approvals, messages, files, meetings, and payments. Your brand, not ours.",
   alternates: { canonical: "/features/client-portal" },
   openGraph: {
     title: "Client Portal · Stackivo Feature",
-    description: "White-label client portal — documents, approvals, messages, files, meetings, and payments. Your brand, your domain.",
+    description: "White-label client portal — documents, approvals, messages, files, meetings, and payments. Your brand, not ours.",
     url: `${siteConfig.url}/features/client-portal`,
   },
 };
 
 const BENEFITS = [
   { icon: Users, title: "Dedicated client workspace", desc: "Each client gets their own portal — invoices, contracts, projects, files, messages, meetings in one place." },
-  { icon: Shield, title: "Your brand, your domain (Business)", desc: "Custom domain (portal.yourdomain.com), logo, colors, favicon. Clients see your brand, not Stackivo." },
+  { icon: Shield, title: "White-label (Business)", desc: "Your logo, business name and favicon throughout. Clients see your brand, not Stackivo." },
   { icon: FileText, title: "Documents with approvals", desc: "Upload deliverables → client approves or requests revisions. Version history. Audit trail." },
   { icon: MessageSquare, title: "Threaded communication", desc: "Contextual messages on documents, invoices, projects. Email notifications. No email ping-pong." },
   { icon: CheckCheck, title: "Client approvals on deliverables", desc: "Submit work → client approves or requests revision. Status: submitted → under review → approved." },
@@ -45,8 +45,8 @@ const FAQS = [
     a: "Clients create a simple password on first visit. No subscription, no dashboard — just a clean portal for your shared work.",
   },
   {
-    q: "Can I use my own domain?",
-    a: "Yes, on the Business plan. Configure portal.yourdomain.com with CNAME. Full white-label: your logo, colors, favicon, no Stackivo branding.",
+    q: "Can I white-label the portal?",
+    a: "Yes, on the Business plan: your logo, business name and favicon in the portal, and no Stackivo branding on the portal, documents or emails. Your logo and brand colour show on every plan.",
   },
   {
     q: "Can clients pay invoices from the portal?",
@@ -71,7 +71,7 @@ export default function ClientPortalFeaturePage() {
           Client Portal
         </h1>
         <p className="mx-auto max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
-          White-label client portal — documents, approvals, messages, files, meetings, and payments. Your brand, your domain.
+          White-label client portal — documents, approvals, messages, files, meetings, and payments. Your brand, not ours.
         </p>
         <div className="mt-8 flex items-center justify-center gap-4">
           <Link href="/dashboard/portal" className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">

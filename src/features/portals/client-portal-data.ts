@@ -11,6 +11,7 @@ import {
 } from "@/features/portals/server";
 import type { ViewProps } from "./components/portal-view";
 import { BRAND_PRIMARY } from "@/config/brand-colors";
+import { resolveWhiteLabel } from "@/features/white-label/server";
 import type { PortalFileVersionRow } from "@/lib/supabase/types";
 
 export async function getClientPortalProps(portalId: string): Promise<ViewProps> {
@@ -42,7 +43,10 @@ export async function getClientPortalProps(portalId: string): Promise<ViewProps>
     .eq("id", access.portal.owner_user_id)
     .maybeSingle();
   const logoPath = (ownerProfile as { logo_url: string | null } | null)?.logo_url ?? null;
-  const brandLogoUrl = await createSignedStorageUrl("branding-assets", logoPath, admin);
+  const [brandLogoUrl, whiteLabel] = await Promise.all([
+    createSignedStorageUrl("branding-assets", logoPath, admin),
+    resolveWhiteLabel(access.portal.owner_user_id, access.portal.organization_id),
+  ]);
 
   return {
     portalId,
@@ -86,6 +90,7 @@ export async function getClientPortalProps(portalId: string): Promise<ViewProps>
     welcomeVideoUrl: access.portal.welcome_video_url ?? null,
     welcomeMessage: access.portal.welcome_message ?? null,
     brandLogoUrl,
+    whiteLabel,
     reviews: snapshot.reviews ?? [],
     reviewableProjects: snapshot.reviewableProjects ?? [],
   };

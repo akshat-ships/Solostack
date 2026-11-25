@@ -11,6 +11,7 @@ import { buildContractPdfDataByToken } from "@/features/documents/builders";
 import { getContractPdfShareUrl } from "@/features/documents/urls";
 import { ownerHasCustomBranding } from "@/features/billing/branding-check";
 import { StackivoGrowthCta } from "@/components/marketing/stackivo-growth-cta";
+import { resolveWhiteLabel } from "@/features/white-label/server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -39,7 +40,10 @@ export default async function PublicContractPage({ params }: Props) {
 
   void recordContractView(token);
 
-  const isContractBranded = await ownerHasCustomBranding(shared.user_id);
+  const [isContractBranded, whiteLabel] = await Promise.all([
+    ownerHasCustomBranding(shared.user_id),
+    resolveWhiteLabel(shared.user_id, (shared as { organization_id?: string | null }).organization_id),
+  ]);
 
   const status = shared.status;
   const tone =
@@ -73,6 +77,7 @@ export default async function PublicContractPage({ params }: Props) {
       }
       pdfUrl={getContractPdfShareUrl(token)}
       pdfFileName={`${viewModel.kind}-${slug || viewModel.kind}.pdf`}
+      whiteLabel={whiteLabel}
     >
       <div className="space-y-6">
         <ContractPublicView data={viewModel} />

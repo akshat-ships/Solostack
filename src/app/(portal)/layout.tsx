@@ -9,6 +9,9 @@ import { LogOut, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { logoutAction } from "@/features/auth/actions";
+import { getAdminSupabase } from "@/lib/supabase/admin";
+import { createSignedStorageUrl } from "@/features/profile/storage";
+import { resolveWhiteLabel } from "@/features/white-label/server";
 
 function portalIdFromPath(path: string): string | null {
   const match = path.match(/^\/portal\/([^/?#]+)/);
@@ -90,15 +93,20 @@ export default async function PortalLayout({
 
   const activePortalId = portalIdFromPath(fromHeader);
   let topBarTitle = "Portal";
+  let topBarSubtitle = "Portal";
+  let topBarLogo: string | null = null;
   if (activePortalId) {
+    // RLS: only portals this user is a member of.
     const { data: portalRow } = await supabase
       .from("portals")
-      .select("name, clients(full_name, business_name)")
+      .select("name, owner_user_id, organization_id, clients(full_name, business_name)")
       .eq("id", activePortalId)
       .maybeSingle();
     const portal = portalRow as
       | {
           name: string;
+          owner_user_id: string;
+          organization_id: string | null;
           clients:
             | { full_name: string | null; business_name: string | null }
             | Array<{ full_name: string | null; business_name: string | null }>
@@ -113,6 +121,19 @@ export default async function PortalLayout({
       client?.business_name ??
       portal?.name ??
       topBarTitle;
+    // Track 3: a Business workspace's portal carries the freelancer's own brand.
+    if (portal && (await resolveWhiteLabel(portal.owner_user_id, portal.organization_id))) {
+      const admin = getAdminSupabase();
+      const { data: owner } = await admin
+        .from("user_profiles")
+        .select("business_name, legal_name, full_name, logo_url, brand_icon_url")
+        .eq("id", portal.owner_user_id)
+        .maybeSingle();
+      const o = owner as { business_name?: string | null; legal_name?: string | null; full_name?: string | null; logo_url?: string | null; brand_icon_url?: string | null } | null;
+      topBarTitle = o?.business_name || o?.legal_name || o?.full_name || topBarTitle;
+      topBarSubtitle = "Client portal";
+      topBarLogo = await createSignedStorageUrl("branding-assets", o?.brand_icon_url || o?.logo_url, admin);
+    }
   }
 
   return (
@@ -132,13 +153,18 @@ export default async function PortalLayout({
             href="/portal"
             className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight"
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Workflow className="h-4 w-4" />
-            </span>
+            {topBarLogo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- signed storage URL
+              <img src={topBarLogo} alt="" className="h-7 w-7 shrink-0 rounded-lg object-contain" />
+            ) : (
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Workflow className="h-4 w-4" />
+              </span>
+            )}
             <span className="min-w-0">
               <span className="block truncate leading-tight">{topBarTitle}</span>
               <span className="block text-micro font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                Portal
+                {topBarSubtitle}
               </span>
             </span>
           </Link>

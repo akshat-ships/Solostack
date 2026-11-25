@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { StackivoGrowthCta } from "@/components/marketing/stackivo-growth-cta";
+import { resolveWhiteLabel } from "@/features/white-label/server";
 import { ownerHasCustomBranding } from "@/features/billing/branding-check";
 import { getProposalPdfShareUrl } from "@/features/documents/urls";
 import { ProposalPublicView } from "@/features/proposals/components/proposal-public-view";
@@ -36,7 +37,10 @@ export default async function PublicProposalPage({ params }: Props) {
     data.seller?.company_name ||
     data.seller?.full_name ||
     "Freelancer";
-  const isBranded = await ownerHasCustomBranding(data.proposal.user_id);
+  const [isBranded, whiteLabel] = await Promise.all([
+    ownerHasCustomBranding(data.proposal.user_id),
+    resolveWhiteLabel(data.proposal.user_id, (data.proposal as { organization_id?: string | null }).organization_id),
+  ]);
 
   return (
     <PublicDocumentFrame
@@ -46,6 +50,7 @@ export default async function PublicProposalPage({ params }: Props) {
       senderName={sellerName}
       logoUrl={data.logoUrl}
       accent={data.seller?.brand_color}
+      whiteLabel={whiteLabel}
       statusBadge={
         <Badge variant="secondary" className="h-5 px-1.5 text-xs capitalize">
           {data.proposal.status}

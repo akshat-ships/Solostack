@@ -188,6 +188,8 @@ export interface ViewProps {
   welcomeMessage: string | null;
   /** Freelancer's brand logo (signed URL) — shown on the client portal. */
   brandLogoUrl: string | null;
+  /** Business white-label (Track 3): no "Powered by Stackivo". */
+  whiteLabel?: boolean;
   updates: Array<
     PortalUpdateRow & {
       author: { full_name: string | null; email: string | null } | null;
