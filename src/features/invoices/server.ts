@@ -79,6 +79,8 @@ export interface InvoiceRecord {
   msmeApplicable: boolean;
   msmeUdyamNumber: string | null;
   msmeDueDate: string | null;
+  /** Issued credit notes against this invoice (Track 1.4). */
+  creditedAmount: number;
   publicToken: string | null;
   viewedAt: string | null;
   sentAt: string | null;
@@ -171,6 +173,7 @@ function mapInvoiceRow(row: InvoiceRow): InvoiceRecord {
     msmeApplicable: row.msme_applicable ?? false,
     msmeUdyamNumber: row.msme_udyam_number ?? null,
     msmeDueDate: row.msme_due_date ?? null,
+    creditedAmount: Number(row.credited_amount ?? 0),
     publicToken: row.public_token,
     viewedAt: row.viewed_at,
     sentAt: row.sent_at,

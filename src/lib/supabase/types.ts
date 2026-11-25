@@ -617,6 +617,32 @@ export interface DocumentTemplateRow {
   updated_at: string;
 }
 
+/** 0106: GST credit note against an issued invoice (Track 1.4). */
+export interface CreditNoteRow {
+  id: string;
+  organization_id: string | null;
+  user_id: string;
+  invoice_id: string;
+  client_id: string | null;
+  credit_note_number: string;
+  financial_year: string;
+  issue_date: string;
+  reason: "deficiency" | "post_sale_discount" | "rate_correction" | "cancellation" | "return" | "other";
+  reason_note: string | null;
+  gst_adjusted: boolean;
+  currency: string;
+  taxable_amount: number;
+  cgst_amount: number;
+  sgst_amount: number;
+  igst_amount: number;
+  tax_total: number;
+  total_amount: number;
+  status: "issued" | "cancelled";
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface InvoiceRow {
   id: string;
   user_id: string;
@@ -679,6 +705,8 @@ export interface InvoiceRow {
   msme_applicable: boolean;
   msme_udyam_number: string | null;
   msme_due_date: string | null;
+  /** 0106: sum of issued credit notes (kept by trigger). */
+  credited_amount: number;
   created_at: string;
   updated_at: string;
 }
@@ -1822,6 +1850,13 @@ export interface Database {
           >;
         Update: Partial<InvoiceItemRow>;
       };
+      credit_notes: {
+        Row: CreditNoteRow;
+        Insert: Partial<CreditNoteRow> &
+          Pick<CreditNoteRow, "user_id" | "invoice_id" | "credit_note_number" | "financial_year" | "reason" | "total_amount">;
+        Update: Partial<CreditNoteRow>;
+        Relationships: [];
+      };
       invoice_payments: {
         Row: InvoicePaymentRow;
         Insert: Partial<InvoicePaymentRow> &
@@ -2421,6 +2456,11 @@ Functions: {
       Args: { p_used: number; p_org?: string | null };
       Returns: number;
     };
+    /** 0106: next credit note number for a financial year, e.g. CN/2026-27/0001. */
+    next_credit_note_number: {
+      Args: { p_fy: string; p_org?: string | null };
+      Returns: string;
+    };
     /** 0102: service role only. */
     revoke_user_sessions: {
       Args: { p_user_ids: string[] };
@@ -2496,6 +2536,7 @@ export type OrganizationDatabase = {
         | "workspace_subscription"
         | "org_invoice_numbering"
         | "advance_org_invoice_counter"
+        | "next_credit_note_number"
         | "revoke_user_sessions"
       >
     >;

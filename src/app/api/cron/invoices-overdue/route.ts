@@ -50,6 +50,7 @@ interface InvoiceForCron {
   tds_applicable: boolean | null;
   tds_expected_amount: number | null;
   tds_deducted_amount: number | null;
+  credited_amount: number | null;
   msme_applicable: boolean | null;
   msme_udyam_number: string | null;
   msme_due_date: string | null;
@@ -79,7 +80,7 @@ export async function GET(req: Request): Promise<Response> {
   const { data: rows, error } = await admin
     .from("invoices")
     .select(
-      "id, user_id, client_id, invoice_number, currency, total_amount, due_date, public_token, status, payment_amount, tds_applicable, tds_expected_amount, tds_deducted_amount, msme_applicable, msme_udyam_number, msme_due_date",
+      "id, user_id, client_id, invoice_number, currency, total_amount, due_date, public_token, status, payment_amount, tds_applicable, tds_expected_amount, tds_deducted_amount, credited_amount, msme_applicable, msme_udyam_number, msme_due_date",
     )
     // Include already-overdue and part-paid invoices: once the first run
     // flipped an invoice to "overdue", the 7- and 14-day reminders were
@@ -104,6 +105,10 @@ export async function GET(req: Request): Promise<Response> {
 
   for (const inv of invoices) {
     if (!inv.due_date) continue;
+
+    // Nothing left to collect (paid via TDS, or fully credited): leave it alone.
+    const due = settlementFromSummary(inv);
+    if (due.balance <= 0) continue;
 
     // ---- Flip status to overdue (idempotent) ------------------------------
     // Part-paid invoices keep their status so the balance stays visible.
@@ -183,8 +188,7 @@ export async function GET(req: Request): Promise<Response> {
       p?.business_name ?? p?.legal_name ?? p?.full_name ?? "Stackivo";
     // Ask for what is due now: balance after payments, minus TDS the client
     // will deduct (Track 1.2). Nothing due → no reminder.
-    const due = settlementFromSummary(inv);
-    if (due.payableNow <= 0) continue;
+    if (due.payableNow <= 0) continue; // only TDS left: nothing to chase in cash
     const amountFormatted = formatCurrency(due.payableNow, inv.currency);
     const msmeLine =
       p?.msme_interest_in_reminders && inv.msme_applicable

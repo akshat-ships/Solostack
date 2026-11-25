@@ -75,3 +75,23 @@ describe("TDS inferred from an online payment", () => {
     assert.equal(inferTdsForOnlinePayment(before, 118000), 0);
   });
 });
+
+describe("settlement with credit notes", () => {
+  it("a credit note reduces what is owed and TDS pro rata", () => {
+    // Credit ₹59,000 (half) of a ₹1,18,000 TDS invoice.
+    const s = computeSettlement({ ...TDS_INVOICE, credited: 59000, payments: [] });
+    assert.equal(s.total, 59000);
+    assert.equal(s.tdsOutstanding, 5000);
+    assert.equal(s.payableNow, 54000);
+  });
+  it("a full credit settles an unpaid invoice", () => {
+    const s = computeSettlement({ total: 1180, tdsApplicable: false, tdsExpected: 0, credited: 1180, payments: [] });
+    assert.equal(s.settled, true);
+    assert.equal(s.refundDue, 0);
+  });
+  it("credit after full payment shows a refund due", () => {
+    const s = computeSettlement({ total: 1180, tdsApplicable: false, tdsExpected: 0, credited: 180, payments: [{ amount: 1180, tdsAmount: 0 }] });
+    assert.equal(s.settled, true);
+    assert.equal(s.refundDue, 180);
+  });
+});

@@ -420,6 +420,7 @@ async function assembleInvoicePdfData(args: {
     tdsSectionLabel: invoice.tds_applicable ? (invoice.tds_section ?? null) : null,
     msmeUdyamNumber: invoice.msme_applicable ? (invoice.msme_udyam_number ?? null) : null,
     msmeDueDate: invoice.msme_applicable ? (invoice.msme_due_date ?? null) : null,
+    creditedAmount: Number(invoice.credited_amount) || 0,
     notes: invoice.notes,
     terms: invoice.terms,
     footerNote: invoice.footer_note,
@@ -955,4 +956,70 @@ export async function buildReceiptPdfDataByToken(
     logoUrl,
     customBranding,
   });
+}
+
+// --- Credit notes (Track 1.4) -------------------------------------------------
+
+/**
+ * Credit note PDF data. The credit note and its invoice are read through the
+ * request client (RLS = the caller's active org); seller/client details then
+ * come from the admin client, since a team member may not be able to read
+ * the owner's profile row directly.
+ */
+export async function buildCreditNotePdfData(
+  creditNoteId: string,
+): Promise<import("./pdf/credit-note-pdf").CreditNotePdfData | null> {
+  const supabase = await getServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data: cnRow } = await supabase.from("credit_notes").select("*").eq("id", creditNoteId).maybeSingle();
+  if (!cnRow) return null;
+  const cn = cnRow as unknown as import("@/lib/supabase/types").CreditNoteRow;
+  const { data: invoiceRow } = await supabase
+    .from("invoices")
+    .select("*")
+    .eq("id", cn.invoice_id)
+    .maybeSingle();
+  if (!invoiceRow) return null;
+  const invoice = invoiceRow as unknown as InvoiceRow;
+
+  const admin = getAdminSupabase();
+  const [seller, client] = await Promise.all([
+    fetchSellerProfile(invoice.user_id, admin),
+    invoice.client_id ? fetchClient(invoice.client_id, admin) : null,
+  ]);
+  const customBranding = await userCanCustomizeBranding(invoice.user_id, admin);
+  const logoUrl = customBranding ? await fetchBrandMarkDataUrl(seller, admin) : null;
+  const brand = resolveBrand(customBranding ? seller : withoutCustomBranding(seller), logoUrl);
+  const { CREDIT_NOTE_REASONS } = await import("@/features/compliance/credit-notes/compute");
+
+  return {
+    number: cn.credit_note_number,
+    issueDate: cn.issue_date,
+    status: cn.status,
+    invoiceNumber: invoice.invoice_number,
+    invoiceDate: invoice.issue_date,
+    reasonLabel: CREDIT_NOTE_REASONS.find((r) => r.value === cn.reason)?.label ?? "Other",
+    reasonNote: cn.reason_note,
+    gstAdjusted: cn.gst_adjusted,
+    currency: cn.currency,
+    taxable: Number(cn.taxable_amount),
+    cgst: Number(cn.cgst_amount),
+    sgst: Number(cn.sgst_amount),
+    igst: Number(cn.igst_amount),
+    total: Number(cn.total_amount),
+    placeOfSupply: invoice.client_state_code
+      ? `${(await import("@/features/gst/state-codes")).getStateName(invoice.client_state_code)} (${invoice.client_state_code})`
+      : null,
+    brand,
+    client: {
+      name: client?.full_name ?? "Client",
+      companyName: client?.business_name ?? client?.company_name ?? null,
+      email: client?.email ?? null,
+      addressLines: composeAddress(client?.billing_address ?? client?.address),
+      gstin: client?.gst_number ?? null,
+    },
+  };
 }

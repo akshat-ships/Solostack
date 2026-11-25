@@ -123,7 +123,8 @@ export default async function PublicInvoicePage({ params }: Props) {
   const tdsSoFar = isPaid ? 0 : (settlement?.tdsRecorded ?? 0);
   const paidSoFar = Math.min(cashSoFar + tdsSoFar, invoiceTotal);
   const tdsToDeduct = isPaid ? 0 : (settlement?.tdsOutstanding ?? 0);
-  const showRunningBalance = paidSoFar > 0 || tdsToDeduct > 0;
+  const creditedSoFar = isPaid ? 0 : (settlement?.credited ?? 0);
+  const showRunningBalance = paidSoFar > 0 || tdsToDeduct > 0 || creditedSoFar > 0;
   const balanceDue = payableNow;
 
   // MSMED Act interest: shown to the client only if the seller opted in
@@ -402,6 +403,14 @@ export default async function PublicInvoicePage({ params }: Props) {
                     <>
                       <dt className="text-xs text-muted-foreground">GST</dt>
                       <dd className="text-right text-xs text-muted-foreground">Not applicable</dd>
+                    </>
+                  )}
+                  {creditedSoFar > 0 && (
+                    <>
+                      <dt className="text-xs text-muted-foreground">Less: credit notes</dt>
+                      <dd className="text-right text-sm tabular-nums text-muted-foreground">
+                        -{fmt(creditedSoFar, viewModel.currency)}
+                      </dd>
                     </>
                   )}
                   {cashSoFar > 0 && (

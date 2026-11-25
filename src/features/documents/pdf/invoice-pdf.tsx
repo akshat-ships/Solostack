@@ -124,6 +124,8 @@ export interface InvoicePdfData {
   /** MSMED Act clause (Track 1.3): set when the seller is a Udyam micro/small enterprise. */
   msmeUdyamNumber?: string | null;
   msmeDueDate?: string | null;
+  /** Issued credit notes against this invoice (Track 1.4). */
+  creditedAmount?: number;
   notes: string | null;
   terms: string | null;
   footerNote: string | null;
@@ -420,6 +422,7 @@ export function InvoicePdf({
       ? Math.min(safe(data.paymentAmount), totals.total)
       : 0;
   // TDS: the client pays the net; TDS they deduct settles the rest.
+  const credited = isPaid ? 0 : Math.max(0, safe(data.creditedAmount));
   const tdsDeducted = isPaid ? 0 : Math.max(0, safe(data.tdsDeductedAmount));
   const tdsOutstanding = isPaid
     ? 0
@@ -427,11 +430,11 @@ export function InvoicePdf({
         0,
         Math.min(
           safe(data.tdsExpectedAmount) - tdsDeducted,
-          round(totals.total - paidSoFar - tdsDeducted),
+          round(totals.total - credited - paidSoFar - tdsDeducted),
         ),
       );
-  const netDue = Math.max(0, round(totals.total - paidSoFar - tdsDeducted - tdsOutstanding));
-  const showNet = tdsDeducted > 0 || tdsOutstanding > 0;
+  const netDue = Math.max(0, round(totals.total - credited - paidSoFar - tdsDeducted - tdsOutstanding));
+  const showNet = tdsDeducted > 0 || tdsOutstanding > 0 || credited > 0;
   // Settled invoices: cash + TDS cover the total, so "paid" is the total.
   const heroAmount = isPaid ? totals.total : netDue;
 
@@ -595,7 +598,7 @@ export function InvoicePdf({
         {/* ── 6. TOTALS ─────────────────────────────────────── */}
         <TotalsBlock
           brandAccent={brand.accent}
-          rows={buildTotalsRows(data, totals, paidSoFar, tdsDeducted, tdsOutstanding)}
+          rows={buildTotalsRows(data, totals, paidSoFar, tdsDeducted, tdsOutstanding, credited)}
           grand={{
             label: isPaid
               ? "Total paid"
@@ -788,6 +791,7 @@ function buildTotalsRows(
   paidSoFar = 0,
   tdsDeducted = 0,
   tdsOutstanding = 0,
+  credited = 0,
 ): { label: string; value: string }[] {
   const rows: { label: string; value: string }[] = [
     { label: "Subtotal", value: formatCurrency(totals.subtotal, data.currency) },
@@ -819,6 +823,9 @@ function buildTotalsRows(
       label: "Paid to date",
       value: `-${formatCurrency(paidSoFar, data.currency)}`,
     });
+  }
+  if (credited > 0) {
+    rows.push({ label: "Less: credit notes", value: `-${formatCurrency(credited, data.currency)}` });
   }
   const section = data.tdsSectionLabel ? ` (${data.tdsSectionLabel})` : "";
   if (data.status === "paid" && safe(data.tdsDeductedAmount) > 0) {

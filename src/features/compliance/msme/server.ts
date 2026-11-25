@@ -37,6 +37,7 @@ export async function getMsmeInvoiceView(
     payments: payments.map((p) => ({ amount: p.amount, tdsAmount: p.tdsAmount })),
     tdsApplicable: invoice.tdsApplicable,
     tdsExpected: invoice.tdsExpectedAmount,
+    credited: invoice.creditedAmount,
   });
   const claim = computeMsmeClaim({
     msmeDueDate: invoice.msmeDueDate,

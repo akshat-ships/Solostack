@@ -71,10 +71,11 @@ export type InvoiceSnapshot = Pick<
   | "tds_applicable"
   | "tds_expected_amount"
   | "tds_certificate_status"
+  | "credited_amount"
 >;
 
 const INVOICE_COLUMNS =
-  "id, user_id, client_id, invoice_number, currency, total_amount, status, paid_at, fx_rate_to_inr, tds_applicable, tds_expected_amount, tds_certificate_status";
+  "id, user_id, client_id, invoice_number, currency, total_amount, status, paid_at, fx_rate_to_inr, tds_applicable, tds_expected_amount, tds_certificate_status, credited_amount";
 
 const round2 = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -99,6 +100,7 @@ export async function loadSettlement(
       payments,
       tdsApplicable: invoice.tds_applicable,
       tdsExpected: Number(invoice.tds_expected_amount ?? 0),
+      credited: Number(invoice.credited_amount ?? 0),
     }),
   };
 }

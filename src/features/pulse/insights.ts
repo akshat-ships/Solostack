@@ -120,7 +120,7 @@ export async function getPulseInsights(opts: {
       .lte("created_at", `${to}T23:59:59.999Z`),
     supabase
       .from("invoices")
-      .select("total_amount, inr_equivalent, payment_amount, tds_deducted_amount, due_date, status")
+      .select("total_amount, inr_equivalent, payment_amount, tds_deducted_amount, credited_amount, due_date, status")
       .in("status", ["sent", "viewed", "overdue", "partially_paid"]),
   ]);
 
@@ -298,6 +298,7 @@ export async function getPulseInsights(opts: {
     inr_equivalent?: number | null;
     payment_amount: number | null;
     tds_deducted_amount?: number | null;
+    credited_amount?: number | null;
     due_date: string | null;
     status: string | null;
   };
@@ -316,7 +317,10 @@ export async function getPulseInsights(opts: {
     const nativeTotal = Number(r.total_amount) || 0;
     // Outstanding = total − cash received − TDS the client deducted.
     const nativeBalance =
-      nativeTotal - (Number(r.payment_amount) || 0) - (Number(r.tds_deducted_amount) || 0);
+      nativeTotal -
+      (Number(r.payment_amount) || 0) -
+      (Number(r.tds_deducted_amount) || 0) -
+      (Number(r.credited_amount) || 0);
     if (nativeBalance <= 0) continue;
     openInvoiceCount += 1;
     const ratio =

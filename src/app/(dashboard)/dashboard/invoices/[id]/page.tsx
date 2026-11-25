@@ -13,6 +13,9 @@ import { computeSettlement } from "@/features/invoices/settlement";
 import { TdsCertificateCard } from "@/features/compliance/tds/components/tds-certificate-card";
 import { MsmeClaimCard } from "@/features/compliance/msme/components/msme-claim-card";
 import { getMsmeInvoiceView } from "@/features/compliance/msme/server";
+import { CreditNotesCard } from "@/features/compliance/credit-notes/components/credit-notes-card";
+import { listCreditNotesForInvoice } from "@/features/compliance/credit-notes/server";
+import { istDateOf } from "@/features/compliance/msme/claim";
 import { InvoiceStatusBadge } from "@/features/invoices/components/invoice-status-badge";
 import { MarkPaidManuallyDialog } from "@/features/invoices/components/mark-paid-manually-dialog";
 import { InvoiceShareButtons } from "@/features/invoices/components/invoice-share-buttons";
@@ -77,12 +80,16 @@ export default async function InvoiceDetailPage({
     payments: payments.map((p) => ({ amount: p.amount, tdsAmount: p.tdsAmount })),
     tdsApplicable: invoice.tdsApplicable,
     tdsExpected: invoice.tdsExpectedAmount,
+    credited: invoice.creditedAmount,
   });
   const paidAmount = settlement.cashReceived;
   const tdsDeducted = settlement.tdsRecorded;
   const balanceDue = settlement.balance;
   const hasTds = invoice.tdsApplicable || tdsDeducted > 0;
-  const msme = await getMsmeInvoiceView(invoice, payments);
+  const [msme, creditNotes] = await Promise.all([
+    getMsmeInvoiceView(invoice, payments),
+    listCreditNotesForInvoice(invoice.id),
+  ]);
 
   const fmtDate = (iso: string | null) =>
     iso
@@ -418,8 +425,14 @@ export default async function InvoiceDetailPage({
               <Row label="IGST" value={formatMoney(invoice.igstAmount, cur)} />
             )}
             <Row label="Total" value={formatMoney(invoice.totalAmount, cur)} bold />
+            {settlement.credited > 0 && (
+              <Row label="Credit notes" value={`-${formatMoney(settlement.credited, cur)}`} />
+            )}
             {paidAmount > 0 && (
               <Row label="Received" value={`-${formatMoney(paidAmount, cur)}`} />
+            )}
+            {settlement.refundDue > 0 && (
+              <Row label="Refund due to client" value={formatMoney(settlement.refundDue, cur)} bold />
             )}
             {tdsDeducted > 0 && (
               <Row label="TDS deducted" value={`-${formatMoney(tdsDeducted, cur)}`} />
@@ -436,6 +449,25 @@ export default async function InvoiceDetailPage({
           </dl>
         </CardContent>
       </Card>
+
+      <CreditNotesCard
+        invoiceId={invoice.id}
+        invoiceNumber={invoice.invoiceNumber}
+        currency={cur}
+        invoice={{
+          issueDate: invoice.issueDate,
+          taxableValue: Math.max(0, Number(invoice.subtotal) - Number(invoice.discount ?? 0)),
+          cgst: Number(invoice.cgstAmount) || 0,
+          sgst: Number(invoice.sgstAmount) || 0,
+          igst: Number(invoice.igstAmount) || 0,
+          total: Number(invoice.totalAmount) || 0,
+          credited: invoice.creditedAmount,
+        }}
+        creditNotes={creditNotes}
+        received={paidAmount + tdsDeducted}
+        canIssue={invoice.status !== "draft" && invoice.status !== "cancelled"}
+        today={istDateOf()}
+      />
 
       {msme && invoice.msmeUdyamNumber && (
         <MsmeClaimCard

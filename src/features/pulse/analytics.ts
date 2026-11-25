@@ -139,11 +139,12 @@ type RangeRow = Pick<
   | "classification"
   | "client_id"
   | "client_state_code"
+  | "credited_amount"
 > & { inr_equivalent?: number | null };
 
 type OpenRow = Pick<
   InvoiceRow,
-  "total_amount" | "due_date" | "status" | "payment_amount" | "tds_deducted_amount"
+  "total_amount" | "due_date" | "status" | "payment_amount" | "tds_deducted_amount" | "credited_amount"
 > & { inr_equivalent?: number | null };
 
 const OPEN_STATUSES = ["sent", "viewed", "overdue", "partially_paid"];
@@ -161,13 +162,13 @@ export async function getPulseAnalytics(opts: {
       supabase
         .from("invoices")
         .select(
-          "issue_date, paid_at, viewed_at, total_amount, inr_equivalent, status, tax_mode, payment_amount, subtotal, discount_amount, cgst_amount, sgst_amount, igst_amount, gst_amount, classification, client_id, client_state_code",
+          "issue_date, paid_at, viewed_at, total_amount, inr_equivalent, status, tax_mode, payment_amount, subtotal, discount_amount, cgst_amount, sgst_amount, igst_amount, gst_amount, classification, client_id, client_state_code, credited_amount",
         )
         .gte("issue_date", from)
         .lte("issue_date", to),
       supabase
         .from("invoices")
-        .select("total_amount, inr_equivalent, due_date, status, payment_amount, tds_deducted_amount")
+        .select("total_amount, inr_equivalent, due_date, status, payment_amount, tds_deducted_amount, credited_amount")
         .in("status", OPEN_STATUSES),
       supabase
         .from("user_profiles")
@@ -219,7 +220,11 @@ export async function getPulseAnalytics(opts: {
   for (const r of rangeRows) {
     if (r.tax_mode && r.tax_mode !== "non_gst") hasGstInvoices = true;
     // INR-consolidated: foreign invoices contribute their locked INR equivalent.
-    const total = Number(r.inr_equivalent ?? r.total_amount) || 0;
+    // Net of credit notes (Track 1.4): revenue is what the client owes after credits.
+    const grossNative = Number(r.total_amount) || 0;
+    const creditShare =
+      grossNative > 0 ? Math.min(1, Math.max(0, (Number(r.credited_amount) || 0) / grossNative)) : 0;
+    const total = (Number(r.inr_equivalent ?? r.total_amount) || 0) * (1 - creditShare);
 
     // Cancelled invoices are voided documents — excluded from issued/funnel.
     if (r.status === "cancelled") continue;
@@ -342,7 +347,10 @@ export async function getPulseAnalytics(opts: {
     const nativeTotal = Number(r.total_amount) || 0;
     // Outstanding = total − cash received − TDS the client deducted.
     const nativeBalance =
-      nativeTotal - (Number(r.payment_amount) || 0) - (Number(r.tds_deducted_amount) || 0);
+      nativeTotal -
+      (Number(r.payment_amount) || 0) -
+      (Number(r.tds_deducted_amount) || 0) -
+      (Number(r.credited_amount) || 0);
     if (nativeBalance <= 0) continue;
     // Convert outstanding to INR using the invoice's locked FX rate.
     const ratio =

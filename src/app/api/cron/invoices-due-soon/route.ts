@@ -46,6 +46,7 @@ interface InvoiceForDueSoon {
   tds_applicable: boolean | null;
   tds_expected_amount: number | null;
   tds_deducted_amount: number | null;
+  credited_amount: number | null;
   due_date: string;
   public_token: string | null;
   status: string;
@@ -78,7 +79,7 @@ export async function GET(req: Request): Promise<Response> {
   const { data: rows, error } = await admin
     .from("invoices")
     .select(
-      "id, user_id, client_id, invoice_number, currency, total_amount, due_date, public_token, status, payment_amount, tds_applicable, tds_expected_amount, tds_deducted_amount",
+      "id, user_id, client_id, invoice_number, currency, total_amount, due_date, public_token, status, payment_amount, tds_applicable, tds_expected_amount, tds_deducted_amount, credited_amount",
     )
     .in("status", ["sent", "viewed", "partially_paid"])
     .in("due_date", targetDates)
