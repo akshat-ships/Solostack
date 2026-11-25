@@ -80,7 +80,9 @@ interface BreadcrumbsProps {
 
 export function Breadcrumbs({ className, items }: BreadcrumbsProps) {
   const pathname = usePathname();
-  const crumbs = items ?? buildCrumbs(pathname);
+  const all = items ?? buildCrumbs(pathname);
+  // The sidebar already says "Dashboard"; deeper pages lead with their section.
+  const crumbs = all.length > 1 && all[0].href === "/dashboard" ? all.slice(1) : all;
 
   if (crumbs.length === 0) return null;
 
@@ -89,11 +91,11 @@ export function Breadcrumbs({ className, items }: BreadcrumbsProps) {
       aria-label="Breadcrumb"
       className={cn("flex items-center text-sm", className)}
     >
-      <ol className="flex items-center gap-1.5">
+      <ol className="flex min-w-0 items-center gap-1.5">
         {crumbs.map((crumb, i) => {
           const isLast = i === crumbs.length - 1;
           return (
-            <li key={crumb.href} className="flex items-center gap-1.5">
+            <li key={crumb.href} className={cn("flex min-w-0 items-center gap-1.5", !isLast && "shrink-0")}>
               {i > 0 && (
                 <ChevronRight
                   className="h-3.5 w-3.5 text-muted-foreground/60"
@@ -101,7 +103,7 @@ export function Breadcrumbs({ className, items }: BreadcrumbsProps) {
                 />
               )}
               {isLast ? (
-                <span className="font-semibold text-foreground">{crumb.label}</span>
+                <span className="truncate font-semibold text-foreground">{crumb.label}</span>
               ) : (
                 <Link
                   href={crumb.href}

@@ -77,8 +77,8 @@ async function MoneyBriefSection() {
 async function FeedSection() {
   const { recentInvoices, activity } = await getRecentFeedSnapshot();
   return (
-    <div className="grid items-start gap-4 md:grid-cols-[1fr_280px] lg:grid-cols-3">
-      <div className="lg:col-span-2">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="min-w-0">
         <RecentInvoices items={recentInvoices} />
       </div>
       <ActivityTimeline items={activity} />
@@ -87,12 +87,14 @@ async function FeedSection() {
 }
 
 async function AutomationSection() {
-  const { suggestions } = await getAutomationLiteSnapshot();
+  const { suggestions: all } = await getAutomationLiteSnapshot();
+  // Overdue follow-ups already lead the money brief — don't repeat them.
+  const suggestions = all.filter((s) => s.triggerKey !== "invoice_overdue_followup");
   return (
     <div className="space-y-4">
       {/* Artifacts Ivo already drafted, awaiting one-click approval. */}
       <IvoPreparedActions />
-      <AutomationSuggestions suggestions={suggestions} />
+      {suggestions.length > 0 ? <AutomationSuggestions suggestions={suggestions} /> : null}
     </div>
   );
 }
@@ -154,8 +156,8 @@ function KpiSkeleton() {
 
 function FeedSkeleton() {
   return (
-    <div className="grid items-start gap-4 md:grid-cols-[1fr_280px] lg:grid-cols-3">
-      <div className="rounded-lg border bg-card p-5 lg:col-span-2">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="rounded-lg border bg-card p-5">
         <Skeleton className="mb-4 h-4 w-32" />
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (

@@ -20,8 +20,9 @@ export default async function NewContractPage() {
   if (!hasFreelancerSignature(profile)) {
     return (
       <SignatureRequiredGate
-        title="Add your signature first"
-        description="Stackivo needs your freelancer signature before you can create or send contracts. This keeps your documents consistent and ready for signing."
+        profile={profile}
+        title="Add your signature to continue"
+        description="It goes on every contract you send. Type your name, draw it, or upload an image — it takes a few seconds."
         ctaLabel="Set up signature"
       />
     );

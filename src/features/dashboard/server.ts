@@ -1,4 +1,5 @@
 import "server-only";
+import { istDate, istDaysSince } from "@/lib/ist-days";
 
 /**
  * Dashboard aggregation layer.
@@ -322,16 +323,18 @@ export async function getRemindersSnapshot(): Promise<{
 }> {
   const supabase = await getServerSupabase();
   const now = new Date();
-  const todayIso = now.toISOString().slice(0, 10);
   const in14 = new Date(now.getTime() + 14 * 86_400_000).toISOString();
 
-  // Overdue: either explicitly overdue, or live invoices whose due date has
-  // passed. This mirrors the invoice read model's effective-status logic.
-  const { data: overdueRows } = await supabase
+  // Upcoming only: overdue invoices are the money brief's job (top of the
+  // dashboard) — repeating them here showed the same three rows four times.
+  const todayIst = istDate(now);
+  const in7Ist = istDate(new Date(now.getTime() + 7 * 86_400_000));
+  const { data: dueSoonRows } = await supabase
     .from("invoices")
     .select("id, invoice_number, due_date, total_amount, currency")
-    .in("status", ["sent", "viewed", "overdue"])
-    .lte("due_date", todayIso)
+    .in("status", ["sent", "viewed"])
+    .gt("due_date", todayIst)
+    .lte("due_date", in7Ist)
     .order("due_date", { ascending: true })
     .limit(4);
 
@@ -346,7 +349,7 @@ export async function getRemindersSnapshot(): Promise<{
     .order("expires_at", { ascending: true })
     .limit(3);
 
-  type OverdueRow = {
+  type DueSoonRow = {
     id: string;
     invoice_number: string;
     due_date: string;
@@ -357,10 +360,8 @@ export async function getRemindersSnapshot(): Promise<{
 
   const reminders: import("@/components/dashboard/upcoming-reminders").ReminderItem[] = [];
 
-  for (const row of (overdueRows ?? []) as OverdueRow[]) {
-    const daysOverdue = Math.floor(
-      (now.getTime() - new Date(row.due_date).getTime()) / 86_400_000,
-    );
+  for (const row of (dueSoonRows ?? []) as DueSoonRow[]) {
+    const daysLeft = -istDaysSince(row.due_date, now);
     const amt = new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency: row.currency || "INR",
@@ -371,8 +372,8 @@ export async function getRemindersSnapshot(): Promise<{
       kind: "invoice",
       title: row.invoice_number,
       description: amt,
-      dueLabel: daysOverdue === 0 ? "Due today" : `${daysOverdue}d overdue`,
-      tone: daysOverdue > 7 ? "destructive" : "warning",
+      dueLabel: daysLeft <= 1 ? "Due tomorrow" : `Due in ${daysLeft}d`,
+      tone: daysLeft <= 2 ? "warning" : "info",
       href: `/dashboard/invoices/${row.id}`,
     });
   }

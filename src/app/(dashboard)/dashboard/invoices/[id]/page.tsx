@@ -163,7 +163,7 @@ export default async function InvoiceDetailPage({
       {isExport ? <InternationalComplianceNote /> : null}
       {/* Header: stacks vertically on mobile so action buttons get full width
           and don't collide with the invoice number. */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-3">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <Button asChild variant="ghost" size="icon" className="h-8 w-8 shrink-0">
             <Link href="/dashboard/invoices" aria-label="Back to invoices">
@@ -172,7 +172,7 @@ export default async function InvoiceDetailPage({
           </Button>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+              <h1 className="whitespace-nowrap text-xl font-semibold tracking-tight sm:text-2xl">
                 {invoice.invoiceNumber}
               </h1>
               <InvoiceStatusBadge status={invoice.status} />
@@ -185,7 +185,7 @@ export default async function InvoiceDetailPage({
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+        <div className="flex flex-wrap items-center gap-2 xl:ml-auto xl:justify-end">
           {/* Send button — only for draft invoices that haven't been sent yet */}
           {!readOnly && invoice.status === "draft" && (
             <SendInvoiceButton

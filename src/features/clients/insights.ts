@@ -109,7 +109,8 @@ export async function getClientBehaviorInsights(
   // Relationship value trend.
   if (paid.length >= 1) {
     const paidTotal = paid.reduce((sum, invoice) => sum + Number(invoice.total_amount), 0);
-    const avgValue = paidTotal / paid.length;
+    // An average is an estimate — show it in whole rupees, not ₹33,181.82.
+    const avgValue = Math.round(paidTotal / paid.length);
     const last = paid[0];
     const daysSinceLast = last?.paid_at ? daysDiff(last.paid_at, new Date().toISOString()) : null;
     if (daysSinceLast !== null && daysSinceLast > 90) {

@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { listUserOrganizationsAction } from "../actions";
+import { useCurrentOrgId } from "../context";
 import { toast } from "sonner";
 
 export function OrgSwitcher() {
@@ -29,11 +30,14 @@ export function OrgSwitcher() {
   const [loading, setLoading] = React.useState(true);
   const [switching, setSwitching] = React.useState<string | null>(null);
 
-  // Extract org ID from pathname like /dashboard/organizations/:orgId/...
+  // The active workspace comes from the server (cookie-resolved), not the URL —
+  // reading it from /dashboard/organizations/:id left every other page
+  // labelled a generic "Organization".
+  const activeOrgId = useCurrentOrgId();
   const currentOrgId = React.useMemo(() => {
     const match = pathname.match(/\/dashboard\/organizations\/([a-f0-9-]{36})/);
-    return match?.[1] ?? null;
-  }, [pathname]);
+    return activeOrgId ?? match?.[1] ?? null;
+  }, [pathname, activeOrgId]);
 
   React.useEffect(() => {
     loadOrgs();
@@ -54,7 +58,8 @@ export function OrgSwitcher() {
     window.location.href = `/org/switch/${orgId}`;
   }
 
-  if (orgs.length <= 1 && !loading) return null;
+  // Solo users never see this; and it must not flash in then vanish while loading.
+  if (loading || orgs.length <= 1) return null;
 
   const currentOrg = orgs.find((o) => o.id === currentOrgId);
   const otherOrgs = orgs.filter((o) => o.id !== currentOrgId);
@@ -65,12 +70,13 @@ export function OrgSwitcher() {
         <Button
           variant="ghost"
           size="sm"
-          className="gap-1.5 h-9 px-3 ring-2 ring-transparent transition-all hover:ring-primary/20"
-          aria-label="Switch organization"
+          className="h-9 gap-1.5 px-2 ring-2 ring-transparent transition-all hover:ring-primary/20 xl:px-3"
+          aria-label={`Switch workspace${currentOrg ? ` (current: ${currentOrg.name})` : ""}`}
+          title={currentOrg?.name}
         >
           <Building2 className="h-4 w-4" />
-          <span className="truncate max-w-[160px] font-medium">{currentOrg?.name || "Organization"}</span>
-          <ChevronDown className="h-3.5 w-3.5" />
+          <span className="hidden max-w-[140px] truncate font-medium xl:inline">{currentOrg?.name || "Workspace"}</span>
+          <ChevronDown className="hidden h-3.5 w-3.5 xl:block" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72 p-2" sideOffset={5}>

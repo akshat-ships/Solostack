@@ -46,8 +46,9 @@ export default async function EditRecurringInvoicePage({ params }: EditRecurring
   if (!hasFreelancerSignature(profile)) {
     return (
       <SignatureRequiredGate
-        title="Add your signature first"
-        description="Stackivo needs your freelancer signature before you can edit recurring invoice templates."
+        profile={profile}
+        title="Add your signature to continue"
+        description="It goes on every recurring invoice you send. Type your name, draw it, or upload an image — it takes a few seconds."
         ctaLabel="Set up signature"
       />
     );

@@ -54,7 +54,7 @@ export function CommandPaletteTrigger({ className }: { className?: string }) {
         type="button"
         onClick={() => handleOpenChange(true)}
         className={
-          "group inline-flex h-9 w-full max-w-sm items-center gap-2 rounded-full border bg-muted/40 px-3.5 text-sm text-muted-foreground transition-all hover:border-primary/30 hover:bg-muted hover:text-foreground hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-ring " +
+          "group inline-flex h-9 w-full max-w-sm min-w-0 items-center gap-2 whitespace-nowrap rounded-full border bg-muted/40 px-3.5 text-sm text-muted-foreground transition-all hover:border-primary/30 hover:bg-muted hover:text-foreground hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-ring " +
           (className ?? "")
         }
         aria-label="Open command palette"
@@ -72,7 +72,7 @@ export function CommandPaletteTrigger({ className }: { className?: string }) {
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.3-4.3" />
         </svg>
-        <span className="flex-1 text-left">Search or jump to…</span>
+        <span className="min-w-0 flex-1 truncate text-left">Search or jump to…</span>
         <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-0.5 rounded-lg border bg-background px-1.5 font-mono text-micro font-semibold text-muted-foreground shadow-sm">
           <span className="text-micro leading-none">⌘</span>K
         </kbd>

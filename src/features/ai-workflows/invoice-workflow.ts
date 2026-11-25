@@ -11,6 +11,14 @@ function money(value: unknown, fallback: number) {
   return Number.isFinite(numeric) && numeric >= 0 ? numeric : fallback;
 }
 
+/** "2026-06-14" → "14 Jun 2026" — terms print on the client's invoice. */
+function humanDate(iso: string): string {
+  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 function buildLocalDraft(input: AiInvoiceRequest): AiInvoiceDraft {
   const quantity = money(input.quantity, 1) || 1;
   const rate = money(input.amount, 0);
@@ -25,7 +33,7 @@ function buildLocalDraft(input: AiInvoiceRequest): AiInvoiceDraft {
     ],
     notes: input.notes?.trim() || "",
     terms: input.dueDate
-      ? `Payment due on ${input.dueDate}.`
+      ? `Payment due on ${humanDate(input.dueDate)}.`
       : "Payment due as per the invoice due date.",
   };
 }

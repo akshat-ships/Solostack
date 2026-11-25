@@ -18,6 +18,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { LifeBuoy, X, Send, Loader2, ExternalLink } from "lucide-react";
 import { getBrowserSupabase } from "@/lib/supabase/client";
@@ -44,6 +45,10 @@ function stamp(iso: string): string {
 
 export function SupportWidget({ plan }: Props) {
   const [open, setOpen] = React.useState(false);
+  // On phones the bubble sat on top of page content and next to the bottom
+  // nav's "+" button. Help lives in More → Help & support, so the bubble
+  // only shows there (and always on desktop).
+  const onHelpPage = (usePathname() ?? "").startsWith("/help");
   const [loaded, setLoaded] = React.useState(false);
   const [ticket, setTicket] = React.useState<SupportTicket | null>(null);
   const [messages, setMessages] = React.useState<SupportMessage[]>([]);
@@ -183,7 +188,8 @@ export function SupportWidget({ plan }: Props) {
           aria-label="Open support chat"
           onClick={() => setOpen(true)}
           className={cn(
-            "fixed right-4 z-[70] flex h-12 w-12 items-center justify-center rounded-full",
+            "fixed right-4 z-[70] h-12 w-12 items-center justify-center rounded-full",
+            onHelpPage ? "flex" : "hidden md:flex",
             "bg-foreground text-background shadow-lg transition hover:scale-105 active:scale-95",
             "bottom-[calc(env(safe-area-inset-bottom,0px)+4.75rem)] md:bottom-6 md:right-6",
           )}

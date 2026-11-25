@@ -25,7 +25,10 @@ export function TopNav({ aiUser }: TopNavProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
 
   React.useEffect(() => {
-    setSidebarCollapsed(localStorage.getItem("stackivo:sidebar-behaviour") === "collapsed");
+    setSidebarCollapsed(
+      window.matchMedia("(max-width: 1179px)").matches ||
+        localStorage.getItem("stackivo:sidebar-behaviour") === "collapsed",
+    );
     const onState = (event: Event) => {
       setSidebarCollapsed(Boolean((event as CustomEvent<{ collapsed: boolean }>).detail?.collapsed));
     };
@@ -53,7 +56,7 @@ export function TopNav({ aiUser }: TopNavProps) {
       </Link>
 
       {/* Desktop breadcrumbs */}
-      <div className="hidden min-w-0 items-center gap-3 md:flex">
+      <div className="hidden min-w-0 shrink items-center gap-3 md:flex">
         <Button
           type="button"
           variant="ghost"
@@ -65,11 +68,11 @@ export function TopNav({ aiUser }: TopNavProps) {
         >
           {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
         </Button>
-        <Breadcrumbs className="truncate" />
+        <Breadcrumbs className="min-w-0" />
       </div>
 
       {/* Desktop command palette */}
-      <div className="hidden flex-1 items-center justify-center px-2 md:flex">
+      <div className="hidden min-w-[8.5rem] flex-1 items-center justify-center px-2 md:flex">
         <CommandPaletteTrigger className="max-w-sm" />
       </div>
 
@@ -77,7 +80,7 @@ export function TopNav({ aiUser }: TopNavProps) {
       <div className="flex-1 md:hidden" />
 
       {/* Right cluster — theme toggle hidden on mobile (lives inside user menu) */}
-      <div className="flex items-center gap-0.5 md:gap-1">
+      <div className="flex shrink-0 items-center gap-0.5 md:gap-1">
         <StackivoAiAssistant user={aiUser} />
         <NotificationsMenu />
         <span className="hidden md:inline-flex">

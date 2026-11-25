@@ -18,6 +18,7 @@ import { z } from "zod";
 
 import { log } from "@/lib/logger";
 import { formatCurrencyAmount } from "@/lib/format";
+import { istDaysSince } from "@/lib/ist-days";
 import { getServerSupabase } from "@/lib/supabase/server";
 import type { IvoPreparedActionRow } from "@/lib/supabase/types";
 import { getProfile } from "@/features/profile/server";
@@ -174,7 +175,7 @@ async function detectMoments(userId: string): Promise<DetectedMoment[]> {
   for (const invoice of overdue) {
     const client = clientOf(invoice);
     const amount = formatCurrencyAmount(Number(invoice.total_amount), String(invoice.currency));
-    const days = Math.max(0, daysBetween(String(invoice.due_date)));
+    const days = Math.max(0, istDaysSince(String(invoice.due_date)));
     moments.push({
       kind: "payment_reminder",
       dedupeKey: `payment_reminder:${invoice.id}`,
@@ -190,7 +191,6 @@ async function detectMoments(userId: string): Promise<DetectedMoment[]> {
         invoiceNumber: String(invoice.invoice_number),
         amount,
         dueDate: String(invoice.due_date),
-        daysOverdue: String(days),
         clientName: client.name,
       },
     });
@@ -450,6 +450,21 @@ export async function refreshIvoPreparedActionsAction(): Promise<
         .from("ivo_prepared_actions")
         .update({ status: "dismissed" } as never)
         .in("id", stale.map((row) => row.id))
+        .eq("user_id", userId);
+    }
+
+    // Keep waiting drafts' summary line current ("43d overdue" goes stale
+    // while the draft sits in the queue). The drafted body cites the due
+    // date, not a day count, so it stays accurate and is left untouched.
+    const momentByKey = new Map(moments.map((moment) => [moment.dedupeKey, moment]));
+    for (const row of existing) {
+      if (row.status !== "ready") continue;
+      const current = momentByKey.get(row.dedupe_key);
+      if (!current || (row.title === current.title && row.description === current.description)) continue;
+      await supabase
+        .from("ivo_prepared_actions")
+        .update({ title: current.title, description: current.description } as never)
+        .eq("id", row.id)
         .eq("user_id", userId);
     }
 

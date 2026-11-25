@@ -42,9 +42,9 @@ export function UpcomingReminders({ items }: { items: ReminderItem[] }) {
     <Card className="flex h-full flex-col">
       <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-3">
         <div>
-          <CardTitle className="text-base font-bold tracking-tight">Upcoming reminders</CardTitle>
+          <CardTitle className="text-base font-bold tracking-tight">Coming up</CardTitle>
           <CardDescription className="text-sm">
-            Scheduled tasks & nudges
+            Due in the next 7 days
           </CardDescription>
         </div>
         <Link
@@ -60,7 +60,7 @@ export function UpcomingReminders({ items }: { items: ReminderItem[] }) {
             <EmptyState
               icon={Calendar}
               title="Nothing on the radar"
-              description="Reminders for overdue invoices and expiring contracts will appear here."
+              description="Invoices due in the next 7 days and contracts about to expire show up here. Overdue ones are in your money brief above."
               className="min-h-[220px]"
             />
           </div>

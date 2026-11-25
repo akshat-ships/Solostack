@@ -50,8 +50,9 @@ export default async function NewInvoicePage({
   if (!hasFreelancerSignature(profile)) {
     return (
       <SignatureRequiredGate
-        title="Add your signature first"
-        description="Stackivo needs your freelancer signature before you can create or send invoices. This keeps your billing documents consistent and ready for delivery."
+        profile={profile}
+        title="Add your signature to continue"
+        description="It goes on every invoice you send. Type your name, draw it, or upload an image — it takes a few seconds."
         ctaLabel="Set up signature"
       />
     );

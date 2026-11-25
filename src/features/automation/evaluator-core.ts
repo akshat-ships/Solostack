@@ -14,6 +14,7 @@ import "server-only";
  */
 
 import { formatCurrencyAmount } from "@/lib/format";
+import { istDaysSince } from "@/lib/ist-days";
 
 export type AutomationTone = "info" | "warning" | "danger";
 
@@ -95,7 +96,7 @@ function evaluateOverdue(
     .filter((row) => row.due_date <= today)
     .sort((a, b) => a.due_date.localeCompare(b.due_date))
     .map((row) => {
-      const days = Math.max(0, daysBetween(row.due_date, now));
+      const days = Math.max(0, istDaysSince(row.due_date, now));
       const amount = formatCurrencyAmount(Number(row.total_amount), row.currency);
       return {
         triggerKey: "invoice_overdue_followup" as const,

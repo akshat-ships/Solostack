@@ -28,19 +28,42 @@ const SIDEBAR_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   },
 ];
 
+const NARROW_QUERY = "(max-width: 1179px)";
+
 export function AppSidebar({ accountant = false }: { accountant?: boolean }) {
   // Accountants (Track 1.8) see only the money side.
   const groups = accountant
     ? [{ label: "Accounts", items: primaryNav.filter((i) => ACCOUNTANT_NAV_HREFS.has(i.href)) }]
     : SIDEBAR_GROUPS;
+  // Below ~1180px a 264px sidebar leaves too little room (headers truncate,
+  // tables and KPI tiles overflow), so narrow windows start on the icon rail.
+  // Expanding there is temporary and is not saved as the wide-screen choice.
   const [collapsed, setCollapsed] = React.useState(() => {
     if (typeof window === "undefined") return false;
-    const pref = localStorage.getItem("stackivo:sidebar-behaviour");
-    return pref === "collapsed";
+    if (window.matchMedia(NARROW_QUERY).matches) return true;
+    return localStorage.getItem("stackivo:sidebar-behaviour") === "collapsed";
   });
 
   const userCollapsedRef = React.useRef(collapsed);
   const aiForcedRef = React.useRef(false);
+
+  React.useEffect(() => {
+    const mq = window.matchMedia(NARROW_QUERY);
+    const onChange = () => {
+      if (aiForcedRef.current) return;
+      const next = mq.matches || localStorage.getItem("stackivo:sidebar-behaviour") === "collapsed";
+      userCollapsedRef.current = next;
+      setCollapsed(next);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  // Keep the top-nav toggle icon in sync however the state changed.
+  React.useEffect(() => {
+    window.dispatchEvent(new CustomEvent("stackivo:sidebar-state", { detail: { collapsed } }));
+  }, [collapsed]);
+
 
   React.useEffect(() => {
     function onStorage(e: StorageEvent) {
@@ -56,8 +79,9 @@ export function AppSidebar({ accountant = false }: { accountant?: boolean }) {
     const onToggle = () => {
       setCollapsed((value) => {
         const next = !value;
-        localStorage.setItem("stackivo:sidebar-behaviour", next ? "collapsed" : "expanded");
-        window.dispatchEvent(new CustomEvent("stackivo:sidebar-state", { detail: { collapsed: next } }));
+        if (!window.matchMedia(NARROW_QUERY).matches) {
+          localStorage.setItem("stackivo:sidebar-behaviour", next ? "collapsed" : "expanded");
+        }
         return next;
       });
     };
@@ -110,7 +134,7 @@ export function AppSidebar({ accountant = false }: { accountant?: boolean }) {
         </Link>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden px-2 py-3 [@media(max-height:720px)]:overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
         <div className="space-y-3">
           {groups.map((group) => (
             <div key={group.label}>

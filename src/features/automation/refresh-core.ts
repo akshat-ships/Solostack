@@ -321,6 +321,22 @@ export async function refreshForUser(
     }
   }
 
+  // Keep still-live pending suggestions truthful: their copy carries
+  // time-relative facts ("77d overdue") that go stale while the row waits.
+  const candidateByKey = new Map(candidates.map((candidate) => [candidate.dedupeKey, candidate]));
+  for (const row of pending) {
+    if (row.status !== "pending") continue;
+    const key = (row.metadata as { dedupeKey?: string })?.dedupeKey;
+    const current = key ? candidateByKey.get(key) : undefined;
+    if (!current) continue;
+    if (row.title === current.title && row.description === current.description && row.prompt === current.prompt) continue;
+    await supabase
+      .from("automation_suggestions")
+      .update({ title: current.title, description: current.description, prompt: current.prompt } as never)
+      .eq("id", row.id)
+      .eq("user_id", userId);
+  }
+
   const fresh = filterNewCandidates(candidates, liveKeys).slice(0, MAX_PERSISTED);
   const recipeByTrigger = new Map(recipes.map((recipe) => [recipe.triggerKey, recipe.id]));
 
