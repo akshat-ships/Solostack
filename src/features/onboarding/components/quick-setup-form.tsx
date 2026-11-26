@@ -11,7 +11,7 @@ import { AuthFormError } from "@/features/auth/components/auth-form-shell";
 import { FieldError } from "@/features/auth/components/field-error";
 import { getStateName, isValidStateCode } from "@/features/gst/state-codes";
 import { saveQuickSetup, type ActionResult } from "../actions";
-import type { BusinessProfile } from "../types";
+import type { BusinessProfile, Persona } from "../types";
 import { StateSelect } from "./state-select";
 
 /**
@@ -32,6 +32,7 @@ export function QuickSetupForm({ profile }: { profile: BusinessProfile }) {
     undefined,
   );
   const errs = state && !state.ok ? state.fieldErrors : undefined;
+  const [persona, setPersona] = React.useState<Persona | null>(profile.persona);
   const [gst, setGst] = React.useState<boolean>(profile.gstRegistered);
   const [gstin, setGstin] = React.useState<string>(profile.gstin ?? "");
 
@@ -40,6 +41,35 @@ export function QuickSetupForm({ profile }: { profile: BusinessProfile }) {
   return (
     <form action={formAction} className="space-y-6">
       <AuthFormError message={state && !state.ok ? state.error : null} />
+
+      <fieldset className="space-y-2.5">
+        <legend className="text-sm font-medium">
+          What kind of work do you do? <span className="text-destructive">*</span>
+        </legend>
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" role="radiogroup">
+          {PERSONAS.map((p) => {
+            const on = persona === p.value;
+            return (
+              <button
+                key={p.value}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setPersona(p.value)}
+                className={cn(
+                  "min-h-[76px] rounded-lg border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  on ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:border-primary/40",
+                )}
+              >
+                <span className="block text-sm font-semibold">{p.title}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{p.hint}</span>
+              </button>
+            );
+          })}
+        </div>
+        <input type="hidden" name="persona" value={persona ?? ""} />
+        <FieldError errors={errs} name="persona" />
+      </fieldset>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-1.5">
@@ -58,14 +88,24 @@ export function QuickSetupForm({ profile }: { profile: BusinessProfile }) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="businessName" className="text-sm font-medium">
-            Business name <span className="font-normal text-muted-foreground">(optional)</span>
+            {persona === "agency" ? (
+              <>
+                Agency name <span className="text-destructive">*</span>
+              </>
+            ) : (
+              <>
+                {persona === "creator" ? "Creator or channel name" : "Business name"}{" "}
+                <span className="font-normal text-muted-foreground">(optional)</span>
+              </>
+            )}
           </Label>
           <Input
             id="businessName"
             name="businessName"
             autoComplete="organization"
             defaultValue={profile.businessName ?? ""}
-            placeholder="Studio or brand name"
+            required={persona === "agency"}
+            placeholder={persona === "agency" ? "Pixel & Co Studio" : persona === "creator" ? "@yourhandle or channel" : "Studio or brand name"}
           />
           <FieldError errors={errs} name="businessName" />
         </div>
@@ -182,6 +222,13 @@ export function QuickSetupForm({ profile }: { profile: BusinessProfile }) {
     </form>
   );
 }
+
+const PERSONAS: Array<{ value: Persona; title: string; hint: string }> = [
+  { value: "freelancer", title: "Freelancer", hint: "Design, code, writing, consulting — on my own" },
+  { value: "agency", title: "Agency or studio", hint: "A team doing client work together" },
+  { value: "creator", title: "Creator", hint: "Brand deals, sponsorships, collabs" },
+  { value: "services", title: "Other services", hint: "Tutor, coach, photographer, CA…" },
+];
 
 function SubmitButton() {
   const { pending } = useFormStatus();

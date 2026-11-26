@@ -16,7 +16,7 @@ export default async function OnboardingBusinessPage() {
       currentStep="business"
       hideProgress
       title="Let's get your invoices right"
-      description="Two quick answers and you're in. This is what prints on your invoices."
+      description="Three quick answers and you're in. Stackivo sets itself up around your kind of work."
     >
       <QuickSetupForm profile={profile} />
     </OnboardingShell>

@@ -13,6 +13,8 @@ import { istDate, istDaysSince } from "@/lib/ist-days";
 
 import { getServerSupabase } from "@/lib/supabase/server";
 import { isCurrentUserPaymentReady } from "@/features/billing/payment-ready";
+import { getCurrentOrganizationId } from "@/features/organizations/server-context";
+import { asOrgClient } from "@/lib/supabase/org-client";
 import { getInvoiceAggregates, type InvoiceRecord } from "@/features/invoices/server";
 import { getProjectAggregates } from "@/features/projects/server";
 import {
@@ -428,11 +430,14 @@ export interface ActivationState {
   hasInvoice: boolean;
   /** Most recent unsent draft, so "Send it" can link straight to it. */
   draftId: string | null;
+  /** Joined members in the active workspace (agency checklist). */
+  teamSize: number;
 }
 
 export async function getActivationState(): Promise<ActivationState> {
   const supabase = await getServerSupabase();
-  const [{ count: sentCount }, { data: latest }, paymentReady] = await Promise.all([
+  const orgId = await getCurrentOrganizationId();
+  const [{ count: sentCount }, { data: latest }, paymentReady, { count: members }] = await Promise.all([
     supabase
       .from("invoices")
       .select("id", { count: "exact", head: true })
@@ -444,6 +449,14 @@ export async function getActivationState(): Promise<ActivationState> {
       .order("created_at", { ascending: false })
       .limit(1),
     isCurrentUserPaymentReady(),
+    orgId
+      ? asOrgClient(supabase)
+          .from("organization_members")
+          .select("id", { count: "exact", head: true })
+          .eq("organization_id", orgId)
+          .not("joined_at", "is", null)
+          .is("revoked_at", null)
+      : Promise.resolve({ count: 1 }),
   ]);
   const row = ((latest ?? []) as Array<{ id: string; status: string }>)[0];
   return {
@@ -451,5 +464,6 @@ export async function getActivationState(): Promise<ActivationState> {
     paymentReady,
     hasInvoice: Boolean(row),
     draftId: row?.status === "draft" ? row.id : null,
+    teamSize: members ?? 1,
   };
 }

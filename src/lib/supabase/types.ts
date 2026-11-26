@@ -193,6 +193,8 @@ export interface UserProfileRow {
   onboarding_completed: boolean;
   onboarding_completed_at: string | null;
   onboarding_step: OnboardingStep;
+  /** 0116: what kind of work they do; null for pre-0116 accounts. */
+  persona: "freelancer" | "agency" | "creator" | "services" | null;
   // Free-plan enforcement
   lifetime_clients_created: number;
   // Per-user Razorpay credentials for client-invoice payments (added in 0023).

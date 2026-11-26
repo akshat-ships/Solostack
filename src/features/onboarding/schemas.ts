@@ -208,6 +208,9 @@ export type SignatureInput = z.infer<typeof signatureSchema>;
  */
 export const quickSetupSchema = z
   .object({
+    persona: z.enum(["freelancer", "agency", "creator", "services"], {
+      message: "Pick what describes your work",
+    }),
     legalName: requiredText("Your name", 120),
     businessName: optionalText(120),
     gstRegistered: z.boolean(),
@@ -218,6 +221,9 @@ export const quickSetupSchema = z
     postalCode: optionalText(20),
   })
   .superRefine((v, ctx) => {
+    if (v.persona === "agency" && !v.businessName) {
+      ctx.addIssue({ code: "custom", path: ["businessName"], message: "Your agency's name goes on invoices and invites" });
+    }
     if (v.gstRegistered) {
       if (!v.gstin || !isValidGstin(v.gstin)) {
         ctx.addIssue({ code: "custom", path: ["gstin"], message: "Enter a valid 15-character GSTIN" });

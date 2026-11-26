@@ -19,6 +19,8 @@ export type { BusinessType, OnboardingStep };
  * Mirrors the columns on `user_profiles` minus auth/audit columns. Use
  * `mapProfileRow()` from `./server.ts` to produce one from a Supabase row.
  */
+export type Persona = "freelancer" | "agency" | "creator" | "services";
+
 export interface BusinessProfile {
   userId: string;
   email: string;
@@ -90,6 +92,8 @@ export interface BusinessProfile {
   onboardingStep: OnboardingStep;
   /** First-run product tour completed/dismissed (per account). */
   tourCompleted: boolean;
+  /** What kind of work they do (0116). Null = account predates the question. */
+  persona: Persona | null;
 
   // Free-plan enforcement
   lifetimeClientsCreated: number;
@@ -273,6 +277,7 @@ export function mapProfileRow(row: UserProfileRow): BusinessProfile {
     onboardingStep: row.onboarding_step,
     tourCompleted:
       (row as { onboarding_tour_done?: boolean | null }).onboarding_tour_done ?? false,
+    persona: row.persona ?? null,
     lifetimeClientsCreated: row.lifetime_clients_created,
     referralCode: row.referral_code ?? null,
 

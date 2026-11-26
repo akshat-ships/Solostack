@@ -61,3 +61,46 @@ export const secondaryNav: NavItem[] = [
 
 /** Flat list of every nav item — useful for breadcrumbs and command palette. */
 export const allNavItems: NavItem[] = [...primaryNav, ...secondaryNav];
+
+// --- Persona-shaped sidebar (0116) -------------------------------------------
+
+export type NavPersona = "freelancer" | "agency" | "creator" | "services" | null;
+export interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+const byTitle = (titles: string[]): NavItem[] =>
+  titles.flatMap((t) => primaryNav.filter((i) => i.title === t));
+
+const teamItem: NavItem = { title: "Team", href: "/dashboard/organizations", icon: Building2 };
+const barterItem: NavItem = { title: "Barter log", href: "/dashboard/compliance/barter", icon: HandCoins };
+
+/**
+ * Sidebar groups for the kind of work the user said they do. Hidden items
+ * still work by URL and from the command palette — this only decides what
+ * a new user has to look at. `null` (accounts from before the question)
+ * keeps the original layout.
+ */
+export function navGroupsFor(persona: NavPersona): NavGroup[] {
+  const money = byTitle(["Invoices", "Collections", "Compliance"]);
+  if (persona === "creator") {
+    return [
+      { label: "Workspace", items: byTitle(["Dashboard", "Clients", "Meetings"]) },
+      { label: "Money", items: [...money, barterItem] },
+      { label: "Documents", items: byTitle(["Documents", "Templates"]) },
+      { label: "Growth", items: byTitle(["Portal", "Pulse"]) },
+    ];
+  }
+  const workspace =
+    persona === "agency"
+      ? [...byTitle(["Dashboard", "Clients", "Projects"]), teamItem, ...byTitle(["Meetings"])]
+      : persona
+        ? byTitle(["Dashboard", "Clients", "Projects", "Meetings"])
+        : byTitle(["Dashboard", "Clients", "Projects", "Organizations", "Meetings"]);
+  return [
+    { label: "Workspace", items: workspace },
+    { label: "Documents", items: [...byTitle(["Documents", "Templates"]), ...money] },
+    { label: "Growth", items: byTitle(["Portal", "Time", "Pulse"]) },
+  ];
+}

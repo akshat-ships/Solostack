@@ -40,8 +40,8 @@ export function DashboardShell({
   return (
     <DashboardShellProviders profile={profile} subscription={subscription} currentOrgId={currentOrgId}>
       <div className="flex min-h-[100dvh] w-full bg-background">
-        <AppSidebar accountant={accountant} />
-        <MobileNav accountant={accountant} />
+        <AppSidebar accountant={accountant} persona={profile.persona} />
+        <MobileNav accountant={accountant} persona={profile.persona} />
         <div
           data-dashboard-content
           className="flex min-w-0 flex-1 flex-col"

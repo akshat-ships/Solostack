@@ -273,7 +273,7 @@ export default async function DashboardPage() {
         // Not activated yet (no invoice sent): one job on screen — get paid
         // once. Money brief, KPIs, charts and feeds would all be empty.
         <>
-          <FirstPaymentChecklist state={activation} />
+          <FirstPaymentChecklist state={activation} persona={profile?.persona ?? null} />
           {profile ? <ProfileCompletenessAlert profile={profile} /> : null}
           {activation.hasInvoice ? (
             <Suspense fallback={<FeedSkeleton />}>

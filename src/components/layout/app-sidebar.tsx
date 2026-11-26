@@ -5,36 +5,23 @@ import Link from "next/link";
 import { StackivoMark } from "@/components/brand/stackivo-logo";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
-import { primaryNav, secondaryNav, type NavItem } from "@/constants/navigation";
+import { primaryNav, secondaryNav, navGroupsFor, type NavPersona } from "@/constants/navigation";
 import { SidebarNav } from "./sidebar-nav";
 import { ACCOUNTANT_NAV_HREFS } from "@/features/organizations/accountant-access";
 
-const SIDEBAR_GROUPS: Array<{ label: string; items: NavItem[] }> = [
-  {
-    label: "Workspace",
-    items: primaryNav.filter((item) =>
-      ["Dashboard", "Clients", "Projects", "Organizations", "Meetings"].includes(item.title),
-    ),
-  },
-  {
-    label: "Documents",
-    items: primaryNav.filter((item) =>
-      ["Documents", "Templates", "Invoices", "Collections", "Compliance"].includes(item.title),
-    ),
-  },
-  {
-    label: "Growth",
-    items: primaryNav.filter((item) => ["Portal", "Time", "Pulse"].includes(item.title)),
-  },
-];
-
 const NARROW_QUERY = "(max-width: 1179px)";
 
-export function AppSidebar({ accountant = false }: { accountant?: boolean }) {
+export function AppSidebar({
+  accountant = false,
+  persona = null,
+}: {
+  accountant?: boolean;
+  persona?: NavPersona;
+}) {
   // Accountants (Track 1.8) see only the money side.
   const groups = accountant
     ? [{ label: "Accounts", items: primaryNav.filter((i) => ACCOUNTANT_NAV_HREFS.has(i.href)) }]
-    : SIDEBAR_GROUPS;
+    : navGroupsFor(persona);
   // Below ~1180px a 264px sidebar leaves too little room (headers truncate,
   // tables and KPI tiles overflow), so narrow windows start on the icon rail.
   // Expanding there is temporary and is not saved as the wide-screen choice.

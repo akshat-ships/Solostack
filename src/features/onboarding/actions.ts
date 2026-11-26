@@ -12,6 +12,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { normaliseGstin } from "@/features/gst/validation";
+import { getAdminSupabase } from "@/lib/supabase/admin";
+import { asOrgClient } from "@/lib/supabase/org-client";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { coerceFormValues } from "@/lib/form";
 import type { OnboardingStep } from "@/lib/supabase/types";
@@ -131,6 +133,7 @@ export async function saveQuickSetup(
 ): Promise<ActionResult> {
   const parsed = quickSetupSchema.safeParse(
     coerceFormValues({
+      persona: formData.get("persona"),
       legalName: formData.get("legalName"),
       businessName: formData.get("businessName"),
       gstRegistered: formData.get("gstRegistered") === "true",
@@ -146,6 +149,7 @@ export async function saveQuickSetup(
 
   const userId = await requireUserId();
   const result = await advanceStep(userId, "done", {
+    persona: v.persona,
     legal_name: v.legalName,
     business_name: v.businessName ?? null,
     state_code: v.stateCode,
@@ -160,16 +164,37 @@ export async function saveQuickSetup(
   });
   if (!result.ok) return result;
 
+  // The personal workspace was named from the signup name ("Akshat's
+  // workspace"). If they gave a business / agency name, use that — it's what
+  // teammates see on invites.
+  if (v.businessName) await renamePersonalWorkspace(userId, v.businessName).catch(() => null);
+
   await applyPendingReferralAction().catch(() => null);
   await completeReferralForUser(userId).catch(() => null);
   await trackServerEvent(userId, "onboarding.flow.completed", {
     flow_version: "v3_single",
     step_count: 1,
     gst_registered: v.gstRegistered,
+    persona: v.persona,
   });
 
   revalidatePath("/onboarding", "layout");
   redirect("/dashboard");
+}
+
+async function renamePersonalWorkspace(userId: string, name: string): Promise<void> {
+  const admin = asOrgClient(getAdminSupabase());
+  const { data } = await admin
+    .from("organizations")
+    .select("id")
+    .eq("owner_user_id", userId)
+    .is("deleted_at", null)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  const orgId = (data as { id?: string } | null)?.id;
+  if (!orgId) return;
+  await admin.from("organizations").update({ name } as never).eq("id", orgId);
 }
 
 export async function saveGstStep(

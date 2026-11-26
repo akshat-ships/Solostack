@@ -2,16 +2,32 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ActivationState } from "@/features/dashboard/server";
+import type { Persona } from "@/features/onboarding/types";
 
 /**
  * The new user's only job: get paid once. Shown at the top of the dashboard
  * until the first invoice is sent, then gone for good. Every tick comes from
  * real data (not a "visited" flag), so it can't claim work is left that's done.
  */
-export function FirstPaymentChecklist({ state }: { state: ActivationState }) {
+export function FirstPaymentChecklist({
+  state,
+  persona = null,
+}: {
+  state: ActivationState;
+  persona?: Persona | null;
+}) {
   if (state.activated) return null;
 
-  const steps = [
+  const creator = persona === "creator";
+  const steps: Array<{
+    key: string;
+    title: string;
+    body: string;
+    done: boolean;
+    href: string;
+    cta: string;
+    optional?: boolean;
+  }> = [
     {
       key: "setup",
       title: "Set up your business",
@@ -22,8 +38,10 @@ export function FirstPaymentChecklist({ state }: { state: ActivationState }) {
     },
     {
       key: "invoice",
-      title: "Create your first invoice",
-      body: "Pick a client, add the work and the amount. Or ask Ivo: “invoice Asha ₹25,000 for logo design”.",
+      title: creator ? "Invoice your first brand deal" : "Create your first invoice",
+      body: creator
+        ? "Add the brand as a client and bill the deliverables. Or ask Ivo: “invoice Mamaearth ₹40,000 for 2 reels”."
+        : "Pick a client, add the work and the amount. Or ask Ivo: “invoice Asha ₹25,000 for logo design”.",
       done: state.hasInvoice,
       href: state.draftId ? `/dashboard/invoices/${state.draftId}` : "/dashboard/invoices/new",
       cta: state.draftId ? "Open draft" : "Create invoice",
@@ -31,7 +49,9 @@ export function FirstPaymentChecklist({ state }: { state: ActivationState }) {
     {
       key: "pay",
       title: "Tell clients how to pay you",
-      body: "Add your UPI ID so the invoice link shows a pay button. Money goes straight to you.",
+      body: creator
+        ? "Add your UPI ID so the brand can pay from the invoice link. Money goes straight to you."
+        : "Add your UPI ID so the invoice link shows a pay button. Money goes straight to you.",
       done: state.paymentReady,
       href: "/dashboard/settings/payments",
       cta: "Add UPI",
@@ -45,8 +65,20 @@ export function FirstPaymentChecklist({ state }: { state: ActivationState }) {
       cta: "Send",
     },
   ];
-  const next = steps.find((s) => !s.done)!;
-  const doneCount = steps.filter((s) => s.done).length;
+  if (persona === "agency") {
+    steps.splice(1, 0, {
+      key: "team",
+      title: "Invite your team",
+      body: "Teammates get their own login in your workspace. You can do this any time.",
+      done: state.teamSize > 1,
+      href: "/dashboard/organizations",
+      cta: "Invite",
+      optional: true,
+    });
+  }
+  const required = steps.filter((s) => !s.optional);
+  const next = required.find((s) => !s.done)!;
+  const doneCount = required.filter((s) => s.done).length;
 
   return (
     <section aria-labelledby="first-payment-title" className="rounded-lg border bg-card">
@@ -56,11 +88,11 @@ export function FirstPaymentChecklist({ state }: { state: ActivationState }) {
             Get your first payment
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {doneCount} of {steps.length} done · most people finish in under 3 minutes
+            {doneCount} of {required.length} done · most people finish in under 3 minutes
           </p>
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted sm:w-48" aria-hidden>
-          <div className="h-full rounded-full bg-primary" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+          <div className="h-full rounded-full bg-primary" style={{ width: `${(doneCount / required.length) * 100}%` }} />
         </div>
       </div>
       <ol className="divide-y">
@@ -80,11 +112,21 @@ export function FirstPaymentChecklist({ state }: { state: ActivationState }) {
               <div className="min-w-0 flex-1">
                 <p className={cn("text-sm font-medium", s.done && "text-muted-foreground line-through decoration-muted-foreground/40")}>
                   {s.title}
+                  {s.optional && !s.done ? (
+                    <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">Optional</span>
+                  ) : null}
                   <span className="sr-only">{s.done ? " (done)" : ""}</span>
                 </p>
                 {!s.done ? <p className="mt-0.5 text-sm text-muted-foreground">{s.body}</p> : null}
               </div>
-              {isNext ? (
+              {s.optional && !s.done ? (
+                <Link
+                  href={s.href}
+                  className="inline-flex min-h-10 shrink-0 items-center rounded-lg border px-3 text-sm font-medium transition hover:bg-accent"
+                >
+                  {s.cta}
+                </Link>
+              ) : isNext ? (
                 <Link
                   href={s.href}
                   className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"

@@ -6,10 +6,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { listUserOrganizationsAction } from "@/features/organizations/actions";
 import { format } from "date-fns";
+import { redirect } from "next/navigation";
 
 export default async function OrganizationsPage() {
   const result = await listUserOrganizationsAction();
   const orgs = result.ok && result.data ? result.data.organizations : [];
+  // One workspace (the usual case): "Team" should open it, not a list of one.
+  if (orgs.length === 1) redirect(`/dashboard/organizations/${orgs[0].id}`);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -46,7 +49,7 @@ export default async function OrganizationsPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {orgs.map((org) => (
-            <Link key={org.id} href={`/dashboard/organizations/${org.slug}`}>
+            <Link key={org.id} href={`/dashboard/organizations/${org.id}`}>
               <Card className="h-full transition-shadow hover:shadow-lg">
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between">
