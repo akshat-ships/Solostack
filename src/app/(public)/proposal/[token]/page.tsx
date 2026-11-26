@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { StackivoGrowthCta } from "@/components/marketing/stackivo-growth-cta";
@@ -30,7 +31,7 @@ export default async function PublicProposalPage({ params }: Props) {
   const data = await getPublicProposal(token);
   if (!data) notFound();
 
-  void recordProposalView(token);
+  after(() => recordProposalView(token));
 
   const sellerName =
     data.seller?.business_name ||

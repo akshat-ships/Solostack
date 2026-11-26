@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import type { BusinessProfile } from "@/features/onboarding/types";
 import { updateSignature } from "@/features/profile/actions";
@@ -28,8 +27,6 @@ export function SignatureRequiredGate({
   /** @deprecated kept for call-site compatibility; the card has its own button. */
   ctaLabel?: string;
 }) {
-  const router = useRouter();
-
   return (
     <div className="mx-auto max-w-2xl space-y-3">
       <FreelancerSignatureCard
@@ -46,7 +43,8 @@ export function SignatureRequiredGate({
             signatureFontFamily: signature.fontFamily,
           });
           if (!res.ok) throw new Error(res.error);
-          router.refresh();
+          // updateSignature revalidates the dashboard, which re-renders this
+          // page into the form; a router.refresh() here rendered it twice.
         }}
       />
       <p className="px-1 text-xs text-muted-foreground">

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { PublicDocumentFrame } from "@/features/share/components/public-document-frame";
@@ -38,7 +39,7 @@ export default async function PublicContractPage({ params }: Props) {
   ]);
   if (!shared || !viewModel) notFound();
 
-  void recordContractView(token);
+  after(() => recordContractView(token));
 
   const [isContractBranded, whiteLabel] = await Promise.all([
     ownerHasCustomBranding(shared.user_id),

@@ -2,6 +2,7 @@
 
 import { friendlyEmailError } from "@/features/email/friendly-error";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -90,98 +91,11 @@ export async function sendInvoiceAction(
     };
   }
 
-  const pdfData = await buildInvoicePdfData(record.invoice.id);
-  if (!pdfData) return { ok: false, error: "Could not render invoice." };
-  const pdfBuffer = await renderPdfToBuffer(InvoicePdf({ data: pdfData }));
-
-  const { data: profile } = await supabase
-    .from("user_profiles")
-    .select(
-      "business_name, legal_name, full_name, email, brand_color, logo_url, business_email, business_phone, website",
-    )
-    .eq("id", user.id)
-    .maybeSingle();
-  const p = profile as
-    | {
-        business_name?: string | null;
-        legal_name?: string | null;
-        full_name?: string | null;
-        email?: string | null;
-        brand_color?: string | null;
-        logo_url?: string | null;
-        business_email?: string | null;
-        business_phone?: string | null;
-        website?: string | null;
-      }
-    | null;
-  const senderName =
-    p?.business_name ?? p?.legal_name ?? p?.full_name ?? "Stackivo";
-
-  // Email gets a signed https URL, never the PDF's base64 data URL — mail
-  // clients strip `data:` images and filters penalise the bulk. See
-  // features/email/logo.ts.
-  const emailBrand = buildEmailBrand({
-    businessName: p?.business_name ?? null,
-    legalName: p?.legal_name ?? null,
-    fullName: p?.full_name ?? null,
-    brandColor: pdfData.brandColor,
-    logoUrl: await resolveEmailLogoUrl(p?.logo_url, supabase),
-    businessEmail: p?.business_email ?? null,
-    businessPhone: p?.business_phone ?? null,
-    email: p?.email ?? null,
-    website: p?.website ?? null,
-  });
-
-  const invoiceTotal = resolveInvoiceTotal(pdfData);
-  const amountFormatted = formatCurrency(invoiceTotal, record.invoice.currency);
-
-  // Make sure the invoice has a public token before we link to /i/<token>.
-  const publicToken = await ensureInvoicePublicToken(record.invoice.id);
-  const publicUrl = publicToken
-    ? `${env.appUrl.replace(/\/$/, "")}/i/${publicToken}`
-    : `${env.appUrl.replace(/\/$/, "")}/dashboard/invoices/${record.invoice.id}`;
-
-  const rendered = renderInvoiceSentEmail({
-    invoiceNumber: record.invoice.invoiceNumber,
-    amountFormatted,
-    dueDate: record.invoice.dueDate,
-    clientName: toName ?? "there",
-    senderName,
-    senderEmail: getEmailSender("billing").email,
-    message: parsed.data.message ?? null,
-    publicUrl,
-    brand: emailBrand,
-  });
-
-  const dispatch = await dispatchDelivery({
-    userId: user.id,
-    kind: "invoice_sent",
-    entityType: "invoice",
-    senderType: "billing",
-    entityId: record.invoice.id,
-    to: { email: toEmail, name: toName ?? undefined },
-    cc:
-      parsed.data.ccSelf && p?.email
-        ? [{ email: p.email, name: senderName }]
-        : undefined,
-    replyTo: p?.email ? { email: p.email, name: senderName } : undefined,
-    subject: rendered.subject,
-    html: rendered.html,
-    text: rendered.text,
-    attachments: [
-      pdfAttachment(`invoice-${record.invoice.invoiceNumber}.pdf`, pdfBuffer),
-    ],
-    metadata: {
-      invoiceId: record.invoice.id,
-      total: invoiceTotal,
-      currency: record.invoice.currency,
-      publicUrl,
-    },
-    tags: ["invoice_sent", "billing"],
-    idempotencyKey: parsed.data.idempotencyKey
-      ? `invoice-email:${user.id}:${parsed.data.idempotencyKey}`
-      : null,
-  });
+  // Fast path: the user gets an answer in about a second. Rendering the PDF
+  // and talking to the email provider took ~14s inline; it now runs after the
+  // response (next/server `after`). Its outcome lands in the activity log and
+  // a notification, and the invoice page shows a banner if the email failed.
+  const token = await ensureInvoicePublicToken(record.invoice.id);
 
   // Mark the invoice as issued ('sent') regardless of whether the *email*
   // delivery succeeded. Issuance is the freelancer's intent — email is just
@@ -199,46 +113,145 @@ export async function sendInvoiceAction(
       .eq("id", record.invoice.id);
   }
 
-  await recordActivity({
-    kind: dispatch.ok ? "invoice_sent" : "invoice_delivery_failed",
-    entityType: "invoice",
-    entityId: record.invoice.id,
-    title: dispatch.ok
-      ? `Invoice ${record.invoice.invoiceNumber} sent to ${toEmail}`
-      : `Invoice ${record.invoice.invoiceNumber} email failed`,
-    metadata: {
-      to: toEmail,
-      total: invoiceTotal,
-      currency: record.invoice.currency,
-      ok: dispatch.ok,
-      error: dispatch.ok ? null : dispatch.error,
-    },
-  });
-
-  await createNotification({
-    type: dispatch.ok ? "invoice_sent" : "invoice_delivery_failed",
-    title: dispatch.ok
-      ? `Invoice ${record.invoice.invoiceNumber} sent`
-      : `Invoice ${record.invoice.invoiceNumber} email not sent`,
-    message: dispatch.ok
-      ? `PDF delivered to ${toEmail}. Awaiting payment.`
-      : `${friendlyEmailError(dispatch.error)} The invoice is saved — share its link or WhatsApp it.`,
-  });
-
   revalidatePath("/dashboard/invoices");
   revalidatePath(`/dashboard/invoices/${record.invoice.id}`);
 
-  if (!dispatch.ok) {
-    return {
-      ok: false,
-      error: `${friendlyEmailError(dispatch.error)} The invoice is saved — share its link or WhatsApp it.`,
-    };
-  }
+  const recipient = { toEmail, toName };
+  after(async () => {
+    const { toEmail, toName } = recipient;
+    try {
+      const pdfData = await buildInvoicePdfData(record.invoice.id);
+      if (!pdfData) throw new Error("Could not render invoice.");
+      const pdfBuffer = await renderPdfToBuffer(InvoicePdf({ data: pdfData }));
+
+      const { data: profile } = await supabase
+        .from("user_profiles")
+        .select(
+          "business_name, legal_name, full_name, email, brand_color, logo_url, business_email, business_phone, website",
+        )
+        .eq("id", user.id)
+        .maybeSingle();
+      const p = profile as
+        | {
+            business_name?: string | null;
+            legal_name?: string | null;
+            full_name?: string | null;
+            email?: string | null;
+            brand_color?: string | null;
+            logo_url?: string | null;
+            business_email?: string | null;
+            business_phone?: string | null;
+            website?: string | null;
+          }
+        | null;
+      const senderName =
+        p?.business_name ?? p?.legal_name ?? p?.full_name ?? "Stackivo";
+
+      // Email gets a signed https URL, never the PDF's base64 data URL — mail
+      // clients strip `data:` images and filters penalise the bulk. See
+      // features/email/logo.ts.
+      const emailBrand = buildEmailBrand({
+        businessName: p?.business_name ?? null,
+        legalName: p?.legal_name ?? null,
+        fullName: p?.full_name ?? null,
+        brandColor: pdfData.brandColor,
+        logoUrl: await resolveEmailLogoUrl(p?.logo_url, supabase),
+        businessEmail: p?.business_email ?? null,
+        businessPhone: p?.business_phone ?? null,
+        email: p?.email ?? null,
+        website: p?.website ?? null,
+      });
+
+      const invoiceTotal = resolveInvoiceTotal(pdfData);
+      const amountFormatted = formatCurrency(invoiceTotal, record.invoice.currency);
+
+      const publicToken = token;
+      const publicUrl = publicToken
+        ? `${env.appUrl.replace(/\/$/, "")}/i/${publicToken}`
+        : `${env.appUrl.replace(/\/$/, "")}/dashboard/invoices/${record.invoice.id}`;
+
+      const rendered = renderInvoiceSentEmail({
+        invoiceNumber: record.invoice.invoiceNumber,
+        amountFormatted,
+        dueDate: record.invoice.dueDate,
+        clientName: toName ?? "there",
+        senderName,
+        senderEmail: getEmailSender("billing").email,
+        message: parsed.data.message ?? null,
+        publicUrl,
+        brand: emailBrand,
+      });
+
+      const dispatch = await dispatchDelivery({
+        userId: user.id,
+        kind: "invoice_sent",
+        entityType: "invoice",
+        senderType: "billing",
+        entityId: record.invoice.id,
+        to: { email: toEmail, name: toName ?? undefined },
+        cc:
+          parsed.data.ccSelf && p?.email
+            ? [{ email: p.email, name: senderName }]
+            : undefined,
+        replyTo: p?.email ? { email: p.email, name: senderName } : undefined,
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
+        attachments: [
+          pdfAttachment(`invoice-${record.invoice.invoiceNumber}.pdf`, pdfBuffer),
+        ],
+        metadata: {
+          invoiceId: record.invoice.id,
+          total: invoiceTotal,
+          currency: record.invoice.currency,
+          publicUrl,
+        },
+        tags: ["invoice_sent", "billing"],
+        idempotencyKey: parsed.data.idempotencyKey
+          ? `invoice-email:${user.id}:${parsed.data.idempotencyKey}`
+          : null,
+      });
+
+      await recordActivity({
+        kind: dispatch.ok ? "invoice_sent" : "invoice_delivery_failed",
+        entityType: "invoice",
+        entityId: record.invoice.id,
+        title: dispatch.ok
+          ? `Invoice ${record.invoice.invoiceNumber} sent to ${toEmail}`
+          : `Invoice ${record.invoice.invoiceNumber} email failed`,
+        metadata: {
+          to: toEmail,
+          total: invoiceTotal,
+          currency: record.invoice.currency,
+          ok: dispatch.ok,
+          error: dispatch.ok ? null : dispatch.error,
+        },
+      });
+
+      await createNotification({
+        type: dispatch.ok ? "invoice_sent" : "invoice_delivery_failed",
+        title: dispatch.ok
+          ? `Invoice ${record.invoice.invoiceNumber} sent`
+          : `Invoice ${record.invoice.invoiceNumber} email not sent`,
+        message: dispatch.ok
+          ? `PDF delivered to ${toEmail}. Awaiting payment.`
+          : `${friendlyEmailError(dispatch.error)} The invoice is saved — share its link or WhatsApp it.`,
+      });
+    } catch (err) {
+      await recordActivity({
+        kind: "invoice_delivery_failed",
+        entityType: "invoice",
+        entityId: record.invoice.id,
+        title: `Invoice ${record.invoice.invoiceNumber} email failed`,
+        metadata: { to: toEmail, ok: false, error: err instanceof Error ? err.message : "Unknown error" },
+      }).catch(() => undefined);
+    }
+  });
 
   return {
     ok: true,
-    data: { logId: dispatch.logId },
-    message: "Invoice emailed to client.",
+    data: { logId: null },
+    message: `Emailing ${toName ?? toEmail} now — you'll see it here if it doesn't arrive.`,
   };
 }
 

@@ -265,8 +265,7 @@ export function InvoicesListView({
         toast.error(res.error ?? "Failed to send");
         return;
       }
-      toast.success(`${invoice.invoiceNumber} sent to client`);
-      router.refresh();
+      toast.success(res.message ?? `${invoice.invoiceNumber} sent`);
     });
   };
 

@@ -3,7 +3,6 @@
 import * as React from "react";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { sendInvoiceAction } from "../delivery";
@@ -27,7 +26,6 @@ export function SendInvoiceButton({
   complianceErrors = [],
   paymentReady = true,
 }: SendInvoiceButtonProps) {
-  const router = useRouter();
   const paymentGate = usePaymentSetupGate(paymentReady);
   const confirm = useConfirm();
   const [pending, setPending] = React.useState(false);
@@ -49,8 +47,9 @@ export function SendInvoiceButton({
       if (!result.ok) {
         toast.error(result.error ?? "Failed to send invoice");
       } else {
-        toast.success(`Invoice ${invoiceNumber} sent to client`);
-        router.refresh();
+        // The action revalidates this page; a second router.refresh() only
+        // re-rendered it again.
+        toast.success(result.message ?? `Invoice ${invoiceNumber} sent`);
       }
     } finally {
       setPending(false);

@@ -445,9 +445,10 @@ export function CreateInvoiceView({
         router.refresh();
         return;
       }
-      toast.success(`Invoice ${values.invoiceNumber} sent`);
-      router.push("/dashboard/invoices");
-      router.refresh();
+      toast.success(send.message ?? `Invoice ${values.invoiceNumber} sent`);
+      // Open the invoice just sent: its link, WhatsApp and — if the email
+      // later fails — the banner saying so are all there.
+      router.push(`/dashboard/invoices/${invoiceId}`);
     },
     [addedTime, gstEnabled, router, selectedCurrency, tdsPreview.payloadValue, barterPrefill?.barterId],
   );

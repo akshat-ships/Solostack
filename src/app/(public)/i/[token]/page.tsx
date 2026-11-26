@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import Link from "next/link";
 import { Check, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -49,10 +50,9 @@ export default async function PublicInvoicePage({ params }: Props) {
   ]);
   if (!shared || !viewModel) notFound();
 
-  // Fire-and-forget view counter.
-  void recordInvoiceView(token);
-
-  const method = await getUserPaymentMethod(shared.invoice.user_id);
+  // View counter after the response — off the page's critical path, and not
+  // cut off mid-write the way a bare fire-and-forget can be on serverless.
+  after(() => recordInvoiceView(token));
 
   const status = shared.invoice.status;
   const isPaid = status === "paid";
@@ -60,15 +60,29 @@ export default async function PublicInvoicePage({ params }: Props) {
   const isCancelled = status === "cancelled";
 
   const senderName = viewModel.seller.businessName ?? "Stackivo";
-  const [isInvoiceBranded, whiteLabel] = await Promise.all([
-    ownerHasCustomBranding(shared.invoice.user_id),
-    resolveWhiteLabel(shared.invoice.user_id, (shared.invoice as { organization_id?: string | null }).organization_id),
-  ]);
-  const payConnections = await getActiveConnectionsForOwner(shared.invoice.user_id);
-  const accent = viewModel.brandColor ?? DEFAULT_DOCUMENT_BRAND;
+  // Independent reads in one round — they ran one after another, and this is
+  // the page every client opens.
   // Settlement from the payment ledger (cash + TDS). The client pays
   // `payableNow`: the balance minus TDS they are expected to deduct.
-  const settlementLoaded = await loadSettlement(getAdminSupabase(), shared.invoice.id);
+  const [method, isInvoiceBranded, whiteLabel, payConnections, settlementLoaded, pendingClaimResult] = await Promise.all([
+    getUserPaymentMethod(shared.invoice.user_id),
+    ownerHasCustomBranding(shared.invoice.user_id),
+    resolveWhiteLabel(shared.invoice.user_id, (shared.invoice as { organization_id?: string | null }).organization_id),
+    getActiveConnectionsForOwner(shared.invoice.user_id),
+    loadSettlement(getAdminSupabase(), shared.invoice.id),
+    // Client-reported payment still waiting for the freelancer (Track 2.1).
+    !isPaid && !isCancelled
+      ? getAdminSupabase()
+          .from("payment_claims")
+          .select("amount, paid_on")
+          .eq("invoice_id", shared.invoice.id)
+          .eq("status", "pending")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const accent = viewModel.brandColor ?? DEFAULT_DOCUMENT_BRAND;
   const settlement = settlementLoaded?.settlement ?? null;
   const invoiceTotal = Number(shared.invoice.total_amount);
   const payableNow = settlement ? settlement.payableNow : invoiceTotal;
@@ -133,18 +147,7 @@ export default async function PublicInvoicePage({ params }: Props) {
   const showRunningBalance = paidSoFar > 0 || tdsToDeduct > 0 || creditedSoFar > 0;
   const balanceDue = payableNow;
 
-  // Client-reported payment still waiting for the freelancer (Track 2.1).
-  const { data: pendingClaimRow } =
-    !isPaid && !isCancelled
-      ? await getAdminSupabase()
-          .from("payment_claims")
-          .select("amount, paid_on")
-          .eq("invoice_id", shared.invoice.id)
-          .eq("status", "pending")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle()
-      : { data: null };
+  const pendingClaimRow = pendingClaimResult.data;
   const pendingClaim = pendingClaimRow as { amount: number; paid_on: string } | null;
 
   // MSMED Act interest: shown to the client only if the seller opted in
