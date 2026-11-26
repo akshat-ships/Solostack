@@ -9,6 +9,7 @@ import "server-only";
  * receivable invoice balances.
  */
 
+import { istDate } from "@/lib/ist-days";
 import { getServerSupabase } from "@/lib/supabase/server";
 import type { InvoiceRow } from "@/lib/supabase/types";
 import {
@@ -100,7 +101,7 @@ export async function getOverdueTotal(): Promise<{
   count: number;
 }> {
   const supabase = await getServerSupabase();
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = istDate();
   const { data } = await supabase
     .from("invoices")
     .select("total_amount, inr_equivalent")

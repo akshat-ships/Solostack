@@ -1,5 +1,6 @@
 "use client";
 
+import { istDaysSince } from "@/lib/ist-days";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -56,10 +57,7 @@ function dueLabel(invoice: InvoiceRecord) {
     return { label: "Not sent", tone: "muted" as const };
   }
   if (!invoice.dueDate) return { label: "No due date", tone: "muted" as const };
-  const diff = Math.round(
-    (new Date(invoice.dueDate).getTime() - now.getTime()) /
-      (1000 * 60 * 60 * 24),
-  );
+  const diff = -istDaysSince(invoice.dueDate, now); // IST calendar days
   if (diff < 0) {
     return { label: `Overdue ${Math.abs(diff)}d`, tone: "danger" as const };
   }

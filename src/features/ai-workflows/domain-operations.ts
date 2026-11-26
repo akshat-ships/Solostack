@@ -18,6 +18,7 @@ import "server-only";
  * Do not add `"use server"` to this file.
  */
 
+import { istDate } from "@/lib/ist-days";
 import { settlementFromSummary } from "@/features/invoices/settlement";
 import { msmeReminderLine } from "@/features/compliance/msme/server";
 import { invoicesWithPendingClaims } from "@/features/invoices/payment-claims/paused";
@@ -3330,7 +3331,7 @@ export async function remindOverdueInvoicesFromAiAction(input: { invoiceId?: str
     return { ok: false as const, error: "You're going a little fast — give it a few seconds and try again." };
   }
   const supabase = await getServerSupabase();
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = istDate();
 
   let invoiceQuery = supabase
     .from("invoices")

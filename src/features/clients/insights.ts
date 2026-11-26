@@ -7,6 +7,7 @@ import "server-only";
  * agent) offers judgment on top; this strip supplies the ground truth.
  */
 
+import { istDate } from "@/lib/ist-days";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { formatCurrencyAmount } from "@/lib/format";
 
@@ -49,7 +50,7 @@ export async function getClientBehaviorInsights(
   if (invoices.length === 0) return [];
 
   const insights: ClientInsight[] = [];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = istDate();
   const currency = invoices[0]?.currency ?? "INR";
 
   const paid = invoices.filter((invoice) => invoice.status === "paid" && invoice.paid_at);

@@ -5,6 +5,7 @@ import "server-only";
  * RLS keeps it to the caller's organisation.
  */
 
+import { istDate } from "@/lib/ist-days";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { asOrgClient } from "@/lib/supabase/org-client";
 import { parseFinancialYear, summarizeTdsLedger, type TdsLedgerInvoice, type TdsLedgerSummary } from "./ledger";
@@ -22,7 +23,7 @@ export async function loadTdsLedger(fyParam: string | null | undefined): Promise
   rows: TdsLedgerInvoice[];
   summary: TdsLedgerSummary;
 }> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = istDate();
   const { fy, start, end } = parseFinancialYear(fyParam, today);
   const supabase = asOrgClient(await getServerSupabase());
 

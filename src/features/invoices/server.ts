@@ -1,4 +1,5 @@
 import "server-only";
+import { istDaysSince } from "@/lib/ist-days";
 
 /**
  * Invoice persistence layer.
@@ -124,7 +125,7 @@ function computeEffectiveStatus(row: InvoiceRow): InvoiceStatusRow {
   if (
     (row.status === "sent" || row.status === "viewed") &&
     row.due_date &&
-    new Date(row.due_date) < new Date()
+    istDaysSince(row.due_date) > 0 // past its due day in IST, not past 05:30 IST on it
   ) {
     return "overdue";
   }
@@ -433,7 +434,7 @@ export async function getInvoiceAggregates(): Promise<{
     const status =
       (storedStatus === "sent" || storedStatus === "viewed") &&
       r.due_date &&
-      new Date(r.due_date) < new Date()
+      istDaysSince(r.due_date) > 0
         ? "overdue"
         : storedStatus;
     // Drafts have NOT been issued — they're not part of total_invoiced.

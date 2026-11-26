@@ -1,5 +1,6 @@
 "use client";
 
+import { istDate } from "@/lib/ist-days";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal, Trash2, FileText, Pencil, IndianRupee, CircleSlash } from "lucide-react";
@@ -317,7 +318,7 @@ function groupByDate(entries: TimeEntryRecord[]): GroupedEntries[] {
 
 function formatDateHeader(date: string) {
   const d = new Date(date);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = istDate();
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   const yIso = yesterday.toISOString().slice(0, 10);

@@ -21,6 +21,7 @@ import "server-only";
  * NLU + planner path, so Ivo degrades instead of breaking.
  */
 
+import { istDate } from "@/lib/ist-days";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { log } from "@/lib/logger";
 import type { ClientRecord } from "@/features/clients/server";
@@ -418,7 +419,7 @@ async function execListRecords(
   filter: string,
 ): Promise<unknown> {
   const supabase = await getServerSupabase();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = istDate();
 
   if (entityType === "invoice") {
     let query = supabase
@@ -866,7 +867,7 @@ async function execClientProfile(
     issueDate: row.issue_date,
     dueDate: row.due_date,
   }));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = istDate();
   const sum = (rows: typeof invoices) => rows.reduce((total, row) => total + row.amount, 0);
   const paid = invoices.filter((row) => row.status === "paid");
   const open = invoices.filter((row) => ["sent", "viewed", "overdue", "partially_paid"].includes(String(row.status)));

@@ -1,5 +1,6 @@
 "use client";
 
+import { istDate } from "@/lib/ist-days";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -256,7 +257,7 @@ interface GroupedNotifications {
 }
 
 function groupByDay(items: NotificationRecord[]): GroupedNotifications[] {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = istDate();
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   const yIso = yesterday.toISOString().slice(0, 10);
