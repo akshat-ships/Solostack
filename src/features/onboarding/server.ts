@@ -12,6 +12,8 @@ import { cookies, headers } from "next/headers";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { getProfile } from "@/features/profile/server";
 import { getCurrentOrganizationId } from "@/features/organizations/server-context";
+import { getAdminSupabase } from "@/lib/supabase/admin";
+import { asOrgClient } from "@/lib/supabase/org-client";
 import type { BusinessProfile } from "./types";
 import { ONBOARDING_BASE, pathForStep } from "./routes";
 
@@ -37,11 +39,19 @@ export async function requireOnboarded(): Promise<BusinessProfile & { currentOrg
     redirect(pathForStep(profile.onboardingStep));
   }
 
-  const currentOrgId = await getCurrentOrganizationId();
+  let currentOrgId = await getCurrentOrganizationId();
   if (!currentOrgId) {
-    // No org at all (personal-org creation failed at signup). Send them to
-    // create one — but never redirect the create page to itself, which would
-    // loop because it renders inside this same dashboard layout.
+    // No workspace (the signup trigger failed — see 0115). A solo freelancer
+    // must never be sent to "Create organization for your team": create
+    // their personal workspace quietly and carry on.
+    const { data } = await asOrgClient(getAdminSupabase()).rpc("ensure_personal_organization", {
+      p_user_id: profile.userId,
+    });
+    currentOrgId = typeof data === "string" ? data : null;
+  }
+  if (!currentOrgId) {
+    // Still nothing (database unavailable): last resort, let them create one —
+    // but never redirect the create page to itself (same layout → loop).
     const pathname = (await headers()).get("x-pathname") ?? "";
     if (!pathname.startsWith(ORG_CREATE_ROUTE)) {
       redirect(ORG_CREATE_ROUTE);

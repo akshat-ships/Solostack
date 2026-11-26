@@ -2532,6 +2532,11 @@ Functions: {
       };
       Returns: boolean;
     };
+    /** 0115: the user's workspace, created if they have none. Service role only. */
+    ensure_personal_organization: {
+      Args: { p_user_id: string };
+      Returns: string | null;
+    };
     /** 0102: validated active org for the signed-in user. */
     my_active_org: {
       Args: { p_requested?: string | null };
@@ -2629,6 +2634,7 @@ export type OrganizationDatabase = {
         | "has_org_role"
         | "is_project_member"
         | "my_active_org"
+        | "ensure_personal_organization"
         | "workspace_subscription"
         | "org_invoice_numbering"
         | "advance_org_invoice_counter"

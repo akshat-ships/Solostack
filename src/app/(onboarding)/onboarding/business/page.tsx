@@ -2,7 +2,7 @@ import { requireMidOnboarding } from "@/features/onboarding/server";
 import { OnboardingShell } from "@/features/onboarding/components/onboarding-shell";
 import { QuickSetupForm } from "@/features/onboarding/components/quick-setup-form";
 
-export const metadata = { title: "Set up Stackivo" };
+export const metadata = { title: "Set up your account" };
 
 /**
  * New signups land here, and this is the only onboarding screen (v3).

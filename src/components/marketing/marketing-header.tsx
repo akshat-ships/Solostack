@@ -60,7 +60,7 @@ export function MarketingHeader({ authState }: { authState: MarketingAuthState }
 
         {/* Nav — truly centered, independent of logo/CTA widths */}
         <nav
-          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex"
+          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 xl:flex"
           aria-label="Main"
         >
           {NAV_LINKS.map((l) => (
@@ -84,7 +84,7 @@ export function MarketingHeader({ authState }: { authState: MarketingAuthState }
 
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-lg lg:hidden" aria-label="Open navigation">
+              <Button variant="ghost" size="icon" className="rounded-lg xl:hidden" aria-label="Open navigation">
                 {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </Button>
             </SheetTrigger>
