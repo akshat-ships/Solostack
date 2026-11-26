@@ -26,7 +26,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { coerceFormValues } from "@/lib/form";
+import { coerceFormValues, fieldErrorsOf } from "@/lib/form";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import {
   clearPaymentMethod,
@@ -91,7 +91,7 @@ export async function setBankPaymentMethodAction(
   );
 
   if (!parsed.success) {
-    const flat = parsed.error.flatten().fieldErrors;
+    const flat = fieldErrorsOf(parsed.error);
     const firstField = Object.keys(flat)[0];
     return {
       ok: false,

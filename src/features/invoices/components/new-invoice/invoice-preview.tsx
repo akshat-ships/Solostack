@@ -59,7 +59,9 @@ export function InvoicePreview({
     : "—";
   const businessName =
     profile?.businessName ?? profile?.legalName ?? profile?.fullName ?? "Your studio";
-  const tagline = profile?.brandTagline ?? "Freelance operations";
+  // No invented tagline: the real PDF doesn't print one either, so the
+  // preview showed "Freelance operations" on an agency's invoice for nothing.
+  const tagline = profile?.brandTagline?.trim() || null;
   const accent = profile?.brandColor ?? DEFAULT_DOCUMENT_BRAND;
   const signatureReady = hasFreelancerSignature(profile);
 
@@ -95,7 +97,7 @@ export function InvoicePreview({
             )}
             <div>
               <p className="text-sm font-semibold">{businessName}</p>
-              <p className="text-micro text-muted-foreground">{tagline}</p>
+              {tagline ? <p className="text-micro text-muted-foreground">{tagline}</p> : null}
             </div>
           </div>
           <div className="text-right">

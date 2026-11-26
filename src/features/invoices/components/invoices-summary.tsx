@@ -83,12 +83,12 @@ export function InvoicesSummary({
         <SummaryCell
           label="Paid invoices"
           value={formatINR(stats.paidAllTimeAmount)}
-          helper={`${stats.paidAllTimeCount} invoice${stats.paidAllTimeCount === 1 ? "" : "s"} issued`}
+          helper={`${stats.paidAllTimeCount} invoice${stats.paidAllTimeCount === 1 ? "" : "s"} paid`}
         />
         <SummaryCell
-          label="Emailed"
+          label="Sent"
           value={String(stats.emailedCount)}
-          helper="PDFs sent to clients"
+          helper="Issued to clients"
         />
         <SummaryCell
           label="Average invoice"

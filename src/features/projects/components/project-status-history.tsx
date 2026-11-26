@@ -84,6 +84,7 @@ export function ProjectStatusHistory({
                   {when.toLocaleTimeString("en-IN", {
                     hour: "numeric",
                     minute: "2-digit",
+                    timeZone: "Asia/Kolkata",
                   })}
                 </span>
               </div>

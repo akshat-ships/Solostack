@@ -1,5 +1,6 @@
 "use server";
 
+import { friendlyEmailError } from "@/features/email/friendly-error";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -221,7 +222,7 @@ export async function sendInvoiceAction(
       : `Invoice ${record.invoice.invoiceNumber} email not sent`,
     message: dispatch.ok
       ? `PDF delivered to ${toEmail}. Awaiting payment.`
-      : "Email is not configured. The invoice was saved but not emailed.",
+      : `${friendlyEmailError(dispatch.error)} The invoice is saved — share its link or WhatsApp it.`,
   });
 
   revalidatePath("/dashboard/invoices");
@@ -230,7 +231,7 @@ export async function sendInvoiceAction(
   if (!dispatch.ok) {
     return {
       ok: false,
-      error: `Email failed: ${dispatch.error}. The invoice was saved.`,
+      error: `${friendlyEmailError(dispatch.error)} The invoice is saved — share its link or WhatsApp it.`,
     };
   }
 

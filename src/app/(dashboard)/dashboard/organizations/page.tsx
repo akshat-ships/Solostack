@@ -8,11 +8,16 @@ import { listUserOrganizationsAction } from "@/features/organizations/actions";
 import { format } from "date-fns";
 import { redirect } from "next/navigation";
 
-export default async function OrganizationsPage() {
+export default async function OrganizationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ all?: string; tab?: string }>;
+}) {
+  const { all, tab } = await searchParams;
   const result = await listUserOrganizationsAction();
   const orgs = result.ok && result.data ? result.data.organizations : [];
   // One workspace (the usual case): "Team" should open it, not a list of one.
-  if (orgs.length === 1) redirect(`/dashboard/organizations/${orgs[0].id}`);
+  if (orgs.length === 1 && all !== "1") redirect(`/dashboard/organizations/${orgs[0].id}${tab ? `?tab=${encodeURIComponent(tab)}` : ""}`);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">

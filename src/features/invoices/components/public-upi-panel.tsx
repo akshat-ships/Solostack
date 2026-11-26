@@ -22,6 +22,8 @@ interface Props {
   invoiceNumber: string;
   upiUri: string;
   alreadyPaid: boolean;
+  /** Who's being paid — "the freelancer" read wrong on an agency's invoice. */
+  payeeName?: string;
 }
 
 export function PublicUpiPanel({
@@ -31,6 +33,7 @@ export function PublicUpiPanel({
   invoiceNumber,
   upiUri,
   alreadyPaid,
+  payeeName,
 }: Props) {
   const [copiedVpa, setCopiedVpa] = React.useState(false);
 
@@ -118,9 +121,8 @@ export function PublicUpiPanel({
 
       <div className="mt-4 rounded-lg border bg-muted/20 p-3 text-xs leading-relaxed text-muted-foreground">
         <QrCode className="mr-1.5 inline h-3.5 w-3.5 align-text-top" />
-        Once you&apos;ve sent the payment, the freelancer will confirm it
-        in their dashboard and email you a receipt. You don&apos;t need to
-        do anything else here.
+        Once you&apos;ve sent the payment, {payeeName ?? "the sender"} will confirm it
+        and you&apos;ll get a receipt. You don&apos;t need to do anything else here.
       </div>
     </div>
   );

@@ -9,6 +9,7 @@
  * are persisted.
  */
 
+import { fieldErrorsOf } from "@/lib/form";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { env } from "@/config/env";
@@ -225,7 +226,7 @@ export async function signupAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 
@@ -399,7 +400,7 @@ export async function loginAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 
@@ -500,7 +501,7 @@ export async function requestPortalCodeAction(
     return {
       ok: false,
       error: "Enter the client email used for the portal invite.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 
@@ -586,7 +587,7 @@ export async function verifyPortalCodeAction(
     return {
       ok: false,
       error: "Enter the code from your email.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 
@@ -663,7 +664,7 @@ export async function forgotPasswordAction(
     return {
       ok: false,
       error: "Please enter a valid email.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 
@@ -737,7 +738,7 @@ export async function resetPasswordAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 

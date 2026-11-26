@@ -111,6 +111,10 @@ export function checkInvoiceCompliance(input: InvoiceCheckInput): ComplianceIssu
         }
       }
       if (!client.hasAddress) add("client_address", "warning", "client", "Add the client's billing address — Rule 46 needs it for registered recipients.");
+    } else if (!client.hasAddress && inv.total - inv.taxTotal >= 50_000) {
+      // Address is optional on unregistered clients, except here: Rule 46
+      // proviso — taxable value of ₹50,000 or more to an unregistered recipient.
+      add("client_address_b2c", "warning", "client", "Add the client's address — GST invoices of ₹50,000 or more to an unregistered client must show it (Rule 46).");
     }
     if (!inv.clientStateCode) add("no_place_of_supply", "error", "client", "Set the client's state — it decides the place of supply and CGST/SGST vs IGST.");
   }

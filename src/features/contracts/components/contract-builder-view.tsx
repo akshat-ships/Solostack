@@ -1,5 +1,7 @@
 "use client";
 
+import { ClientFormDialog } from "@/features/clients/components/client-form-dialog";
+import { NEW_CLIENT_VALUE, NewClientSelectItem } from "@/features/clients/components/new-client-option";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -131,6 +133,7 @@ export function ContractBuilderView({
   const [title, setTitle] = React.useState("");
   const [kind, setKind] = React.useState<ContractKindRow>("contract");
   const [clientId, setClientId] = React.useState<string>("");
+  const [newClientOpen, setNewClientOpen] = React.useState(false);
   const [projectId, setProjectId] = React.useState<string>("");
   const [value, setValue] = React.useState<number | "">("");
   const [sections, setSections] = React.useState<ContractSection[]>([]);
@@ -680,6 +683,7 @@ export function ContractBuilderView({
                   <Select
                     value={clientId}
                     onValueChange={(v) => {
+                      if (v === NEW_CLIENT_VALUE) return setNewClientOpen(true);
                       setClientId(v);
                       setProjectId("");
                     }}
@@ -688,11 +692,7 @@ export function ContractBuilderView({
                       <SelectValue placeholder="Select a client…" />
                     </SelectTrigger>
                     <SelectContent>
-                      {clients.length === 0 && (
-                        <div className="px-3 py-2 text-xs text-muted-foreground">
-                          No clients yet — add one first.
-                        </div>
-                      )}
+                      <NewClientSelectItem />
                       {clients.map((c) => {
                         const name = getClientDisplayName(c);
                         return (
@@ -835,6 +835,14 @@ export function ContractBuilderView({
         </div>
       </div>
 
+      <ClientFormDialog
+        open={newClientOpen}
+        onOpenChange={setNewClientOpen}
+        onSaved={(c) => {
+          setClientId(c.id);
+          setProjectId("");
+        }}
+      />
     </div>
   );
 }

@@ -13,7 +13,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { coerceFormValues } from "@/lib/form";
+import { coerceFormValues, fieldErrorsOf } from "@/lib/form";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { hasFeature } from "@/features/subscription/features";
 import { getCurrentSubscription } from "@/features/subscription/server";
@@ -96,7 +96,7 @@ export async function createRecurringInvoiceAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 
@@ -258,7 +258,7 @@ export async function updateRecurringInvoiceAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 

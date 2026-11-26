@@ -232,6 +232,22 @@
     width: var(--stackivo-ai-width, 480px);
   }
 
+  /* Tablet / small laptop: a docked 440px+ panel left the page ~400px wide —
+     money tiles overlapped and client names cut to "Kite La…". Below 1280px
+     Ivo slides over the page instead of pushing it. */
+  @media (min-width: 768px) and (max-width: 1279px) {
+    .stackivo-ai-rail {
+      position: fixed;
+      right: 0;
+      z-index: 60;
+      background: hsl(var(--background));
+    }
+    .stackivo-ai-open .stackivo-ai-rail {
+      width: min(var(--stackivo-ai-width, 480px), 92vw);
+      box-shadow: -16px 0 40px -12px rgb(0 0 0 / 0.35);
+    }
+  }
+
   .stackivo-ai-panel {
     height: 100%;
     transition: transform 180ms ease-out, opacity 180ms ease-out;

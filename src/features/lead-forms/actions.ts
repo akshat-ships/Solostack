@@ -8,7 +8,7 @@ import { getPublicAppUrl } from "@/features/documents/urls";
 import { sendEmail } from "@/features/email/service";
 import { renderLeadCapturedEmail } from "@/features/email/templates";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { coerceFormValues } from "@/lib/form";
+import { coerceFormValues, fieldErrorsOf } from "@/lib/form";
 import { getClientIp, leadSubmitLimit } from "@/lib/rate-limit";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { countryForLeadForm, normalizeLeadPhone } from "./countries";
@@ -99,7 +99,7 @@ export async function createLeadFormAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 
@@ -159,7 +159,7 @@ export async function updateLeadFormAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 
@@ -284,7 +284,7 @@ export async function submitPublicLeadAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 

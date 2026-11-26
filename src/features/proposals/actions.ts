@@ -23,7 +23,7 @@ import { isValidPublicShareToken } from "@/features/share/server";
 import { getClientIp, publicSignLimit } from "@/lib/rate-limit";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { coerceFormValues } from "@/lib/form";
+import { coerceFormValues, fieldErrorsOf } from "@/lib/form";
 import type {
   DocumentTemplateRow,
   ProposalItemRow,
@@ -170,7 +170,7 @@ export async function createProposalAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 
@@ -288,7 +288,7 @@ export async function updateProposalAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.success ? undefined : parsed.error.flatten().fieldErrors,
+      fieldErrors: parsed.success ? undefined : fieldErrorsOf(parsed.error),
     };
   }
 
@@ -347,7 +347,7 @@ export async function saveProposalBuilderAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.success ? undefined : parsed.error.flatten().fieldErrors,
+      fieldErrors: parsed.success ? undefined : fieldErrorsOf(parsed.error),
     };
   }
 

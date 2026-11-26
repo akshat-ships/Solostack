@@ -8,6 +8,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, ShieldCheck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { MoneyActionCard } from "../money-action-types";
@@ -23,6 +24,7 @@ export function MoneyActionCardBlock({
 }) {
   const [state, setState] = React.useState<"idle" | "busy" | "done" | "cancelled" | "failed">("idle");
   const [message, setMessage] = React.useState<string | null>(null);
+  const router = useRouter();
 
   const approve = async () => {
     if (state !== "idle" && state !== "failed") return;
@@ -32,6 +34,9 @@ export function MoneyActionCardBlock({
       setState("done");
       setMessage(res.message);
       if (res.url) window.open(res.url, "_blank", "noopener,noreferrer");
+      // The page behind Ivo (money brief, invoice, collections) still showed
+      // the claim / overdue row as if nothing happened.
+      router.refresh();
     } else {
       setState("failed");
       setMessage(res.error);

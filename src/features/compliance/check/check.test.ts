@@ -79,3 +79,21 @@ describe("GST return dates", () => {
     assert.equal(dl[0].period, "Oct–Dec 2026");
   });
 });
+
+describe("unregistered client address (Rule 46 proviso)", () => {
+  const b2c = (taxable: number, hasAddress: boolean) => {
+    const i = okInput();
+    i.invoice.classification = "b2c";
+    i.invoice.taxTotal = Math.round(taxable * 0.18);
+    i.invoice.total = taxable + i.invoice.taxTotal;
+    i.client = { exists: true, gstRegistered: false, gstin: null, stateCode: "27", isForeign: false, hasAddress };
+    return i;
+  };
+  it("asks for the address at ₹50,000 taxable or more", () => {
+    assert.ok(codes(b2c(50_000, false)).includes("client_address_b2c"));
+  });
+  it("doesn't below ₹50,000, or when the address is there", () => {
+    assert.ok(!codes(b2c(49_999, false)).includes("client_address_b2c"));
+    assert.ok(!codes(b2c(80_000, true)).includes("client_address_b2c"));
+  });
+});

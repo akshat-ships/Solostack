@@ -1,5 +1,8 @@
 "use client";
 
+import { ClientFormDialog } from "@/features/clients/components/client-form-dialog";
+import { NEW_CLIENT_VALUE, NewClientSelectItem } from "@/features/clients/components/new-client-option";
+import { istDate } from "@/lib/ist-days";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -33,7 +36,7 @@ import type { ClientRecord } from "@/features/clients/server";
 import type { ProjectRecord } from "@/features/projects/server";
 
 function todayIso() {
-  return new Date().toISOString().slice(0, 10);
+  return istDate();
 }
 
 function newItemId() {
@@ -102,6 +105,7 @@ export function RecurringInvoiceForm({
 }: RecurringInvoiceFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [newClientOpen, setNewClientOpen] = React.useState(false);
   const sellerGstEnabled = Boolean(profile?.gstRegistered);
   const isEditing = Boolean(recurringId);
 
@@ -236,6 +240,7 @@ export function RecurringInvoiceForm({
                   <Select
                     value={watched.clientId || ""}
                     onValueChange={(v) => {
+                      if (v === NEW_CLIENT_VALUE) return setNewClientOpen(true);
                       setValue("clientId", v, { shouldValidate: true });
                       setValue("projectId", "");
                     }}
@@ -244,9 +249,7 @@ export function RecurringInvoiceForm({
                       <SelectValue placeholder="Select a client…" />
                     </SelectTrigger>
                     <SelectContent>
-                      {clients.length === 0 && (
-                        <div className="px-3 py-2 text-xs text-muted-foreground">No clients yet — add one first.</div>
-                      )}
+                      <NewClientSelectItem />
                       {clients.map((c) => {
                         const name = getClientDisplayName(c);
                         return (
@@ -565,6 +568,14 @@ export function RecurringInvoiceForm({
           </form>
         </div>
       </div>
+      <ClientFormDialog
+        open={newClientOpen}
+        onOpenChange={setNewClientOpen}
+        onSaved={(c) => {
+          setValue("clientId", c.id, { shouldValidate: true });
+          setValue("projectId", "");
+        }}
+      />
     </FormProvider>
   );
 }

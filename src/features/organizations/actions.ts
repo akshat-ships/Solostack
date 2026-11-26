@@ -1,5 +1,6 @@
 "use server";
 
+import { fieldErrorsOf } from "@/lib/form";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -132,7 +133,7 @@ export async function createOrgAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 
@@ -282,7 +283,7 @@ export async function inviteOrgMemberAction(
   });
 
   if (!parsed.success) {
-    return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: parsed.error.flatten().fieldErrors };
+    return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsOf(parsed.error) };
   }
 
   try {
@@ -451,7 +452,7 @@ export async function addProjectCollaboratorAction(
   });
 
   if (!parsed.success) {
-    return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: parsed.error.flatten().fieldErrors };
+    return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsOf(parsed.error) };
   }
 
   try {
@@ -535,7 +536,7 @@ export async function addProjectCostAction(
   });
 
   if (!parsed.success) {
-    return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: parsed.error.flatten().fieldErrors };
+    return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsOf(parsed.error) };
   }
 
   // Verify user owns the project
@@ -1044,7 +1045,7 @@ export async function createOrgApiKeyAction(
     scopes: formData.get("scopes") ? JSON.parse(formData.get("scopes") as string) : [],
   });
 
-  if (!parsed.success) return { ok: false, error: "Invalid input.", fieldErrors: parsed.error.flatten().fieldErrors };
+  if (!parsed.success) return { ok: false, error: "Invalid input.", fieldErrors: fieldErrorsOf(parsed.error) };
 
   try {
     await requireOrgAccess(supabase, parsed.data.orgId, ["owner", "admin"]);
@@ -1155,7 +1156,7 @@ export async function createOrgWebhookAction(
     events: formData.get("events") ? JSON.parse(formData.get("events") as string) : [],
   });
 
-  if (!parsed.success) return { ok: false, error: "Invalid input.", fieldErrors: parsed.error.flatten().fieldErrors };
+  if (!parsed.success) return { ok: false, error: "Invalid input.", fieldErrors: fieldErrorsOf(parsed.error) };
 
   try {
     await requireOrgAccess(supabase, parsed.data.orgId, ["owner", "admin"]);

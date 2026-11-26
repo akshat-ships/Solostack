@@ -71,7 +71,7 @@ export function FirstPaymentChecklist({
       title: "Invite your team",
       body: "Teammates get their own login in your workspace. You can do this any time.",
       done: state.teamSize > 1,
-      href: "/dashboard/organizations",
+      href: "/dashboard/organizations?tab=members",
       cta: "Invite",
       optional: true,
     });
@@ -96,7 +96,7 @@ export function FirstPaymentChecklist({
         </div>
       </div>
       <ol className="divide-y">
-        {steps.map((s, i) => {
+        {steps.map((s) => {
           const isNext = s.key === next.key;
           return (
             <li key={s.key} className={cn("flex items-start gap-3 p-4 sm:px-6", isNext && "bg-primary/[0.04]")}>
@@ -107,7 +107,7 @@ export function FirstPaymentChecklist({
                 )}
                 aria-hidden
               >
-                {s.done ? <Check className="h-3.5 w-3.5" /> : i + 1}
+                {s.done ? <Check className="h-3.5 w-3.5" /> : s.optional ? "+" : required.indexOf(s) + 1}
               </span>
               <div className="min-w-0 flex-1">
                 <p className={cn("text-sm font-medium", s.done && "text-muted-foreground line-through decoration-muted-foreground/40")}>

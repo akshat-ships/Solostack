@@ -17,6 +17,7 @@ import { PublicUpiPanel } from "@/features/invoices/components/public-upi-panel"
 import { renderUpiQrSvg } from "@/features/invoices/upi";
 import { getOrCreateInvoiceVirtualAccount } from "@/features/billing/razorpay/smart-collect";
 import { formatCurrencyAmount } from "@/lib/format";
+import { getStateName } from "@/features/gst/state-codes";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { loadSettlement } from "@/features/invoices/record-payment";
 import { computeMsmeClaim, istDateOf } from "@/features/compliance/msme/claim";
@@ -312,6 +313,9 @@ export default async function PublicInvoicePage({ params }: Props) {
                   {viewModel.client.email && (
                     <p className="mt-0.5 text-xs text-muted-foreground">{viewModel.client.email}</p>
                   )}
+                  {viewModel.client.addressLines.map((line) => (
+                    <p key={line} className="text-xs text-muted-foreground">{line}</p>
+                  ))}
                   {viewModel.client.gstin && (
                     <p className="mt-0.5 text-xs text-muted-foreground">GSTIN: {viewModel.client.gstin}</p>
                   )}
@@ -337,6 +341,15 @@ export default async function PublicInvoicePage({ params }: Props) {
                       <dt className="text-muted-foreground">Type</dt>
                       <dd className="font-medium text-muted-foreground">{docLabel}</dd>
                     </div>
+                    {/* Same as the PDF: a GST invoice must state the place of supply. */}
+                    {!viewModel.isExport && viewModel.taxMode !== "non_gst" && viewModel.client.stateCode ? (
+                      <div className="flex justify-between gap-3 text-xs sm:justify-end">
+                        <dt className="text-muted-foreground">Place of supply</dt>
+                        <dd className="font-medium text-muted-foreground">
+                          {getStateName(viewModel.client.stateCode) ?? viewModel.client.stateCode} ({viewModel.client.stateCode})
+                        </dd>
+                      </div>
+                    ) : null}
                   </dl>
                 </div>
               </div>
@@ -605,6 +618,7 @@ export default async function PublicInvoicePage({ params }: Props) {
                 amountFormatted={amountFormatted}
                 invoiceNumber={viewModel.invoiceNumber}
                 alreadyPaid={isPaid}
+                payeeName={senderName}
               />
             ) : (
               <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
@@ -634,8 +648,19 @@ export default async function PublicInvoicePage({ params }: Props) {
             <div className="rounded-lg border border-border bg-white p-4 shadow-sm">
               <p className="text-sm font-semibold text-muted-foreground">Need help?</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Reply to the email this invoice came from to reach{" "}
-                <span className="font-medium text-muted-foreground">{senderName}</span> directly.
+                {viewModel.seller.email ? (
+                  <>
+                    Questions about this invoice? Email{" "}
+                    <a href={`mailto:${viewModel.seller.email}`} className="font-medium text-primary hover:underline">
+                      {senderName}
+                    </a>
+                    .
+                  </>
+                ) : (
+                  <>
+                    Contact <span className="font-medium text-muted-foreground">{senderName}</span> directly.
+                  </>
+                )}
               </p>
             </div>
           </aside>

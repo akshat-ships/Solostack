@@ -62,7 +62,9 @@ export function SignatureCaptureModal({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // State for type tab
-  const [typedName, setTypedName] = useState("");
+  // Pre-filled with their name — typing it twice (here and in "Confirm your
+  // legal name") was pure friction.
+  const [typedName, setTypedName] = useState(defaultLegalName ?? "");
   const [selectedFont, setSelectedFont] = useState("dancing-script");
 
   // State for upload tab

@@ -8,6 +8,7 @@
  * Supabase client so RLS does the final authorization check.
  */
 
+import { fieldErrorsOf } from "@/lib/form";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -86,7 +87,7 @@ export async function createWelcomeDocumentAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
   const userId = await requireUserId();
@@ -152,7 +153,7 @@ export async function updateWelcomeDocumentAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
   const userId = await requireUserId();

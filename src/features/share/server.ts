@@ -1,4 +1,5 @@
 import "server-only";
+import { getServerSupabase } from "@/lib/supabase/server";
 
 /**
  * Public-share resolver.
@@ -147,6 +148,10 @@ export async function recordInvoiceView(token: string): Promise<void> {
   ) {
     return; // throttled
   }
+  // The freelancer (or a teammate) previewing their own link is not the
+  // client opening it — it flipped invoices to "Viewed" and fed the
+  // "viewed but not paid" nudges false signals.
+  if (await viewerIsInvoiceTeam(inv.user_id, inv.organization_id)) return;
   const patch: Record<string, unknown> = {
     viewed_at: new Date().toISOString(),
   };
@@ -194,6 +199,7 @@ export async function recordContractView(token: string): Promise<void> {
   ) {
     return;
   }
+  if (await viewerIsInvoiceTeam(c.user_id, c.organization_id)) return; // owner previewing
   const patch: Record<string, unknown> = {
     viewed_at: new Date().toISOString(),
   };
@@ -216,4 +222,27 @@ export async function recordContractView(token: string): Promise<void> {
     title: `“${c.title}” viewed`,
     message: "Your client just opened this document.",
   } as never);
+}
+
+
+async function viewerIsInvoiceTeam(ownerId: string, orgId: string | null): Promise<boolean> {
+  try {
+    const supabase = await getServerSupabase();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return false;
+    if (user.id === ownerId) return true;
+    if (!orgId) return false;
+    const { data } = await getAdminSupabase()
+      .from("organization_members")
+      .select("id")
+      .eq("organization_id", orgId)
+      .eq("user_id", user.id)
+      .is("revoked_at", null)
+      .maybeSingle();
+    return Boolean(data);
+  } catch {
+    return false;
+  }
 }

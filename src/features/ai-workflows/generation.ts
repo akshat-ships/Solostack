@@ -1,3 +1,4 @@
+import { fieldErrorsOf } from "@/lib/form";
 import "server-only";
 
 /**
@@ -50,7 +51,7 @@ export async function generateInvoiceDraft(
     return {
       ok: false,
       error: "Please complete the invoice workflow fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 
@@ -113,7 +114,7 @@ export async function generateOperationalDraft(
     return {
       ok: false,
       error: "Describe what you want Stackivo AI to draft.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 

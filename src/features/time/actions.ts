@@ -11,6 +11,7 @@
  *   - `manualTimeEntryAction()` — single insert with explicit duration.
  */
 
+import { fieldErrorsOf } from "@/lib/form";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -68,7 +69,7 @@ export async function manualTimeEntryAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
   const userId = await requireUserId();
@@ -128,7 +129,7 @@ export async function updateTimeEntryAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
   const userId = await requireUserId();
@@ -253,7 +254,7 @@ export async function startTimerAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 

@@ -152,7 +152,8 @@ function MeetingCard({
           hour: "numeric",
           minute: "2-digit",
           hour12: true,
-        })
+    timeZone: "Asia/Kolkata",
+  })
       : meeting.proposed_time ?? undefined;
     const res = await acceptPortalMeetingAction({
       portalId, meetingId: meeting.id,
@@ -610,7 +611,8 @@ function RequestMeetingDialog({
           hour: "numeric",
           minute: "2-digit",
           hour12: true,
-        })
+    timeZone: "Asia/Kolkata",
+  })
       : undefined;
     const res = await requestPortalMeetingAction({
       portalId,

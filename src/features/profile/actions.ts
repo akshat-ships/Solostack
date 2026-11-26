@@ -1,4 +1,5 @@
 "use server";
+import { fieldErrorsOf } from "@/lib/form";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -63,11 +64,10 @@ export async function getCurrentPublicProfileStats() {
 }
 
 function flatErrors<T>(result: { error: { flatten(): { fieldErrors: Record<string, string[]> } } }): ActionResult<T> {
-  const flat = result.error.flatten();
   return {
     ok: false,
     error: "Please fix the highlighted fields.",
-    fieldErrors: flat.fieldErrors,
+    fieldErrors: fieldErrorsOf(result.error),
   };
 }
 
@@ -554,11 +554,10 @@ export async function updatePortfolioItemAction(
 ): Promise<ActionResult> {
   const parsed = updatePortfolioItemSchema.safeParse(input);
   if (!parsed.success) {
-    const flat = parsed.error.flatten();
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: flat.fieldErrors as Record<string, string[]>,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 
@@ -679,11 +678,10 @@ export async function submitProfileEnquiryAction(
 
   const parsed = profileEnquirySchema.safeParse(input);
   if (!parsed.success) {
-    const flat = parsed.error.flatten();
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: flat.fieldErrors as Record<string, string[]>,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 

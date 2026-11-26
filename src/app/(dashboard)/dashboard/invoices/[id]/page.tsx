@@ -2,7 +2,7 @@ import { isCurrentUserPaymentReady } from "@/features/billing/payment-ready";
 import * as React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Download, Pencil, FileText, Send, Eye, CheckCircle2, Clock, Plus, CreditCard, Sparkles } from "lucide-react";
+import { ArrowLeft, Download, Pencil, FileText, Send, Eye, CheckCircle2, Clock, Plus, CreditCard, Sparkles, MailWarning } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,6 +30,7 @@ import { SendInvoiceButton } from "@/features/invoices/components/send-invoice-b
 import { DuplicateInvoiceButton } from "@/features/invoices/components/duplicate-invoice-button";
 import { CancelInvoiceButton } from "@/features/invoices/components/cancel-invoice-button";
 import { listActivity, type ActivityRecord } from "@/features/activity/server";
+import { friendlyEmailError } from "@/features/email/friendly-error";
 import { IvoContextActions, type IvoContextAction } from "@/features/ai-workflows/components/ivo-context-actions";
 import type { IvoResourceReference } from "@/features/ai-workflows/resource-mentions";
 import {
@@ -100,6 +101,10 @@ export default async function InvoiceDetailPage({
     listClaimsForInvoice(invoice.id),
   ]);
   const complianceErrors = complianceIssues.filter((i) => i.severity === "error");
+  // Status says "sent" even when the email bounced off the provider (issuing
+  // and emailing are separate). Surface the last email failure plainly.
+  const lastDelivery = activities.find((a) => a.kind === "invoice_sent" || a.kind === "invoice_delivery_failed");
+  const emailFailed = lastDelivery?.kind === "invoice_delivery_failed" && invoice.status !== "paid";
   const paymentReady = invoice.status === "draft" ? await isCurrentUserPaymentReady() : true;
   const reminderView = await getReminderView({
     invoice,
@@ -278,6 +283,20 @@ export default async function InvoiceDetailPage({
           )}
         </div>
       </div>
+
+      {emailFailed ? (
+        <div role="alert" className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+          <MailWarning className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden />
+          <div className="min-w-0 space-y-1 text-sm">
+            <p className="font-semibold">Your client hasn&apos;t received this invoice by email</p>
+            <p className="text-muted-foreground">
+              {friendlyEmailError(String(lastDelivery?.metadata?.error ?? ""))} Use <strong>Copy link</strong> or{" "}
+              <strong>WhatsApp</strong> above to send it now, or try{" "}
+              <strong>Email reminder now</strong> below once email is working.
+            </p>
+          </div>
+        </div>
+      ) : null}
 
       <IvoContextActions
         title={`Invoice help for ${invoice.invoiceNumber}`}
@@ -783,6 +802,7 @@ function ActivityItem({ event }: { event: ActivityRecord }) {
             year: "numeric",
             hour: "2-digit",
             minute: "2-digit",
+            timeZone: "Asia/Kolkata",
           })}
         </p>
       </div>

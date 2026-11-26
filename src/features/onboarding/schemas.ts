@@ -7,6 +7,7 @@
  * server-side action validation.
  */
 
+import { hasValidGstinChecksum } from "@/features/compliance/check/gstin";
 import { z } from "zod";
 import { isValidGstin, isValidPan } from "@/features/gst/validation";
 import { isValidStateCode } from "@/features/gst/state-codes";
@@ -227,6 +228,9 @@ export const quickSetupSchema = z
     if (v.gstRegistered) {
       if (!v.gstin || !isValidGstin(v.gstin)) {
         ctx.addIssue({ code: "custom", path: ["gstin"], message: "Enter a valid 15-character GSTIN" });
+      } else if (!hasValidGstinChecksum(v.gstin)) {
+        // Caught here, not on the first invoice's GST check after it's sent.
+        ctx.addIssue({ code: "custom", path: ["gstin"], message: "The last character doesn't match — there's probably a typo. Check it against your GST certificate." });
       }
       if (!v.addressLine1) {
         ctx.addIssue({ code: "custom", path: ["addressLine1"], message: "Address is required on GST invoices" });

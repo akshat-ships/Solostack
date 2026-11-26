@@ -100,7 +100,9 @@ export const clientCrudSchema = z.discriminatedUnion("gstRegistered", [
     // Loose here: Indian non-GST clients still need a valid state (enforced in
     // the action); foreign clients have no Indian state.
     stateCode: optionalText(2),
-    billingAddress: billingAddressSchema,
+    // Optional for unregistered clients — it was the one required field that
+    // stopped a first invoice. Rule 46's ₹50k case is checked at send time.
+    billingAddress: optionalText(300),
     notes: optionalText(500),
     gstin: z.literal("").optional(),
     ...tdsShape,

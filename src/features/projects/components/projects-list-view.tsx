@@ -63,8 +63,11 @@ export function ProjectsListView({ projects, clients, autoCreate }: ProjectsList
   const [createOpen, setCreateOpen] = React.useState(false);
 
   // Auto-open the create dialog when navigated from the FAB (?create=1).
+  // Drop ?create=1 once used so a refresh after saving doesn't reopen it.
   React.useEffect(() => {
-    if (autoCreate) setCreateOpen(true);
+    if (!autoCreate) return;
+    setCreateOpen(true);
+    window.history.replaceState(null, "", "/dashboard/projects");
   }, [autoCreate]);
   const [selectedIds, setSelectedIds] = React.useState<Set<string>>(
     () => new Set(),

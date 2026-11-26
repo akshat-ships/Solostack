@@ -46,10 +46,13 @@ export function ClientsListView({ clients, autoCreate }: ClientsListViewProps) {
   const [formOpen, setFormOpen] = React.useState(false);
 
   // Auto-open the create dialog when navigated from the FAB (?create=1).
+  // Drop ?create=1 straight away: saving refreshes the route, and with the
+  // param still there the empty "Add client" dialog popped open again.
   React.useEffect(() => {
     if (autoCreate) {
       setEditingClient(null);
       setFormOpen(true);
+      window.history.replaceState(null, "", "/dashboard/clients");
     }
   }, [autoCreate]);
   const [deletingClient, setDeletingClient] =

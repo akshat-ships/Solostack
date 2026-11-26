@@ -6,7 +6,7 @@ import { z } from "zod";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { getServerSupabase } from "@/lib/supabase/server";
 import type { DocumentTemplateRow } from "@/lib/supabase/types";
-import { coerceFormValues } from "@/lib/form";
+import { coerceFormValues, fieldErrorsOf } from "@/lib/form";
 import { BUILTIN_TEMPLATES } from "./builtin";
 
 export type TemplateActionResult<T = undefined> =
@@ -62,7 +62,7 @@ export async function createTemplateAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 
@@ -132,7 +132,7 @@ export async function updateTemplateAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.success ? undefined : parsed.error.flatten().fieldErrors,
+      fieldErrors: parsed.success ? undefined : fieldErrorsOf(parsed.error),
     };
   }
 

@@ -19,3 +19,20 @@ export function coerceFormValues<T extends Record<string, unknown>>(
   }
   return out as { [K in keyof T]: Exclude<T[K], null> | undefined };
 }
+
+/**
+ * Zod 4's `error.flatten().fieldErrors` is a null-prototype object, which
+ * React can't serialise in a server action's return value — the whole
+ * response turns into "An error occurred in the Server Components render"
+ * and the page's error boundary replaces the form. Always return field
+ * errors from server actions through this.
+ */
+export function fieldErrorsOf(error: {
+  flatten(): { fieldErrors: Record<string, string[] | undefined> };
+}): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const [key, messages] of Object.entries(error.flatten().fieldErrors)) {
+    if (messages && messages.length) out[key] = [...messages];
+  }
+  return out;
+}

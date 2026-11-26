@@ -31,6 +31,8 @@ import { getClientInitials, getClientDisplayName } from "@/features/clients/util
 import { draftInvoiceFieldAction } from "@/features/invoices/ai-assist";
 import { FieldProposalReview } from "@/features/ai-workflows/components/field-proposal-review";
 import type { ClientRecord } from "@/features/clients/server";
+import { ClientFormDialog } from "@/features/clients/components/client-form-dialog";
+import { istDate } from "@/lib/ist-days";
 import type { ProjectRecord } from "@/features/projects/server";
 import { getStateName } from "@/features/gst/state-codes";
 import {
@@ -51,7 +53,13 @@ import { InvoicePreview } from "./invoice-preview";
 import { useProfile } from "@/features/profile/context";
 
 function todayIso() {
-  return new Date().toISOString().slice(0, 10);
+  // IST calendar day — UTC dated invoices "yesterday" before 05:30 IST.
+  return istDate();
+}
+function addDaysIso(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
 }
 function newItemId() {
   return `item_${Math.random().toString(36).slice(2, 9)}`;
@@ -78,7 +86,9 @@ function buildDefaults(
     clientId: "",
     projectId: "",
     issueDate: todayIso(),
-    dueDate: todayIso(),
+    // Was todayIso(): every new invoice was due the day it was issued and the
+    // user's "default due days" setting was ignored.
+    dueDate: addDaysIso(todayIso(), Math.max(0, profile?.invoiceDefaultDueDays ?? 14)),
     items: [{ id: newItemId(), description: "", quantity: 1, rate: 0 }],
     taxMode,
     gstRate,
@@ -112,6 +122,8 @@ import {
   type UnbilledGroupSelection,
 } from "./unbilled-time-panel";
 
+const NEW_CLIENT = "__new_client__";
+
 interface CreateInvoiceViewProps {
   clients: ClientRecord[];
   projects: ProjectRecord[];
@@ -134,6 +146,7 @@ export function CreateInvoiceView({
 }: CreateInvoiceViewProps) {
   const router = useRouter();
   const paymentGate = usePaymentSetupGate(paymentReady);
+  const [newClientOpen, setNewClientOpen] = React.useState(false);
   const [previewOpen, setPreviewOpen] = React.useState(true);
   const { profile } = useProfile();
   const sellerGstEnabled = Boolean(profile?.gstRegistered);
@@ -425,10 +438,14 @@ export function CreateInvoiceView({
       }
       const send = await sendInvoiceAction({ invoiceId });
       if (!send.ok) {
-        toast.warning(send.error);
-      } else {
-        toast.success(`Invoice ${values.invoiceNumber} sent`);
+        // Land on the invoice (it shows why and how to share it instead) —
+        // not on the list, where it just reads "Sent".
+        toast.error(send.error, { duration: 12_000 });
+        router.push(`/dashboard/invoices/${invoiceId}`);
+        router.refresh();
+        return;
       }
+      toast.success(`Invoice ${values.invoiceNumber} sent`);
       router.push("/dashboard/invoices");
       router.refresh();
     },
@@ -554,19 +571,25 @@ export function CreateInvoiceView({
                     <Select
                       value={watched.clientId || ""}
                       onValueChange={(v) => {
+                        if (v === NEW_CLIENT) {
+                          setNewClientOpen(true);
+                          return;
+                        }
                         setValue("clientId", v, { shouldValidate: true });
                         setValue("projectId", "");
                       }}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Select a client…" />
+                        <SelectValue placeholder={clients.length === 0 ? "Add your first client…" : "Select a client…"} />
                       </SelectTrigger>
                       <SelectContent>
-                        {clients.length === 0 && (
-                          <div className="px-3 py-2 text-xs text-muted-foreground">
-                            No clients yet — add one first.
-                          </div>
-                        )}
+                        {/* A first invoice used to dead-end here ("add one first"):
+                            the client is created inline and selected. */}
+                        <SelectItem value={NEW_CLIENT} textValue="New client">
+                          <span className="inline-flex items-center gap-2 font-medium text-primary">
+                            <Plus className="h-4 w-4" aria-hidden /> New client
+                          </span>
+                        </SelectItem>
                         {clients.map((c) => {
                           const name = getClientDisplayName(c);
                           return (
@@ -1010,6 +1033,15 @@ export function CreateInvoiceView({
         </div>
       </div>
       {paymentGate.dialog}
+      <ClientFormDialog
+        open={newClientOpen}
+        onOpenChange={setNewClientOpen}
+        onSaved={(c) => {
+          // The dialog refreshes the route, so `clients` will include it.
+          setValue("clientId", c.id, { shouldValidate: true });
+          setValue("projectId", "");
+        }}
+      />
     </FormProvider>
   );
 }

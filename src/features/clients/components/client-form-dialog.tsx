@@ -141,6 +141,8 @@ export function ClientFormDialog({
   const errs = state && !state.ok ? state.fieldErrors : undefined;
   const userHasGstRegistration = profile?.gstRegistered ?? false;
   const isDomestic = country === "IN";
+  // Only GST-registered clients must have an address up front (Rule 46).
+  const addressRequired = isDomestic && userHasGstRegistration && gstRegistered;
   const selectedPhoneCode = phoneCodeForCountry(country);
   const phoneDefaultValue = phoneInputValueForCountry(client?.phone, country);
 
@@ -345,15 +347,15 @@ export function ClientFormDialog({
           )}
 
           <Field
-            label="Billing address"
-            required
+            label={addressRequired ? "Billing address" : "Billing address (optional)"}
+            required={addressRequired}
             error={errs?.billingAddress?.[0]}
           >
             <Textarea
               name="billingAddress"
               rows={2}
               defaultValue={client?.billingAddress ?? ""}
-              required
+              required={addressRequired}
               placeholder={
                 isDomestic
                   ? "Street, city, postal code"

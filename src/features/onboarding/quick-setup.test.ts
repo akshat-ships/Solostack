@@ -1,6 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { quickSetupSchema } from "./schemas";
+import { gstinCheckDigit } from "@/features/compliance/check/gstin";
+
+const GOOD_GSTIN = "23ABCDE1234F1Z" + gstinCheckDigit("23ABCDE1234F1Z");
 
 describe("one-screen onboarding validation", () => {
   it("non-GST: needs only a name and a state", () => {
@@ -21,13 +24,13 @@ describe("one-screen onboarding validation", () => {
       legalName: "Riya",
       gstRegistered: true,
       stateCode: "07",
-      gstin: "23abcde1234f1z5",
+      gstin: GOOD_GSTIN.toLowerCase(),
       addressLine1: "12 MG Road",
       city: "Indore",
     });
     assert.ok(r.success);
     assert.equal(r.data.stateCode, "23");
-    assert.equal(r.data.gstin, "23ABCDE1234F1Z5");
+    assert.equal(r.data.gstin, GOOD_GSTIN);
   });
 
   it("GST: requires GSTIN, address and city", () => {
@@ -47,5 +50,14 @@ describe("one-screen onboarding validation", () => {
     const base = { persona: "agency", legalName: "Riya", gstRegistered: false, stateCode: "23" } as const;
     assert.ok(!quickSetupSchema.safeParse(base).success);
     assert.ok(quickSetupSchema.safeParse({ ...base, businessName: "Pixel & Co" }).success);
+  });
+
+  it("catches a GSTIN typo (check digit) during onboarding", () => {
+    const bad = GOOD_GSTIN.slice(0, 14) + (GOOD_GSTIN[14] === "A" ? "B" : "A");
+    const r = quickSetupSchema.safeParse({
+      persona: "freelancer", legalName: "Riya", gstRegistered: true, gstin: bad, addressLine1: "1 Rd", city: "Indore",
+    });
+    assert.ok(!r.success);
+    assert.match(r.error.flatten().fieldErrors.gstin?.[0] ?? "", /typo/);
   });
 });

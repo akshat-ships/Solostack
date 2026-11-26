@@ -7,6 +7,7 @@
  *   - cancelAccountDeletionAction  — undo a pending deletion within the window.
  */
 
+import { fieldErrorsOf } from "@/lib/form";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { recordSecurityEvent } from "@/lib/security-events/server";
@@ -45,7 +46,7 @@ export async function changePasswordAction(
     return {
       ok: false,
       error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: fieldErrorsOf(parsed.error),
     };
   }
 

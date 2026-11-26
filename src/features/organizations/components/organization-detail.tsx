@@ -72,7 +72,14 @@ interface OrganizationDetailProps {
 }
 
 export function OrganizationDetail({ initialData, orgId, initialSubscription }: OrganizationDetailProps) {
-  const [activeTab, setActiveTab] = useState("overview");
+  // ?tab=members (from "Invite your team"); otherwise start on Members for a
+  // one-person workspace — profitability is all dashes until there's data.
+  const [activeTab, setActiveTab] = useState(() => {
+    const requested = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
+    const valid = ["overview", "members", "invitations", "branding", "billing", "advanced"];
+    if (requested && valid.includes(requested)) return requested;
+    return initialData.member_count <= 1 ? "members" : "overview";
+  });
   const [members, setMembers] = React.useState<Member[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);

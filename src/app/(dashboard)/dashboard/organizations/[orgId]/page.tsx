@@ -16,7 +16,8 @@ export default async function OrganizationPage({
   ]);
 
   if (!orgResult.ok || !orgResult.data) {
-    redirect("/dashboard/organizations");
+    // ?all=1 so the list doesn't bounce straight back here (one-workspace redirect).
+    redirect("/dashboard/organizations?all=1");
   }
 
   return <OrganizationDetail 

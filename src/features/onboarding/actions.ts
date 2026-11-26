@@ -15,7 +15,7 @@ import { normaliseGstin } from "@/features/gst/validation";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { asOrgClient } from "@/lib/supabase/org-client";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { coerceFormValues } from "@/lib/form";
+import { coerceFormValues, fieldErrorsOf } from "@/lib/form";
 import type { OnboardingStep } from "@/lib/supabase/types";
 import { trackServerEvent } from "@/lib/analytics/server";
 import { applyPendingReferralAction } from "@/features/referral/actions";
@@ -46,20 +46,13 @@ async function requireUserId(): Promise<string> {
   return user.id;
 }
 
-function flatErrors<T>(
-  result: ReturnType<import("zod").ZodTypeAny["safeParse"]> & {
-    success: false;
-  },
-): ActionResult<T> {
-  const flat = (
-    result as {
-      error: { flatten(): { fieldErrors: Record<string, string[]> } };
-    }
-  ).error.flatten();
+function flatErrors<T>(result: {
+  error: { flatten(): { fieldErrors: Record<string, string[] | undefined> } };
+}): ActionResult<T> {
   return {
     ok: false,
     error: "Please fix the highlighted fields.",
-    fieldErrors: flat.fieldErrors,
+    fieldErrors: fieldErrorsOf(result.error),
   };
 }
 

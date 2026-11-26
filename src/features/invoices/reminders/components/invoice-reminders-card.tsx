@@ -103,7 +103,9 @@ export function InvoiceRemindersCard(props: {
           <ul className="space-y-1 border-t pt-3 text-xs text-muted-foreground">
             {props.history.slice(0, 8).map((h, i) => (
               <li key={i}>
-                {new Date(h.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} ·{" "}
+                {new Date(h.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  })} ·{" "}
                 {h.channel === "whatsapp" ? "WhatsApp opened" : h.label}
               </li>
             ))}
