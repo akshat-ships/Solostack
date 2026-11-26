@@ -12,6 +12,8 @@
  *   6. Log an activity event.
  */
 
+import { istDate } from "@/lib/ist-days";
+import { msmeTerms } from "@/features/compliance/rules";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -831,8 +833,20 @@ export async function duplicateInvoiceAction(
   const { nextInvoiceNumber } = await import("./server");
   const { formatted: newNumber, next: currentNext } = await nextInvoiceNumber(userId);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = istDate();
   const orig = original as Record<string, unknown>;
+  // Keep the original's payment term (e.g. 14 days) instead of making the
+  // copy due the day it's created.
+  const termDays = Math.max(
+    0,
+    Math.round(
+      (Date.parse(`${String(orig.due_date ?? today).slice(0, 10)}T00:00:00Z`) -
+        Date.parse(`${String(orig.issue_date ?? today).slice(0, 10)}T00:00:00Z`)) /
+        86_400_000,
+    ) || 0,
+  );
+  const dueDate = new Date(Date.parse(`${today}T00:00:00Z`) + termDays * 86_400_000).toISOString().slice(0, 10);
+  const msmeTermsForCopy = msmeTerms({ acceptanceDate: today, agreedDays: termDays });
 
   const { data: newInvoice, error: insertErr } = await supabase
     .from("invoices")
@@ -842,7 +856,7 @@ export async function duplicateInvoiceAction(
       project_id: orig.project_id,
       invoice_number: newNumber,
       issue_date: today,
-      due_date: today,
+      due_date: dueDate,
       currency: orig.currency,
       status: "draft",
       notes: orig.notes,
@@ -869,10 +883,10 @@ export async function duplicateInvoiceAction(
       tds_section: orig.tds_section ?? null,
       tds_expected_amount: orig.tds_expected_amount ?? 0,
       tds_certificate_status: orig.tds_applicable ? "pending" : "not_applicable",
-      // Copy is dated today with a same-day due date, so the legal due date is today.
+      // Same term as the original, capped at the 45-day MSME limit.
       msme_applicable: orig.msme_applicable ?? false,
       msme_udyam_number: orig.msme_applicable ? orig.msme_udyam_number : null,
-      msme_due_date: orig.msme_applicable ? today : null,
+      msme_due_date: orig.msme_applicable ? msmeTermsForCopy.dueDate : null,
     } as never)
     .select("id")
     .single();
