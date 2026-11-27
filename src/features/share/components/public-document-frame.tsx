@@ -17,6 +17,12 @@ interface Props {
   accent?: string | null;
   /** Status pill content, rendered next to the eyebrow. */
   statusBadge?: React.ReactNode;
+  /**
+   * The content already opens with the title (proposals do), so the frame
+   * keeps the heading for screen readers only and shows just the actions.
+   * Otherwise the title appeared 2–3 times above the fold on phones.
+   */
+  compactHeader?: boolean;
   /** PDF download URL. Optional for document types that do not export yet. */
   pdfUrl?: string;
   pdfFileName?: string;
@@ -41,6 +47,7 @@ export function PublicDocumentFrame({
   logoUrl,
   accent,
   statusBadge,
+  compactHeader = false,
   pdfUrl,
   pdfFileName,
   children,
@@ -89,6 +96,23 @@ export function PublicDocumentFrame({
           </div>
         </div>
 
+        {compactHeader ? (
+          <>
+            <h1 className="sr-only">{title}</h1>
+            {pdfUrl || primaryAction ? (
+              <div className="mb-4 flex items-center justify-end gap-2">
+                {pdfUrl ? (
+                  <Button asChild variant="outline" size="sm">
+                    <a href={pdfUrl} download={pdfFileName} rel="noopener">
+                      <Download className="h-4 w-4" /> Download PDF
+                    </a>
+                  </Button>
+                ) : null}
+                {primaryAction}
+              </div>
+            ) : null}
+          </>
+        ) : (
         <header className="sticky top-0 z-20 -mx-3 mb-5 border-b bg-background/95 px-3 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:static sm:mx-0 sm:mb-6 sm:rounded-lg sm:border sm:px-5 sm:py-4 sm:shadow-sm">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
@@ -115,6 +139,7 @@ export function PublicDocumentFrame({
             </div>
           </div>
         </header>
+        )}
 
         <div className="overflow-hidden rounded-2xl border border-black/5 bg-card shadow-[0_1px_2px_rgba(15,23,42,0.05),0_12px_32px_-12px_rgba(15,23,42,0.12)]">
           {/* Brand accent bar */}

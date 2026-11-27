@@ -448,86 +448,7 @@ export function ProposalBuilderView({
       ? Math.round(subtotal * guidance.recommendedTaxRate) / 100
       : 0;
 
-  return (
-    <form ref={formRef} onSubmit={(event) => event.preventDefault()} noValidate className="space-y-5">
-      <div className="flex flex-col gap-4 border-b pb-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0">
-          <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
-            <Link href="/dashboard/proposals">
-              <ArrowLeft className="h-4 w-4" /> Proposals
-            </Link>
-          </Button>
-          <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">Proposal builder</h1>
-          <p className="mt-1 text-muted-foreground">
-            Shape a lightweight offer, save drafts freely, then send the proposal by email or WhatsApp when it is ready.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end">
-          <Button type="button" onClick={saveDraft} disabled={isSaving} className="shrink-0">
-            {isSaving ? (
-              "Saving..."
-            ) : (
-              <>
-                <Save className="h-4 w-4" /> Save draft
-              </>
-            )}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={sendViaEmail}
-            disabled={isSendingEmail}
-            className="shrink-0"
-          >
-            <Mail className="h-4 w-4" /> Send via email
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={shareOnWhatsApp}
-            disabled={isSharing}
-            className="shrink-0"
-          >
-            <MessageCircle className="h-4 w-4" /> Send via WhatsApp
-          </Button>
-        </div>
-      </div>
-
-      <IvoContextActions
-        title="Proposal co-pilot"
-        description="Review the offer, pricing, tax treatment, and next step before sharing."
-        actions={[
-          {
-            label: "Review offer",
-            prompt: `Review proposal ${proposal.title}. Client: ${selectedClient?.name ?? "No client selected"}. Currency: ${currency}. Subtotal: ${formatMoney(subtotal, currency)}. Total: ${formatMoney(total, currency)}. Status: ${proposal.status}. Tax guidance: ${guidance.modeLabel} - ${guidance.summary}. Suggest improvements before I share it.`,
-            resources: [{ type: "proposal", id: proposal.id, label: proposal.title, subtitle: selectedClient?.name ?? "No client selected" }],
-          },
-          {
-            label: "Client email",
-            prompt: `Draft a warm, professional email to share proposal ${proposal.title} with ${selectedClient?.name ?? "the client"}. Mention the offer clearly and invite questions.`,
-            resources: [{ type: "proposal", id: proposal.id, label: proposal.title, subtitle: selectedClient?.name ?? "No client selected" }],
-          },
-          {
-            label: "Next steps",
-            prompt: `For proposal ${proposal.title}, recommend whether I should convert it to a project, contract, or invoice next. Use the proposal status, client, and pricing context.`,
-            resources: [{ type: "proposal", id: proposal.id, label: proposal.title, subtitle: selectedClient?.name ?? "No client selected" }],
-          },
-          ["accepted", "converted"].includes(proposal.status)
-            ? {
-                label: "What can I bill now?",
-                prompt: `For proposal ${proposal.title}, check its payment schedule: what's paid, what's invoiced, and what's ready to invoice now. Offer to prepare the next invoice for my approval.`,
-                resources: [{ type: "proposal", id: proposal.id, label: proposal.title, subtitle: selectedClient?.name ?? "No client selected" }],
-              }
-            : {
-                label: "Suggest a payment schedule",
-                prompt: `Suggest a payment schedule (deposit, milestones, balance) for proposal ${proposal.title}, total ${formatMoney(subtotal, currency)} before GST. Explain the reasoning briefly; I'll set it in the Payment schedule card below.`,
-                resources: [{ type: "proposal", id: proposal.id, label: proposal.title, subtitle: selectedClient?.name ?? "No client selected" }],
-              },
-        ]}
-      />
-
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="min-w-0 space-y-5">
+  const nextStepCard = (
           <Card
             className={cn(
               proposal.status === "accepted" &&
@@ -613,6 +534,89 @@ export function ProposalBuilderView({
               </div>
             </CardContent>
           </Card>
+  );
+
+  return (
+    <form ref={formRef} onSubmit={(event) => event.preventDefault()} noValidate className="space-y-5">
+      <div className="flex flex-col gap-4 border-b pb-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
+            <Link href="/dashboard/proposals">
+              <ArrowLeft className="h-4 w-4" /> Proposals
+            </Link>
+          </Button>
+          <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">Proposal builder</h1>
+          <p className="mt-1 text-muted-foreground">
+            Shape a lightweight offer, save drafts freely, then send the proposal by email or WhatsApp when it is ready.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end">
+          <Button type="button" onClick={saveDraft} disabled={isSaving} className="shrink-0">
+            {isSaving ? (
+              "Saving..."
+            ) : (
+              <>
+                <Save className="h-4 w-4" /> Save draft
+              </>
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={sendViaEmail}
+            disabled={isSendingEmail}
+            className="shrink-0"
+          >
+            <Mail className="h-4 w-4" /> Send via email
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={shareOnWhatsApp}
+            disabled={isSharing}
+            className="shrink-0"
+          >
+            <MessageCircle className="h-4 w-4" /> Send via WhatsApp
+          </Button>
+        </div>
+      </div>
+
+      <IvoContextActions
+        title="Proposal co-pilot"
+        description="Review the offer, pricing, tax treatment, and next step before sharing."
+        actions={[
+          {
+            label: "Review offer",
+            prompt: `Review proposal ${proposal.title}. Client: ${selectedClient?.name ?? "No client selected"}. Currency: ${currency}. Subtotal: ${formatMoney(subtotal, currency)}. Total: ${formatMoney(total, currency)}. Status: ${proposal.status}. Tax guidance: ${guidance.modeLabel} - ${guidance.summary}. Suggest improvements before I share it.`,
+            resources: [{ type: "proposal", id: proposal.id, label: proposal.title, subtitle: selectedClient?.name ?? "No client selected" }],
+          },
+          {
+            label: "Client email",
+            prompt: `Draft a warm, professional email to share proposal ${proposal.title} with ${selectedClient?.name ?? "the client"}. Mention the offer clearly and invite questions.`,
+            resources: [{ type: "proposal", id: proposal.id, label: proposal.title, subtitle: selectedClient?.name ?? "No client selected" }],
+          },
+          {
+            label: "Next steps",
+            prompt: `For proposal ${proposal.title}, recommend whether I should convert it to a project, contract, or invoice next. Use the proposal status, client, and pricing context.`,
+            resources: [{ type: "proposal", id: proposal.id, label: proposal.title, subtitle: selectedClient?.name ?? "No client selected" }],
+          },
+          ["accepted", "converted"].includes(proposal.status)
+            ? {
+                label: "What can I bill now?",
+                prompt: `For proposal ${proposal.title}, check its payment schedule: what's paid, what's invoiced, and what's ready to invoice now. Offer to prepare the next invoice for my approval.`,
+                resources: [{ type: "proposal", id: proposal.id, label: proposal.title, subtitle: selectedClient?.name ?? "No client selected" }],
+              }
+            : {
+                label: "Suggest a payment schedule",
+                prompt: `Suggest a payment schedule (deposit, milestones, balance) for proposal ${proposal.title}, total ${formatMoney(subtotal, currency)} before GST. Explain the reasoning briefly; I'll set it in the Payment schedule card below.`,
+                resources: [{ type: "proposal", id: proposal.id, label: proposal.title, subtitle: selectedClient?.name ?? "No client selected" }],
+              },
+        ]}
+      />
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="min-w-0 space-y-5">
+          {proposal.status === "accepted" ? nextStepCard : null}
 
           <Card>
             <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
@@ -839,6 +843,9 @@ export function ProposalBuilderView({
               </div>
             </CardContent>
           </Card>
+          {/* Until the client accepts, the editor comes first; converting a
+              draft is the rare path, so its panel sits after the fields. */}
+          {proposal.status !== "accepted" ? nextStepCard : null}
         </div>
 
         <aside className="min-w-0 xl:sticky xl:top-24 xl:self-start">

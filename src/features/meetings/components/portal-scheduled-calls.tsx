@@ -44,7 +44,7 @@ export function PortalScheduledCalls({
       <h2 className="text-sm font-semibold">Scheduled calls</h2>
       {meetings.length === 0 ? (
         <p className="rounded-lg border border-dashed bg-muted/20 p-6 text-center text-sm text-muted-foreground">
-          No calls scheduled yet. When your freelancer sets one up, you&apos;ll
+          No calls scheduled yet. When one is set up, you&apos;ll
           pick a time and join right here.
         </p>
       ) : (

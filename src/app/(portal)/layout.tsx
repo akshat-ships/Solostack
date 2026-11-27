@@ -65,7 +65,12 @@ export default async function PortalLayout({
     data: { user },
   } = await supabase.auth.getUser();
   const reqHeaders = await headers();
+  // x-pathname is set by our middleware on every request. `next-url` only
+  // exists on client-side navigations, so on a direct load (the link in the
+  // invite email) it was missing: the top bar fell back to "Portal / PORTAL"
+  // and a signed-out client was sent to /portal instead of their portal.
   const fromHeader =
+    reqHeaders.get("x-pathname") ??
     reqHeaders.get("next-url") ??
     reqHeaders.get("x-invoke-path") ??
     "/portal";
@@ -92,8 +97,8 @@ export default async function PortalLayout({
   }
 
   const activePortalId = portalIdFromPath(fromHeader);
-  let topBarTitle = "Portal";
-  let topBarSubtitle = "Portal";
+  let topBarTitle = "Client portals";
+  let topBarSubtitle: string | null = null;
   let topBarLogo: string | null = null;
   if (activePortalId) {
     // RLS: only portals this user is a member of.
@@ -117,10 +122,11 @@ export default async function PortalLayout({
       ? portal?.clients[0]
       : portal?.clients;
     topBarTitle =
-      client?.full_name ??
-      client?.business_name ??
       portal?.name ??
+      client?.business_name ??
+      client?.full_name ??
       topBarTitle;
+    if (portal) topBarSubtitle = "Client portal";
     // Track 3: a Business workspace's portal carries the freelancer's own brand.
     if (portal && (await resolveWhiteLabel(portal.owner_user_id, portal.organization_id))) {
       const admin = getAdminSupabase();
@@ -163,9 +169,9 @@ export default async function PortalLayout({
             )}
             <span className="min-w-0">
               <span className="block truncate leading-tight">{topBarTitle}</span>
-              <span className="block text-micro font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                {topBarSubtitle}
-              </span>
+              {topBarSubtitle ? (
+                <span className="block text-xs leading-tight text-muted-foreground">{topBarSubtitle}</span>
+              ) : null}
             </span>
           </Link>
           <div className="flex items-center gap-1.5 sm:gap-2">

@@ -217,7 +217,7 @@ export function ProposalPublicView({
         </div>
 
         <NextSteps />
-        <AcceptancePanel proposal={proposal} schedule={data.schedule} />
+        <AcceptancePanel proposal={proposal} schedule={data.schedule} sellerName={sellerName} />
       </section>
     </article>
   );
@@ -514,9 +514,11 @@ function PaymentSchedule({
 function AcceptancePanel({
   proposal,
   schedule,
+  sellerName,
 }: {
   proposal: PublicProposalData["proposal"];
   schedule: PublicProposalData["schedule"];
+  sellerName: string;
 }) {
   const deposit = schedule.find((m) => m.onAcceptance);
   const depositDue = deposit?.invoice && deposit.invoice.token && deposit.invoice.status !== "paid" ? deposit : null;
@@ -560,7 +562,8 @@ function AcceptancePanel({
   }
 
   return (
-    <div className="rounded-2xl bg-foreground p-6 text-background shadow-lg shadow-slate-900/10 sm:p-8">
+    <>
+    <div id="respond" className="scroll-mt-4 rounded-2xl bg-foreground p-6 text-background shadow-lg shadow-slate-900/10 sm:p-8">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <p className="text-xl font-semibold tracking-tight sm:text-2xl">
@@ -569,7 +572,7 @@ function AcceptancePanel({
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             {deposit
               ? `Accepting agrees to the payment schedule above. You'll get the ${deposit.label.toLowerCase()} invoice right away and can pay it here. It takes one click and is not an e-signature contract.`
-              : "Accepting lets the freelancer prepare the next step — contract, project, or invoice. It takes one click and is not an e-signature contract."}
+              : `Accepting lets ${sellerName} prepare the next step — contract, project, or invoice. It takes one click and is not an e-signature contract.`}
           </p>
         </div>
         <form action={acceptPublicProposalAction} className="shrink-0">
@@ -584,6 +587,19 @@ function AcceptancePanel({
         </form>
       </div>
     </div>
+    {/* Phones: the accept panel is at the very end of a long page; keep a
+        way to it in reach. It scrolls to the panel (which explains what
+        accepting means) rather than accepting in one tap. */}
+    <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
+      <a
+        href="#respond"
+        className="flex h-11 w-full items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background"
+      >
+        Review and accept
+      </a>
+    </div>
+    <div aria-hidden className="h-16 lg:hidden" />
+    </>
   );
 }
 

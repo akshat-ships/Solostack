@@ -169,7 +169,7 @@ export function ClientPortalShell({
       {/* ── Footer attribution ─────────────────────────────────────── */}
       <p className="mx-auto mt-10 max-w-[1400px] text-center text-xs text-muted-foreground/70 sm:text-left">
         {whiteLabel ? "A shared workspace between you and " : "Powered by Stackivo · A shared workspace between you and "}
-        {freelancerName ?? "your freelancer"}
+        {freelancerName ?? "your service provider"}
       </p>
 
       {/* ── Mobile bottom nav ──────────────────────────────────────── */}
@@ -462,7 +462,7 @@ export function ClientPortalHome({ data }: { data: ClientPortalProps }) {
             </Link>
           ) : (
             <p className="rounded-lg border border-dashed bg-muted/30 p-4 text-center text-xs text-muted-foreground">
-              No updates yet. Progress notes from your freelancer will appear here.
+              No updates yet. Progress notes will appear here.
             </p>
           )}
         </section>
@@ -598,7 +598,7 @@ export function ClientPortalInvoices({ data }: { data: ClientPortalProps }) {
             icon={CheckCircle2}
             label="Paid"
             title={paidAmountLabel}
-            meta="Payments recorded by your freelancer"
+            meta="Payments recorded so far"
             accent="emerald"
           />
         </section>
@@ -609,7 +609,7 @@ export function ClientPortalInvoices({ data }: { data: ClientPortalProps }) {
             <EmptyBlock
               icon={Receipt}
               title="No invoices yet"
-              text="Invoices shared by your freelancer will appear here."
+              text="Invoices shared with you will appear here."
             />
           ) : (
             <div className="mt-3 space-y-2">
@@ -672,7 +672,7 @@ export function ClientPortalProposals({ data }: { data: ClientPortalProps }) {
             <EmptyBlock
               icon={BookOpen}
               title="No proposals yet"
-              text="Proposals shared by your freelancer will appear here."
+              text="Proposals shared with you will appear here."
             />
           ) : (
             <div className="mt-3 space-y-2">
@@ -850,7 +850,7 @@ export function ClientPortalFiles({ data }: { data: ClientPortalProps }) {
             <EmptyBlock
               icon={Files}
               title="No files shared yet"
-              text="When your freelancer uploads delivery files, they will appear here."
+              text="Delivery files will appear here once they\u2019re shared."
             />
           ) : (
             <div
@@ -919,7 +919,7 @@ export function ClientPortalChat({ data }: { data: ClientPortalProps }) {
       brandLogoUrl={data.brandLogoUrl}
       whiteLabel={data.whiteLabel}
       title="Chat"
-      subtitle="Messages with your freelancer"
+      subtitle={freelancerName ? `Messages with ${freelancerName}` : "Messages"}
     >
       <MessagesPanel
         portalId={data.portalId}
@@ -1025,7 +1025,10 @@ function PortalActionCard({
 }
 
 function RecentActivity({ activity }: { activity: ClientPortalProps["activity"] }) {
+  // Internal failures and removals aren't the client's business.
+  const HIDDEN = new Set(["portal.invite_failed", "portal.member_revoked", "review.request_failed"]);
   const visible = [...activity]
+    .filter((item) => !HIDDEN.has(item.type))
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
     .slice(0, 6);
 
@@ -1049,7 +1052,7 @@ function RecentActivity({ activity }: { activity: ClientPortalProps["activity"] 
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-3">
                   <p className="text-xs font-semibold">
-                    {item.type.replace(/[._]/g, " ")}
+                    {activityLabel(item.type)}
                   </p>
                   <time
                     className="shrink-0 text-micro text-muted-foreground"
@@ -1415,4 +1418,34 @@ function relativeTime(iso: string): string {
   if (diffDays === 1) return "yesterday";
   if (diffDays < 7) return `${diffDays}d ago`;
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+/**
+ * Client-facing wording for portal activity. Raw event names
+ * ("portal member invited") read like a log file to a client.
+ */
+const ACTIVITY_LABELS: Record<string, string> = {
+  "portal.created": "Portal opened",
+  "portal.member_invited": "Someone was invited",
+  "portal.member_joined": "Someone joined",
+  "portal.renamed": "Portal renamed",
+  "contract.attached": "Contract shared",
+  "proposal.attached": "Proposal shared",
+  "invoice.attached": "Invoice shared",
+  "document.commented": "New comment",
+  "file.uploaded": "File shared",
+  "file.deleted": "File removed",
+  "meeting.requested": "Meeting requested",
+  "meeting.accepted": "Meeting confirmed",
+  "meeting.declined": "Meeting declined",
+  "meeting.completed": "Meeting held",
+  "message.posted": "New message",
+  "update.posted": "New update",
+  "review.request_sent": "Review requested",
+};
+
+function activityLabel(type: string): string {
+  if (ACTIVITY_LABELS[type]) return ACTIVITY_LABELS[type];
+  const words = type.replace(/[._]/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }

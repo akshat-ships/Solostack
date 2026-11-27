@@ -1,6 +1,5 @@
 import { after } from "next/server";
 import { notFound } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
 import { StackivoGrowthCta } from "@/components/marketing/stackivo-growth-cta";
 import { resolveWhiteLabel } from "@/features/white-label/server";
 import { ownerHasCustomBranding } from "@/features/billing/branding-check";
@@ -52,11 +51,7 @@ export default async function PublicProposalPage({ params }: Props) {
       logoUrl={data.logoUrl}
       accent={data.seller?.brand_color}
       whiteLabel={whiteLabel}
-      statusBadge={
-        <Badge variant="secondary" className="h-5 px-1.5 text-xs capitalize">
-          {data.proposal.status}
-        </Badge>
-      }
+      compactHeader
     >
       <div className="space-y-6">
         <ProposalPublicView data={data} pdfUrl={getProposalPdfShareUrl(token)} />

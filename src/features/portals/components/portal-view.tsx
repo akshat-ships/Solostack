@@ -1066,7 +1066,7 @@ function ClientMorePanel({
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <MoreRow icon={UserPlus} title="Profile" meta={client?.profile?.email ?? "Client access"} />
           <MoreRow icon={Bell} title="Notifications" meta="Portal alerts and reminders" />
-          <MoreRow icon={HelpCircle} title="Help & support" meta="Get help from your freelancer" />
+          <MoreRow icon={HelpCircle} title="Help & support" meta="Questions about this project" />
           <MoreRow icon={Info} title="Portal information" meta={portalName} />
         </div>
       </div>

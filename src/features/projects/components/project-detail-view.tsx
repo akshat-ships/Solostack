@@ -698,7 +698,7 @@ export function ProjectDetailView({
                   Team members with access to this project.
                 </p>
               </div>
-              <Button asChild size="sm" onClick={() => setAddCollaboratorDialogOpen(true)}>
+              <Button size="sm" onClick={() => setAddCollaboratorDialogOpen(true)}>
                 <Plus /> Add
               </Button>
             </div>
