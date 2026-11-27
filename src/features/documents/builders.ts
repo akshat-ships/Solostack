@@ -11,6 +11,7 @@ import "server-only";
  * lookup so anonymous viewers + outbound emails can still fetch a PDF.
  */
 
+import { applyMergeFieldsForReader, resolveMergeContext } from "@/features/templates/merge-fields";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import {
@@ -246,16 +247,28 @@ export async function buildProposalPdfDataByToken(
     .eq("public_token", token)
     .maybeSingle();
   if (!proposalRow) return null;
-  const proposal = proposalRow as unknown as ProposalRow;
-  const { data: itemsRows } = await admin
-    .from("proposal_items")
-    .select("*")
-    .eq("proposal_id", proposal.id)
-    .order("sort_order", { ascending: true });
-  const [seller, client] = await Promise.all([
-    fetchSellerProfile(proposal.user_id, admin),
-    proposal.client_id ? fetchClient(proposal.client_id, admin) : null,
+  const rawProposal = proposalRow as unknown as ProposalRow;
+  const [{ data: rawItems }, seller, client, { data: projectRow }] = await Promise.all([
+    admin
+      .from("proposal_items")
+      .select("*")
+      .eq("proposal_id", rawProposal.id)
+      .order("sort_order", { ascending: true }),
+    fetchSellerProfile(rawProposal.user_id, admin),
+    rawProposal.client_id ? fetchClient(rawProposal.client_id, admin) : null,
+    rawProposal.project_id
+      ? admin.from("projects").select("name").eq("id", rawProposal.project_id).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  // Same token filling as the public proposal page, so the PDF matches it.
+  const mergeCtx = resolveMergeContext({
+    client: client ? { fullName: client.full_name, businessName: client.business_name, email: client.email } : null,
+    project: projectRow ? { name: (projectRow as { name?: string | null }).name } : null,
+    seller: seller ? { businessName: seller.business_name, companyName: seller.company_name, fullName: seller.full_name } : null,
+    currency: rawProposal.currency,
+  });
+  const proposal = applyMergeFieldsForReader(rawProposal, mergeCtx);
+  const itemsRows = applyMergeFieldsForReader(rawItems ?? [], mergeCtx);
   const customBranding = await userCanCustomizeBranding(proposal.user_id, admin);
   const logoUrl = customBranding ? await fetchBrandMarkDataUrl(seller, admin) : null;
 

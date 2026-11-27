@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -378,6 +379,7 @@ export function ProjectDetailView({
 
               {proposals.length === 0 ? (
                 <EmptyState
+                  compact
                   icon={FileText}
                   title="No proposals yet"
                   description="Send a proposal to move this engagement forward."
@@ -436,6 +438,7 @@ export function ProjectDetailView({
 
               {contracts.length === 0 ? (
                 <EmptyState
+                  compact
                   icon={FileSignature}
                   title="No contracts yet"
                   description="Convert an accepted proposal, or create one from scratch."
@@ -496,6 +499,7 @@ export function ProjectDetailView({
 
               {welcomeDocs.length === 0 ? (
                 <EmptyState
+                  compact
                   icon={BookOpen}
                   title="No welcome docs yet"
                   description="Send a warm, branded onboarding guide to your client."
@@ -552,6 +556,7 @@ export function ProjectDetailView({
 
               {invoices.length === 0 ? (
                 <EmptyState
+                  compact
                   icon={FileText}
                   title="No invoices linked yet"
                   description="Create an invoice and tag it with this project to see it here."
@@ -613,7 +618,7 @@ export function ProjectDetailView({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-semibold">
-                    Costs & Profitability
+                    Costs and profit
                   </h2>
                   <p className="text-xs text-muted-foreground">
                     Track project costs and see profitability at a glance.
@@ -621,32 +626,43 @@ export function ProjectDetailView({
                 </div>
                 <Button asChild size="sm">
                   <a href={`/dashboard/projects/${project.id}/costs/new`}>
-                    <Plus /> Add Cost
+                    <Plus /> Add cost
                   </a>
                 </Button>
               </div>
 
               {profitability && (
-                <div className="grid gap-4 md:grid-cols-4">
-                  <div className="rounded-lg border p-4">
-                    <p className="text-sm text-muted-foreground">Revenue</p>
-                    <p className="text-2xl font-bold">{formatMoney(profitability.revenue, "INR")}</p>
+                // A narrow side column: a 2×2 list reads better than four
+                // squeezed boxes, and margin/red only mean something once
+                // there are costs.
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg border p-4">
+                  <div className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">Revenue</dt>
+                    <dd className="truncate text-lg font-semibold tabular-nums">{formatMoney(profitability.revenue, "INR")}</dd>
                   </div>
-                  <div className="rounded-lg border p-4">
-                    <p className="text-sm text-muted-foreground">Costs</p>
-                    <p className="text-2xl font-bold text-destructive">{formatMoney(profitability.costs, "INR")}</p>
+                  <div className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">Costs</dt>
+                    <dd className="truncate text-lg font-semibold tabular-nums">{formatMoney(profitability.costs, "INR")}</dd>
                   </div>
-                  <div className="rounded-lg border p-4">
-                    <p className="text-sm text-muted-foreground">Profit</p>
-                    <p className={`text-2xl font-bold ${profitability.profit >= 0 ? "text-success" : "text-destructive"}`}>
+                  <div className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">Profit</dt>
+                    <dd
+                      className={cn(
+                        "truncate text-lg font-semibold tabular-nums",
+                        profitability.profit > 0 && "text-success-strong",
+                        profitability.profit < 0 && "text-destructive",
+                      )}
+                    >
                       {formatMoney(profitability.profit, "INR")}
-                  </p>
-                </div>
-                <div className="rounded-lg border p-4">
-                  <p className="text-sm text-muted-foreground">Margin</p>
-                  <p className="text-2xl font-bold">{profitability.margin.toFixed(1)}%</p>
-                </div>
-              </div>
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">Margin</dt>
+                    <dd className="truncate text-lg font-semibold tabular-nums">
+                      {profitability.revenue > 0 && profitability.costs > 0 ? `${profitability.margin.toFixed(1)}%` : "—"}
+                    </dd>
+                  </div>
+                </dl>
             )}
 
             {costs.length === 0 && !profitability ? (

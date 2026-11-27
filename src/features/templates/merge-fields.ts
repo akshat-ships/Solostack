@@ -93,3 +93,37 @@ export function applyMergeFieldsDeep<T>(value: T, ctx: MergeContext): T {
   }
   return value;
 }
+
+/**
+ * What a client reads when a token can't be resolved (e.g. no project
+ * chosen). Never show `{{project_name}}` to a client.
+ */
+const READER_FALLBACKS: Record<string, string> = {
+  client_name: "your team",
+  client_company: "your company",
+  project_name: "this project",
+  business_name: "our team",
+  freelancer_name: "our team",
+};
+
+/**
+ * For anything a client reads or receives (public pages, PDFs, invoices made
+ * from a proposal): fill tokens from `ctx`, fall back to plain wording for
+ * empty ones, and drop any token still left.
+ */
+export function applyMergeFieldsForReader<T>(value: T, ctx: MergeContext): T {
+  const filled: MergeContext = { ...ctx };
+  for (const [k, v] of Object.entries(READER_FALLBACKS)) if (!filled[k]) filled[k] = v;
+  return stripTokensDeep(applyMergeFieldsDeep(value, filled));
+}
+
+function stripTokensDeep<T>(value: T): T {
+  if (typeof value === "string") return value.replace(MERGE_TOKEN_RE, "") as unknown as T;
+  if (Array.isArray(value)) return value.map((v) => stripTokensDeep(v)) as unknown as T;
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) out[k] = stripTokensDeep(v);
+    return out as T;
+  }
+  return value;
+}

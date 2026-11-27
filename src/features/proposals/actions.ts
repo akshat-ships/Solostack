@@ -34,6 +34,7 @@ import { BUILTIN_TEMPLATES, type ProposalTemplateContent } from "@/features/temp
 import {
   applyMergeFields,
   applyMergeFieldsDeep,
+  applyMergeFieldsForReader,
 } from "@/features/templates/merge-fields";
 import { resolveMergeContextForUser } from "@/features/templates/merge-context";
 import { freezeScheduleAmounts, loadSchedule, raiseMilestoneInvoice, scheduleAddsUp } from "./schedule/server";
@@ -353,6 +354,17 @@ export async function saveProposalBuilderAction(
 
   const userId = await requireUserId();
   const supabase = await getServerSupabase();
+  // A proposal made from a template before the client was picked keeps its
+  // {{client_name}} / {{project_name}} tokens; fill them now that the
+  // builder knows who it's for (unresolved ones stay for a later save).
+  const mergeCtx = await resolveMergeContextForUser({
+    userId,
+    clientId: parsed.data.clientId ?? null,
+    projectId: parsed.data.projectId ?? null,
+    currency: parsed.data.currency,
+  });
+  parsed.data = applyMergeFieldsDeep(parsed.data, mergeCtx);
+  parsedItems.data = applyMergeFieldsDeep(parsedItems.data, mergeCtx);
   const subtotal = Math.round(
     parsedItems.data.reduce(
       (sum, item) => sum + item.quantity * item.unitPrice,
@@ -722,9 +734,17 @@ async function loadOwnedProposal(input: { id: string; userId: string }) {
       .order("sort_order", { ascending: true }),
   ]);
   if (!proposal) return null;
+  const row = proposal as unknown as ProposalRow;
+  // Whatever gets converted lands in client-facing documents: no raw tokens.
+  const ctx = await resolveMergeContextForUser({
+    userId: input.userId,
+    clientId: row.client_id,
+    projectId: row.project_id,
+    currency: row.currency,
+  });
   return {
-    proposal: proposal as unknown as ProposalRow,
-    items: ((items as unknown as ProposalItemRow[]) ?? []),
+    proposal: applyMergeFieldsForReader(row, ctx),
+    items: applyMergeFieldsForReader((items as unknown as ProposalItemRow[]) ?? [], ctx),
   };
 }
 
@@ -964,7 +984,9 @@ export async function convertProposalToInvoiceAction(input: {
       currency: loaded.proposal.currency,
       status: "draft",
       discount: 0,
-      notes: loaded.proposal.scope ?? undefined,
+      // The proposal's write-up ("Understanding", "Approach"…) is a pitch,
+      // not invoice notes; point back to it instead of pasting it in.
+      notes: `As agreed in the proposal "${loaded.proposal.title}".`,
       terms: loaded.proposal.terms ?? profileRow?.invoice_default_terms ?? undefined,
       hsnSac: profileRow?.invoice_default_hsn_sac ?? undefined,
       lines,

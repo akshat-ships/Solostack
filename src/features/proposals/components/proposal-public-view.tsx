@@ -178,7 +178,7 @@ export function ProposalPublicView({
               {guidance.publicNote}
             </MiniPanel>
             <MiniPanel icon={ListChecks} title="After acceptance">
-              The freelancer can turn this into a contract, project, or invoice without repeating
+              {sellerName} can turn this into a contract, project, or invoice without repeating
               the details.
             </MiniPanel>
           </div>
@@ -216,7 +216,7 @@ export function ProposalPublicView({
           </SectionPanel>
         </div>
 
-        <NextSteps />
+        <NextSteps sellerName={sellerName} />
         <AcceptancePanel proposal={proposal} schedule={data.schedule} sellerName={sellerName} />
       </section>
     </article>
@@ -430,7 +430,7 @@ function TextBlock({ value, empty }: { value: string | null; empty: string }) {
   );
 }
 
-function NextSteps() {
+function NextSteps({ sellerName }: { sellerName: string }) {
   const steps = [
     {
       title: "Accept proposal",
@@ -438,7 +438,7 @@ function NextSteps() {
     },
     {
       title: "Prepare next document",
-      body: "The freelancer can convert this into a contract, project, or invoice.",
+      body: `${sellerName} can convert this into a contract, project, or invoice.`,
     },
     {
       title: "Kickoff",
@@ -553,7 +553,7 @@ function AcceptancePanel({
             <p className="mt-1 leading-6">
               {deposit?.invoice?.status === "paid"
                 ? `${deposit.label} received — thank you. Work can begin.`
-                : "This proposal has been acknowledged. The freelancer can now move it into a contract, project, or invoice."}
+                : `This proposal has been acknowledged. ${sellerName} can now move it into a contract, project, or invoice.`}
             </p>
           </div>
         </div>

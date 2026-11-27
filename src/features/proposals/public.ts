@@ -1,5 +1,6 @@
 import "server-only";
 
+import { applyMergeFieldsForReader, resolveMergeContext } from "@/features/templates/merge-fields";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import type {
   ClientRow,
@@ -82,12 +83,22 @@ export async function getPublicProposal(
     (await createSignedStorageUrl("branding-assets", sellerRow?.logo_url, admin)) ??
     (await createSignedStorageUrl("branding-assets", sellerRow?.brand_icon_url, admin));
 
+  const clientRow = (client as unknown as ClientRow | null) ?? null;
+  const projectRow = (project as unknown as ProjectRow | null) ?? null;
+  // Fill {{client_name}}-style tokens for the reader; a proposal created
+  // from a template before its client was chosen still carries them.
+  const ctx = resolveMergeContext({
+    client: clientRow ? { fullName: clientRow.full_name, businessName: clientRow.business_name, email: clientRow.email } : null,
+    project: projectRow ? { name: projectRow.name } : null,
+    seller: sellerRow ? { businessName: sellerRow.business_name, companyName: sellerRow.company_name, fullName: sellerRow.full_name } : null,
+    currency: proposal.currency,
+  });
   return {
-    proposal,
-    items: ((items as unknown as ProposalItemRow[]) ?? []),
+    proposal: applyMergeFieldsForReader(proposal, ctx),
+    items: applyMergeFieldsForReader((items as unknown as ProposalItemRow[]) ?? [], ctx),
     seller: sellerRow,
-    client: (client as unknown as ClientRow | null) ?? null,
-    project: (project as unknown as ProjectRow | null) ?? null,
+    client: clientRow,
+    project: projectRow,
     logoUrl,
     schedule,
   };
