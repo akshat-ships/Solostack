@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useState, useEffect, useCallback } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PageHeader } from "@/components/shared/page-header";
 import { SEAT_LIMITS } from "@/features/subscription/plans";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -402,6 +403,8 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
     { id: "activity", label: "Activity", icon: Activity },
     { id: "advanced", label: "Advanced", icon: Settings },
   ].filter(t => {
+    // Plans are paused, so Billing only led to a page that bounces to Profile.
+    if (t.id === "billing") return false;
     if (["advanced", "security"].includes(t.id) && !is_owner) return false;
     if (["billing", "integrations", "api", "webhooks"].includes(t.id) && !isAdmin) return false;
     return true;
@@ -409,22 +412,19 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">{org.name}</h1>
-            <Badge variant="secondary">{org.slug}</Badge>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {member_count} member{member_count !== 1 ? "s" : ""} · {user_role.charAt(0).toUpperCase() + user_role.slice(1)}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Workspace settings"
+        description={`${org.name} · ${member_count} member${member_count !== 1 ? "s" : ""}`}
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <a href={`/dashboard/organizations/${org.id}`}>Back to team</a>
+          </Button>
+        }
+      />
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-[repeat(auto-fit,minmax(120px,1fr))]">
+        <TabsList className="h-auto max-w-full flex-wrap justify-start">
           {tabs.map((tab) => (
             <TabsTrigger key={tab.id} value={tab.id} className="gap-2">
               <tab.icon className="h-4 w-4" />

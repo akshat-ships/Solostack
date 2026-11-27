@@ -79,7 +79,8 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
   // one-person workspace — profitability is all dashes until there's data.
   const [activeTab, setActiveTab] = useState(() => {
     const requested = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
-    const valid = ["overview", "members", "invitations", "branding", "billing", "advanced"];
+    // Billing is hidden while plans are paused (its links led nowhere).
+    const valid = ["overview", "members", "invitations", "branding", "advanced"];
     if (requested && valid.includes(requested)) return requested;
     return initialData.member_count <= 1 ? "members" : "overview";
   });
@@ -260,7 +261,6 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
           <TabsTrigger value="members">Members</TabsTrigger>
           <TabsTrigger value="invitations">Invitations</TabsTrigger>
           <TabsTrigger value="branding">Branding</TabsTrigger>
-          <TabsTrigger value="billing">Billing</TabsTrigger>
           <TabsTrigger value="advanced">Advanced</TabsTrigger>
         </TabsList>
 
@@ -359,28 +359,22 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
             </Card>
           )}
 
-          {profitabilityLoading && (
-            <Card>
-              <CardContent className="py-12 text-center">
-                <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
-                <p className="mt-2 text-sm text-muted-foreground">Loading profitability…</p>
-              </CardContent>
-            </Card>
-          )}
         </TabsContent>
 
         {/* MEMBERS TAB */}
         <TabsContent value="members" className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-lg font-semibold">Members ({member_count})</h3>
-              <p className="text-sm text-muted-foreground">Invite team members and manage their roles</p>
+              <h2 className="text-base font-semibold">Members</h2>
+              <p className="text-sm text-muted-foreground">
+                {member_count} of {getSeatLimit(subscription?.plan)} seats used. Invite people and choose what they can do.
+              </p>
             </div>
             <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
               <DialogTrigger asChild>
-                <Button>
+                <Button size="sm">
                   <UserPlus className="mr-2 h-4 w-4" />
-                  Invite Member
+                  Invite member
                 </Button>
               </DialogTrigger>
               <DialogContent>
@@ -450,14 +444,11 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
                             <div>
                               <p className="font-medium">{member.user_name || "Unknown"}</p>
                               <p className="text-sm text-muted-foreground">{member.user_email}</p>
-                              {member.user_id === org.owner_user_id && (
-                                <Badge variant="default" className="mt-1 text-xs">Owner</Badge>
-                              )}
                             </div>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={getRoleBadgeVariant(member.role)}>{member.role}</Badge>
+                          <Badge variant={getRoleBadgeVariant(member.role)} className="capitalize">{member.role}</Badge>
                         </TableCell>
                         <TableCell>
                           {member.joined_at ? (
@@ -567,7 +558,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
                 ].map(({ role, desc }) => (
                   <div key={role} className="space-y-1 p-3 rounded-lg border bg-muted/30">
                     <div className="flex items-center gap-2">
-                      <Badge variant={getRoleBadgeVariant(role)}>{role}</Badge>
+                      <Badge variant={getRoleBadgeVariant(role)} className="capitalize">{role}</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground">{desc}</p>
                   </div>
@@ -777,7 +768,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>Billing & Subscription</CardTitle>
+                  <CardTitle>Billing and subscription</CardTitle>
                   <CardDescription>Manage your organization&apos;s plan and payment method.</CardDescription>
                 </div>
                 <CreditCard className="h-6 w-6 text-muted-foreground" />
