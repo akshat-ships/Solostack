@@ -5,7 +5,13 @@ import {
   SettingsNavMobile,
 } from "@/features/settings/components/settings-nav";
 
-export const metadata: Metadata = { title: "Settings" };
+import { siteConfig } from "@/config/site";
+
+// A plain-string title here would drop the root "%s · Stackivo" template for
+// every settings page below it, so re-declare it.
+export const metadata: Metadata = {
+  title: { default: "Settings", template: `%s · ${siteConfig.name}` },
+};
 
 export default function SettingsLayout({
   children,
