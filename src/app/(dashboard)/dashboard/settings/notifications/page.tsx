@@ -4,7 +4,7 @@ import { getGmailSendAsState } from "@/features/email/gmail-sender";
 import { GmailSendAsCard } from "@/features/email/components/gmail-send-as-card";
 import { NotificationSettingsPage } from "./notifications-form";
 
-export const metadata = { title: "Notifications - Stackivo" };
+export const metadata = { title: "Notifications settings" };
 export const dynamic = "force-dynamic";
 
 export default async function NotificationsSettingsPage() {

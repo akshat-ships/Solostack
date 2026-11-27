@@ -9,7 +9,7 @@ import { listMyConnections } from "@/features/payments/connections";
 import { PaymentConnectionsCard } from "@/features/payments/components/payment-connections-card";
 
 export const metadata = {
-  title: "Payments - Stackivo",
+  title: "Payments settings",
   description:
     "Set up domestic UPI payments and international payment connections.",
 };

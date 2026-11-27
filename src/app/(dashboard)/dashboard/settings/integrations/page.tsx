@@ -6,7 +6,7 @@ import { getCalendarConnection, isGoogleConfigured } from "@/features/scheduling
 import { getServerSupabase } from "@/lib/supabase/server";
 import { SettingsSection } from "@/features/settings/components/settings-section";
 
-export const metadata = { title: "Integrations - Stackivo" };
+export const metadata = { title: "Integrations settings" };
 export const dynamic = "force-dynamic";
 
 const RETURN_TO = "/dashboard/settings/integrations";

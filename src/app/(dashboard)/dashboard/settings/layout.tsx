@@ -1,8 +1,11 @@
 import * as React from "react";
+import type { Metadata } from "next";
 import {
   SettingsNavDesktop,
   SettingsNavMobile,
 } from "@/features/settings/components/settings-nav";
+
+export const metadata: Metadata = { title: "Settings" };
 
 export default function SettingsLayout({
   children,
