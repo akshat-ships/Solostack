@@ -4,7 +4,7 @@ import { FileText, FolderKanban, UserPlus } from "lucide-react";
 
 import { ActivityTimeline } from "@/components/dashboard/activity-timeline";
 import { BusinessCommandCenterLazy } from "@/components/dashboard/business-command-center-lazy";
-import { QuickActions } from "@/components/dashboard/quick-actions";
+import { ReferralNudge } from "@/features/referral/components/referral-card";
 import { RecentClients } from "@/components/dashboard/recent-clients";
 import { RecentInvoices } from "@/components/dashboard/recent-invoices";
 import { UpcomingReminders } from "@/components/dashboard/upcoming-reminders";
@@ -100,16 +100,21 @@ async function AutomationSection() {
   );
 }
 
-async function BottomGridSection() {
+// Quick actions was removed: every shortcut in it (new invoice, add client,
+// log time, send reminder) is already in the header, sidebar, mobile "+"
+// and ⌘K. Its referral nudge keeps a spot here.
+async function BottomGridSection({ referralCode }: { referralCode: string | null }) {
   const [{ recentClients }, { reminders }] = await Promise.all([
     getRecentClientsSnapshot(),
     getRemindersSnapshot(),
   ]);
   return (
-    <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid items-start gap-4 sm:grid-cols-2">
       <RecentClients items={recentClients} />
-      <QuickActions />
-      <UpcomingReminders items={reminders} />
+      <div className="space-y-4">
+        <UpcomingReminders items={reminders} />
+        {referralCode ? <ReferralNudge code={referralCode} /> : null}
+      </div>
     </div>
   );
 }
@@ -206,8 +211,8 @@ function AutomationSkeleton() {
 
 function BottomGridSkeleton() {
   return (
-    <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {Array.from({ length: 3 }).map((_, i) => (
+    <div className="grid items-start gap-4 sm:grid-cols-2">
+      {Array.from({ length: 2 }).map((_, i) => (
         <div key={i} className="rounded-lg border bg-card p-5">
           <Skeleton className="mb-4 h-4 w-28" />
           <div className="space-y-3">
@@ -283,11 +288,18 @@ export default async function DashboardPage() {
         </>
       ) : (
         <>
+          {/* What needs you first: the brief, then what Ivo already drafted. */}
           <Suspense fallback={<Skeleton className="h-40 w-full rounded-lg" />}>
             <MoneyBriefSection />
           </Suspense>
 
-          {/* KPI tiles + revenue chart — fast DB aggregates */}
+          <Suspense fallback={<AutomationSkeleton />}>
+            <AutomationSection />
+          </Suspense>
+
+          {profile ? <ProfileCompletenessAlert profile={profile} /> : null}
+
+          {/* How the business is doing */}
           <Suspense fallback={<KpiSkeleton />}>
             <KpiSection />
           </Suspense>
@@ -296,20 +308,12 @@ export default async function DashboardPage() {
             <FreePlanBanner clientsUsed={profile?.lifetimeClientsCreated ?? 0} />
           ) : null}
 
-          {profile ? <ProfileCompletenessAlert profile={profile} /> : null}
-
-          {/* Recent invoices + activity — hydration waterfall */}
           <Suspense fallback={<FeedSkeleton />}>
             <FeedSection />
           </Suspense>
 
-          <Suspense fallback={<AutomationSkeleton />}>
-            <AutomationSection />
-          </Suspense>
-
-          {/* Recent clients + quick actions + reminders */}
           <Suspense fallback={<BottomGridSkeleton />}>
-            <BottomGridSection />
+            <BottomGridSection referralCode={profile?.referralCode ?? null} />
           </Suspense>
         </>
       )}

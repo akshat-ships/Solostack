@@ -25,6 +25,12 @@ interface InvoiceShareButtonsProps {
   clientPhone?: string | null;
   /** Pre-populated if the token already exists — avoids an extra round-trip. */
   publicToken?: string | null;
+  /**
+   * Off for unpaid invoices: the Reminders card has the WhatsApp button that
+   * matters there (amount due, days late, pay link) — three WhatsApp buttons
+   * on one page was confusing.
+   */
+  showWhatsApp?: boolean;
 }
 
 export function InvoiceShareButtons({
@@ -34,6 +40,7 @@ export function InvoiceShareButtons({
   clientName,
   clientPhone,
   publicToken: initialToken,
+  showWhatsApp = true,
 }: InvoiceShareButtonsProps) {
   const { profile } = useProfile();
   const [pending, setPending] = React.useState<"copy" | "whatsapp" | null>(null);
@@ -105,6 +112,7 @@ export function InvoiceShareButtons({
         <span className="sm:hidden">Link</span>
       </Button>
 
+      {showWhatsApp ? (
       <Button
         variant="outline"
         size="sm"
@@ -121,6 +129,7 @@ export function InvoiceShareButtons({
         <span className="hidden sm:inline">WhatsApp</span>
         <span className="sm:hidden">WA</span>
       </Button>
+      ) : null}
     </>
   );
 }

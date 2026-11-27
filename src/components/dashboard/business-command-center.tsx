@@ -61,8 +61,6 @@ export function BusinessCommandCenter({
   weeklyBillableAmount = 0,
   revenueSeries,
 }: BusinessCommandCenterProps) {
-  const overdueShare =
-    outstanding > 0 ? Math.min(100, (overdueAmount / outstanding) * 100) : 0;
   const collectedShare =
     collectedAllTime + outstanding > 0
       ? Math.round((collectedAllTime / (collectedAllTime + outstanding)) * 100)
@@ -155,24 +153,8 @@ export function BusinessCommandCenter({
             </div>
 
             <div className="grid grid-cols-2 gap-x-5 border-t border-border/60">
-              <Metric
-                icon={ReceiptText}
-                label="Outstanding"
-                value={formatINR(outstanding, { compact: true })}
-                note="Issued but unpaid"
-                tone={outstanding > 0 ? "warning" : "muted"}
-              />
-              <Metric
-                icon={AlertTriangle}
-                label="Overdue"
-                value={formatINR(overdueAmount, { compact: true })}
-                note={
-                  outstanding > 0
-                    ? `${overdueShare.toFixed(0)}% of receivables`
-                    : "Nothing past due"
-                }
-                tone={overdueAmount > 0 ? "danger" : "muted"}
-              />
+              {/* Outstanding / overdue live in the money brief right above —
+                  repeating them here showed the same two numbers twice. */}
               <Metric
                 icon={FolderKanban}
                 label="Active work"
@@ -206,6 +188,7 @@ export function BusinessCommandCenter({
             </div>
             <div className="flex items-center gap-2 border-l border-border pl-3 text-xs">
               <Wallet className="h-3.5 w-3.5 text-primary" />
+              <span className="text-muted-foreground">This month</span>
               <span className="font-mono font-semibold tabular-nums">
                 {formatINR(currentMonth, { compact: true })}
               </span>

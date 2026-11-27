@@ -135,9 +135,8 @@ export default async function InvoiceDetailPage({
     ...(!readOnly && pendingClaim
       ? [{ label: "Confirm reported payment", moneyAction: { action: "payment_claim.confirm" as const, entityId: pendingClaim.id, params: {} } }]
       : []),
-    ...(!readOnly && isOpenInvoice && settlement.payableNow > 0
-      ? [{ label: "WhatsApp reminder", moneyAction: { action: "invoice.whatsapp_reminder" as const, entityId: invoice.id, params: {} } }]
-      : []),
+    // No "WhatsApp reminder" here: the Reminders card below has it, with the
+    // same message. One WhatsApp button per page.
     {
       label: "Explain invoice",
       prompt: `Explain invoice ${invoice.invoiceNumber}. Client: ${client ? getClientDisplayName(client) : "No client"}. Status: ${invoice.status}. Total: ${formatMoney(invoice.totalAmount, cur)}. Received: ${formatMoney(paidAmount, cur)}. TDS recorded: ${formatMoney(tdsDeducted, cur)}. Credited: ${formatMoney(Number(invoice.creditedAmount) || 0, cur)}. Balance due: ${formatMoney(balanceDue, cur)} (cash payable now ${formatMoney(settlement.payableNow, cur)}). Tax mode: ${invoice.taxMode}. Export: ${isExport ? "yes" : "no"}. MSME: ${invoice.msmeApplicable ? `yes, 45-day limit ${fmtDate(invoice.msmeDueDate)}` : "no"}. Payment report pending: ${pendingClaim ? "yes" : "no"}. Tell me what needs attention.`,
@@ -233,6 +232,7 @@ export default async function InvoiceDetailPage({
             clientName={client ? getClientDisplayName(client) : null}
             clientPhone={client?.phone ?? null}
             publicToken={invoice.publicToken}
+            showWhatsApp={!reminderView.whatsappHref}
           />
           <Button asChild variant="outline" size="sm" className="flex-1 sm:flex-none">
             <a

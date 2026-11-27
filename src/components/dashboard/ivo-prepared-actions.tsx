@@ -114,7 +114,9 @@ export function IvoPreparedActions() {
 
   // Nothing prepared and nothing loading → render nothing; the dashboard
   // stays clean instead of showing an empty shell.
-  if (actions !== null && actions.length === 0) return null;
+  // While loading render nothing too: this sits right under the money brief,
+  // and a "Checking…" card that then vanishes made the page jump.
+  if (actions === null || actions.length === 0) return null;
 
   return (
     <Card className="overflow-hidden border-border/70">
@@ -128,11 +130,7 @@ export function IvoPreparedActions() {
         </CardDescription>
       </CardHeader>
       <CardContent className="p-4">
-        {actions === null ? (
-          <p className="px-1 py-2 text-sm text-muted-foreground">
-            Checking what can be prepared…
-          </p>
-        ) : (
+        {(
           <div className="space-y-3">
             {actions.map((action) => {
               const open = openId === action.id;
