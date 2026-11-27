@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { Check, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getSharedInvoice, recordInvoiceView } from "@/features/share/server";
@@ -189,7 +190,7 @@ export default async function PublicInvoicePage({ params }: Props) {
   const statusLabel = clientFacingInvoiceStatus(status);
 
   return (
-    <div className="min-h-svh bg-muted">
+    <div className={cn("min-h-svh bg-muted", !isPaid && !isCancelled && payableNow > 0 && "pb-20 lg:pb-0")}>
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
 
         {/* Top bar — sender identity + PDF download */}
@@ -581,7 +582,7 @@ export default async function PublicInvoicePage({ params }: Props) {
           </div>
 
           {/* ── SIDEBAR ──────────────────────────────────────────────── */}
-          <aside className="space-y-4">
+          <aside id="pay" className="scroll-mt-4 space-y-4">
             {isCancelled ? (
               <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
                 <p className="text-sm font-semibold text-foreground">Invoice cancelled</p>
@@ -687,10 +688,38 @@ export default async function PublicInvoicePage({ params }: Props) {
           )}
         </footer>
       </div>
+
+      {/* Phones: the pay panel sits below the whole invoice (~2 screens
+          down), so keep the one action the client came for in reach. */}
+      {!isPaid && !isCancelled && payableNow > 0 ? (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden">
+          <a
+            href="#pay"
+            className="flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold"
+            style={{ backgroundColor: accent, color: readableOn(accent) }}
+          >
+            Pay {amountFormatted}
+          </a>
+        </div>
+      ) : null}
     </div>
   );
 }
 
 function fmt(value: number, currency: string): string {
   return formatCurrencyAmount(value, currency);
+}
+
+/** White or near-black text, whichever reads on the brand colour (WCAG luminance). */
+function readableOn(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return "#ffffff";
+  const n = parseInt(m[1], 16);
+  const lin = (c: number) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  // Contrast vs white is 1.05/(L+0.05); vs #111 is (L+0.05)/0.0559.
+  return 1.05 / (L + 0.05) >= (L + 0.05) / 0.0559 ? "#ffffff" : "#111111";
 }

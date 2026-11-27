@@ -33,7 +33,7 @@ export function RecentClients({ items }: { items: ClientFeedItem[] }) {
       <CardContent className="flex-1 px-2 pb-2">
         {items.length === 0 ? (
           <div className="px-2">
-            <EmptyState
+            <EmptyState compact
               icon={Users}
               title="No clients yet"
               description="Add your first client to start invoicing and tracking work."

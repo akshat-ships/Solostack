@@ -42,6 +42,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { formatINR, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ClientInsight } from "@/features/clients/insights";
+import { StatStrip } from "@/components/shared/stat-strip";
 import { getStateName } from "@/features/gst/state-codes";
 import { IvoContextActions } from "@/features/ai-workflows/components/ivo-context-actions";
 import type { IvoResourceReference } from "@/features/ai-workflows/resource-mentions";
@@ -59,6 +60,9 @@ interface ClientProfileViewProps {
   metrics: {
     invoiceCount: number;
     paidTotal: number;
+    outstandingTotal: number;
+    overdueTotal: number;
+    overdueCount: number;
   };
   /** Recent invoices for this client — drives the activity feed. */
   recentInvoices?: InvoiceRecord[];
@@ -182,7 +186,7 @@ export function ClientProfileView({
                   </span>
                 ) : (
                   <span className="rounded-full bg-muted px-2 py-0.5 text-micro font-semibold uppercase tracking-wider text-muted-foreground">
-                    Unregistered
+                    No GSTIN
                   </span>
                 )}
               </div>
@@ -282,27 +286,41 @@ export function ClientProfileView({
         ]}
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatTile
-          label="Paid invoices"
-          value={String(metrics.invoiceCount)}
-        />
-        <StatTile
-          label="Paid to date"
-          value={formatINR(metrics.paidTotal)}
-        />
-        <StatTile
-          label="Average invoice"
-          value={formatINR(
-            metrics.invoiceCount > 0 ? metrics.paidTotal / metrics.invoiceCount : 0,
-          )}
-          subtle={metrics.invoiceCount === 0}
-        />
-      </div>
+      {/* What they owe comes first; it used to be a small chip below. */}
+      <StatStrip
+        items={[
+          {
+            label: "Outstanding",
+            value: formatINR(metrics.outstandingTotal),
+            helper: metrics.outstandingTotal > 0 ? "Sent, not yet paid" : "Nothing open",
+          },
+          {
+            label: "Overdue",
+            value: formatINR(metrics.overdueTotal),
+            helper:
+              metrics.overdueCount > 0
+                ? `${metrics.overdueCount} invoice${metrics.overdueCount === 1 ? "" : "s"} past due`
+                : "Nothing past due",
+            tone: metrics.overdueTotal > 0 ? "danger" : "default",
+          },
+          {
+            label: "Paid to date",
+            value: formatINR(metrics.paidTotal),
+            helper: `${metrics.invoiceCount} paid invoice${metrics.invoiceCount === 1 ? "" : "s"}`,
+            tone: metrics.paidTotal > 0 ? "success" : "default",
+          },
+          {
+            label: "Average invoice",
+            value: metrics.invoiceCount > 0 ? formatINR(metrics.paidTotal / metrics.invoiceCount) : "—",
+            helper: "Across paid invoices",
+            tone: metrics.invoiceCount > 0 ? "default" : "muted",
+          },
+        ]}
+      />
 
-      {insights.length > 0 ? (
+      {insights.some((insight) => !["overdue-now", "outstanding", "value"].includes(insight.id)) ? (
         <div className="flex flex-wrap gap-2">
-          {insights.map((insight) => (
+          {insights.filter((insight) => !["overdue-now", "outstanding", "value"].includes(insight.id)).map((insight) => (
             <span
               key={insight.id}
               className={cn(
@@ -325,7 +343,7 @@ export function ClientProfileView({
             </CardHeader>
             <CardContent className="pt-0">
               {documents.length === 0 ? (
-                <EmptyState
+                <EmptyState compact
                   icon={FileText}
                   title="No documents yet"
                   description="Proposals, contracts, and welcome docs for this client will appear here."
@@ -366,7 +384,7 @@ export function ClientProfileView({
             </CardHeader>
             <CardContent className="pt-0">
               {recentInvoices.length === 0 ? (
-                <EmptyState
+                <EmptyState compact
                   icon={Receipt}
                   title="No invoices yet"
                   description="Invoices you create for this client will appear here."
@@ -491,31 +509,6 @@ export function ClientProfileView({
   );
 }
 
-function StatTile({
-  label,
-  value,
-  subtle,
-}: {
-  label: string;
-  value: string;
-  subtle?: boolean;
-}) {
-  return (
-    <div className="rounded-lg border bg-card p-4">
-      <p className="text-micro font-medium uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
-      <p
-        className={
-          "mt-2 text-xl font-semibold tabular-nums tracking-tight " +
-          (subtle ? "text-muted-foreground" : "")
-        }
-      >
-        {value}
-      </p>
-    </div>
-  );
-}
 
 function InvoiceStatusBadge({ status }: { status: InvoiceRecord["status"] }) {
   const map: Partial<Record<InvoiceRecord["status"], { label: string; className: string }>> = {

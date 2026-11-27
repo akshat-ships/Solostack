@@ -55,7 +55,7 @@ export function AutomationSuggestions({
       </CardHeader>
       <CardContent className="p-3 sm:p-4">
         {visibleSuggestions.length === 0 ? (
-          <EmptyState
+          <EmptyState compact
             icon={Sparkles}
             title="No automation needed right now"
             description="When invoices, proposals, contracts, or unbilled time need attention, Ivo will suggest the next move here."

@@ -57,7 +57,7 @@ export function ActivityTimeline({ items }: { items: ActivityRecord[] }) {
       <CardContent className="flex-1 p-0">
         {items.length === 0 ? (
           <div className="p-6">
-            <EmptyState
+            <EmptyState compact
               icon={ActivityIcon}
               title="No activity yet"
               description="Activity from invoices, clients, contracts, and time entries will show up here."

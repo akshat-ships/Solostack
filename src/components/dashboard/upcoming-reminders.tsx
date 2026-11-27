@@ -57,7 +57,7 @@ export function UpcomingReminders({ items }: { items: ReminderItem[] }) {
       <CardContent className="flex-1 px-2 pb-2">
         {items.length === 0 ? (
           <div className="px-2">
-            <EmptyState
+            <EmptyState compact
               icon={Calendar}
               title="Nothing on the radar"
               description="Invoices due in the next 7 days and contracts about to expire show up here. Overdue ones are in your money brief above."

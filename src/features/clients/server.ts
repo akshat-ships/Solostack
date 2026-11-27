@@ -1,4 +1,5 @@
 import "server-only";
+import { istDate } from "@/lib/ist-days";
 
 /**
  * Server-side client persistence layer.
@@ -123,25 +124,47 @@ export async function getClient(id: string): Promise<ClientRecord | null> {
 }
 
 /**
- * Per-client paid invoice rollup used by the profile page. Invoices are
- * generated after payment in the simplified workflow, so receivables do not
- * belong in this metric.
+ * Per-client rollup for the profile page: what they've paid, plus what's
+ * still open and how much of that is past due (IST calendar days).
  */
 export async function getClientInvoiceMetrics(clientId: string): Promise<{
   invoiceCount: number;
   paidTotal: number;
+  outstandingTotal: number;
+  overdueTotal: number;
+  overdueCount: number;
 }> {
   const supabase = await getServerSupabase();
-  // Delegate the count+sum to Postgres via `client_invoice_metrics` (see
-  // migration 0016). RLS still narrows to the caller's rows because the
-  // function is `security invoker`.
-  const rows = await rpcClientInvoiceMetrics(supabase, {
-    p_client_id: clientId,
-  });
+  // Paid count+sum is delegated to Postgres via `client_invoice_metrics`
+  // (migration 0016, security invoker so RLS still applies).
+  const [rows, { data: open }] = await Promise.all([
+    rpcClientInvoiceMetrics(supabase, { p_client_id: clientId }),
+    supabase
+      .from("invoices")
+      .select("total_amount, due_date")
+      .eq("client_id", clientId)
+      .in("status", ["sent", "viewed", "overdue", "partially_paid"]),
+  ]);
   const row = rows[0];
+  const today = istDate();
+  let outstandingTotal = 0;
+  let overdueTotal = 0;
+  let overdueCount = 0;
+  for (const inv of (open ?? []) as Array<{ total_amount: number | string | null; due_date: string | null }>) {
+    const amount = Number(inv.total_amount ?? 0);
+    outstandingTotal += amount;
+    if (inv.due_date && inv.due_date < today) {
+      overdueTotal += amount;
+      overdueCount += 1;
+    }
+  }
+  const round = (n: number) => Math.round(n * 100) / 100;
   return {
     invoiceCount: Number(row?.invoice_count ?? 0),
-    paidTotal: Math.round(Number(row?.paid_total ?? 0) * 100) / 100,
+    paidTotal: round(Number(row?.paid_total ?? 0)),
+    outstandingTotal: round(outstandingTotal),
+    overdueTotal: round(overdueTotal),
+    overdueCount,
   };
 }
 

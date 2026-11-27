@@ -57,7 +57,7 @@ export function RecentInvoices({ items }: { items: InvoiceFeedItem[] }) {
       <CardContent className="p-0">
         {items.length === 0 ? (
           <div className="p-6">
-            <EmptyState
+            <EmptyState compact
               icon={FileText}
               title="No invoices yet"
               description="Create your first invoice to start tracking billing and payments."

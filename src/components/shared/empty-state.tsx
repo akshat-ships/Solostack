@@ -18,6 +18,12 @@ export interface EmptyStateProps {
     href?: string;
   };
   className?: string;
+  /**
+   * Use inside a Card: no dashed frame, no 220–300px min height, so it
+   * doesn't render as a box inside a box. Pass it wherever the empty state sits
+   * inside a card.
+   */
+  compact?: boolean;
 }
 
 export function EmptyState({
@@ -27,11 +33,15 @@ export function EmptyState({
   action,
   secondaryAction,
   className,
+  compact = false,
 }: EmptyStateProps) {
   return (
     <div
       className={cn(
-        "relative flex min-h-[220px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed bg-card/50 p-8 text-center sm:min-h-[300px] sm:p-10",
+        "relative flex flex-col items-center justify-center overflow-hidden text-center",
+        compact
+          ? "px-4 py-8"
+          : "min-h-[220px] rounded-2xl border border-dashed bg-card/50 p-8 sm:min-h-[300px] sm:p-10",
         className,
       )}
     >

@@ -387,6 +387,10 @@ async function assembleInvoicePdfData(args: {
   const publicUrl = invoice.public_token
     ? `${getPublicAppUrl()}/i/${invoice.public_token}`
     : null;
+  const issuedUnregistered =
+    ((invoice as unknown as { tax_snapshot?: { registrationType?: string } | null }).tax_snapshot
+      ?.registrationType ?? null) === "unregistered";
+
   return {
     invoiceNumber: invoice.invoice_number,
     issueDate: invoice.issue_date,
@@ -447,9 +451,13 @@ async function assembleInvoicePdfData(args: {
       legalName: seller?.legal_name ?? null,
       email: seller?.business_email ?? seller?.email ?? null,
       phone: seller?.business_phone ?? seller?.phone ?? null,
-      gstin: seller?.gstin ?? seller?.gst_number ?? null,
-      gstRegistered:
-        (seller as { gst_registered?: boolean | null } | null)?.gst_registered ?? false,
+      // The invoice records the seller's GST status when it was issued. If
+      // they weren't registered then, don't print today's GSTIN on it (that
+      // turned an old plain invoice into a "Bill of Supply").
+      gstin: issuedUnregistered ? null : (seller?.gstin ?? seller?.gst_number ?? null),
+      gstRegistered: issuedUnregistered
+        ? false
+        : ((seller as { gst_registered?: boolean | null } | null)?.gst_registered ?? false),
       lutNumber:
         (seller as { lut_number?: string | null } | null)?.lut_number ?? null,
       pan: seller?.pan ?? null,
