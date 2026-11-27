@@ -24,6 +24,7 @@ import {
   removeProfileAsset,
   uploadProfileAsset,
 } from "@/features/profile/storage-client";
+import { EARLY_ACCESS_MODE } from "@/config/product-mode";
 
 const BRAND_COLORS = [
   { name: "Indigo", value: "#4F46E5" },
@@ -272,7 +273,12 @@ export default function BrandingSettingsPage() {
         </>
       ) : null}
 
-      {subscriptionStatus === "ready" ? <WhiteLabelStatus on={planAllowsWhiteLabel(subscription)} /> : null}
+      {/* While plans are paused, only show white-label when it's actually on —
+          the "Business feature" version is an upsell with nowhere to go. */}
+      {subscriptionStatus === "ready" &&
+      (planAllowsWhiteLabel(subscription) || !EARLY_ACCESS_MODE) ? (
+        <WhiteLabelStatus on={planAllowsWhiteLabel(subscription)} />
+      ) : null}
     </>
   );
 }

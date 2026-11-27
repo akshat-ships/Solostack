@@ -2,6 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { EARLY_ACCESS_MODE } from "@/config/product-mode";
 
 interface UpgradeBadgeProps {
   /**
@@ -35,6 +36,8 @@ export function UpgradeBadge({
   linkable = true,
   className,
 }: UpgradeBadgeProps) {
+  // Plans are paused during early access: no upgrade prompts anywhere.
+  if (EARLY_ACCESS_MODE) return null;
   const badge = (
     <span
       className={cn(

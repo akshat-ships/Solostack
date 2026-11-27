@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, type LucideIcon, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { EARLY_ACCESS_MODE } from "@/config/product-mode";
 
 interface UpgradeWallProps {
   /**
@@ -49,6 +50,8 @@ export function UpgradeWall({
   preview,
   className,
 }: UpgradeWallProps) {
+  // Plans are paused during early access: no upgrade prompts anywhere.
+  if (EARLY_ACCESS_MODE) return null;
   return (
     <div className={cn("relative flex min-h-[480px] flex-col", className)}>
       {/* Blurred preview layer — purely decorative */}

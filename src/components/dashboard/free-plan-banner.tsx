@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
+import { EARLY_ACCESS_MODE } from "@/config/product-mode";
 
 interface FreePlanBannerProps {
   /** The user's lifetime client count — used to calculate how close they are to the 5-client limit. */
@@ -22,7 +23,13 @@ const STORAGE_KEY = "stackivo:free-banner-dismissed";
  *   4–4 clients  → urgency: "1 client slot left"
  *   5+ clients   → blocked: "You've hit your limit"
  */
-export function FreePlanBanner({
+export function FreePlanBanner(props: FreePlanBannerProps) {
+  // Plans are paused during early access: no upgrade prompts anywhere.
+  if (EARLY_ACCESS_MODE) return null;
+  return <FreePlanBannerInner {...props} />;
+}
+
+function FreePlanBannerInner({
   clientsUsed,
   clientLimit = 5,
 }: FreePlanBannerProps) {

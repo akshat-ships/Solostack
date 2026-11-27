@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Sparkles, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { EARLY_ACCESS_MODE } from "@/config/product-mode";
 
 interface UpgradeCardProps {
   icon?: LucideIcon;
@@ -34,6 +35,8 @@ export function UpgradeCard({
   requiredPlan = "Pro",
   className,
 }: UpgradeCardProps) {
+  // Plans are paused during early access: no upgrade prompts anywhere.
+  if (EARLY_ACCESS_MODE) return null;
   return (
     <div
       className={cn(

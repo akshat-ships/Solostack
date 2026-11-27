@@ -3102,8 +3102,9 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
       setLiveReply("");
       const processed = streamed ?? (await processIvoMessageAction(payload));
       if (!processed.ok && processed.reason === "quota") {
-        const nextTier =
-          processed.plan === "free"
+        const nextTier = EARLY_ACCESS_MODE
+          ? "Email support@stackivo.me if you need a higher limit."
+          : processed.plan === "free"
             ? "Upgrade to Pro for 100 messages a month."
             : processed.plan === "pro"
               ? "Upgrade to Business for 500 messages a month."
