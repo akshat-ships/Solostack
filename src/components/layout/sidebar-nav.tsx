@@ -16,13 +16,19 @@ interface SidebarNavProps {
 
 export function SidebarNav({ items, collapsed, onNavigate, isFreePlan = false }: SidebarNavProps) {
   const pathname = usePathname();
+  const matches = (href: string) =>
+    pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+  // Only the most specific match lights up: on /dashboard/compliance/barter,
+  // "Barter log" — not "Compliance" as well.
+  const activeHref = items
+    .map((i) => i.href)
+    .filter(matches)
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <nav className={cn("flex flex-col gap-1", collapsed ? "px-1" : "px-2")}>
       {items.map((item) => {
-        const isActive =
-          pathname === item.href ||
-          (item.href !== "/dashboard" && pathname.startsWith(item.href));
+        const isActive = item.href === activeHref;
         const Icon = item.icon;
         const showProBadge = isFreePlan && item.proRequired && !collapsed;
         return (

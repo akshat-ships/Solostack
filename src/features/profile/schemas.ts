@@ -85,7 +85,10 @@ export type BusinessDetailsInput = z.infer<typeof businessDetailsSchema>;
 export const taxInfoSchema = z.discriminatedUnion("gstRegistered", [
   z.object({
     gstRegistered: z.literal(false),
-    gstin: z.literal("").optional(),
+    // Turning GST off leaves the old GSTIN in the (now hidden) field; it's
+    // ignored and cleared on save. Requiring it to be "" blocked the save with
+    // "fix the highlighted fields" and nothing visible to fix.
+    gstin: z.string().optional(),
     pan: panSchema,
     stateCode: stateCodeSchema.optional(),
     country: z.string().trim().min(2).max(2).default("IN"),

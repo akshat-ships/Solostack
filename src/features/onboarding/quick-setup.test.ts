@@ -61,3 +61,12 @@ describe("one-screen onboarding validation", () => {
     assert.match(r.error.flatten().fieldErrors.gstin?.[0] ?? "", /typo/);
   });
 });
+
+import { taxInfoSchema } from "@/features/profile/schemas";
+
+describe("turning GST off in settings", () => {
+  it("accepts the leftover GSTIN in the hidden field", () => {
+    const r = taxInfoSchema.safeParse({ gstRegistered: false, gstin: "23ABCDE1234F1Z5", pan: "ABCDE1234F", stateCode: "23", country: "IN" });
+    assert.ok(r.success);
+  });
+});
