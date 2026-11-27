@@ -24,6 +24,7 @@ import {
   updateBusinessDetails,
   updateTaxInfo,
   updateMsmeInfo,
+  updatePersona,
 } from "@/features/profile/actions";
 import type {
   AddressInput,
@@ -33,9 +34,33 @@ import type {
 } from "@/features/profile/schemas";
 import { BUSINESS_TYPE_OPTIONS } from "@/features/onboarding/types";
 import { StateSelect } from "@/features/onboarding/components/state-select";
+import type { Persona } from "@/features/onboarding/types";
+import { cn } from "@/lib/utils";
+
+const PERSONA_OPTIONS: Array<{ value: Persona; title: string; hint: string }> = [
+  { value: "freelancer", title: "Freelancer", hint: "Design, code, writing, consulting — on my own" },
+  { value: "agency", title: "Agency or studio", hint: "A team doing client work together" },
+  { value: "creator", title: "Creator", hint: "Brand deals, sponsorships, collabs" },
+  { value: "services", title: "Other services", hint: "Tutor, coach, photographer, CA…" },
+];
 
 export default function CompanySettingsPage() {
   const { profile, setProfile } = useProfile();
+  const [persona, setPersona] = React.useState<Persona | null>(profile?.persona ?? null);
+  const [personaSaving, setPersonaSaving] = React.useState(false);
+
+  async function savePersona() {
+    if (!persona) return;
+    setPersonaSaving(true);
+    const res = await updatePersona(persona);
+    setPersonaSaving(false);
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    if (res.data?.profile) setProfile(res.data.profile);
+    toast.success(res.message ?? "Saved");
+  }
 
   const businessForm = useForm<BusinessDetailsInput>({
     defaultValues: {
@@ -135,6 +160,36 @@ export default function CompanySettingsPage() {
         title="Company"
         description="Business details shown on your invoices, receipts, and contracts."
       />
+
+      <SettingsSection
+        title="Kind of work"
+        description="Shapes your sidebar and setup steps. Nothing is deleted — hidden pages still open from search (⌘K)."
+        onSave={savePersona}
+        isDirty={persona !== (profile?.persona ?? null)}
+        isSubmitting={personaSaving}
+      >
+        <div className="grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Kind of work">
+          {PERSONA_OPTIONS.map((p) => {
+            const on = persona === p.value;
+            return (
+              <button
+                key={p.value}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setPersona(p.value)}
+                className={cn(
+                  "min-h-[64px] rounded-lg border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  on ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:border-primary/40",
+                )}
+              >
+                <span className="block text-sm font-semibold">{p.title}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{p.hint}</span>
+              </button>
+            );
+          })}
+        </div>
+      </SettingsSection>
 
       <SettingsSection
         title="Business details"

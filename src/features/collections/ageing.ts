@@ -114,6 +114,12 @@ export interface ExpectedCash {
   later: number;
   /** Invoices already past their expected date: the forecast can't place them. */
   stuck: number;
+  /**
+   * Recently overdue (≤7 days) from clients with no payment history: no basis
+   * to call them "likely this week" — they showed up as ₹1.4L likely for a
+   * brand-new client who had never paid anything.
+   */
+  unplaced: number;
 }
 
 /**
@@ -125,11 +131,13 @@ export function expectedCash(invoices: OpenInvoice[], lag: Map<string, number>, 
   const byCur = new Map<string, ExpectedCash>();
   for (const inv of invoices) {
     if (inv.outstanding <= 0) continue;
-    const row = byCur.get(inv.currency) ?? { currency: inv.currency, thisWeek: 0, thisMonth: 0, later: 0, stuck: 0 };
+    const row = byCur.get(inv.currency) ?? { currency: inv.currency, thisWeek: 0, thisMonth: 0, later: 0, stuck: 0, unplaced: 0 };
     byCur.set(inv.currency, row);
+    const known = Boolean(inv.clientId && lag.has(inv.clientId));
     const expected = addDays(inv.dueDate, (inv.clientId && lag.get(inv.clientId)) || 0);
     const d = daysBetween(today, expected);
-    const key = d < -7 ? "stuck" : d <= 7 ? "thisWeek" : d <= 30 ? "thisMonth" : "later";
+    const key =
+      d < -7 ? "stuck" : d < 0 && !known ? "unplaced" : d <= 7 ? "thisWeek" : d <= 30 ? "thisMonth" : "later";
     row[key] = round2(row[key] + inv.outstanding);
   }
   return [...byCur.values()].sort((a, b) => (a.currency === "INR" ? -1 : b.currency === "INR" ? 1 : 0));

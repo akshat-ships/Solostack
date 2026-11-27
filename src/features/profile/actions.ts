@@ -159,6 +159,24 @@ export async function updateBusinessDetails(
   return refreshProfileResponse("Business details updated.");
 }
 
+const PERSONAS = ["freelancer", "agency", "creator", "services"] as const;
+
+/** "What kind of work do you do?" — asked once at onboarding, changeable here. Shapes the sidebar and checklist. */
+export async function updatePersona(
+  persona: string,
+): Promise<ActionResult<{ profile: Awaited<ReturnType<typeof getProfile>> }>> {
+  if (!(PERSONAS as readonly string[]).includes(persona)) return { ok: false, error: "Pick one of the options." };
+  const userId = await requireUserId();
+  const supabase = await getServerSupabase();
+  const { error } = await supabase
+    .from("user_profiles")
+    .update({ persona } as never)
+    .eq("id", userId);
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/dashboard", "layout");
+  return refreshProfileResponse("Updated — your sidebar now fits this kind of work.");
+}
+
 export async function updateTaxInfo(
   input: TaxInfoInput,
 ): Promise<ActionResult<{ profile: Awaited<ReturnType<typeof getProfile>> }>> {

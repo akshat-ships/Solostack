@@ -64,7 +64,13 @@ describe("expected cash", () => {
       lag,
       today,
     );
-    assert.deepEqual(row, { currency: "INR", thisWeek: 10000, thisMonth: 10000, later: 10000, stuck: 10000 });
+    assert.deepEqual(row, { currency: "INR", thisWeek: 10000, thisMonth: 10000, later: 10000, stuck: 10000, unplaced: 0 });
+  });
+
+  it("doesn't call a just-overdue invoice 'likely this week' without payment history", () => {
+    const [row] = expectedCash([inv({ clientId: "new", dueDate: "2026-11-26" })], new Map(), "2026-11-27");
+    assert.equal(row.thisWeek, 0);
+    assert.equal(row.unplaced, 10000);
   });
 });
 
