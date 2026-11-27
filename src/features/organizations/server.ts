@@ -912,78 +912,71 @@ export async function getOrgProfitability(
     margin: number;
   }>;
 }> {
-  // Get all projects in org (via portals)
-  const { data: portals } = await admin
-    .from("portals")
-    .select("id")
-    .eq("organization_id", orgId);
+  // Invoices and costs carry organization_id directly (0100 org-first). The
+  // old version walked portals → portal_projects → invoices, so any org that
+  // never made a client portal showed ₹0 even with paid invoices.
+  const [{ data: invoices }, { data: costs }] = await Promise.all([
+    admin
+      .from("invoices")
+      .select("project_id, total_amount, inr_equivalent")
+      .eq("organization_id", orgId)
+      .eq("status", "paid"),
+    admin
+      .from("project_costs")
+      .select("project_id, amount")
+      .eq("organization_id", orgId),
+  ]);
 
-  const portalIds = (portals ?? []).map((p) => p.id);
-  if (portalIds.length === 0) {
-    return { totalRevenue: 0, totalCosts: 0, totalProfit: 0, overallMargin: 0, projects: [] };
-  }
+  const invoiceRows = (invoices ?? []) as unknown as Array<{
+    project_id: string | null;
+    total_amount: number | string | null;
+    inr_equivalent: number | string | null;
+  }>;
+  const costRows = (costs ?? []) as unknown as Array<{ project_id: string | null; amount: number | string | null }>;
 
-  // Get projects linked to these portals
-  const { data: projects } = await admin
-    .from("portal_projects")
-    .select("project_id")
-    .in("portal_id", portalIds);
-
-  const projectIds = (projects ?? []).map((p) => p.project_id);
-  if (projectIds.length === 0) {
-    return { totalRevenue: 0, totalCosts: 0, totalProfit: 0, overallMargin: 0, projects: [] };
-  }
-
-  // Revenue from paid invoices for these projects
-  const { data: invoices } = await admin
-    .from("invoices")
-    .select("project_id, total_amount")
-    .in("project_id", projectIds)
-    .eq("status", "paid");
-
-  // Costs from project_costs
-  const { data: costs } = await admin
-    .from("project_costs")
-    .select("project_id, amount")
-    .in("project_id", projectIds);
+  // Foreign-currency invoices count at their INR value, so totals stay in ₹.
+  const inr = (inv: (typeof invoiceRows)[number]) =>
+    Number(inv.inr_equivalent ?? inv.total_amount ?? 0);
 
   const revenueByProject: Record<string, number> = {};
-  for (const inv of invoices ?? []) {
-    if (!inv.project_id) continue;
-    revenueByProject[inv.project_id] = (revenueByProject[inv.project_id] ?? 0) + Number(inv.total_amount ?? 0);
+  let totalRevenue = 0;
+  for (const inv of invoiceRows) {
+    const amount = inr(inv);
+    totalRevenue += amount;
+    if (inv.project_id) revenueByProject[inv.project_id] = (revenueByProject[inv.project_id] ?? 0) + amount;
   }
 
   const costsByProject: Record<string, number> = {};
-  for (const c of costs ?? []) {
-    costsByProject[c.project_id] = (costsByProject[c.project_id] ?? 0) + Number(c.amount ?? 0);
+  let totalCosts = 0;
+  for (const c of costRows) {
+    const amount = Number(c.amount ?? 0);
+    totalCosts += amount;
+    if (c.project_id) costsByProject[c.project_id] = (costsByProject[c.project_id] ?? 0) + amount;
   }
 
-  const projectDetails = await Promise.all(
-    projectIds.map(async (pid) => {
+  const projectIds = Array.from(new Set([...Object.keys(revenueByProject), ...Object.keys(costsByProject)]));
+  const names = new Map<string, string>();
+  if (projectIds.length > 0) {
+    const { data: projs } = await admin.from("projects").select("id, name").in("id", projectIds);
+    for (const p of (projs ?? []) as Array<{ id: string; name: string | null }>) names.set(p.id, p.name ?? "Untitled project");
+  }
+
+  const projectDetails = projectIds
+    .map((pid) => {
       const rev = revenueByProject[pid] ?? 0;
       const cst = costsByProject[pid] ?? 0;
       const prof = rev - cst;
-      const mrg = rev > 0 ? (prof / rev) * 100 : 0;
-
-      const { data: proj } = await admin
-        .from("projects")
-        .select("name")
-        .eq("id", pid)
-        .maybeSingle();
-
       return {
         project_id: pid,
-        project_name: proj?.name ?? "Unknown",
+        project_name: names.get(pid) ?? "Deleted project",
         revenue: rev,
         costs: cst,
         profit: prof,
-        margin: mrg,
+        margin: rev > 0 ? (prof / rev) * 100 : 0,
       };
     })
-  );
+    .sort((a, b) => b.revenue - a.revenue);
 
-  const totalRevenue = Object.values(revenueByProject).reduce((a, b) => a + b, 0);
-  const totalCosts = Object.values(costsByProject).reduce((a, b) => a + b, 0);
   const totalProfit = totalRevenue - totalCosts;
   const overallMargin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
 

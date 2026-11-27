@@ -275,7 +275,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardContent className="space-y-2">
-                <p className="text-sm text-muted-foreground">Total Revenue</p>
+                <p className="text-sm text-muted-foreground">Total Revenue <span className="text-xs">(paid invoices, incl. GST)</span></p>
                 <p className="text-2xl font-bold tabular-nums">
                   {profitability ? formatCurrency(profitability.totalRevenue) : "—"}
                 </p>
@@ -351,9 +351,15 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
             <Card>
               <CardContent className="py-12 text-center">
                 <BarChart3 className="mx-auto h-12 w-12 text-muted-foreground" />
-                <h3 className="mt-4 text-lg font-medium">No project data yet</h3>
+                <h3 className="mt-4 text-lg font-medium">
+                  {profitability.totalRevenue > 0 || profitability.totalCosts > 0
+                    ? "No per-project breakdown yet"
+                    : "No paid invoices yet"}
+                </h3>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Projects with paid invoices and recorded costs will appear here.
+                  {profitability.totalRevenue > 0 || profitability.totalCosts > 0
+                    ? "The totals above count every paid invoice. Link invoices and costs to a project to see profit per project."
+                    : "Revenue shows here once an invoice is paid. Costs come from expenses recorded on projects."}
                 </p>
               </CardContent>
             </Card>
