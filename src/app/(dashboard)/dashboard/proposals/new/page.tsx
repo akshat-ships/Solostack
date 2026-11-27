@@ -4,7 +4,7 @@ import { ProposalTemplateStartView } from "@/features/proposals/components/propo
 import { listTemplates } from "@/features/templates/server";
 
 export const metadata = {
-  title: "New Proposal | Stackivo",
+  title: "New proposal",
 };
 
 export const dynamic = "force-dynamic";

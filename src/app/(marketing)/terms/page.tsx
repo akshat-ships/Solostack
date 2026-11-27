@@ -5,7 +5,7 @@ import { ProsePage } from "@/components/marketing/prose-page";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "Terms of Service · Stackivo",
+  title: "Terms of Service",
   description:
     "The complete terms governing use of Stackivo — plans, billing, AI features, acceptable use, data ownership, liability, and your rights.",
   alternates: { canonical: "/terms" },

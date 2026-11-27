@@ -121,7 +121,10 @@ export function AppSidebar({
         </Link>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
+      {/* Fades the last few px so a cut-off item reads as "scroll for more",
+          not as broken layout; the extra bottom padding lets the final item
+          scroll clear of the fade. */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-8 pt-3 [mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)]">
         <div className="space-y-3">
           {groups.map((group) => (
             <div key={group.label}>

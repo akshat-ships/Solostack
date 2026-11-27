@@ -6,7 +6,7 @@ import {
 import { SchedulingSettingsView } from "@/features/scheduling/components/scheduling-settings-view";
 import { getServerSupabase } from "@/lib/supabase/server";
 
-export const metadata = { title: "Availability | Stackivo" };
+export const metadata = { title: "Availability" };
 export const dynamic = "force-dynamic";
 
 export default async function AvailabilityPage() {

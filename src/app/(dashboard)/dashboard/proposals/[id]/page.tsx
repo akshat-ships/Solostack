@@ -11,7 +11,7 @@ import { loadSchedule } from "@/features/proposals/schedule/server";
 import { PaymentScheduleCard } from "@/features/proposals/schedule/components/payment-schedule-card";
 
 export const metadata = {
-  title: "Proposal Builder | Stackivo",
+  title: "Proposal builder",
 };
 
 interface Props {

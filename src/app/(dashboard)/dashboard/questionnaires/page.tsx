@@ -2,7 +2,7 @@ import { listQuestionnaires, listQuestionnaireTemplates } from "@/features/quest
 import { listClients } from "@/features/clients/server";
 import { QuestionnairesView } from "@/features/questionnaires/components/questionnaires-view";
 
-export const metadata = { title: "Questionnaires | Stackivo" };
+export const metadata = { title: "Questionnaires" };
 export const dynamic = "force-dynamic";
 
 export default async function QuestionnairesPage() {

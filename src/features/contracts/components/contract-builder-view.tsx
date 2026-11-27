@@ -541,7 +541,7 @@ export function ContractBuilderView({
         <InternationalComplianceNote variant="contract" />
       ) : null}
       {/* Sticky action bar */}
-      <div className="sticky top-14 z-10 -mx-4 flex flex-wrap items-center gap-2 border-b bg-background/80 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="sticky top-14 z-10 -mx-4 flex flex-wrap items-center gap-2 border-b bg-background/80 px-4 py-3 backdrop-blur-md md:-mx-7 md:px-7 lg:-mx-10 lg:px-10">
         <Button
           variant="ghost"
           size="sm"

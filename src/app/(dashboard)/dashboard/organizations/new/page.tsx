@@ -7,7 +7,7 @@ export default function NewOrganizationPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6 py-6">
       <div className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">Create organization</h1>
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">Create workspace</h1>
         <p className="text-sm text-muted-foreground">
           Set up a new workspace for your team. You&apos;ll be the owner.
         </p>

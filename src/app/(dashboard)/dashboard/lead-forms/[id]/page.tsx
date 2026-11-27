@@ -4,7 +4,7 @@ import { getPublicAppUrl } from "@/features/documents/urls";
 import { LeadFormBuilder } from "@/features/lead-forms/components/lead-form-builder";
 import { getLeadForm } from "@/features/lead-forms/server";
 
-export const metadata = { title: "Customize lead form | Stackivo" };
+export const metadata = { title: "Customize lead form" };
 export const dynamic = "force-dynamic";
 
 interface Props {

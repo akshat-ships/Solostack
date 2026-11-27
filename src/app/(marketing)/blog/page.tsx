@@ -10,7 +10,7 @@ import type { BlogPost } from "@/features/blog/types";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "Blog · Stackivo",
+  title: "Blog",
   description:
     "Honest, India-specific writing on freelancer pricing, GST, contracts, taxes, and cashflow. Written by the Stackivo team.",
   alternates: {

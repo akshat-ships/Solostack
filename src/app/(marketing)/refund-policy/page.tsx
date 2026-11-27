@@ -5,7 +5,7 @@ import { ProsePage } from "@/components/marketing/prose-page";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "Refund & Cancellation Policy · Stackivo",
+  title: "Refund & Cancellation Policy",
   description:
     "Stackivo's refund and cancellation policy — 30-day money-back guarantee on paid plans, cancel anytime, refunds processed via Razorpay to your original payment method.",
   alternates: { canonical: "/refund-policy" },

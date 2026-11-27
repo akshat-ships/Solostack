@@ -4,7 +4,7 @@ import { getMeetingForOwner } from "@/features/meetings/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { MeetingDetailView } from "@/features/meetings/components/meeting-detail-view";
 
-export const metadata = { title: "Meeting | Stackivo" };
+export const metadata = { title: "Meeting" };
 export const dynamic = "force-dynamic";
 
 interface PageProps {

@@ -120,7 +120,7 @@ export function CreateOrgForm() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Organization name</Label>
+            <Label htmlFor="name">Workspace name</Label>
             <Input
               id="name"
               value={name}

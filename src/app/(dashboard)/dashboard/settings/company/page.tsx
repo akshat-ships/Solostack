@@ -253,6 +253,7 @@ export default function CompanySettingsPage() {
             </p>
           </div>
           <Switch
+            aria-label="GST registered"
             checked={gstRegistered}
             onCheckedChange={(value) =>
               taxForm.setValue("gstRegistered", value, { shouldDirty: true })
@@ -358,6 +359,7 @@ export default function CompanySettingsPage() {
             </p>
           </div>
           <Switch
+            aria-label="Mention interest in overdue reminders"
             checked={msmeForm.watch("msmeInterestInReminders") ?? false}
             disabled={!msmeForm.watch("udyamNumber")}
             onCheckedChange={(v) =>

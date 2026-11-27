@@ -6,7 +6,7 @@ import { siteConfig } from "@/config/site";
 import { env } from "@/config/env";
 
 export const metadata: Metadata = {
-  title: "Talk to the founder · Stackivo",
+  title: "Talk to the founder",
   description:
     "Book a 30-minute call with the Stackivo team. Chat through your freelance setup, GST workflow, or anything you'd like to see in the product.",
   alternates: { canonical: "/talk" },

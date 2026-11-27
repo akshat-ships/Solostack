@@ -413,7 +413,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <h1 className="text-3xl font-bold tracking-tight">{org.name}</h1>
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">{org.name}</h1>
             <Badge variant="secondary">{org.slug}</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
@@ -437,13 +437,13 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
         <TabsContent value="general" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Organization Details</CardTitle>
+              <CardTitle>Workspace details</CardTitle>
               <CardDescription>Basic information about your organization.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="org-name">Organization Name</Label>
+                  <Label htmlFor="org-name">Workspace name</Label>
                   <Input
                     id="org-name"
                     value={settings.name as string || org.name}
@@ -508,7 +508,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="font-medium">Default Currency</h4>
+                  <h4 className="font-medium">Default currency</h4>
                   <p className="text-sm text-muted-foreground">Currency used for new invoices and projects.</p>
                 </div>
                 <Select
@@ -530,7 +530,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
               <Separator />
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="font-medium">Default Language</h4>
+                  <h4 className="font-medium">Default language</h4>
                   <p className="text-sm text-muted-foreground">Language used for documents and emails.</p>
                 </div>
                 <Select
@@ -576,7 +576,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
               <Separator />
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="font-medium">Week Starts On</h4>
+                  <h4 className="font-medium">Week starts on</h4>
                   <p className="text-sm text-muted-foreground">First day of the week for reports.</p>
                 </div>
                 <Select
@@ -614,7 +614,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Invite Member</DialogTitle>
+                  <DialogTitle>Invite member</DialogTitle>
                   <DialogDescription>Enter their email and choose a role. They&apos;ll receive an invitation link.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
@@ -644,7 +644,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                   </div>
                   <div className="flex justify-end gap-2">
                     <Button variant="outline" onClick={() => setInviteDialogOpen(false)}>Cancel</Button>
-                    <Button onClick={handleInvite} disabled={!inviteEmail}>Send Invitation</Button>
+                    <Button onClick={handleInvite} disabled={!inviteEmail}>Send invitation</Button>
                   </div>
                 </div>
               </DialogContent>
@@ -907,7 +907,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Organization name</Label>
+                  <Label htmlFor="name">Workspace name</Label>
                   <Input
                     id="name"
                     value={branding.name}
@@ -1042,7 +1042,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                       <Clock className="h-5 w-5" />
                     </div>
                     <div>
-                      <h4 className="font-medium">Trial Active</h4>
+                      <h4 className="font-medium">Trial active</h4>
                       <p className="text-sm text-muted-foreground">
                         Trial ends on {formatDate(subscription.trialEndsAt)}
                       </p>
@@ -1054,18 +1054,18 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
               {/* Seats */}
               <div className="grid gap-4 md:grid-cols-2">
                 <Card>
-                  <CardContent className="space-y-2">
+                  <CardContent className="space-y-2 p-5">
                     <div className="flex items-center justify-between">
-                      <h4 className="font-medium">Seats Used</h4>
+                      <h4 className="font-medium">Seats used</h4>
                       <Badge variant="secondary">{member_count} / {getSeatLimit(subscription?.plan)}</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground">All members count toward seats</p>
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardContent className="space-y-2">
+                  <CardContent className="space-y-2 p-5">
                     <div className="flex items-center justify-between">
-                      <h4 className="font-medium">Billing Cycle</h4>
+                      <h4 className="font-medium">Billing cycle</h4>
                       <Badge variant="outline">{subscription?.currentPeriodEnd ? "Monthly" : "—"}</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground">
@@ -1079,14 +1079,14 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
 
               {/* Payment Method */}
               <div className="rounded-lg border border-border/50 bg-background p-6">
-                <h4 className="font-medium mb-4">Payment Method</h4>
+                <h4 className="font-medium mb-4">Payment method</h4>
                 {subscription?.razorpaySubscriptionId ? (
                   <div className="flex items-center gap-4 p-4 rounded-lg border bg-muted/30">
                     <div className="flex h-10 w-16 items-center justify-center rounded bg-white border">
                       <span className="text-xs font-mono text-muted-foreground">Razorpay</span>
                     </div>
                     <div>
-                      <p className="font-medium">Razorpay Subscription</p>
+                      <p className="font-medium">Razorpay subscription</p>
                       <p className="text-sm text-muted-foreground">
                         ID: {subscription.razorpaySubscriptionId.slice(0, 12)}...
                       </p>
@@ -1105,7 +1105,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                       <p className="text-sm text-muted-foreground">Add a payment method to enable auto-renewal</p>
                     </div>
                     <Button variant="outline" size="sm" asChild className="ml-auto">
-                      <a href="/dashboard/settings?tab=billing">Add Payment Method</a>
+                      <a href="/dashboard/settings?tab=billing">Add payment method</a>
                     </Button>
                   </div>
                 )}
@@ -1113,7 +1113,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
 
               {/* Invoice History */}
               <div>
-                <h4 className="font-medium mb-4">Recent Invoices</h4>
+                <h4 className="font-medium mb-4">Recent invoices</h4>
                 <p className="text-sm text-muted-foreground">Organization-level invoice history coming soon.</p>
               </div>
             </CardContent>
@@ -1242,7 +1242,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" onClick={() => toast.info("View key not implemented yet")}>View Key</Button>
+                        <Button variant="outline" size="sm" onClick={() => toast.info("View key not implemented yet")}>View key</Button>
                         <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleDeleteApiKey(key.id)}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -1378,7 +1378,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                 <DialogTrigger asChild />
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Create Webhook</DialogTitle>
+                    <DialogTitle>Create webhook</DialogTitle>
                     <DialogDescription>Create a new webhook to receive real-time events.</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
@@ -1413,7 +1413,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                     </div>
                     <div className="flex justify-end gap-2">
                       <Button variant="outline" onClick={() => setCreateWebhookDialogOpen(false)}>Cancel</Button>
-                      <Button onClick={handleCreateWebhook}>Create Webhook</Button>
+                      <Button onClick={handleCreateWebhook}>Create webhook</Button>
                     </div>
                   </div>
                 </DialogContent>
@@ -1426,7 +1426,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
         <TabsContent value="security" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Security Settings</CardTitle>
+              <CardTitle>Security settings</CardTitle>
               <CardDescription>Configure security policies for your organization.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -1449,7 +1449,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                 <Separator />
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="font-medium">Session Timeout</h4>
+                    <h4 className="font-medium">Session timeout</h4>
                     <p className="text-sm text-muted-foreground">Auto-logout after inactivity.</p>
                   </div>
                   <Select
@@ -1495,7 +1495,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
             <CardHeader>
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5 text-destructive" />
-                <CardTitle className="text-destructive">Danger Zone</CardTitle>
+                <CardTitle className="text-destructive">Danger zone</CardTitle>
               </div>
               <CardDescription>Irreversible security actions. Proceed with extreme caution.</CardDescription>
             </CardHeader>
@@ -1503,7 +1503,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
               <div className="space-y-4 p-4 rounded-lg border bg-destructive/5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="font-medium">Revoke All Sessions</h4>
+                    <h4 className="font-medium">Revoke all sessions</h4>
                     <p className="text-sm text-muted-foreground">Force all members to log in again. Useful after security incidents.</p>
                   </div>
                   <AlertDialog>
@@ -1532,7 +1532,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
               <div className="space-y-4 p-4 rounded-lg border bg-destructive/5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="font-medium text-destructive">Delete Organization</h4>
+                    <h4 className="font-medium text-destructive">Delete workspace</h4>
                     <p className="text-sm text-muted-foreground">Permanently delete this organization and all its data. This cannot be undone.</p>
                   </div>
                   <Button variant="destructive" asChild>
@@ -1550,7 +1550,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>Activity Log</CardTitle>
+                  <CardTitle>Activity log</CardTitle>
                   <CardDescription>View all actions performed within your organization.</CardDescription>
                 </div>
               </div>
@@ -1640,7 +1640,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <Shield className="h-5 w-5 text-destructive" />
-                  <CardTitle className="text-destructive">Danger Zone</CardTitle>
+                  <CardTitle className="text-destructive">Danger zone</CardTitle>
                 </div>
                 <CardDescription>Irreversible actions. Proceed with caution.</CardDescription>
               </CardHeader>
@@ -1649,7 +1649,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                 <div className="space-y-4 p-4 rounded-lg border bg-destructive/5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="font-medium">Transfer Ownership</h4>
+                      <h4 className="font-medium">Transfer ownership</h4>
                       <p className="text-sm text-muted-foreground">Make another member the organization owner. You will become an admin.</p>
                     </div>
                     <Button variant="outline" onClick={() => {
@@ -1665,7 +1665,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                 <div className="space-y-4 p-4 rounded-lg border bg-destructive/5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="font-medium text-destructive">Delete Organization</h4>
+                      <h4 className="font-medium text-destructive">Delete workspace</h4>
                       <p className="text-sm text-muted-foreground">Permanently delete this organization and all its data. This cannot be undone.</p>
                     </div>
                     <Button variant="destructive" asChild>

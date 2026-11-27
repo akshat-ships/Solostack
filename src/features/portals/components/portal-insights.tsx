@@ -153,7 +153,7 @@ export function PortalInsights({ data, brandColor }: PortalInsightsProps) {
         <div className="rounded-lg p-4" style={{ background: `${brandColor}10` }}>
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Portal Health</p>
+              <p className="text-xs font-medium text-muted-foreground">Portal health</p>
               <p className="mt-1 text-2xl font-bold" style={{ color: brandColor }}>
                 {insights.healthScore}/100
               </p>
@@ -257,7 +257,7 @@ export function PortalInsights({ data, brandColor }: PortalInsightsProps) {
 
         {/* Recent Activity Summary */}
         <div className="space-y-2">
-          <p className="text-xs font-medium text-muted-foreground">Recent Activity</p>
+          <p className="text-xs font-medium text-muted-foreground">Recent activity</p>
           <div className="space-y-1.5">
             {insights.communication.lastClientMessage && (
               <ActivityRow

@@ -1,7 +1,6 @@
 import * as React from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { StatStrip } from "@/components/shared/stat-strip";
 import { formatINR } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 import type { InvoiceRecord } from "../server";
 
@@ -72,56 +71,26 @@ export function InvoicesSummary({
   const stats = React.useMemo(() => computeInvoiceStats(invoices), [invoices]);
 
   return (
-    <Card>
-      <CardContent className="grid grid-cols-2 divide-x-0 divide-y p-0 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-        <SummaryCell
-          label="Paid this month"
-          value={formatINR(stats.paidThisMonthAmount)}
-          helper={`${stats.paidThisMonthCount} collected`}
-          tone="success"
-        />
-        <SummaryCell
-          label="Paid invoices"
-          value={formatINR(stats.paidAllTimeAmount)}
-          helper={`${stats.paidAllTimeCount} invoice${stats.paidAllTimeCount === 1 ? "" : "s"} paid`}
-        />
-        <SummaryCell
-          label="Sent"
-          value={String(stats.emailedCount)}
-          helper="Issued to clients"
-        />
-        <SummaryCell
-          label="Average invoice"
-          value={formatINR(stats.averageInvoiceAmount)}
-          helper="Across paid invoices"
-        />
-      </CardContent>
-    </Card>
-  );
-}
-
-interface SummaryCellProps {
-  label: string;
-  value: string;
-  helper: string;
-  tone?: "default" | "success";
-}
-
-function SummaryCell({
-  label,
-  value,
-  helper,
-  tone = "default",
-}: SummaryCellProps) {
-  return (
-      <div className="min-h-24 min-w-0 space-y-1 p-4 sm:p-5">
-          <p className="break-words text-micro font-semibold uppercase tracking-widest text-muted-foreground">
-            {label}
-          </p>
-          <p className={cn("text-2xl font-semibold tabular-nums tracking-tight", tone === "success" && "text-success-strong")}>
-            {value}
-          </p>
-          <p className="text-xs leading-5 text-muted-foreground">{helper}</p>
-      </div>
+    <StatStrip
+      items={[
+        {
+          label: "Paid this month",
+          value: formatINR(stats.paidThisMonthAmount),
+          helper: `${stats.paidThisMonthCount} collected`,
+          tone: "success",
+        },
+        {
+          label: "Paid invoices",
+          value: formatINR(stats.paidAllTimeAmount),
+          helper: `${stats.paidAllTimeCount} invoice${stats.paidAllTimeCount === 1 ? "" : "s"} paid`,
+        },
+        { label: "Sent", value: String(stats.emailedCount), helper: "Issued to clients" },
+        {
+          label: "Average invoice",
+          value: formatINR(stats.averageInvoiceAmount),
+          helper: "Across paid invoices",
+        },
+      ]}
+    />
   );
 }

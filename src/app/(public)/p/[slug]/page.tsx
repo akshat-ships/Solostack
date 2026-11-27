@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const profile = await getPublicProfileBySlug(slug);
   
   if (!profile) {
-    return { title: "Profile Not Found | Stackivo" };
+    return { title: "Profile Not Found" };
   }
 
   const name = getDisplayName(profile) || profile.full_name || "Freelancer";

@@ -67,7 +67,7 @@ export function TemplatesView({
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
           Document system
         </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">Templates</h1>
+        <h1 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">Templates</h1>
         <p className="mt-1 max-w-2xl text-muted-foreground">
           Build reusable proposal, contract, and welcome document structures so
           repeat work starts with your best version.

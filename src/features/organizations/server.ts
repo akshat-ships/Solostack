@@ -113,13 +113,29 @@ export async function getUserOrganizations(
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
 
+  // One query for every org's active members (was hard-coded 0, so the list
+  // said "0 members" even for the owner's own workspace).
+  const orgIds = (organizations ?? []).map((organization) => organization.id);
+  const memberCount = new Map<string, number>();
+  if (orgIds.length > 0) {
+    const { data: rows } = await admin
+      .from("organization_members")
+      .select("organization_id")
+      .in("organization_id", orgIds)
+      .not("joined_at", "is", null)
+      .is("revoked_at", null);
+    for (const row of rows ?? []) {
+      memberCount.set(row.organization_id, (memberCount.get(row.organization_id) ?? 0) + 1);
+    }
+  }
+
   return (organizations ?? []).map((organization) => ({
     id: organization.id,
     name: organization.name,
     slug: organization.slug,
     role: roleByOrgId.get(organization.id) as OrgRole,
     is_owner: organization.owner_user_id === userId,
-    member_count: 0, // populated separately if needed
+    member_count: memberCount.get(organization.id) ?? 1,
   }));
 }
 

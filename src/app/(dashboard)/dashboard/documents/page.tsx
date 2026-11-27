@@ -12,7 +12,7 @@ import {
 import { PageHeader } from "@/components/shared/page-header";
 import { IvoEntryPoint } from "@/features/ai-workflows/components/ivo-entry-point";
 
-export const metadata = { title: "Documents | Stackivo" };
+export const metadata = { title: "Documents" };
 export const dynamic = "force-dynamic";
 
 interface JourneyDocument {

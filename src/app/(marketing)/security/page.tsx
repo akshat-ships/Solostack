@@ -5,7 +5,7 @@ import { ProsePage } from "@/components/marketing/prose-page";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "Security & data protection · Stackivo",
+  title: "Security & data protection",
   description:
     "How Stackivo protects your data: row-level workspace isolation, TLS encryption, daily backups, DPDP Act compliance, and your right to export and delete.",
   alternates: { canonical: "/security" },

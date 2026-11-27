@@ -10,7 +10,7 @@ import {
 import { listClients } from "@/features/clients/server";
 import { QuestionnaireResponsesView } from "@/features/questionnaires/components/questionnaire-responses-view";
 
-export const metadata = { title: "Responses | Stackivo" };
+export const metadata = { title: "Responses" };
 export const dynamic = "force-dynamic";
 
 interface PageProps {

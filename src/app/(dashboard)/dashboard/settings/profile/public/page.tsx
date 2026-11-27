@@ -404,8 +404,8 @@ export default function PublicProfileSettingsPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="enquiry">Enquiry Form</SelectItem>
-                <SelectItem value="calendly">Calendly Link</SelectItem>
+                <SelectItem value="enquiry">Enquiry form</SelectItem>
+                <SelectItem value="calendly">Calendly link</SelectItem>
                 <SelectItem value="custom_url">Custom URL</SelectItem>
               </SelectContent>
             </Select>

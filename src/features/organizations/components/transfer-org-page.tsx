@@ -92,7 +92,7 @@ export function TransferOrgPage({ initialData, members, orgId }: TransferOrgPage
   return (
     <div className="mx-auto max-w-md space-y-6">
       <div className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">Transfer ownership</h1>
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">Transfer ownership</h1>
         <p className="text-sm text-muted-foreground">
           Make another member the organization owner. You will become an admin.
         </p>
@@ -102,7 +102,7 @@ export function TransferOrgPage({ initialData, members, orgId }: TransferOrgPage
         <CardHeader>
           <div className="flex items-center gap-2">
             <AlertCircle className="h-5 w-5 text-destructive" />
-            <CardTitle className="text-destructive">Transfer Ownership</CardTitle>
+            <CardTitle className="text-destructive">Transfer ownership</CardTitle>
           </div>
           <CardDescription>
             This will make another member the organization owner. You will be demoted to admin.

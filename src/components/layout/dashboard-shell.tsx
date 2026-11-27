@@ -64,7 +64,7 @@ export function DashboardShell({
             {/* animate-page-enter: subtle lift+fade on every route render.
                 GPU-only (transform + opacity). Collapsed to instant under
                 prefers-reduced-motion via the global CSS rule. */}
-            <div className="mx-auto w-full max-w-[90rem] px-4 py-6 md:px-7 md:py-8 lg:px-10 lg:py-10 motion-safe:animate-page-enter">
+            <div className="mx-auto w-full max-w-[90rem] px-4 py-6 md:px-7 md:py-8 md:pb-24 lg:px-10 lg:pt-10 motion-safe:animate-page-enter">
               {children}
             </div>
           </main>

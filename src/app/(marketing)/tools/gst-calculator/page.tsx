@@ -9,7 +9,7 @@ import { siteConfig } from "@/config/site";
 const meta = getToolMeta("gst-calculator")!;
 
 export const metadata: Metadata = {
-  title: "GST calculator (India) · CGST / SGST / IGST · Stackivo",
+  title: "GST calculator (India) · CGST / SGST / IGST",
   description:
     "Free GST calculator for Indian freelancers and small businesses. Handles forward + reverse calculation, intra-state CGST/SGST split, and inter-state IGST.",
   alternates: { canonical: "/tools/gst-calculator" },

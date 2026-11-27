@@ -19,6 +19,9 @@ import { UserPlus, Users, Building2, DollarSign, Trash2, Save, Loader2, ArrowRig
 import { toast } from "sonner";
 import { listOrgMembersAction, inviteOrgMemberAction, removeOrgMemberAction, transferOwnershipAction, updateOrgMemberRoleAction, getOrgProfitabilityAction, updateOrgAction, getOrgSubscriptionAction, listOrgInvitationsAction, cancelOrgInvitationAction, resendOrgInvitationAction } from "../actions";
 import { formatCurrency } from "@/lib/utils";
+import { formatINR } from "@/lib/format";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatStrip } from "@/components/shared/stat-strip";
 
 interface Member {
   id: string;
@@ -237,30 +240,22 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-3xl font-bold tracking-tight">{org.name}</h1>
-            <Badge variant="secondary">{org.slug}</Badge>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {member_count} member{member_count !== 1 ? "s" : ""} · {user_role.charAt(0).toUpperCase() + user_role.slice(1)}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" asChild>
+      <PageHeader
+        title={org.name}
+        description={`${member_count} member${member_count !== 1 ? "s" : ""} · You're ${user_role === "owner" ? "the owner" : user_role === "admin" ? "an admin" : `a ${user_role}`}`}
+        actions={
+          <Button variant="outline" size="sm" asChild>
             <a href={`/dashboard/organizations/${orgId}/settings`}>
               <Settings className="mr-2 h-4 w-4" />
-              Settings
+              Workspace settings
             </a>
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="max-w-full justify-start overflow-x-auto">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
           <TabsTrigger value="invitations">Invitations</TabsTrigger>
@@ -271,41 +266,38 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
 
         {/* OVERVIEW TAB */}
         <TabsContent value="overview" className="space-y-6">
-          {/* Profitability Summary */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardContent className="space-y-2">
-                <p className="text-sm text-muted-foreground">Total Revenue <span className="text-xs">(paid invoices, incl. GST)</span></p>
-                <p className="text-2xl font-bold tabular-nums">
-                  {profitability ? formatCurrency(profitability.totalRevenue) : "—"}
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="space-y-2">
-                <p className="text-sm text-muted-foreground">Total Costs</p>
-                <p className="text-2xl font-bold tabular-nums text-destructive">
-                  {profitability ? formatCurrency(profitability.totalCosts) : "—"}
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="space-y-2">
-                <p className="text-sm text-muted-foreground">Profit</p>
-                <p className="text-2xl font-bold tabular-nums" style={{ color: profitability && profitability.totalProfit >= 0 ? "hsl(var(--success))" : "hsl(var(--destructive))" }}>
-                  {profitability ? formatCurrency(profitability.totalProfit) : "—"}
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="space-y-2">
-                <p className="text-sm text-muted-foreground">Margin</p>
-                <p className="text-2xl font-bold tabular-nums">
-                  {profitability ? `${profitability.overallMargin.toFixed(1)}%` : "—"}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+          {/* Profitability Summary — same strip as Invoices. */}
+          <StatStrip
+            items={(() => {
+              const p = profitability;
+              const noCosts = !p || p.totalCosts === 0;
+              return [
+                {
+                  label: "Revenue",
+                  value: p ? formatINR(p.totalRevenue) : "—",
+                  helper: "Paid invoices, incl. GST",
+                },
+                {
+                  label: "Costs",
+                  value: p ? formatINR(p.totalCosts) : "—",
+                  helper: noCosts ? "None recorded on projects" : "Recorded on projects",
+                },
+                {
+                  label: "Profit",
+                  value: p ? formatINR(p.totalProfit) : "—",
+                  helper: noCosts ? "Same as revenue until costs are added" : "Revenue minus costs",
+                  tone: p && p.totalProfit < 0 ? ("danger" as const) : p && p.totalProfit > 0 ? ("success" as const) : ("default" as const),
+                },
+                {
+                  // 100% with no costs recorded isn't a margin, it's missing data.
+                  label: "Margin",
+                  value: p && !noCosts ? `${p.overallMargin.toFixed(1)}%` : "—",
+                  helper: noCosts ? "Shows once costs are recorded" : "Profit ÷ revenue",
+                  tone: noCosts ? ("muted" as const) : ("default" as const),
+                },
+              ];
+            })()}
+          />
 
           {/* Project Breakdown */}
           {profitability && profitability.projects.length > 0 && (
@@ -349,18 +341,20 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
 
           {profitability && profitability.projects.length === 0 && (
             <Card>
-              <CardContent className="py-12 text-center">
-                <BarChart3 className="mx-auto h-12 w-12 text-muted-foreground" />
-                <h3 className="mt-4 text-lg font-medium">
-                  {profitability.totalRevenue > 0 || profitability.totalCosts > 0
-                    ? "No per-project breakdown yet"
-                    : "No paid invoices yet"}
-                </h3>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {profitability.totalRevenue > 0 || profitability.totalCosts > 0
-                    ? "The totals above count every paid invoice. Link invoices and costs to a project to see profit per project."
-                    : "Revenue shows here once an invoice is paid. Costs come from expenses recorded on projects."}
-                </p>
+              <CardContent className="flex items-start gap-3 p-5">
+                <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">
+                    {profitability.totalRevenue > 0 || profitability.totalCosts > 0
+                      ? "No per-project breakdown yet"
+                      : "No paid invoices yet"}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {profitability.totalRevenue > 0 || profitability.totalCosts > 0
+                      ? "Link invoices and costs to a project to see profit per project."
+                      : "Revenue shows here once an invoice is paid. Costs come from expenses recorded on projects."}
+                  </p>
+                </div>
               </CardContent>
             </Card>
           )}
@@ -391,7 +385,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Invite Member</DialogTitle>
+                  <DialogTitle>Invite member</DialogTitle>
                   <DialogDescription>Enter their email and choose a role. They&apos;ll receive an invitation link.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
@@ -421,7 +415,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
                   </div>
                   <div className="flex justify-end gap-2">
                     <Button variant="outline" onClick={() => setInviteDialogOpen(false)}>Cancel</Button>
-                    <Button onClick={handleInvite} disabled={!inviteEmail}>Send Invitation</Button>
+                    <Button onClick={handleInvite} disabled={!inviteEmail}>Send invitation</Button>
                   </div>
                 </div>
               </DialogContent>
@@ -593,7 +587,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Organization name</Label>
+                  <Label htmlFor="name">Workspace name</Label>
                   <Input
                     id="name"
                     value={branding.name}
@@ -814,18 +808,18 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
               {/* Seats */}
               <div className="grid gap-4 md:grid-cols-2">
                 <Card>
-                  <CardContent className="space-y-2">
+                  <CardContent className="space-y-2 p-5">
                     <div className="flex items-center justify-between">
-                      <h4 className="font-medium">Seats Used</h4>
+                      <h4 className="font-medium">Seats used</h4>
                       <Badge variant="secondary">{member_count} / {getSeatLimit(subscription?.plan)}</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground">All members count toward seats</p>
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardContent className="space-y-2">
+                  <CardContent className="space-y-2 p-5">
                     <div className="flex items-center justify-between">
-                      <h4 className="font-medium">Billing Cycle</h4>
+                      <h4 className="font-medium">Billing cycle</h4>
                       <Badge variant="outline">{subscription?.currentPeriodEnd ? "Monthly" : "—"}</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground">
@@ -845,7 +839,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
                       <Clock className="h-5 w-5" />
                     </div>
                     <div>
-                      <h4 className="font-medium">Trial Active</h4>
+                      <h4 className="font-medium">Trial active</h4>
                       <p className="text-sm text-muted-foreground">
                         Trial ends on {formatDate(subscription.trialEndsAt)}
                       </p>
@@ -856,14 +850,14 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
 
               {/* Payment Method */}
               <div className="rounded-lg border border-border/50 bg-background p-6">
-                <h4 className="font-medium mb-4">Payment Method</h4>
+                <h4 className="font-medium mb-4">Payment method</h4>
                 {subscription?.razorpaySubscriptionId ? (
                   <div className="flex items-center gap-4 p-4 rounded-lg border bg-muted/30">
                     <div className="flex h-10 w-16 items-center justify-center rounded bg-white border">
                       <span className="text-xs font-mono text-muted-foreground">Razorpay</span>
                     </div>
                     <div>
-                      <p className="font-medium">Razorpay Subscription</p>
+                      <p className="font-medium">Razorpay subscription</p>
                       <p className="text-sm text-muted-foreground">
                         ID: {subscription.razorpaySubscriptionId.slice(0, 12)}...
                       </p>
@@ -882,7 +876,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
                       <p className="text-sm text-muted-foreground">Add a payment method to enable auto-renewal</p>
                     </div>
                     <Button variant="outline" size="sm" asChild className="ml-auto">
-                      <a href="/dashboard/settings?tab=billing">Add Payment Method</a>
+                      <a href="/dashboard/settings?tab=billing">Add payment method</a>
                     </Button>
                   </div>
                 )}
@@ -890,7 +884,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
 
               {/* Invoice History */}
               <div>
-                <h4 className="font-medium mb-4">Recent Invoices</h4>
+                <h4 className="font-medium mb-4">Recent invoices</h4>
                 <p className="text-sm text-muted-foreground">Organization-level invoice history coming soon.</p>
               </div>
             </CardContent>
@@ -904,7 +898,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <Shield className="h-5 w-5 text-destructive" />
-                  <CardTitle className="text-destructive">Danger Zone</CardTitle>
+                  <CardTitle className="text-destructive">Danger zone</CardTitle>
                 </div>
                 <CardDescription>Irreversible actions. Proceed with caution.</CardDescription>
               </CardHeader>
@@ -913,7 +907,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
                 <div className="space-y-4 p-4 rounded-lg border bg-destructive/5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="font-medium">Transfer Ownership</h4>
+                      <h4 className="font-medium">Transfer ownership</h4>
                       <p className="text-sm text-muted-foreground">Make another member the organization owner. You will become an admin.</p>
                     </div>
                     <Button variant="outline" onClick={() => {
@@ -929,7 +923,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
                 <div className="space-y-4 p-4 rounded-lg border bg-destructive/5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="font-medium text-destructive">Delete Organization</h4>
+                      <h4 className="font-medium text-destructive">Delete workspace</h4>
                       <p className="text-sm text-muted-foreground">Permanently delete this organization and all its data. This cannot be undone.</p>
                     </div>
                     <Button variant="destructive" asChild>

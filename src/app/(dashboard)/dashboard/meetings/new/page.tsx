@@ -8,7 +8,7 @@ import { MeetingNewView } from "@/features/meetings/components/meeting-new-view"
 import { MeetingsGate } from "@/features/meetings/components/meetings-gate";
 import { getMeetingsCalendarState } from "@/features/meetings/calendar-state";
 
-export const metadata = { title: "Schedule a call | Stackivo" };
+export const metadata = { title: "Schedule a call" };
 export const dynamic = "force-dynamic";
 
 interface PageProps {

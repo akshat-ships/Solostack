@@ -4,7 +4,7 @@ import { PageHero } from "@/components/marketing/page-hero";
 import { DocsSidebar } from "./docs-sidebar";
 
 export const metadata: Metadata = {
-  title: "Documentation · Stackivo",
+  title: "Documentation",
   description:
     "Everything you need to know about using Stackivo — invoices, contracts, client portal, AI assistant, GST, time tracking, and more.",
 };

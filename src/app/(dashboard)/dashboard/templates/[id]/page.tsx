@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { TemplateEditor } from "@/features/templates/components/template-editor";
 import { getPersonalTemplate } from "@/features/templates/server";
 
-export const metadata = { title: "Edit template | Stackivo" };
+export const metadata = { title: "Edit template" };
 export const dynamic = "force-dynamic";
 
 interface Props {

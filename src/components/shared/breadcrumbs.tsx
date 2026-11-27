@@ -64,7 +64,13 @@ function buildCrumbs(pathname: string): Crumb[] {
     }
 
     const known = allNavItems.find((item) => item.href === acc);
-    const label = known ? known.title : titleCase(decodeURIComponent(seg));
+    // The sidebar calls the workspace area "Team"; say the same up here.
+    const label =
+      acc === "/dashboard/organizations"
+        ? "Team"
+        : known
+          ? known.title
+          : titleCase(decodeURIComponent(seg));
 
     crumbs.push({ label, href: acc });
   }

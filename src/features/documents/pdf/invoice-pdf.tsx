@@ -573,7 +573,7 @@ export function InvoicePdf({
 
           {/* Billed to */}
           <View style={s.partyColRight}>
-            <Text style={s.partyEyebrow}>Billed To</Text>
+            <Text style={s.partyEyebrow}>Billed to</Text>
             <Text style={s.partyName}>{data.client.name}</Text>
             {data.client.companyName ? (
               <Text style={s.partyLine}>{data.client.companyName}</Text>

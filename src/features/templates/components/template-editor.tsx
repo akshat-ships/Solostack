@@ -278,7 +278,7 @@ export function TemplateEditor({
             </Link>
           </Button>
           <div className="flex items-center gap-2">
-            <h1 className="truncate text-3xl font-bold tracking-tight">
+            <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">
               {mode === "create" ? "New template" : "Edit template"}
             </h1>
             <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">

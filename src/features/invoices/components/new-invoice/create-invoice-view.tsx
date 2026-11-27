@@ -469,7 +469,7 @@ export function CreateInvoiceView({
 
   return (
     <FormProvider {...form}>
-      <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-8 flex min-h-[calc(100vh-4rem)] flex-col">
+      <div className="-mx-4 md:-mx-7 lg:-mx-10 -mt-6 md:-mt-8 lg:-mt-10 flex min-h-[calc(100vh-4rem)] flex-col">
         {/* Top action bar — sticks under TopNav. Pushes the long CTA into a
             fixed bottom action bar on mobile so the primary action is always
             reachable above the bottom-nav + iOS home indicator. */}
@@ -496,7 +496,7 @@ export function CreateInvoiceView({
                 Invoices
               </Link>
               <span className="hidden text-muted-foreground/50 sm:inline">/</span>
-              <span className="truncate font-medium">New invoice</span>
+              <h1 className="truncate text-sm font-medium">New invoice</h1>
             </div>
           </div>
 

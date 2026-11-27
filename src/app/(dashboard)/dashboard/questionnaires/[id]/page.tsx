@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getQuestionnaire } from "@/features/questionnaires/server";
 import { QuestionnaireBuilder } from "@/features/questionnaires/components/questionnaire-builder";
 
-export const metadata = { title: "Edit questionnaire | Stackivo" };
+export const metadata = { title: "Edit questionnaire" };
 export const dynamic = "force-dynamic";
 
 interface PageProps {

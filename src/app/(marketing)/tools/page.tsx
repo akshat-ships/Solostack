@@ -8,7 +8,7 @@ import { TOOLS, type ToolMeta } from "@/features/tools/types";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "Free freelancer tools · Stackivo",
+  title: "Free freelancer tools",
   description:
     "Free calculators for Indian freelancers — set your hourly rate, compute GST, and claim interest on overdue invoices. Built by Stackivo.",
   alternates: { canonical: "/tools" },

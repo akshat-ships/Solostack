@@ -5,7 +5,7 @@ import { ProsePage } from "@/components/marketing/prose-page";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy · Stackivo",
+  title: "Privacy Policy",
   description:
     "How Stackivo collects, uses, and protects your personal data — covering all third-party services, AI processing, and your rights under India's DPDP Act.",
   alternates: { canonical: "/privacy" },

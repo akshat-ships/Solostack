@@ -253,12 +253,12 @@ export default async function DashboardPage() {
           <div className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
             <Button asChild size="sm" variant="ghost" className="px-2 sm:px-3">
               <Link href="/dashboard/clients?create=1">
-                <UserPlus /> <span><span className="hidden sm:inline">New </span>client</span>
+                <UserPlus /> <span className="sm:hidden">Client</span><span className="hidden sm:inline">New client</span>
               </Link>
             </Button>
             <Button asChild size="sm" variant="ghost" className="px-2 sm:px-3">
               <Link href="/dashboard/projects?create=1">
-                <FolderKanban /> <span><span className="hidden sm:inline">New </span>project</span>
+                <FolderKanban /> <span className="sm:hidden">Project</span><span className="hidden sm:inline">New project</span>
               </Link>
             </Button>
             <Button
@@ -267,7 +267,7 @@ export default async function DashboardPage() {
               className="rounded-lg px-2 sm:px-3"
             >
               <Link href="/dashboard/invoices/new">
-                <FileText /> <span><span className="hidden sm:inline">New </span>invoice</span>
+                <FileText /> <span className="sm:hidden">Invoice</span><span className="hidden sm:inline">New invoice</span>
               </Link>
             </Button>
           </div>

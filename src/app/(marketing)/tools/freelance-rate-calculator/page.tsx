@@ -9,7 +9,7 @@ import { siteConfig } from "@/config/site";
 const meta = getToolMeta("freelance-rate-calculator")!;
 
 export const metadata: Metadata = {
-  title: "Freelance hourly rate calculator (India) · Stackivo",
+  title: "Freelance hourly rate calculator (India)",
   description:
     "Free calculator that tells you the minimum hourly rate you must charge to hit your annual take-home income, given realistic billable hours and business expenses.",
   alternates: { canonical: "/tools/freelance-rate-calculator" },

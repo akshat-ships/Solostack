@@ -9,7 +9,7 @@ import { siteConfig } from "@/config/site";
 const meta = getToolMeta("late-payment-interest-calculator")!;
 
 export const metadata: Metadata = {
-  title: "Late payment interest calculator (MSMED Act) · Stackivo",
+  title: "Late payment interest calculator (MSMED Act)",
   description:
     "Free calculator to compute interest a client owes on an overdue invoice — per MSMED Act §16 (3× RBI bank rate, compounded monthly) or your own contract rate. Built by Stackivo.",
   alternates: { canonical: "/tools/late-payment-interest-calculator" },

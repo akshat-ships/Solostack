@@ -457,7 +457,7 @@ export function ProposalBuilderView({
               <ArrowLeft className="h-4 w-4" /> Proposals
             </Link>
           </Button>
-          <h1 className="truncate text-3xl font-bold tracking-tight">Proposal builder</h1>
+          <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">Proposal builder</h1>
           <p className="mt-1 text-muted-foreground">
             Shape a lightweight offer, save drafts freely, then send the proposal by email or WhatsApp when it is ready.
           </p>

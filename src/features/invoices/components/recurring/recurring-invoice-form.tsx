@@ -210,7 +210,7 @@ export function RecurringInvoiceForm({
 
   return (
     <FormProvider {...form}>
-      <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-8 flex min-h-[calc(100vh-4rem)] flex-col">
+      <div className="-mx-4 md:-mx-7 lg:-mx-10 -mt-6 md:-mt-8 lg:-mt-10 flex min-h-[calc(100vh-4rem)] flex-col">
         <div className="sticky z-20 flex items-center justify-between gap-2 border-b bg-background/80 px-3 py-2.5 backdrop-blur sm:px-6 sm:py-3 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Button asChild variant="ghost" size="icon" className="h-8 w-8 shrink-0">

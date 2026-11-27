@@ -4,7 +4,7 @@ import { ProposalsListView } from "@/features/proposals/components/proposals-lis
 import { listProposals } from "@/features/proposals/server";
 
 export const metadata = {
-  title: "Proposals | Stackivo",
+  title: "Proposals",
 };
 
 export default async function ProposalsPage() {

@@ -65,7 +65,7 @@ export function BroadcastForm() {
             <Megaphone className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold">New Broadcast</h2>
+            <h2 className="text-sm font-semibold">New broadcast</h2>
             <p className="text-micro text-muted-foreground">
               Send an audited in-app notice to a selected customer segment.
             </p>

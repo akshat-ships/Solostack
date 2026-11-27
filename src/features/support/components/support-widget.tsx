@@ -191,7 +191,8 @@ export function SupportWidget({ plan }: Props) {
           className={cn(
             "fixed right-4 z-[70] h-12 w-12 items-center justify-center rounded-full",
             onHelpPage ? "flex" : "hidden md:flex",
-            "bg-foreground text-background shadow-lg transition hover:scale-105 active:scale-95",
+            // Quiet on purpose: a solid white disc pulled the eye on every page.
+            "border bg-card text-muted-foreground shadow-md transition hover:text-foreground active:scale-95",
             "bottom-[calc(env(safe-area-inset-bottom,0px)+4.75rem)] md:bottom-6 md:right-6",
           )}
         >

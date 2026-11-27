@@ -393,7 +393,7 @@ function KanbanBoard({
   };
 
   return (
-    <div className="-mx-4 overflow-x-auto pb-2 sm:-mx-6 lg:-mx-8">
+    <div className="-mx-4 overflow-x-auto pb-2 md:-mx-7 lg:-mx-10">
       <div className="flex min-w-max gap-4 px-4 sm:px-6 lg:px-8">
         {KANBAN_COLUMNS.map((status) => {
           const items = byStatus.get(status) ?? [];

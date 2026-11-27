@@ -1,7 +1,7 @@
 import { TemplateEditor } from "@/features/templates/components/template-editor";
 import type { TemplateType } from "@/features/templates/builtin";
 
-export const metadata = { title: "New template | Stackivo" };
+export const metadata = { title: "New template" };
 export const dynamic = "force-dynamic";
 
 const VALID_TYPES: TemplateType[] = [

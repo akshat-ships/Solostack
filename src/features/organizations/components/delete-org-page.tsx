@@ -84,7 +84,7 @@ export function DeleteOrgPage({ initialData, orgId }: DeleteOrgPageProps) {
   return (
     <div className="mx-auto max-w-md space-y-6">
       <div className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">Delete organization</h1>
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">Delete workspace</h1>
         <p className="text-sm text-muted-foreground">
           This action is permanent and cannot be undone.
         </p>
@@ -94,7 +94,7 @@ export function DeleteOrgPage({ initialData, orgId }: DeleteOrgPageProps) {
         <CardHeader>
           <div className="flex items-center gap-2">
             <AlertCircle className="h-5 w-5 text-destructive" />
-            <CardTitle className="text-destructive">Danger Zone</CardTitle>
+            <CardTitle className="text-destructive">Danger zone</CardTitle>
           </div>
           <CardDescription>
             Deleting your organization will permanently remove all data including:

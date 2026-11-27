@@ -328,7 +328,7 @@ export function SignatureCaptureModal({
             {/* Type Tab (FALLBACK) */}
             <TabsContent value="type" className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="typed-name">Full Legal Name</Label>
+                <Label htmlFor="typed-name">Full legal name</Label>
                 <Input
                   id="typed-name"
                   placeholder="Enter your full legal name"
@@ -338,7 +338,7 @@ export function SignatureCaptureModal({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="font-select">Signature Font</Label>
+                <Label htmlFor="font-select">Signature font</Label>
                 <select
                   id="font-select"
                   value={selectedFont}
@@ -420,7 +420,7 @@ export function SignatureCaptureModal({
           {/* Legal Name Confirmation */}
           <div className="space-y-3 border-t pt-4">
             <div className="space-y-2">
-              <Label htmlFor="legal-name">Confirm Your Legal Name</Label>
+              <Label htmlFor="legal-name">Confirm your legal name</Label>
               <Input
                 id="legal-name"
                 placeholder="Full legal name as it appears on ID"

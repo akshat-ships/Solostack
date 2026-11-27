@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getOrgDetailsAction, getOrgSubscriptionAction } from "@/features/organizations/actions";
 import { OrganizationDetail } from "@/features/organizations/components/organization-detail";
 
-export const metadata = { title: "Organization" };
+export const metadata = { title: "Team" };
 
 export default async function OrganizationPage({
   params,

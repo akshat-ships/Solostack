@@ -100,7 +100,10 @@ export function navGroupsFor(persona: NavPersona): NavGroup[] {
         : byTitle(["Dashboard", "Clients", "Projects", "Organizations", "Meetings"]);
   return [
     { label: "Workspace", items: workspace },
-    { label: "Documents", items: [...byTitle(["Documents", "Templates"]), ...money] },
+    // Invoices etc. used to sit under "Documents"; creators already had a
+    // Money group, so every persona gets the same shape now.
+    { label: "Money", items: money },
+    { label: "Documents", items: byTitle(["Documents", "Templates"]) },
     { label: "Growth", items: byTitle(["Portal", "Time", "Pulse"]) },
   ];
 }
