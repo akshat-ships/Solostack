@@ -109,6 +109,14 @@ Migration `0117_collection_cases.sql` adds single-invoice case storage, append-o
 
 Before Gate 2B (operator intake and approval queue), apply 0117 to an isolated test database and verify atomic rollback, two concurrent writes at the same revision, duplicate event rejection, cross-workspace denial, revoked/readonly role denial, malformed event rejection, anonymous denial and preservation of ledger balances. The TypeScript replay tests are not a substitute for those database checks. No PostgreSQL/Supabase CLI was available in the implementation environment.
 
+### Gate 2B-1: local supervised review workflow (shadow only)
+
+`evidence-intake.ts` validates explicit operator attestations against a strict event-specific schema. Actor, active organisation, event date and ledger baseline remain database-derived. `case-server.ts` now offers internal, session-scoped evidence recording via the 0117 append RPC and a bounded review queue read. No UI, public endpoints, jobs or outbound tools call these methods yet.
+
+`review-queue.ts` projects one recommendation per invoice, prioritises internal review over proposed communication and fingerprints the recommendation's case revision, invoice observation, currency, payer identity and review day. Receipts become stale when any of those inputs change. Accepted receipts record manual review intent only; they do not authorise delivery. Receipts are not yet persisted. A fresh read is a best-effort preview, not a transactional execution check. Contact identity verification is still a manual attestation and must be strengthened before any execution capability.
+
+Next: validate 0117 in a disposable database, implement durable operator review receipts (with actor attribution and revision checks), and expose a confined supervised pilot interface. Keep legacy reminders unchanged until explicit collection ownership and atomic pre-send checks exist. No outbound sends can be enabled by this checkpoint.
+
 ## Defensibility hypothesis
 
 The moat is a reliable collection execution loop, integrated evidence and verified outcome feedback, not the underlying LLM. Over time, favour privacy-preserving aggregate intervention performance and each user's own payer history. No shared client blacklist or cross-tenant personal data reuse. Prove incremental recovery and lower chasing effort before expanding into standalone products.
