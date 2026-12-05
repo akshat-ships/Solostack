@@ -1859,6 +1859,29 @@ export interface ProjectCostRow {
   updated_at: string;
 }
 
+export interface CollectionCaseRow {
+  invoice_id: string;
+  organization_id: string;
+  revision: number;
+  created_at: string;
+}
+
+export interface CollectionCaseEventRow {
+  invoice_id: string;
+  revision: number;
+  id: string;
+  actor_id: string | null;
+  occurred_on: string;
+  evidence_ref: string;
+  kind: string;
+  blocker: string | null;
+  action: string | null;
+  promise_amount: number | null;
+  promise_date: string | null;
+  promise_cash_baseline: number | null;
+  created_at: string;
+}
+
 // --- `Database` shape matching what `createClient<Database>()` expects ------
 
 export interface Database {
@@ -1933,6 +1956,18 @@ export interface Database {
         Row: PaymentMilestoneRow;
         Insert: Partial<PaymentMilestoneRow> & Pick<PaymentMilestoneRow, "user_id" | "proposal_id" | "position" | "label">;
         Update: Partial<PaymentMilestoneRow>;
+        Relationships: [];
+      };
+      collection_cases: {
+        Row: CollectionCaseRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      collection_case_events: {
+        Row: CollectionCaseEventRow;
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       payment_claims: {
@@ -2486,6 +2521,10 @@ Views: {
       };
     };
 Functions: {
+    append_collection_case_event: {
+      Args: { p_invoice_id: string; p_event_id: string; p_expected_revision: number; p_kind: string; p_evidence_ref: string; p_blocker?: string; p_action?: string; p_promise_amount?: number; p_promise_date?: string };
+      Returns: number;
+    };
     increment_usage: {
       Args: {
         p_user_id: string;
@@ -2618,6 +2657,10 @@ export type OrganizationDatabase = {
         | "projects"
         | "project_members"
         | "invoices"
+        | "collection_cases"
+        | "collection_case_events"
+        | "clients"
+        | "payment_claims"
         | "project_costs"
         | "user_profiles"
         | "portals"
@@ -2642,6 +2685,7 @@ export type OrganizationDatabase = {
         | "advance_org_invoice_counter"
         | "next_credit_note_number"
         | "revoke_user_sessions"
+        | "append_collection_case_event"
       >
     >;
     Enums: Record<string, never>;
