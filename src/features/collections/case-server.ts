@@ -46,13 +46,14 @@ export async function loadCollectionCaseDecision(invoiceId: string) {
   ]);
   if (client?.error || seller.error) throw new Error("Could not check collection preferences");
   const state = replayCase(row, history.data ?? []);
-  const settlement = settlementFromSummary(invoice);
+  const settlement = settlementFromSummary({ ...invoice, status: undefined });
   const observation = {
     invoiceId,
     dueDate: invoice.due_date,
     payableNow: settlement.payableNow,
     cashReceived: settlement.cashReceived,
     settled: settlement.settled,
+    settlementUncertain: invoice.status === "paid" && !settlement.settled,
     cancelled: invoice.status === "cancelled",
     pendingClaim: (claims.data?.length ?? 0) > 0,
     remindersPaused: Boolean(invoice.reminders_paused || !client?.data || client.data.reminders_paused || !seller.data || seller.data.invoice_send_reminders === false),

@@ -1896,6 +1896,21 @@ export interface CollectionReviewReceiptRow {
   recorded_at: string;
 }
 
+export interface CollectionPilotBaselineRow {
+  invoice_id: string;
+  organization_id: string;
+  enrolled_at: string;
+  enrolled_by: string | null;
+  currency: string;
+  total_amount: number;
+  credited_amount: number;
+  tds_applicable: boolean;
+  tds_expected_amount: number;
+  cash_received: number;
+  tds_recorded: number;
+  prior_payment_ids: string[];
+}
+
 // --- `Database` shape matching what `createClient<Database>()` expects ------
 
 export interface Database {
@@ -1986,6 +2001,12 @@ export interface Database {
       };
       collection_review_receipts: {
         Row: CollectionReviewReceiptRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      collection_pilot_baselines: {
+        Row: CollectionPilotBaselineRow;
         Insert: never;
         Update: never;
         Relationships: [];
@@ -2541,6 +2562,10 @@ Views: {
       };
     };
 Functions: {
+    enroll_collection_pilot: {
+      Args: { p_invoice_id: string; p_event_id: string };
+      Returns: number;
+    };
     record_collection_review: {
       Args: { p_organization_id: string; p_invoice_id: string; p_actor_id: string; p_case_revision: number; p_item_key: string; p_review_day: string; p_disposition: string; p_kind: string; p_action: string };
       Returns: string;
@@ -2684,6 +2709,8 @@ export type OrganizationDatabase = {
         | "collection_cases"
         | "collection_case_events"
         | "collection_review_receipts"
+        | "collection_pilot_baselines"
+        | "invoice_payments"
         | "clients"
         | "payment_claims"
         | "project_costs"
@@ -2712,6 +2739,7 @@ export type OrganizationDatabase = {
         | "revoke_user_sessions"
         | "append_collection_case_event"
         | "record_collection_review"
+        | "enroll_collection_pilot"
       >
     >;
     Enums: Record<string, never>;

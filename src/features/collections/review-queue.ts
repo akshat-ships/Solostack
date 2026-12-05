@@ -31,6 +31,7 @@ export function projectReviewItem(s: ReviewSnapshot): ReviewItem | null {
   const key = createHash("sha256").update(JSON.stringify([
     s.organizationId, o.invoiceId, s.revision, s.clientId, s.currency, s.today,
     s.state.eventIds, o.dueDate, o.payableNow, o.cashReceived, o.settled, o.cancelled, o.pendingClaim, o.remindersPaused, d.kind, d.action,
+    ...(o.settlementUncertain ? ["settlement_uncertain"] : []),
   ])).digest("hex");
   return { key, organizationId: s.organizationId, invoiceId: o.invoiceId, revision: s.revision, action: d.action, kind: d.kind === "review" ? "internal_review" : "proposed_communication", payableNow: o.payableNow, currency: s.currency };
 }

@@ -70,6 +70,7 @@ export interface InvoiceObservation {
   payableNow: number;
   cashReceived: number;
   settled: boolean;
+  settlementUncertain?: boolean;
   cancelled: boolean;
   pendingClaim: boolean;
   remindersPaused: boolean;
@@ -88,6 +89,7 @@ const COOLDOWN_DAYS = 3;
 export function decideCollection(state: CollectionCase, invoice: InvoiceObservation, today: string): Decision {
   if (state.invoiceId !== invoice.invoiceId || !validDay(today) || !validDay(invoice.dueDate) || !Number.isFinite(invoice.payableNow) || invoice.payableNow < 0 || !Number.isFinite(invoice.cashReceived) || invoice.cashReceived < 0 || (state.lastEventOn && today < state.lastEventOn)) throw new Error("Invalid collection observation");
   if (invoice.cancelled) return { kind: "closed", reason: "cancelled" };
+  if (invoice.settlementUncertain) return { kind: "review", action: "review_balance" };
   if (invoice.settled && invoice.payableNow === 0) return { kind: "closed", reason: "settled" };
   if (invoice.settled || invoice.payableNow === 0) return { kind: "review", action: "review_balance" };
   if (state.paused || invoice.remindersPaused) return { kind: "wait", reason: "paused", reviewOn: null };

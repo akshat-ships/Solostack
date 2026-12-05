@@ -48,6 +48,7 @@ describe("collection policy scenarios", () => {
   });
   it("does not confuse zero cash due or cancellation with verified settlement", () => {
     assert.deepEqual(decide(start(), { payableNow: 0 }), { kind: "review", action: "review_balance" });
+    assert.deepEqual(decide(start(), { settlementUncertain: true, payableNow: 0, settled: true }), { kind: "review", action: "review_balance" });
     assert.deepEqual(decide(start(), { cancelled: true }), { kind: "closed", reason: "cancelled" });
   });
   it("deduplicates events and fails closed on invalid input or crossed invoice identity", () => {

@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { collectionPilotOrganization, loadPilotInvoice } from "./pilot-server";
+import { collectionPilotOrganization, loadPilotInvoice, createMeasuredPilotCase } from "./pilot-server";
 import { persistCollectionReview, recordCollectionEvidence } from "./case-server";
 
 type Result = { ok: boolean; message: string };
@@ -16,7 +16,7 @@ export async function enrollPilotInvoice(_prev: Result | null, form: FormData): 
   try {
     const invoice = await loadPilotInvoice(invoiceId);
     if (!invoice?.eligible) return { ok: false, message: "Only overdue invoices with a client and an outstanding cash balance can be enrolled." };
-    const result = await recordCollectionEvidence({ invoiceId, eventId: randomUUID(), expectedRevision: 0, kind: "blocker_confirmed", blocker: "unknown", evidenceRef: "Operator enrolled this invoice in the supervised pilot." });
+    const result = await createMeasuredPilotCase(invoiceId, randomUUID());
     if (!result.ok) return { ok: false, message: result.error };
     refresh(invoiceId);
     return { ok: true, message: "Case enrolled. No client communication was sent." };

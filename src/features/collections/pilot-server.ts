@@ -6,6 +6,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { settlementFromSummary } from "@/features/invoices/settlement";
 import { istDateOf } from "@/features/compliance/msme/claim";
 import { canAccessPilot, canEnrollPilotInvoice } from "./pilot-access";
+import { measurePilotOutcome, type PilotOutcome } from "./pilot-outcomes";
 
 export async function collectionPilotOrganization() {
   const [orgId, role] = await Promise.all([getCurrentOrganizationId(), getCurrentOrgRole()]);
@@ -19,8 +20,32 @@ export async function loadPilotInvoice(invoiceId: string) {
   const { data, error } = await db.from("invoices").select("id, invoice_number, client_id, currency, status, due_date, total_amount, payment_amount, tds_applicable, tds_expected_amount, tds_deducted_amount, credited_amount").eq("organization_id", orgId).eq("id", invoiceId).maybeSingle();
   if (error) throw new Error("Could not load pilot invoice");
   if (!data || data.status === "draft" || !data.due_date) return null;
-  const settlement = settlementFromSummary(data);
+  // Do not use the legacy paid-status shortcut for cash measurement.
+  const settlement = settlementFromSummary({ ...data, status: undefined });
   return { ...data, currency: data.currency || "INR", settlement, eligible: canEnrollPilotInvoice({ clientId: data.client_id, dueDate: data.due_date, status: data.status, payableNow: settlement.payableNow }, istDateOf()) };
+}
+
+/** Atomic prospective enrolment: old cases cannot be given a fabricated baseline. */
+export async function createMeasuredPilotCase(invoiceId: string, eventId: string) {
+  if (!await collectionPilotOrganization()) return { ok: false, error: "Collection pilot unavailable" } as const;
+  const db = asOrgClient(await getServerSupabase());
+  const { data, error } = await db.rpc("enroll_collection_pilot", { p_invoice_id: invoiceId, p_event_id: eventId });
+  if (error || typeof data !== "number") return { ok: false, error: error?.code === "40001" ? "Case already enrolled; refresh the page" : error?.code === "22023" ? "Invoice is no longer eligible or its ledger needs reconciliation" : "Could not capture the enrolment baseline" } as const;
+  return { ok: true, revision: data } as const;
+}
+
+export async function loadPilotOutcome(invoiceId: string): Promise<PilotOutcome | null> {
+  const orgId = await collectionPilotOrganization();
+  if (!orgId) return null;
+  const invoice = await loadPilotInvoice(invoiceId);
+  if (!invoice) return null;
+  const db = asOrgClient(await getServerSupabase());
+  const { data: baseline, error } = await db.from("collection_pilot_baselines").select("*").eq("organization_id", orgId).eq("invoice_id", invoiceId).maybeSingle();
+  if (error) throw new Error("Could not load pilot baseline");
+  if (!baseline) return measurePilotOutcome(null, invoice, [], new Date().toISOString());
+  const ledger = await db.from("invoice_payments").select("id, invoice_id, amount, tds_amount, currency, paid_at, created_at", { count: "exact" }).eq("invoice_id", invoiceId).limit(1000);
+  if (ledger.error || ledger.count === null || !ledger.data || ledger.count !== ledger.data.length) throw new Error("Could not load complete invoice payment ledger");
+  return measurePilotOutcome(baseline, invoice, ledger.data, new Date().toISOString());
 }
 
 /** Includes closed cases, unlike the receivables dashboard. Bounded for pilot. */
