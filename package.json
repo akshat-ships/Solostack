@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "eval": "node --experimental-strip-types --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/eval-register.mjs --test \"src/features/ai-workflows/evals/*.eval.ts\"",
+    "eval:collections": "node --experimental-strip-types --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/eval-register.mjs --test src/features/collections/evidence-model.eval.ts",
     "security:client-env": "node scripts/verify-client-env.mjs",
     "verify:admin-actions": "node scripts/verify-admin-actions.mjs",
     "verify:design": "node scripts/verify-design-tokens.mjs",
