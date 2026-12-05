@@ -9,6 +9,7 @@ import { IvoMoneyButton } from "@/features/ai-workflows/components/ivo-money-but
 import { formatMoney } from "@/lib/format";
 import { getCurrentOrgRole, isReadOnlyRole } from "@/features/organizations/server-context";
 import { loadCollections } from "@/features/collections/server";
+import { collectionPilotOrganization } from "@/features/collections/pilot-server";
 import {
   AGEING_BUCKETS,
   ageReceivables,
@@ -33,7 +34,7 @@ const fmtDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 
 export default async function CollectionsPage() {
-  const [{ today, open, history }, role] = await Promise.all([loadCollections(), getCurrentOrgRole()]);
+  const [{ today, open, history }, role, pilotOrg] = await Promise.all([loadCollections(), getCurrentOrgRole(), collectionPilotOrganization()]);
   const readOnly = isReadOnlyRole(role);
   const ageing = ageReceivables(open, today);
   const lag = clientPaymentLag(history);
@@ -73,6 +74,8 @@ export default async function CollectionsPage() {
           )
         }
       />
+
+      {pilotOrg && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"><div><p className="font-medium">Supervised collection pilot</p><p className="text-sm text-muted-foreground">Track payment blockers, evidence and manual reviews.</p></div><Button asChild size="lg" variant="outline"><Link href="/dashboard/collections/pilot">Open pilot</Link></Button></div>}
 
       {open.length > 0 ? (
         <IvoContextActions

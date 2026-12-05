@@ -60,7 +60,7 @@ export async function loadCollectionCaseDecision(invoiceId: string) {
   const today = istDateOf();
   const snapshot: ReviewSnapshot = { organizationId: orgId, revision: row.revision, state, observation, today, clientId: invoice.client_id, currency: invoice.currency || "INR" };
   const decision = decideCollection(state, observation, today);
-  return { revision: row.revision, state, decision, snapshot, reviewItem: projectReviewItem(snapshot) };
+  return { revision: row.revision, state, decision, snapshot, reviewItem: projectReviewItem(snapshot), events: history.data ?? [] };
 }
 
 /** Bounded read-only operator queue page. Only exact current receipts suppress items. */
