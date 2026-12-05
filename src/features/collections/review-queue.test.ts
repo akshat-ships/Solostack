@@ -40,6 +40,16 @@ describe("supervised review queue", () => {
     assert.throws(() => buildReviewQueue([s, { ...s, organizationId: "org-b" }], "org-a"));
     assert.throws(() => buildReviewQueue([s, fresh], "org-a"));
   });
+  it("suppresses only the precise reviewed invoice revision in the active workspace", () => {
+    const key = projectReviewItem(s)!.key;
+    const receipt = recordReviewIntent(key, s, "declined");
+    assert.equal(buildReviewQueue([s], "org-a", [receipt]).length, 0);
+    for (const changed of [{ ...receipt, invoiceId: "inv-b" }, { ...receipt, organizationId: "org-b" }, { ...receipt, revision: 2 }]) {
+      assert.equal(buildReviewQueue([s], "org-a", [changed]).length, 1);
+    }
+    assert.equal(buildReviewQueue([{ ...s, today: "2026-12-06" }], "org-a", [receipt]).length, 1);
+    assert.equal(buildReviewQueue([{ ...s, observation: { ...s.observation, payableNow: 750, cashReceived: 250 } }], "org-a", [receipt]).length, 1);
+  });
 });
 
 describe("manual collection evidence", () => {

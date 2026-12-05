@@ -2,6 +2,7 @@ import "server-only";
 
 import { getServerSupabase } from "@/lib/supabase/server";
 import { asOrgClient } from "@/lib/supabase/org-client";
+import { getAdminSupabase } from "@/lib/supabase/admin";
 import { getCurrentOrganizationId, getCurrentOrgRole } from "@/features/organizations/server-context";
 import { istDateOf } from "@/features/compliance/msme/claim";
 import { settlementFromSummary } from "@/features/invoices/settlement";
@@ -62,7 +63,7 @@ export async function loadCollectionCaseDecision(invoiceId: string) {
   return { revision: row.revision, state, decision, snapshot, reviewItem: projectReviewItem(snapshot) };
 }
 
-/** Bounded read-only operator queue page. No approval state is persisted yet. */
+/** Bounded read-only operator queue page. Only exact current receipts suppress items. */
 export async function loadCollectionReviewQueue(afterInvoiceId?: string) {
   const [orgId, role] = await Promise.all([getCurrentOrganizationId(), getCurrentOrgRole()]);
   if (!orgId || (role !== "owner" && role !== "admin" && role !== "member")) throw new Error("Collection queue unavailable");
@@ -77,13 +78,50 @@ export async function loadCollectionReviewQueue(afterInvoiceId?: string) {
     const batch = await Promise.all(page.slice(i, i + 4).map((row) => loadCollectionCaseDecision(row.invoice_id)));
     for (const entry of batch) if (entry) snapshots.push(entry.snapshot);
   }
-  return { items: buildReviewQueue(snapshots, orgId), nextCursor: data.length > 20 ? page[page.length - 1]!.invoice_id : null };
+  const keys = buildReviewQueue(snapshots, orgId).map((item) => item.key);
+  const receiptRead = keys.length ? await db.from("collection_review_receipts").select("item_key, organization_id, invoice_id, case_revision, disposition").eq("organization_id", orgId).in("item_key", keys) : null;
+  if (receiptRead?.error) throw new Error("Could not load collection review receipts");
+  const receipts = (receiptRead?.data ?? []).map((row) => ({ itemKey: row.item_key, organizationId: row.organization_id, invoiceId: row.invoice_id, revision: row.case_revision, disposition: row.disposition }));
+  return { items: buildReviewQueue(snapshots, orgId, receipts), nextCursor: data.length > 20 ? page[page.length - 1]!.invoice_id : null };
 }
 
-/** Preview a manual review receipt against fresh authenticated evidence. The
- * receipt is not durable yet and cannot be passed to a message executor. */
+/** Preview a manual review receipt against fresh authenticated evidence. */
 export async function previewCollectionReview(invoiceId: string, itemKey: string, disposition: ReviewDisposition) {
   const fresh = await loadCollectionCaseDecision(invoiceId);
   if (!fresh) throw new Error("Collection case unavailable");
   return recordReviewIntent(itemKey, fresh.snapshot, disposition);
+}
+
+/** Record a non-executable review receipt from the authenticated session.
+ * Never accept a user-supplied actor, workspace, revision or action. */
+export async function persistCollectionReview(invoiceId: string, itemKey: string, disposition: ReviewDisposition) {
+  const raw = await getServerSupabase();
+  const { data: { user }, error: authError } = await raw.auth.getUser();
+  if (authError || !user) throw new Error("Collection review unavailable");
+  const fresh = await loadCollectionCaseDecision(invoiceId);
+  if (!fresh?.reviewItem) throw new Error("Collection recommendation changed; review again");
+  const receipt = recordReviewIntent(itemKey, fresh.snapshot, disposition);
+  const { data, error } = await asOrgClient(getAdminSupabase()).rpc("record_collection_review", {
+    p_organization_id: receipt.organizationId,
+    p_invoice_id: receipt.invoiceId,
+    p_actor_id: user.id,
+    p_case_revision: receipt.revision,
+    p_item_key: receipt.itemKey,
+    p_review_day: fresh.snapshot.today,
+    p_disposition: receipt.disposition,
+    p_kind: fresh.reviewItem.kind,
+    p_action: fresh.reviewItem.action,
+  });
+  if (error || typeof data !== "string") throw new Error(error?.code === "40001" ? "Collection recommendation changed; review again" : "Could not record collection review");
+  return { ...receipt, receiptId: data };
+}
+
+/** Review history for a single invoice (including stale receipts). */
+export async function loadCollectionReviewHistory(invoiceId: string) {
+  const fresh = await loadCollectionCaseDecision(invoiceId);
+  if (!fresh) return [];
+  const db = asOrgClient(await getServerSupabase());
+  const { data, error } = await db.from("collection_review_receipts").select("*").eq("organization_id", fresh.snapshot.organizationId).eq("invoice_id", invoiceId).order("recorded_at", { ascending: false }).limit(100);
+  if (error) throw new Error("Could not load collection review history");
+  return data ?? [];
 }

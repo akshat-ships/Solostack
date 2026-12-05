@@ -117,6 +117,14 @@ Before Gate 2B (operator intake and approval queue), apply 0117 to an isolated t
 
 Next: validate 0117 in a disposable database, implement durable operator review receipts (with actor attribution and revision checks), and expose a confined supervised pilot interface. Keep legacy reminders unchanged until explicit collection ownership and atomic pre-send checks exist. No outbound sends can be enabled by this checkpoint.
 
+### Gate 2B-2: durable review receipts
+
+The founder confirmed the 0117 database implementation. `0118_collection_review_receipts.sql` adds immutable operator review attestations. Only the trusted server adapter can invoke the service-role write RPC; it verifies the user session, regenerates the recommendation, and derives all authority fields. The RPC checks membership, invoice/workspace identity, case revision and review day under locks. An identical retry returns the existing receipt; a conflicting disposition is rejected. Authenticated operators can read only receipts from their active workspace, not mutate them directly.
+
+The queue now loads persisted receipts and suppresses only the exact matching invoice/revision/fingerprint. Changed payment evidence, contact, day or case state regenerates the recommendation. The history reader retains older attestations for review. These receipts are **manual review intent**, not verified work completion, payment, or permission to contact a payer. The snapshot read is not fully atomic with all financial/preference reads, so a gap can create a stale receipt; the next queue read discards it. A future action executor must use separate transactional authorisation and must never treat these receipts as send credentials.
+
+New migration 0118 must still be applied and validated on a disposable database: independent active-workspace reads, revoked and read-only roles, denied direct authenticated RPC/table writes, revision/day mismatch, concurrent duplicate/conflicting decisions, and no invoice or ledger changes. TypeScript and 154 unit tests passed; no live migration or sends were performed. Next: supervised pilot interface with evidence entry, case history, manual review and clear pending work, followed by real-case replay and outcome measurement.
+
 ## Defensibility hypothesis
 
 The moat is a reliable collection execution loop, integrated evidence and verified outcome feedback, not the underlying LLM. Over time, favour privacy-preserving aggregate intervention performance and each user's own payer history. No shared client blacklist or cross-tenant personal data reuse. Prove incremental recovery and lower chasing effort before expanding into standalone products.

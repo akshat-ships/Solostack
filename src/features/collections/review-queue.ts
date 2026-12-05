@@ -54,12 +54,12 @@ export function recordReviewIntent(itemKey: string, fresh: ReviewSnapshot, dispo
 }
 
 export function buildReviewQueue(snapshots: readonly ReviewSnapshot[], organizationId: string, receipts: readonly ReviewReceipt[] = []): ReviewItem[] {
-  const handled = new Set(receipts.filter((r) => r.organizationId === organizationId).map((r) => r.itemKey));
+  const handled = new Set(receipts.filter((r) => r.organizationId === organizationId && (r.disposition === "accepted_for_manual_review" || r.disposition === "declined")).map((r) => JSON.stringify([r.invoiceId, r.revision, r.itemKey])));
   const items = new Map<string, ReviewItem>();
   for (const s of snapshots) {
     if (s.organizationId !== organizationId) throw new Error("Mixed workspace collection queue");
     const item = projectReviewItem(s);
-    if (item && !handled.has(item.key)) {
+    if (item && !handled.has(JSON.stringify([item.invoiceId, item.revision, item.key]))) {
       const existing = items.get(item.invoiceId);
       if (existing && existing.key !== item.key) throw new Error("Conflicting collection snapshots");
       items.set(item.invoiceId, item);

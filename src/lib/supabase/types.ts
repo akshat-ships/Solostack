@@ -1882,6 +1882,20 @@ export interface CollectionCaseEventRow {
   created_at: string;
 }
 
+export interface CollectionReviewReceiptRow {
+  id: string;
+  invoice_id: string;
+  organization_id: string;
+  case_revision: number;
+  item_key: string;
+  review_day: string;
+  actor_id: string | null;
+  disposition: "accepted_for_manual_review" | "declined";
+  kind: "internal_review" | "proposed_communication";
+  action: string;
+  recorded_at: string;
+}
+
 // --- `Database` shape matching what `createClient<Database>()` expects ------
 
 export interface Database {
@@ -1966,6 +1980,12 @@ export interface Database {
       };
       collection_case_events: {
         Row: CollectionCaseEventRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      collection_review_receipts: {
+        Row: CollectionReviewReceiptRow;
         Insert: never;
         Update: never;
         Relationships: [];
@@ -2521,6 +2541,10 @@ Views: {
       };
     };
 Functions: {
+    record_collection_review: {
+      Args: { p_organization_id: string; p_invoice_id: string; p_actor_id: string; p_case_revision: number; p_item_key: string; p_review_day: string; p_disposition: string; p_kind: string; p_action: string };
+      Returns: string;
+    };
     append_collection_case_event: {
       Args: { p_invoice_id: string; p_event_id: string; p_expected_revision: number; p_kind: string; p_evidence_ref: string; p_blocker?: string; p_action?: string; p_promise_amount?: number; p_promise_date?: string };
       Returns: number;
@@ -2659,6 +2683,7 @@ export type OrganizationDatabase = {
         | "invoices"
         | "collection_cases"
         | "collection_case_events"
+        | "collection_review_receipts"
         | "clients"
         | "payment_claims"
         | "project_costs"
@@ -2686,6 +2711,7 @@ export type OrganizationDatabase = {
         | "next_credit_note_number"
         | "revoke_user_sessions"
         | "append_collection_case_event"
+        | "record_collection_review"
       >
     >;
     Enums: Record<string, never>;
