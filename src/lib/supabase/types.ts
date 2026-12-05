@@ -1911,6 +1911,15 @@ export interface CollectionPilotBaselineRow {
   prior_payment_ids: string[];
 }
 
+export interface CollectionPilotCohortRow {
+  id: string;
+  organization_id: string;
+  invoice_id: string | null;
+  enrolled_at: string;
+  currency: string;
+  initial_cash: number;
+}
+
 // --- `Database` shape matching what `createClient<Database>()` expects ------
 
 export interface Database {
@@ -2007,6 +2016,12 @@ export interface Database {
       };
       collection_pilot_baselines: {
         Row: CollectionPilotBaselineRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      collection_pilot_cohort: {
+        Row: CollectionPilotCohortRow;
         Insert: never;
         Update: never;
         Relationships: [];
@@ -2710,6 +2725,7 @@ export type OrganizationDatabase = {
         | "collection_case_events"
         | "collection_review_receipts"
         | "collection_pilot_baselines"
+        | "collection_pilot_cohort"
         | "invoice_payments"
         | "clients"
         | "payment_claims"
