@@ -9,7 +9,7 @@ import { COLLECTION_EVIDENCE_FIXTURES } from "./evidence-fixtures";
 it("benchmarks the configured Groq model on synthetic collection evidence", { skip: process.env.STACKIVO_COLLECTIONS_SYNTHETIC_MODEL_EVAL !== "1" }, async () => {
   assert.ok(process.env.GROQ_API_KEY, "Configure GROQ_API_KEY for the opted-in synthetic run");
   const telemetry: AiProviderResultMeta[] = [];
-  const report = await runCollectionEvidenceBenchmark((messages) => generateStructuredJson({ messages, temperature: 0, maxTokens: 1200, operation: "synthetic_collection_evidence_eval", onResult: (meta) => telemetry.push(meta) }));
+  const report = await runCollectionEvidenceBenchmark((messages) => generateStructuredJson({ messages, temperature: 0, maxTokens: 1200, operation: "synthetic_collection_evidence_eval", allowModelFallback: false, onResult: (meta) => telemetry.push(meta) }));
   const abstainIds = new Set(COLLECTION_EVIDENCE_FIXTURES.filter((f) => f.expected.status === "abstain").map((f) => f.id));
   const abstainFalsePositives = report.cases.filter((c) => abstainIds.has(c.id) && c.falsePositives > 0).length;
   console.log(JSON.stringify({ ...report, abstainFalsePositives, models: [...new Set(telemetry.map((m) => m.model).filter(Boolean))], providerCalls: telemetry.length, tokens: telemetry.reduce((n, m) => n + (m.totalTokens ?? 0), 0), durationMs: telemetry.reduce((n, m) => n + m.durationMs, 0) }, null, 2));

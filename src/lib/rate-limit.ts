@@ -159,9 +159,11 @@ function shouldLogBlock(prefix: string, key: string): boolean {
 async function runLimiter(
   cfg: LimiterConfig,
   key: string,
+  requireConfigured = false,
 ): Promise<LimitResult> {
   const limiter = await getLimiter(cfg);
   if (!limiter) {
+    if (requireConfigured) return { ok: false, message: "Collection AI preview is unavailable until its rate limit is configured." };
     // Fail open — no Upstash, no limit.
     return { ok: true, message: "" };
   }
@@ -412,4 +414,12 @@ export async function aiGenerateLimit(key: string): Promise<LimitResult> {
     },
     key,
   );
+}
+
+/** Limited supervised preview. Unlike existing optional limiters, do not
+ * allow external inference when durable rate limiting is missing. */
+export async function collectionPreviewLimit(userId: string, organizationId: string): Promise<LimitResult> {
+  const user = await runLimiter({ prefix: "collection-preview-user", limit: 12, windowSeconds: 3600, blockedMessage: "Preview limit reached. Try again later." }, userId, true);
+  if (!user.ok) return user;
+  return runLimiter({ prefix: "collection-preview-org", limit: 60, windowSeconds: 3600, blockedMessage: "Workspace preview limit reached. Try again later." }, organizationId, true);
 }

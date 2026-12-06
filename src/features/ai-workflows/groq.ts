@@ -141,6 +141,10 @@ const GROQ_MAX_ATTEMPTS = 2;
  */
 const GROQ_FALLBACK_MODEL = "openai/gpt-oss-20b";
 
+export function structuredJsonModelCandidates(configuredModel: string, allowFallback: boolean): string[] {
+  return !allowFallback || configuredModel === GROQ_FALLBACK_MODEL ? [configuredModel] : [configuredModel, GROQ_FALLBACK_MODEL];
+}
+
 /** Honour provider backoff without freezing an interactive turn indefinitely. */
 const GROQ_MAX_RETRY_DELAY_MS = 3_000;
 
@@ -225,6 +229,7 @@ export async function generateStructuredJson({
   temperature = 0.2,
   maxTokens = 8000,
   operation = "structured_json",
+  allowModelFallback = true,
   onResult,
 }: {
   messages: GroqChatMessage[];
@@ -232,6 +237,8 @@ export async function generateStructuredJson({
   maxTokens?: number;
   /** Stable, non-PII label used to monitor quality by assistant capability. */
   operation?: string;
+  /** Approved-model-only workloads must not silently send to a fallback. */
+  allowModelFallback?: boolean;
   /** Server-only observer used by the durable Ivo run ledger. */
   onResult?: (result: AiProviderResultMeta) => void;
 }): Promise<unknown | null> {
@@ -263,10 +270,7 @@ export async function generateStructuredJson({
 
   // Try the configured model first, then the stable fallback if the configured
   // one is rejected as unknown/decommissioned.
-  const models =
-    serverEnv.groqModel === GROQ_FALLBACK_MODEL
-      ? [serverEnv.groqModel]
-      : [serverEnv.groqModel, GROQ_FALLBACK_MODEL];
+  const models = structuredJsonModelCandidates(serverEnv.groqModel, allowModelFallback);
 
   for (const model of models) {
     lastModel = model;
