@@ -5,7 +5,7 @@ import { asOrgClient } from "@/lib/supabase/org-client";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { getCurrentOrganizationId, getCurrentOrgRole } from "@/features/organizations/server-context";
 import { istDateOf } from "@/features/compliance/msme/claim";
-import { settlementFromSummary } from "@/features/invoices/settlement";
+import { nativeInvoiceObservation, observeNativeReceivable } from "./native-receivable";
 import { decideCollection } from "./case-policy";
 import { replayCase } from "./case-replay";
 import { collectionEvidenceRpcArgs, collectionEvidenceSchema } from "./evidence-intake";
@@ -46,20 +46,10 @@ export async function loadCollectionCaseDecision(invoiceId: string) {
   ]);
   if (client?.error || seller.error) throw new Error("Could not check collection preferences");
   const state = replayCase(row, history.data ?? []);
-  const settlement = settlementFromSummary({ ...invoice, status: undefined });
-  const observation = {
-    invoiceId,
-    dueDate: invoice.due_date,
-    payableNow: settlement.payableNow,
-    cashReceived: settlement.cashReceived,
-    settled: settlement.settled,
-    settlementUncertain: invoice.status === "paid" && !settlement.settled,
-    cancelled: invoice.status === "cancelled",
-    pendingClaim: (claims.data?.length ?? 0) > 0,
-    remindersPaused: Boolean(invoice.reminders_paused || !client?.data || client.data.reminders_paused || !seller.data || seller.data.invoice_send_reminders === false),
-  };
+  const receivable = observeNativeReceivable({ organizationId: orgId, caseInvoiceId: invoiceId, invoice, pendingClaim: (claims.data?.length ?? 0) > 0, client: client?.data ?? null, seller: seller.data });
+  const observation = nativeInvoiceObservation(receivable);
   const today = istDateOf();
-  const snapshot: ReviewSnapshot = { organizationId: orgId, revision: row.revision, state, observation, today, clientId: invoice.client_id, currency: invoice.currency || "INR" };
+  const snapshot: ReviewSnapshot = { organizationId: orgId, revision: row.revision, state, observation, today, clientId: receivable.payerId, currency: receivable.currency };
   const decision = decideCollection(state, observation, today);
   return { revision: row.revision, state, decision, snapshot, reviewItem: projectReviewItem(snapshot), events: history.data ?? [] };
 }

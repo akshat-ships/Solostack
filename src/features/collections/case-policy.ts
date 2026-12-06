@@ -30,7 +30,13 @@ export interface CollectionCase {
 
 export function newCollectionCase(invoiceId: string): CollectionCase {
   if (!invoiceId.trim()) throw new Error("Invoice required");
-  return { invoiceId, eventIds: [], lastEventOn: null, blocker: "unknown", promise: null, disputed: false, paused: false, contactVerified: false, attempts: 0, lastAttemptOn: null, followedPromise: false };
+  const { caseId, ...fields } = newReceivableCase(invoiceId);
+  return { invoiceId: caseId, ...fields };
+}
+
+export function newReceivableCase(caseId: string): CaseState {
+  if (!caseId.trim()) throw new Error("Case required");
+  return { caseId, eventIds: [], lastEventOn: null, blocker: "unknown", promise: null, disputed: false, paused: false, contactVerified: false, attempts: 0, lastAttemptOn: null, followedPromise: false };
 }
 
 function validDay(day: string): boolean {
@@ -44,7 +50,9 @@ function addDays(day: string, days: number): string {
 }
 
 /** Evidence events originate from a trusted, authorised intake layer, not an LLM. */
-export function applyCaseEvent(state: CollectionCase, event: CaseEvent): CollectionCase {
+export function applyCaseEvent(state: CollectionCase, event: CaseEvent): CollectionCase;
+export function applyCaseEvent(state: CaseState, event: CaseEvent): CaseState;
+export function applyCaseEvent(state: CollectionCase | CaseState, event: CaseEvent): CollectionCase | CaseState {
   if (state.eventIds.includes(event.id)) return state;
   if (!event.id.trim() || !event.evidenceRef.trim() || !validDay(event.on) || (state.lastEventOn && event.on < state.lastEventOn)) throw new Error("Invalid or out-of-order case event");
   const next = { ...state, eventIds: [...state.eventIds, event.id], lastEventOn: event.on };
@@ -86,8 +94,19 @@ export type Decision =
 const MAX_ATTEMPTS = 3;
 const COOLDOWN_DAYS = 3;
 
+export type CaseState = Omit<CollectionCase, "invoiceId"> & { readonly caseId: string };
+export type CaseObservation = Omit<InvoiceObservation, "invoiceId"> & { caseId: string };
+
+/** Legacy entry point retains the native API and serialized state. */
 export function decideCollection(state: CollectionCase, invoice: InvoiceObservation, today: string): Decision {
-  if (state.invoiceId !== invoice.invoiceId || !validDay(today) || !validDay(invoice.dueDate) || !Number.isFinite(invoice.payableNow) || invoice.payableNow < 0 || !Number.isFinite(invoice.cashReceived) || invoice.cashReceived < 0 || (state.lastEventOn && today < state.lastEventOn)) throw new Error("Invalid collection observation");
+  const { invoiceId: stateId, ...stateFields } = state;
+  const { invoiceId, ...observationFields } = invoice;
+  return decideReceivable({ ...stateFields, caseId: stateId }, { ...observationFields, caseId: invoiceId }, today);
+}
+
+/** Source-independent decision inputs must already be validated by the adapter. */
+export function decideReceivable(state: CaseState, invoice: CaseObservation, today: string): Decision {
+  if (state.caseId !== invoice.caseId || !validDay(today) || !validDay(invoice.dueDate) || !Number.isFinite(invoice.payableNow) || invoice.payableNow < 0 || !Number.isFinite(invoice.cashReceived) || invoice.cashReceived < 0 || (state.lastEventOn && today < state.lastEventOn)) throw new Error("Invalid collection observation");
   if (invoice.cancelled) return { kind: "closed", reason: "cancelled" };
   if (invoice.settlementUncertain) return { kind: "review", action: "review_balance" };
   if (invoice.settled && invoice.payableNow === 0) return { kind: "closed", reason: "settled" };

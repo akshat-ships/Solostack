@@ -1,5 +1,5 @@
 import type { CollectionCaseEventRow, CollectionCaseRow } from "@/lib/supabase/types";
-import { applyCaseEvent, newCollectionCase, type CaseEvent, type CollectionCase } from "./case-policy";
+import { applyCaseEvent, newReceivableCase, type CaseEvent, type CollectionCase } from "./case-policy";
 
 /** Persisted events must match the policy schema. Fail closed on drift. */
 export function decodeCaseEvent(row: CollectionCaseEventRow): CaseEvent {
@@ -26,10 +26,12 @@ export function decodeCaseEvent(row: CollectionCaseEventRow): CaseEvent {
 
 export function replayCase(row: CollectionCaseRow, events: readonly CollectionCaseEventRow[]): CollectionCase {
   if (events.length !== row.revision) throw new Error("Incomplete collection history");
-  let state = newCollectionCase(row.invoice_id);
+  // Native persisted identity aliases the case ID until the schema migration.
+  let state = newReceivableCase(row.invoice_id);
   for (const [index, event] of events.entries()) {
-    if (event.invoice_id !== row.invoice_id || event.revision !== index + 1 || state.eventIds.includes(event.id)) throw new Error("Inconsistent collection history");
+    if (event.invoice_id !== state.caseId || event.revision !== index + 1 || state.eventIds.includes(event.id)) throw new Error("Inconsistent collection history");
     state = applyCaseEvent(state, decodeCaseEvent(event));
   }
-  return state;
+  const { caseId, ...fields } = state;
+  return { invoiceId: caseId, ...fields };
 }

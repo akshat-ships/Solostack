@@ -28,12 +28,15 @@ export function projectReviewItem(s: ReviewSnapshot): ReviewItem | null {
   const d = decideCollection(s.state, s.observation, s.today);
   if (d.kind !== "review" && d.kind !== "proposal") return null;
   const o = s.observation;
+  // The native invoice ID is the transitional case ID. Preserve the existing
+  // serialized fingerprint exactly; a new source must get an explicit version.
+  const caseId = o.invoiceId;
   const key = createHash("sha256").update(JSON.stringify([
-    s.organizationId, o.invoiceId, s.revision, s.clientId, s.currency, s.today,
+    s.organizationId, caseId, s.revision, s.clientId, s.currency, s.today,
     s.state.eventIds, o.dueDate, o.payableNow, o.cashReceived, o.settled, o.cancelled, o.pendingClaim, o.remindersPaused, d.kind, d.action,
     ...(o.settlementUncertain ? ["settlement_uncertain"] : []),
   ])).digest("hex");
-  return { key, organizationId: s.organizationId, invoiceId: o.invoiceId, revision: s.revision, action: d.action, kind: d.kind === "review" ? "internal_review" : "proposed_communication", payableNow: o.payableNow, currency: s.currency };
+  return { key, organizationId: s.organizationId, invoiceId: caseId, revision: s.revision, action: d.action, kind: d.kind === "review" ? "internal_review" : "proposed_communication", payableNow: o.payableNow, currency: s.currency };
 }
 
 export type ReviewDisposition = "accepted_for_manual_review" | "declined";
