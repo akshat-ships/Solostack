@@ -139,6 +139,9 @@ const config: Config = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
         "2xl": "1rem",
+        // Large website surfaces: cards and coloured bands.
+        tile: "1.25rem",
+        band: "1.5rem",
       },
       keyframes: {
         "crew-pop": {

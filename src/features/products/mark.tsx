@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import type { Product } from "./catalog";
 
-const tones: Record<Product["category"], string> = {
+export const categoryInk: Record<Product["category"], string> = {
   Money: "text-category-money",
   Agreements: "text-category-agreements",
   "Client work": "text-category-work",
@@ -14,7 +14,7 @@ export function ProductGlyph({ product, className }: { product: Product; classNa
     <svg
       viewBox="0 0 32 32"
       aria-hidden
-      className={cn("size-5 shrink-0", tones[product.category], className)}
+      className={cn("size-5 shrink-0", categoryInk[product.category], className)}
       fill="none"
       stroke="currentColor"
       strokeWidth="2.6"

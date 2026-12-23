@@ -1,57 +1,69 @@
-import Link from "next/link";
-import { ArrowRight, CirclePlay } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Check } from "lucide-react";
 import type { MarketingAuthState } from "@/features/marketing/types";
 import { productEntry } from "@/features/products/destination";
-import { RecoverySample } from "./recovery-sample";
+import { Crew } from "@/features/crew/crew";
+import { PasteBox } from "./paste-box";
+
+const found = [
+  ["Read the chat you pasted", "They say it is “with approvals”"],
+  ["Found the blocker", "Nobody has named the approver"],
+];
 
 export function Hero({ authState }: { authState: MarketingAuthState }) {
   return (
-    <section id="product" className="relative isolate overflow-hidden border-b">
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_82%_52%,hsl(var(--accent)),transparent_65%)]"
-      />
-      <div className="mx-auto grid max-w-7xl items-center gap-y-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-12 lg:py-24">
-        <div className="min-w-0 lg:col-span-6 lg:pr-10">
-          <div className="flex items-center gap-3 text-sm font-semibold text-info-strong">
-            <span className="h-px w-8 bg-primary" />
-            Payment recovery for independent work
+    <section
+      id="product"
+      className="grid items-center gap-x-16 gap-y-12 lg:grid-cols-[1.05fr_1fr] lg:pt-2"
+    >
+      <div className="flex min-w-0 flex-col gap-5">
+        <h1 className="text-balance font-display text-4xl font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-6xl">
+          You did the work. Let’s get you paid.
+        </h1>
+        <p className="max-w-[500px] text-pretty text-lg text-muted-foreground">
+          Collectant helps you find out why your client hasn’t paid, prepares the right follow-up, and
+          shows it to you before anyone else.
+        </p>
+        <PasteBox href={productEntry("/dashboard/collectant", authState.isAuthenticated)} />
+      </div>
+      <div className="relative mb-6 rounded-band bg-crew-collectant-tint/50 p-5 sm:p-9">
+        <div className="rounded-tile border bg-card p-5 text-sm shadow-xl shadow-foreground/10 sm:px-6">
+          <div className="flex items-start justify-between gap-3">
+            <p>
+              <strong className="text-lg font-semibold">Aster House</strong>
+              <span className="block text-muted-foreground">Winter launch, 11 days late</span>
+            </p>
+            <p className="font-display text-2xl font-extrabold tabular-nums tracking-tight">₹15,000</p>
           </div>
-          <h1 className="mt-6 text-balance font-display text-4xl font-semibold leading-[1.07] tracking-[-0.05em] sm:text-6xl lg:text-5xl xl:text-6xl">
-            Spend less time <span className="text-primary">chasing payments.</span>
-          </h1>
-          <p className="mt-6 max-w-lg text-pretty text-lg leading-relaxed text-muted-foreground">
-            Collectant helps creators, freelancers and studios track unpaid work, spot payment delays
-            and follow up with the right person.
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button asChild size="lg" className="h-12 px-6 text-base">
-              <Link
-                href={productEntry("/dashboard/collectant", authState.isAuthenticated)}
-                data-cta="hero_primary"
-              >
-                {authState.isAuthenticated ? "Open Collectant" : "Start with Collectant"}
-                <ArrowRight />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="h-12 bg-card px-5 text-base">
-              <Link href="/demo" data-cta="hero_demo">
-                Try the demo <CirclePlay />
-              </Link>
-            </Button>
+          <ul className="mt-4 space-y-3 border-t pt-4">
+            {found.map(([title, text]) => (
+              <li key={title} className="flex gap-2.5">
+                <span className="grid size-[22px] shrink-0 place-items-center rounded-full bg-crew-collectant-tint text-crew-collectant-ink">
+                  <Check className="size-3" strokeWidth={3} aria-hidden />
+                </span>
+                <span>
+                  <strong className="font-semibold">{title}</strong>
+                  <span className="block text-muted-foreground">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 rounded-2xl bg-muted px-4 py-3.5">
+            <p className="font-semibold text-muted-foreground">Ready for your yes</p>
+            <p className="mt-1">
+              ₹15,000 is still open on my side. Could you tell me who is approving it, and when I should
+              expect it?
+            </p>
           </div>
-          <p className="mt-4 text-sm text-muted-foreground">
-            Start from a chat, an agency email or an invoice.
-          </p>
+          <div className="mt-4 flex items-center gap-2 font-semibold" aria-hidden>
+            <span className="rounded-full bg-primary px-4 py-2 text-primary-foreground">Approve</span>
+            <span className="rounded-full border px-4 py-2">Edit</span>
+          </div>
         </div>
-        <div className="relative mx-auto w-full max-w-xl lg:col-span-6 lg:pl-4">
-          <div
-            aria-hidden
-            className="absolute -inset-x-12 -inset-y-8 -z-10 hidden bg-[radial-gradient(hsl(var(--primary)/0.18)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:radial-gradient(ellipse,black_50%,transparent_76%)] sm:block"
-          />
-          <RecoverySample />
-        </div>
+        <p className="mt-3 text-sm text-crew-collectant-ink">A made-up example</p>
+        <Crew
+          pose="collectant-work"
+          className="absolute -bottom-9 -right-1.5 h-32 w-[120px] sm:h-40 sm:w-[150px]"
+        />
       </div>
     </section>
   );

@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { StackivoLogo } from "@/components/brand/stackivo-logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -12,18 +12,18 @@ import { buildLoginRedirect } from "@/features/auth/routes";
 import { cn } from "@/lib/utils";
 import type { MarketingAuthState } from "@/features/marketing/types";
 
-/**
- * Full-width sticky header: logo left, nav truly centered, CTAs right.
- * Flat links with an animated
- * brand-blue underline on hover.
- */
+/** Logo left, centred links, one action on the right. */
 const NAV_LINKS = [
   { href: "/products/collectant", label: "Collectant" },
   { href: "/products", label: "Products" },
-  { href: "/#workflow", label: "How it works" },
-  { href: "/demo", label: "Demo" },
   { href: "/tools", label: "Free tools" },
-  { href: "/docs", label: "Docs" },
+  { href: "/about", label: "About" },
+];
+const MENU_LINKS = [
+  ...NAV_LINKS,
+  { href: "/demo", label: "Try Collectant" },
+  { href: "/docs", label: "Guides" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export function MarketingHeader({ authState }: { authState: MarketingAuthState }) {
@@ -42,33 +42,41 @@ export function MarketingHeader({ authState }: { authState: MarketingAuthState }
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 w-full border-b bg-card/95 backdrop-blur-xl transition-shadow duration-200",
-        scrolled ? "border-border shadow-sm" : "border-border/70",
+        "sticky top-0 z-40 w-full border-b bg-card/95 backdrop-blur-xl transition-colors duration-200",
+        scrolled ? "border-border" : "border-transparent",
       )}
     >
-      <div className="relative mx-auto flex h-[72px] w-full max-w-7xl items-center px-5 sm:px-8">
+      <div className="relative mx-auto flex h-20 w-full max-w-[1240px] items-center px-5">
         <Link href="/" aria-label="Stackivo home" className="flex shrink-0 items-center gap-2">
           <StackivoLogo />
         </Link>
 
-        {/* Nav — truly centered, independent of logo/CTA widths */}
         <nav
-          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 xl:flex"
+          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-2 lg:flex"
           aria-label="Main"
         >
           {NAV_LINKS.map((l) => (
             <Link
               key={l.label}
               href={l.href}
+              aria-current={pathname === l.href ? "page" : undefined}
               className={cn(
-                "relative inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
-                "after:absolute after:inset-x-3 after:bottom-0.5 after:h-px after:origin-center after:scale-x-0 after:bg-primary after:transition-transform after:duration-300 after:ease-out hover:after:scale-x-100",
-                pathname === l.href && "text-foreground after:scale-x-100",
+                "inline-flex min-h-11 items-center px-2.5 font-medium transition-colors hover:text-primary",
+                pathname === l.href && "text-primary",
               )}
             >
               {l.label}
             </Link>
           ))}
+          {!authState.isAuthenticated && (
+            <Link
+              href={target ? buildLoginRedirect(target) : "/login"}
+              data-cta="header_login"
+              className="inline-flex min-h-11 items-center px-2.5 font-medium transition-colors hover:text-primary"
+            >
+              Log in
+            </Link>
+          )}
         </nav>
 
         {/* Right: CTAs */}
@@ -78,9 +86,9 @@ export function MarketingHeader({ authState }: { authState: MarketingAuthState }
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="icon"
-                className="size-11 rounded-lg xl:hidden"
+                className="size-11 lg:hidden"
                 aria-label="Open navigation"
               >
                 {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -102,12 +110,12 @@ export function MarketingHeader({ authState }: { authState: MarketingAuthState }
                 </Link>
               </div>
               <div className="flex flex-col gap-0.5 overflow-y-auto p-3">
-                {NAV_LINKS.map((l) => (
+                {MENU_LINKS.map((l) => (
                   <Link
                     key={l.label}
                     href={l.href}
                     onClick={() => setOpen(false)}
-                    className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-accent"
+                    className="rounded-lg px-3 py-3 font-medium hover:bg-accent"
                   >
                     {l.label}
                   </Link>
@@ -137,58 +145,37 @@ function HeaderCtas({
   onNavigate?: () => void;
 }) {
   const mobile = !!onNavigate;
-  const label = signedIn
-    ? target
-      ? "Open workspace"
-      : "Open dashboard"
-    : target === "/dashboard/collectant"
-      ? "Start with Collectant"
-      : target === "/dashboard/products"
-        ? "Choose products"
-        : "Get started";
   const entry = target ? productEntry(target, signedIn) : signedIn ? "/dashboard" : "/signup";
   return (
-    <div className={mobile ? "grid gap-2" : "hidden items-center gap-1.5 lg:flex"}>
-      {!signedIn && (
-        <Button
-          asChild
-          variant={mobile ? "outline" : "ghost"}
-          size="sm"
-          className={cn(
-            "min-h-11 rounded-lg px-4 text-sm font-medium",
-            !mobile && "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <Link
-            href={target ? buildLoginRedirect(target) : "/login"}
-            onClick={onNavigate}
-            data-cta={mobile ? "mobile_menu_login" : "header_login"}
-          >
-            Log in
-          </Link>
-        </Button>
-      )}
-      <Button
-        asChild
-        size="sm"
-        className={cn("h-11 rounded-lg px-4 text-sm font-semibold shadow-sm", mobile && "order-first")}
-      >
+    <div className={mobile ? "grid gap-2" : "flex items-center"}>
+      <Button asChild size={mobile ? "lg" : "default"}>
         <Link
           href={entry}
           onClick={onNavigate}
           data-cta={signedIn ? "header_dashboard" : mobile ? "mobile_menu_primary" : "header_primary"}
         >
-          {label} <ArrowRight className="ml-1 size-3.5" />
+          {signedIn ? "Open Stackivo" : "Get started"}
         </Link>
       </Button>
       {mobile && !signedIn && (
-        <Link
-          href="/portal-access"
-          onClick={onNavigate}
-          className="inline-flex min-h-11 items-center justify-center text-xs text-muted-foreground hover:text-foreground"
-        >
-          Client? Access your portal &rarr;
-        </Link>
+        <>
+          <Button asChild variant="outline" size="lg">
+            <Link
+              href={target ? buildLoginRedirect(target) : "/login"}
+              onClick={onNavigate}
+              data-cta="mobile_menu_login"
+            >
+              Log in
+            </Link>
+          </Button>
+          <Link
+            href="/portal-access"
+            onClick={onNavigate}
+            className="inline-flex min-h-11 items-center justify-center text-sm text-muted-foreground hover:text-foreground"
+          >
+            Client? Open your page
+          </Link>
+        </>
       )}
     </div>
   );

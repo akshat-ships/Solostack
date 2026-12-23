@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { inspectIntake, titles } from "./intake";
+import { keepPaste, readPaste } from "./paste-handoff";
 
 const examples = [
   [
@@ -25,11 +26,23 @@ export function AssistedIntake({ unpaid, demo }: { unpaid: boolean; demo: boolea
   const [text, setText] = useState("");
   const [result, setResult] = useState("");
   const { suggestions, warnings } = inspectIntake(text, unpaid);
+  const panel = useRef<HTMLDetailsElement>(null);
+  // A visitor may arrive with the words they typed on the website.
+  useEffect(() => {
+    if (!unpaid || demo) return;
+    const carried = readPaste();
+    if (!carried) return;
+    setText(carried);
+    if (panel.current) panel.current.open = true;
+  }, [unpaid, demo]);
   return (
     <div className="min-w-0">
       <details
+        ref={panel}
         onToggle={(e) => {
-          if (!e.currentTarget.open) setText("");
+          if (e.currentTarget.open) return;
+          setText("");
+          if (!demo) keepPaste("");
         }}
         className="rounded-lg border bg-background px-4"
       >

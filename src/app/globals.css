@@ -200,7 +200,7 @@
   /* Calm Command marketing surface. Light-only and whiter than the app. */
   [data-surface="marketing"] {
     color-scheme: light;
-    --background: 225 60% 99%;
+    --background: 0 0% 100%;
     --foreground: 230 52% 14%;
 
     --card: 0 0% 100%;
@@ -447,7 +447,7 @@
    * from the scope to fix it.
    */
   body:has([data-surface="marketing"]) {
-    background-color: hsl(225 60% 99%);
+    background-color: hsl(0 0% 100%);
     background-image: none;
     color-scheme: light;
   }

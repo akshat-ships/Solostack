@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Hero } from "@/components/marketing/home/hero";
 import { RecoveryHome, recoveryQuestions } from "@/components/marketing/home/recovery-home";
+import { SitePage } from "@/components/marketing/site";
 import { getMarketingAuthState } from "@/features/marketing/auth-state";
 import { siteConfig } from "@/config/site";
 
@@ -59,8 +60,10 @@ export default async function LandingPage() {
           }),
         }}
       />
-      <Hero authState={authState} />
-      <RecoveryHome signedIn={authState.isAuthenticated} />
+      <SitePage>
+        <Hero authState={authState} />
+        <RecoveryHome signedIn={authState.isAuthenticated} />
+      </SitePage>
     </>
   );
 }
