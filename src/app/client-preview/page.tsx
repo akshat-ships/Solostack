@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
+import { PublicEnquiryForm } from "../(public)/p/[slug]/enquiry-form";
 import type { ContractPdfData } from "@/features/documents/pdf/contract-pdf";
 import { PublicLeadFormView } from "@/features/lead-forms/components/public-lead-form-view";
 import { STANDARD_LEAD_FIELDS } from "@/features/lead-forms/fields";
 import { MeetingConfirmView } from "@/features/meetings/components/meeting-confirm-view";
 import { ClientPortalHome } from "@/features/portals/components/client-portal-pages";
+import { PublicProfileView } from "@/features/profile/components/public-profile-view";
 import { ProposalPublicView } from "@/features/proposals/components/proposal-public-view";
 import { QuestionnaireFillView } from "@/features/questionnaires/components/questionnaire-fill-view";
 import { renderUpiQrSvg } from "@/features/invoices/upi";
@@ -360,6 +362,56 @@ const views: Record<string, () => React.ReactNode | Promise<React.ReactNode>> = 
         }
       />
     </div>
+  ),
+  profile: () => (
+    <PublicProfileView
+      displayName="Riya Studio"
+      whiteLabel={false}
+      enquiryForm={<PublicEnquiryForm slug="preview" />}
+      profile={
+        {
+          role: "Short films and reels for brands that have something to say",
+          brand_color: accent,
+          public_bio: "I plan, shoot and edit short films from a small studio in Pune.",
+          public_services: ["Reels and short films", "Podcast editing", "Campaign stills"],
+          public_industries: ["Fashion", "Food"],
+          public_location: "Pune",
+          public_languages: ["English", "Hindi", "Marathi"],
+          public_starting_rate: 20000,
+          business_email: "riya@example.com",
+          website: "riya.example.com",
+        } as any
+      }
+      stats={
+        {
+          completed_projects: 14,
+          verified_reviews: 2,
+          average_rating: 4.5,
+          repeat_clients: 3,
+          total_project_value: 0,
+          on_time_delivery_rate: null,
+        } as any
+      }
+      portfolio={
+        [
+          { id: "1", title: "Winter launch", description: "Two reels for a fashion house" },
+          { id: "2", title: "Product film", description: "A sixty-second film", category: "Film" },
+          { id: "3", title: "Podcast, season 2", description: "Eight episodes, edited" },
+        ] as any
+      }
+      reviews={
+        [
+          {
+            id: "r",
+            rating: 5,
+            title: "On time, every time",
+            body: "Clear about what was included from the first call.",
+            client_name: "Aster House",
+            created_at: "2026-11-20T10:00:00Z",
+          },
+        ] as any
+      }
+    />
   ),
 };
 /* eslint-enable @typescript-eslint/no-explicit-any */

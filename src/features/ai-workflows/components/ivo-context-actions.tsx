@@ -3,6 +3,7 @@
 import { ShieldCheck, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { CrewFace } from "@/features/crew/crew";
 import { cn } from "@/lib/utils";
 import { openIvo, openIvoMoneyAction } from "./ivo-entry-point";
 import type { IvoResourceReference } from "@/features/ai-workflows/resource-mentions";
@@ -43,15 +44,14 @@ export function IvoContextActions({
       )}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
-            <Sparkles className="h-3.5 w-3.5" />
-            Ivo context
-          </p>
-          <h2 className="mt-1 text-sm font-semibold tracking-tight">{title}</h2>
-          {description ? (
-            <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
-          ) : null}
+        <div className="flex min-w-0 items-center gap-3">
+          <CrewFace who="ivo" />
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+            {description ? (
+              <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+            ) : null}
+          </div>
         </div>
         <div className="flex min-w-0 flex-wrap gap-2 sm:justify-end">
           {actions.map((action, index) => (
