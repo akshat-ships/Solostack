@@ -32,10 +32,13 @@ const link =
   "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-hover hover:text-sidebar-accent-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground";
 const sample = (s: Slug): s is DeskMode => s === "collectant" || s === "reviewer" || s === "negotiator";
 
-export function PreviewDesk({ empty = false }: { empty?: boolean } = {}) {
+export function PreviewDesk({
+  empty = false,
+  start = "collectant",
+}: { empty?: boolean; start?: DeskMode } = {}) {
   const [offset, setOffset] = useState(0);
   const [session, setSession] = useState(0);
-  const [mode, setMode] = useState<DeskMode>("collectant");
+  const [mode, setMode] = useState<DeskMode>(start);
   const [info, setInfo] = useState<Slug>();
   const drawer = useRef<HTMLDialogElement>(null);
   const product = lookup(mode)!;

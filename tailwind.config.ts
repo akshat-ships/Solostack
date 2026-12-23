@@ -121,6 +121,8 @@ const config: Config = {
           "collectant-ink": "hsl(var(--crew-collectant-ink))",
           "collectant-solid": "hsl(var(--crew-collectant-solid))",
           "collectant-panel": "hsl(var(--crew-collectant-panel))",
+          "negotiator-panel": "hsl(var(--crew-negotiator-panel))",
+          "reviewer-panel": "hsl(var(--crew-reviewer-panel))",
           "negotiator-tint": "hsl(var(--crew-negotiator-tint))",
           "negotiator-ink": "hsl(var(--crew-negotiator-ink))",
           "negotiator-solid": "hsl(var(--crew-negotiator-solid))",

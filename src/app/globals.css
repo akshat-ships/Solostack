@@ -87,6 +87,8 @@
     --crew-collectant-ink: 17 91% 33.5%;
     --crew-collectant-solid: 17 100% 60%;
     --crew-collectant-panel: 22 100% 98.4%;
+    --crew-negotiator-panel: 48 100% 96.5%;
+    --crew-reviewer-panel: 160 43% 97.3%;
     --crew-negotiator-tint: 44 100% 89%;
     --crew-negotiator-ink: 40 100% 21.8%;
     --crew-negotiator-solid: 42 92% 54%;
@@ -170,6 +172,8 @@
     --crew-collectant-ink: 18 100% 78%;
     --crew-collectant-solid: 17 100% 60%;
     --crew-collectant-panel: 224 48% 14%;
+    --crew-negotiator-panel: 224 48% 14%;
+    --crew-reviewer-panel: 224 48% 14%;
     --crew-negotiator-tint: 40 45% 18%;
     --crew-negotiator-ink: 44 92% 74%;
     --crew-negotiator-solid: 42 92% 54%;
@@ -261,6 +265,8 @@
     --crew-collectant-tint: 20 100% 92.7%;
     --crew-collectant-ink: 17 91% 33.5%;
     --crew-collectant-panel: 22 100% 98.4%;
+    --crew-negotiator-panel: 48 100% 96.5%;
+    --crew-reviewer-panel: 160 43% 97.3%;
     --crew-negotiator-tint: 44 100% 89%;
     --crew-negotiator-ink: 40 100% 21.8%;
     --crew-reviewer-tint: 165 52% 89.4%;

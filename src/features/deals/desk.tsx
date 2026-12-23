@@ -31,9 +31,10 @@ import { Workspace } from "./workspace";
 import { CollectantBoard } from "./board";
 import { CollectantLimits } from "./limits";
 import { CrewFace } from "../crew/crew";
+import { OfferList } from "./offer-list";
+import { MyRates, WatchedTerms } from "./offer-tools";
 import { sections, type DeskMode } from "./sections";
 import { lookup } from "../products/catalog";
-import { ProductMark } from "../products/mark";
 
 type Props = {
   mode?: DeskMode;
@@ -94,12 +95,14 @@ export function DealDesk({
   const canImport = (!save || !!importRows) && !incomplete && invoices !== null;
   const view = useDealNavigation(records, !!fromClient, canImport);
   const section = sections.find((s) => s.id === view);
-  const id = section || view === "terms" || view === "products" ? "" : view;
+  const offers = mode !== "collectant";
+  const tool = offers && view === (mode === "negotiator" ? "rates" : "watch");
+  const id = section || ["terms", "products", "rates", "watch"].includes(view) ? "" : view;
   const product = lookup(mode)!;
   const overview = mode === "collectant" && !id && !view;
   const outcomes = view === "outcomes";
   const limits = view === "limits";
-  const offers = mode !== "collectant";
+  const list = offers && !view;
   const filter: QueueFilter =
     view === "cases"
       ? "All"
@@ -129,19 +132,44 @@ export function DealDesk({
   const invoiceKeys = new Set(invoices?.references);
   const overlap = current && invoiceKeys.has(payerKey(current.name));
   const rows = workQueue(records, today, clients, incomplete, invoiceKeys, invoices === null);
-  const offerCount = rows.filter((r) => r.queue === "Terms").length;
   const filtered = rows.filter(
     ({ d, queue }) =>
       (filter === "All" || filter === queue) &&
       (d.name + " " + d.payer).toLowerCase().includes(search.trim().toLowerCase()),
   );
 
-  const tabs = [
-    { id: "", title: "Cases", on: !current && !outcomes && !limits },
-    ...(current ? [{ id: current.id, title: current.payer, on: true }] : []),
-    { id: "outcomes", title: "Outcomes", on: outcomes },
-    { id: "limits", title: "My limits", on: limits },
-  ];
+  const offerCopy = {
+    negotiator: {
+      list: "Offers",
+      tool: { id: "rates", title: "My rates" },
+      add: "Check an offer",
+      heading: "Offers and what they’re worth to you",
+      line: "Your lowest fee is private. Clients never see it.",
+      toolHeading: "What you need to earn",
+      toolLine: "Work out the lowest hourly rate worth saying yes to. Only you see this.",
+    },
+    reviewer: {
+      list: "Reviews",
+      tool: { id: "watch", title: "Terms I watch" },
+      add: "Check new terms",
+      heading: "Everything I’ve read for you",
+      line: "Add terms from an email, a chat or a contract. I compare them with what you had before.",
+      toolHeading: "Where I raise my hand",
+      toolLine: "These are the terms I look for each time.",
+    },
+  }[mode === "reviewer" ? "reviewer" : "negotiator"];
+  const tabs = offers
+    ? [
+        { id: "", title: offerCopy.list, on: !current && !tool },
+        ...(current ? [{ id: current.id, title: current.payer, on: true }] : []),
+        { ...offerCopy.tool, on: tool },
+      ]
+    : [
+        { id: "", title: "Cases", on: !current && !outcomes && !limits },
+        ...(current ? [{ id: current.id, title: current.payer, on: true }] : []),
+        { id: "outcomes", title: "Outcomes", on: outcomes },
+        { id: "limits", title: "My limits", on: limits },
+      ];
 
   async function addBatch(batch: RecordSet[]) {
     const originalUrl = window.location.href;
@@ -246,31 +274,27 @@ export function DealDesk({
         </p>
       )}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        {!offers && (
-          <>
-            <div className="flex items-center gap-3">
-              <CrewFace who="collectant" />
-              <p className="leading-tight">
-                <span className="block font-display text-lg font-bold tracking-tight">Collectant</span>
-                <span className="text-xs text-muted-foreground">by Stackivo</span>
-              </p>
-            </div>
-            <nav aria-label="Collectant" className="flex max-w-full gap-1 overflow-x-auto">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.title}
-                  type="button"
-                  aria-current={tab.on ? "page" : undefined}
-                  onClick={() => select(tab.id)}
-                  className="min-h-11 max-w-48 shrink-0 truncate rounded-full px-4 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"
-                >
-                  {tab.title}
-                </button>
-              ))}
-            </nav>
-          </>
-        )}
-        {!id && !offers && (
+        <div className="flex items-center gap-3">
+          <CrewFace who={mode} />
+          <p className="leading-tight">
+            <span className="block font-display text-lg font-bold tracking-tight">{product.name}</span>
+            <span className="text-xs text-muted-foreground">by Stackivo</span>
+          </p>
+        </div>
+        <nav aria-label={product.name} className="flex max-w-full gap-1 overflow-x-auto">
+          {tabs.map((tab) => (
+            <button
+              key={tab.title}
+              type="button"
+              aria-current={tab.on ? "page" : undefined}
+              onClick={() => select(tab.id)}
+              className="min-h-11 max-w-48 shrink-0 truncate rounded-full px-4 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"
+            >
+              {tab.title}
+            </button>
+          ))}
+        </nav>
+        {!id && (
           <div className="ml-auto flex flex-wrap gap-2">
             {canImport && !offers && (
               <Button
@@ -285,7 +309,7 @@ export function DealDesk({
             )}
             {(!overview || records.some((d) => d.recovery)) && (
               <Button onClick={() => select("new")}>
-                <Plus /> {offers ? "New offer" : "Add unpaid work"}
+                <Plus /> {offers ? offerCopy.add : "Add unpaid work"}
               </Button>
             )}
           </div>
@@ -298,7 +322,7 @@ export function DealDesk({
           onClick={() => select(back?.id === id ? back.view : "", true)}
         >
           <ArrowLeft />
-          {back?.id === id ? back.title : offers ? product.name : "Cases"}
+          {back?.id === id ? back.title : offers ? offerCopy.list : "Cases"}
         </Button>
       )}
       {!overview && (
@@ -309,9 +333,15 @@ export function DealDesk({
                 (id === "import"
                   ? "Import unpaid work"
                   : id
-                    ? "Add work"
+                    ? offers
+                      ? offerCopy.add
+                      : "Add work"
                     : offers
-                      ? product.name
+                      ? tool
+                        ? offerCopy.toolHeading
+                        : list
+                          ? offerCopy.heading
+                          : (section?.title ?? "All deals")
                       : outcomes
                         ? "What actually came back"
                         : limits
@@ -325,7 +355,11 @@ export function DealDesk({
                 (id
                   ? "Start with the details you already have."
                   : offers
-                    ? product.description
+                    ? tool
+                      ? offerCopy.toolLine
+                      : list
+                        ? offerCopy.line
+                        : "Every balance, offer and agreed term in one list."
                     : outcomes
                       ? "Only money you confirmed in your bank counts here."
                       : limits
@@ -333,26 +367,6 @@ export function DealDesk({
                         : "Every balance, offer and agreed term in one list.")}
             </p>
           </div>
-          {!id && offers && (
-            <div className="ml-auto flex flex-wrap gap-2">
-              {canImport && !offers && (
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setAdded(0);
-                    select("import");
-                  }}
-                >
-                  <Upload /> Import
-                </Button>
-              )}
-              {(!overview || records.some((d) => d.recovery)) && (
-                <Button onClick={() => select("new")}>
-                  <Plus /> {offers ? "New offer" : "Add unpaid work"}
-                </Button>
-              )}
-            </div>
-          )}
           {current && !current.recovery && (
             <div className="ml-auto text-right">
               <p className={muted}>Current fee</p>
@@ -426,7 +440,21 @@ export function DealDesk({
               </Button>
             </div>
           )}
-          {limits ? (
+          {tool ? (
+            mode === "negotiator" ? (
+              <MyRates />
+            ) : (
+              <WatchedTerms />
+            )
+          ) : list ? (
+            <OfferList
+              mode={mode === "reviewer" ? "reviewer" : "negotiator"}
+              records={records}
+              open={select}
+              add={() => select("new")}
+              otherHref={save && (mode === "reviewer" ? "/dashboard/negotiator" : "/dashboard/reviewer")}
+            />
+          ) : limits ? (
             <CollectantLimits records={records} open={select} />
           ) : overview || outcomes ? (
             <>
@@ -442,20 +470,6 @@ export function DealDesk({
             </>
           ) : (
             <>
-              {offers && (
-                <div className="flex flex-wrap items-center gap-4 rounded-2xl border bg-card p-5">
-                  <ProductMark product={product} />
-                  <div className="flex-1">
-                    <h2 className={heading}>
-                      {mode === "reviewer" ? "Compare terms" : "Check an offer"}
-                    </h2>
-                    <p className={muted}>{product.steps[1]}</p>
-                  </div>
-                  <p className="figure text-lg">
-                    {offerCount} {offerCount === 1 ? "offer" : "offers"}
-                  </p>
-                </div>
-              )}
               <section className="overflow-hidden rounded-2xl border bg-card">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
                   <div className="flex flex-wrap gap-1">
@@ -523,7 +537,7 @@ export function DealDesk({
                         setBack({
                           id: d.id,
                           view,
-                          title: section?.title || (view === "terms" ? "Offers & terms" : product.name),
+                          title: section?.title || (view === "terms" ? "Offers & terms" : "Cases"),
                         });
                         select(d.id);
                       }}
