@@ -3,8 +3,6 @@ import { type NextRequest } from "next/server";
 import { createElement as h } from "react";
 import { BRAND_PRIMARY, BRAND_ACCENT } from "@/config/brand-colors";
 
-export const runtime = "edge";
-
 /**
  * Serves the Stackivo brand mark as a rasterised PNG at any requested size.
  *

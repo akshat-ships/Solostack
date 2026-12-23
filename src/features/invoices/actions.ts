@@ -14,11 +14,10 @@
 
 import { istDate } from "@/lib/ist-days";
 import { msmeTerms } from "@/features/compliance/rules";
-import { redirect } from "next/navigation";
+import { invoiceWriter } from "./writer";
 import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { coerceFormValues, fieldErrorsOf } from "@/lib/form";
-import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import {
   invoiceCrudSchema,
   invoiceIdSchema,
@@ -46,13 +45,6 @@ class FxRateUnavailableError extends Error {
     );
     this.name = "FxRateUnavailableError";
   }
-}
-
-async function requireUserId(): Promise<string> {
-  const supabase = await getServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(AUTH_LOGIN_ROUTE);
-  return user.id;
 }
 
 /**
@@ -313,7 +305,9 @@ export async function createInvoiceAction(
     };
   }
 
-  const userId = await requireUserId();
+  const writer = await invoiceWriter();
+  if (!writer.ok) return writer;
+  const userId = writer.user.id;
   const supabase = await getServerSupabase();
 
   const parties = await resolveParties(userId, parsed.data.clientId);
@@ -488,7 +482,9 @@ export async function updateInvoiceAction(
     };
   }
 
-  const userId = await requireUserId();
+  const writer = await invoiceWriter();
+  if (!writer.ok) return writer;
+  const userId = writer.user.id;
   const supabase = await getServerSupabase();
 
   // Safety: only draft invoices may be edited. Once an invoice has been sent
@@ -604,7 +600,9 @@ export async function deleteInvoiceAction(
 ): Promise<ActionResult> {
   const idParse = invoiceIdSchema.safeParse(formData.get("id"));
   if (!idParse.success) return { ok: false, error: "Invalid invoice id." };
-  const userId = await requireUserId();
+  const writer = await invoiceWriter();
+  if (!writer.ok) return writer;
+  const userId = writer.user.id;
   const supabase = await getServerSupabase();
 
   // Only drafts may be hard-deleted. Issued invoices must be retained for the
@@ -646,7 +644,9 @@ export async function cancelInvoiceAction(
 ): Promise<ActionResult> {
   const idParse = invoiceIdSchema.safeParse(formData.get("id"));
   if (!idParse.success) return { ok: false, error: "Invalid invoice id." };
-  const userId = await requireUserId();
+  const writer = await invoiceWriter();
+  if (!writer.ok) return writer;
+  const userId = writer.user.id;
   const supabase = await getServerSupabase();
 
   const { data: existing } = await supabase
@@ -768,7 +768,9 @@ export async function setInvoiceStatusAction(
   if (!idParse.success || !statusParse.success) {
     return { ok: false, error: "Invalid input." };
   }
-  const userId = await requireUserId();
+  const writer = await invoiceWriter();
+  if (!writer.ok) return writer;
+  const userId = writer.user.id;
   const supabase = await getServerSupabase();
   const now = new Date().toISOString();
 
@@ -811,7 +813,9 @@ export async function duplicateInvoiceAction(
   const idParse = invoiceIdSchema.safeParse(formData.get("id"));
   if (!idParse.success) return { ok: false, error: "Invalid invoice id." };
 
-  const userId = await requireUserId();
+  const writer = await invoiceWriter();
+  if (!writer.ok) return writer;
+  const userId = writer.user.id;
   const supabase = await getServerSupabase();
 
   // Fetch original invoice + items

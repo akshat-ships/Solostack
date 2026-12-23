@@ -13,6 +13,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { asOrgClient } from "@/lib/supabase/org-client";
 import { getCurrentOrgRole } from "@/features/organizations/server-context";
 import { formatCurrencyAmount } from "@/lib/format";
+import { checkReminderContact } from "@/features/invoices/reminders/contact-server";
 import { settlementFromSummary } from "@/features/invoices/settlement";
 import { computeCreditNote } from "@/features/compliance/credit-notes/compute";
 import { istDateOf } from "@/features/compliance/msme/claim";
@@ -142,6 +143,8 @@ export async function prepareMoneyActionAction(input: unknown): Promise<Prepared
     }
     if (action === "invoice.whatsapp_reminder") {
       if (!OPEN.includes(inv.status) || s.payableNow <= 0) return { ok: false, error: `${inv.invoice_number} has nothing left to pay.` };
+      const hold = await checkReminderContact(inv);
+      if (hold) return { ok: false, error: hold };
       return card({
         title: "WhatsApp reminder",
         lines: [head],

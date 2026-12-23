@@ -8,21 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TurnstileWidget } from "@/components/security/turnstile-widget";
-import { signupAction, type ActionResult } from "../actions";
-import {
-  AuthFormError,
-  AuthOrSeparator,
-} from "./auth-form-shell";
+import { resendVerificationAction, signupAction, type ActionResult } from "../actions";
+import { AuthFormError, AuthOrSeparator } from "./auth-form-shell";
 import { FieldError } from "./field-error";
 import { GoogleOAuthButton } from "./google-oauth-button";
 
-export function SignupForm({
-  oauthError,
-  next,
-}: {
-  oauthError?: string | null;
-  next?: string;
-}) {
+export function SignupForm({ oauthError, next }: { oauthError?: string | null; next?: string }) {
   const [state, formAction] = useActionState<ActionResult | undefined, FormData>(
     signupAction,
     undefined,
@@ -33,26 +24,37 @@ export function SignupForm({
   const succeeded = state?.ok === true;
 
   // Resolve OAuth error code to a user-friendly message.
-  const oauthErrorMessage = oauthError
-    ? resolveOAuthError(oauthError)
-    : null;
+  const oauthErrorMessage = oauthError ? resolveOAuthError(oauthError) : null;
 
   // ── After submit: show a dedicated verify-email panel ──────────────────
   if (succeeded) {
-    return <VerifyEmailPanel email={submittedEmail} />;
+    return <VerifyEmailPanel email={submittedEmail} next={next} />;
   }
 
   return (
     <div className="space-y-4">
-      {oauthErrorMessage && !state ? (
-        <AuthFormError message={oauthErrorMessage} />
-      ) : null}
+      {oauthErrorMessage && !state ? <AuthFormError message={oauthErrorMessage} /> : null}
       <GoogleOAuthButton from="signup" next={next} />
-      <p className="text-center text-micro leading-relaxed text-muted-foreground">
+      <p className="text-center text-xs leading-relaxed text-muted-foreground">
         By continuing with Google you agree to our{" "}
-        <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline underline-offset-2">Terms</a>{" "}
+        <a
+          href="/terms"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-foreground underline underline-offset-2"
+        >
+          Terms
+        </a>{" "}
         and{" "}
-        <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline underline-offset-2">Privacy Policy</a>.
+        <a
+          href="/privacy"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-foreground underline underline-offset-2"
+        >
+          Privacy Policy
+        </a>
+        .
       </p>
       <AuthOrSeparator />
 
@@ -70,7 +72,9 @@ export function SignupForm({
         <AuthFormError message={state && !state.ok ? state.error : null} />
 
         <div className="space-y-2">
-          <Label htmlFor="fullName" className="text-sm font-medium">Full name</Label>
+          <Label htmlFor="fullName" className="text-sm font-medium">
+            Full name
+          </Label>
           <Input
             id="fullName"
             name="fullName"
@@ -79,14 +83,13 @@ export function SignupForm({
             required
             className="h-11"
           />
-          <FieldError
-            errors={state && !state.ok ? state.fieldErrors : undefined}
-            name="fullName"
-          />
+          <FieldError errors={state && !state.ok ? state.fieldErrors : undefined} name="fullName" />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="email" className="text-sm font-medium">Email</Label>
+          <Label htmlFor="email" className="text-sm font-medium">
+            Email
+          </Label>
           <Input
             id="email"
             name="email"
@@ -96,14 +99,13 @@ export function SignupForm({
             required
             className="h-11"
           />
-          <FieldError
-            errors={state && !state.ok ? state.fieldErrors : undefined}
-            name="email"
-          />
+          <FieldError errors={state && !state.ok ? state.fieldErrors : undefined} name="email" />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="password" className="text-sm font-medium">Password</Label>
+          <Label htmlFor="password" className="text-sm font-medium">
+            Password
+          </Label>
           <Input
             id="password"
             name="password"
@@ -113,10 +115,7 @@ export function SignupForm({
             required
             className="h-11"
           />
-          <FieldError
-            errors={state && !state.ok ? state.fieldErrors : undefined}
-            name="password"
-          />
+          <FieldError errors={state && !state.ok ? state.fieldErrors : undefined} name="password" />
         </div>
 
         {/* Informed-consent disclosure shown at the point of acceptance, so
@@ -124,11 +123,10 @@ export function SignupForm({
         <div className="rounded-lg border border-border bg-muted/30 p-2.5 text-xs leading-relaxed text-muted-foreground">
           <p className="font-medium text-foreground">What we collect &amp; why</p>
           <p className="mt-1">
-            To run your account we store your name and email (sign-in), and the
-            business data you create — clients, invoices, contracts, time
-            entries. We use trusted processors for payments, email, file
-            storage and error monitoring. We never sell your data. You can
-            export or delete your account anytime from Settings.
+            To run your account we store your name and email (sign-in), and the business data you create
+            — clients, invoices, contracts, time entries. We use trusted processors for payments, email,
+            file storage and error monitoring. We never sell your data. You can export or delete your
+            account anytime from Settings.
           </p>
         </div>
 
@@ -166,8 +164,7 @@ export function SignupForm({
             >
               Privacy Policy
             </a>
-            , and consent to the processing of my personal data as described
-            there.
+            , and consent to the processing of my personal data as described there.
           </span>
         </label>
 
@@ -195,9 +192,8 @@ function SubmitButton() {
 // Verify-email panel — shown after successful signup
 // ---------------------------------------------------------------------------
 
-function VerifyEmailPanel({ email }: { email: string }) {
-  const [resent, setResent] = React.useState(false);
-  const [resending, setResending] = React.useState(false);
+function VerifyEmailPanel({ email, next }: { email: string; next?: string }) {
+  const [result, resend, resending] = useActionState(resendVerificationAction, undefined);
 
   // Determine inbox shortcut URL from the email domain.
   const domain = email.split("@")[1]?.toLowerCase() ?? "";
@@ -210,15 +206,6 @@ function VerifyEmailPanel({ email }: { email: string }) {
           ? "https://outlook.live.com"
           : null;
 
-  async function handleResend() {
-    setResending(true);
-    // Supabase resend is handled by navigating back to /signup — simplest
-    // approach without a new server action.
-    await new Promise((r) => setTimeout(r, 800));
-    setResending(false);
-    setResent(true);
-  }
-
   return (
     <div className="flex flex-col items-center gap-5 py-2 text-center">
       {/* Icon */}
@@ -229,33 +216,19 @@ function VerifyEmailPanel({ email }: { email: string }) {
       {/* Heading */}
       <div className="space-y-1.5">
         <h2 className="text-lg font-semibold tracking-tight">Check your inbox</h2>
-        <p className="text-sm text-muted-foreground">
-          We sent a verification link to
-        </p>
+        <p className="text-sm text-muted-foreground">We sent a verification link to</p>
         {email && (
-          <p className="text-sm font-semibold text-foreground">{email}</p>
+          <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{email}</p>
         )}
       </div>
 
-      {/* Steps */}
-      <ol className="w-full space-y-2 rounded-lg border bg-muted/30 px-4 py-3 text-left text-sm text-muted-foreground">
-        <li className="flex items-start gap-2">
-          <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary/15 text-micro font-bold text-primary">1</span>
-          Open the email from <strong className="text-foreground mx-1">Stackivo</strong>
-        </li>
-        <li className="flex items-start gap-2">
-          <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary/15 text-micro font-bold text-primary">2</span>
-          Click <strong className="text-foreground mx-1">Confirm your account</strong>
-        </li>
-        <li className="flex items-start gap-2">
-          <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary/15 text-micro font-bold text-primary">3</span>
-          You&apos;ll land directly in your workspace
-        </li>
-      </ol>
+      <p className="rounded-lg border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+        Open the link in your Stackivo email to confirm your account and continue.
+      </p>
 
       {/* Open inbox button */}
       {inboxUrl && (
-        <Button asChild className="h-10 w-full gap-2">
+        <Button asChild className="h-11 w-full gap-2">
           <a href={inboxUrl} target="_blank" rel="noopener noreferrer">
             Open inbox
             <ExternalLink className="h-3.5 w-3.5" />
@@ -265,20 +238,33 @@ function VerifyEmailPanel({ email }: { email: string }) {
 
       {/* Spam note */}
       <p className="text-xs text-muted-foreground">
-        Can&apos;t find it? Check your{" "}
-        <strong className="text-foreground">Spam</strong> or{" "}
+        Can&apos;t find it? Check your <strong className="text-foreground">Spam</strong> or{" "}
         <strong className="text-foreground">Promotions</strong> folder.
       </p>
 
-      {/* Resend */}
-      <button
-        onClick={handleResend}
-        disabled={resending || resent}
-        className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
-      >
-        <RefreshCw className={`h-3 w-3 ${resending ? "animate-spin" : ""}`} />
-        {resent ? "Email resent!" : resending ? "Resending…" : "Resend verification email"}
-      </button>
+      <form action={resend} className="w-full space-y-2">
+        <input type="hidden" name="email" value={email} />
+        {next && <input type="hidden" name="next" value={next} />}
+        <TurnstileWidget resetSignal={result} />
+        {!resending &&
+          result &&
+          (result.ok ? (
+            <p role="status" className="text-sm text-success-strong">
+              {result.message}
+            </p>
+          ) : (
+            <AuthFormError message={result.error} />
+          ))}
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={resending}
+          className="min-h-11 h-auto w-full whitespace-normal"
+        >
+          <RefreshCw className={resending ? "animate-spin" : ""} />
+          {resending ? "Requesting a link…" : "Resend verification email"}
+        </Button>
+      </form>
     </div>
   );
 }
@@ -290,7 +276,7 @@ function resolveOAuthError(code: string): string {
     case "missing_code":
       return "Google sign-in was cancelled or timed out. Please try again.";
     default: {
-      const decoded = decodeURIComponent(code);
+      const decoded = code;
       if (decoded.toLowerCase().includes("redirect_uri_mismatch")) {
         return "Google sign-in is misconfigured — the redirect URI is not authorised. Contact support.";
       }

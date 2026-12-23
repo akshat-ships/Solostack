@@ -13,11 +13,13 @@ export function OnboardingShell({
   title,
   description,
   hideProgress = false,
+  beforeForm,
   children,
 }: {
   currentStep: OnboardingStep;
   /** Single-screen flow has no steps to show. */
   hideProgress?: boolean;
+  beforeForm?: React.ReactNode;
   title: string;
   description?: string;
   children: React.ReactNode;
@@ -27,19 +29,14 @@ export function OnboardingShell({
       {hideProgress ? null : <OnboardingProgress currentStep={currentStep} />}
 
       <div className="space-y-1.5">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-2xl">
-          {title}
-        </h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">{title}</h1>
         {description ? (
-          <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
-            {description}
-          </p>
+          <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">{description}</p>
         ) : null}
       </div>
 
-      <div className="rounded-2xl border bg-card/80 p-5 shadow-2xl shadow-primary/[0.04] backdrop-blur-sm sm:p-8">
-        {children}
-      </div>
+      {beforeForm}
+      <div className="rounded-2xl border bg-card p-5 shadow-sm sm:p-8">{children}</div>
     </div>
   );
 }

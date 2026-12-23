@@ -8,6 +8,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { asOrgClient } from "@/lib/supabase/org-client";
 import { getCurrentOrgRole } from "@/features/organizations/server-context";
 import { normalizeOffsets } from "./engine";
+import { whatsappReminderUrl } from "./whatsapp";
 import { sendReminderNow } from "./run";
 
 export type ReminderActionResult = { ok: true; message: string } | { ok: false; error: string };
@@ -99,4 +100,11 @@ export async function saveReminderScheduleAction(offsets: number[]): Promise<Rem
   if (error) return { ok: false, error: "Couldn't save the schedule." };
   revalidatePath("/dashboard/settings/invoice");
   return { ok: true, message: clean.length ? "Reminder schedule saved." : "Automatic reminders turned off (no days selected)." };
+}
+
+export async function prepareWhatsappReminderAction(invoiceId: string) {
+  if (!z.string().uuid().safeParse(invoiceId).success) return null;
+  const url = await whatsappReminderUrl(invoiceId);
+  if (url) await logWhatsappReminderAction(invoiceId);
+  return url;
 }

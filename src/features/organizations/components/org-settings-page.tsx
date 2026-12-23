@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND_PRIMARY } from "@/config/brand-colors";
 import * as React from "react";
 import { useState, useEffect, useCallback } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -929,7 +930,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                   <Input
                     id="brand_color"
                     type="color"
-                    value={branding.brand_color || "#2563EB"}
+                    value={branding.brand_color || BRAND_PRIMARY}
                     onChange={(e) => setBranding({ ...branding, brand_color: e.target.value })}
                     disabled={saving}
                   />
@@ -985,7 +986,7 @@ export function OrgSettingsPage({ initialData, orgId, initialSubscription }: Org
                   {branding.logo_url ? (
                     <img src={branding.logo_url} alt={`${branding.name} logo`} className="h-12 w-12 rounded-lg object-contain border" />
                   ) : (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg text-white font-bold text-xl" style={{ backgroundColor: branding.brand_color || "#2563EB" }}>
+                    <div className="flex h-12 w-12 items-center justify-center rounded-lg text-white font-bold text-xl" style={{ backgroundColor: branding.brand_color || BRAND_PRIMARY }}>
                       {branding.name?.charAt(0)?.toUpperCase() || "O"}
                     </div>
                   )}

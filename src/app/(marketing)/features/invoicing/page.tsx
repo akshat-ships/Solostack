@@ -1,8 +1,9 @@
+import { pageSignup } from "@/features/products/destination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Section, SectionHeading, SectionEyebrow, RuledColumns, RuledColumn } from "@/components/marketing/section";
 import { siteConfig } from "@/config/site";
-import { FileText, Calculator, Globe, Repeat, Shield, Download, Zap, CreditCard } from "lucide-react";
+import { FileText, Calculator, Globe, Repeat, Download, Zap } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Invoicing · Stackivo Feature",
@@ -19,7 +20,7 @@ const BENEFITS = [
   { icon: FileText, title: "One-click invoice creation", desc: "Clean visual editor. Line items, discounts, taxes auto-calculated. Duplicate, recurring, or from tracked time." },
   { icon: Calculator, title: "GST engine built-in", desc: "CGST/SGST/IGST auto-split by place of supply. GSTIN validation. HSN/SAC codes. Export invoices zero-rated under LUT." },
   { icon: Globe, title: "Multi-currency with locked FX", desc: "Invoice in USD, EUR, GBP, etc. FX rate locked at issue date. INR equivalent stored for accounting." },
-  { icon: Repeat, title: "Recurring invoices", desc: "Weekly, monthly, quarterly, yearly. Auto-generates, auto-sends. Pro plan and up." },
+  { icon: Repeat, title: "Recurring invoices", desc: "Choose how often to create an invoice and whether to review it before sending." },
   { icon: Zap, title: "Time → Invoice in one click", desc: "Unbilled hours → invoice with rates auto-applied. No copy-paste." },
   { icon: Download, title: "Professional PDF + public link", desc: "Branded PDF with your logo/colors. Public pay link with UPI, Razorpay, card, bank transfer." },
 ];
@@ -34,7 +35,7 @@ const WORKFLOWS = [
     steps: ["Client opens link, chooses UPI/Card/NetBanking", "Razorpay handles payment", "Auto-marked paid, receipt generated"],
   },
   {
-    title: "Recurring (Pro+)",
+    title: "Recurring invoices",
     steps: ["Set frequency, start date, end conditions", "Auto-generates on schedule", "Auto-sends if 'sent' status selected"],
   },
 ];
@@ -50,11 +51,11 @@ const FAQS = [
   },
   {
     q: "How do recurring invoices work?",
-    a: "Pro/Business plans: set frequency (weekly/monthly/quarterly/yearly), start date, optional end date or max occurrences. Invoices auto-generate and can auto-send. You review before send if set to draft.",
+    a: "Choose a schedule and start date. Select draft mode if you want to review each invoice before it goes out.",
   },
   {
     q: "Can I customize invoice branding?",
-    a: "Pro/Business: custom logo, brand color, custom notes/terms, custom invoice prefix/padding. Free plan: Stackivo branding only.",
+    a: "You can add your logo and brand colour, edit your invoice notes and choose a numbering prefix.",
   },
   {
     q: "What payment methods are supported?",
@@ -74,8 +75,8 @@ export default function InvoicingFeaturePage() {
           Professional invoices in seconds — GST-ready, multi-currency, recurring, and customizable. Built for Indian freelancers.
         </p>
         <div className="mt-8 flex items-center justify-center gap-4">
-          <Link href="/dashboard/invoices/new" className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-            Try it free
+          <Link href={pageSignup("/features/invoicing")} className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+            Get started
           </Link>
           <Link href="/compare" className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-6 py-3 text-sm font-medium text-foreground hover:bg-primary/5">
             Compare alternatives
@@ -126,9 +127,9 @@ export default function InvoicingFeaturePage() {
       <Section size="default" className="bg-primary/5 rounded-2xl border border-primary/20">
         <div className="mx-auto max-w-2xl text-center py-12 px-6">
           <h2 className="text-2xl font-display font-semibold tracking-tight sm:text-3xl">Ready to invoice like a pro?</h2>
-          <p className="mt-4 text-muted-foreground">Free forever for 5 clients. No card required.</p>
+          <p className="mt-4 text-muted-foreground">Choose the tools you need during early access.</p>
           <div className="mt-8 flex items-center justify-center gap-4">
-            <Link href="/signup" className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">Start free</Link>
+            <Link href={pageSignup("/features/invoicing")} className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">Get started</Link>
             <Link href="/compare" className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-6 py-3 text-sm font-medium text-foreground hover:bg-primary/5">Compare alternatives</Link>
           </div>
         </div>

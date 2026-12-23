@@ -5,8 +5,9 @@ import type { MarketingAuthState } from "@/features/marketing/types";
 import { NewsletterForm } from "./newsletter-form";
 
 const PRODUCT_LINKS = [
-  { label: "Features", href: "/#features" },
-  { label: "Stackivo AI", href: "/#ai" },
+  { label: "All products", href: "/products" },
+  { label: "Collectant", href: "/products/collectant" },
+  { label: "Payment reviews", href: "/#ai" },
   { label: "How it works", href: "/#workflow" },
   { label: "GST invoicing", href: "/#gst" },
   { label: "Early community", href: "/community" },
@@ -35,11 +36,7 @@ const COMPANY_LINKS = [
   { label: "Refund policy", href: "/refund-policy" },
 ];
 
-export function MarketingFooter({
-  authState,
-}: {
-  authState: MarketingAuthState;
-}) {
+export function MarketingFooter({ authState }: { authState: MarketingAuthState }) {
   const columns = [
     { heading: "Product", links: PRODUCT_LINKS },
     { heading: "Resources", links: TOOLS_LINKS },
@@ -50,7 +47,7 @@ export function MarketingFooter({
     ? [{ label: "Dashboard", href: "/dashboard" }]
     : [
         { label: "Log in", href: "/login" },
-        { label: "Start free", href: "/signup" },
+        { label: "Start with Collectant", href: "/signup?next=%2Fdashboard%2Fcollectant" },
         { label: "Client portal", href: "/portal-access" },
       ];
 
@@ -64,8 +61,8 @@ export function MarketingFooter({
               <span className="text-base">{siteConfig.name}</span>
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-              Contracts, invoices, projects, time and payments — one clean
-              workspace for freelancers and small studios.
+              Tools for creators, freelancers and studios to agree on work, manage delivery and get
+              paid.
             </p>
             <div className="space-y-2 pt-1">
               <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
@@ -74,12 +71,7 @@ export function MarketingFooter({
               <p className="text-xs text-muted-foreground">
                 Monthly: what shipped, what&rsquo;s next, India freelancing tips.
               </p>
-              <NewsletterForm
-                source="footer"
-                ctaLabel="Subscribe"
-                successLabel="Subscribed."
-                compact
-              />
+              <NewsletterForm source="footer" ctaLabel="Subscribe" successLabel="Subscribed." compact />
             </div>
           </div>
 
@@ -110,11 +102,7 @@ export function MarketingFooter({
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {bottomLinks.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className="transition-colors hover:text-foreground"
-              >
+              <Link key={l.href} href={l.href} className="transition-colors hover:text-foreground">
                 {l.label}
               </Link>
             ))}

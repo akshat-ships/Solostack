@@ -7,6 +7,7 @@
  */
 
 import { z } from "zod";
+import { coerceFormValues } from "@/lib/form";
 import { isValidGstin } from "@/features/gst/validation";
 import { isValidStateCode } from "@/features/gst/state-codes";
 
@@ -27,10 +28,7 @@ const optionalEmail = z
   .or(z.literal(""))
   .transform((v) => (v ? v : undefined));
 
-const stateCodeSchema = z
-  .string()
-  .trim()
-  .refine(isValidStateCode, "Pick a valid Indian state");
+const stateCodeSchema = z.string().trim().refine(isValidStateCode, "Pick a valid Indian state");
 
 const gstinSchema = z
   .string()
@@ -83,51 +81,84 @@ const tdsShape = {
  * Discriminated by `gstRegistered` so the resolver can require GSTIN +
  * billing address only on the GST branch.
  */
-export const clientCrudSchema = z.discriminatedUnion("gstRegistered", [
-  z.object({
-    gstRegistered: z.literal(false),
-    fullName: z
-      .string()
-      .trim()
-      .min(1, "Client name is required")
-      .max(120, "Name is too long"),
-    businessName: optionalText(120),
-    email: optionalEmail,
-    phone: optionalText(20),
-    country: countrySchema,
-    currency: currencySchema,
-    locale: optionalText(20),
-    // Loose here: Indian non-GST clients still need a valid state (enforced in
-    // the action); foreign clients have no Indian state.
-    stateCode: optionalText(2),
-    // Optional for unregistered clients — it was the one required field that
-    // stopped a first invoice. Rule 46's ₹50k case is checked at send time.
-    billingAddress: optionalText(300),
-    notes: optionalText(500),
-    gstin: z.literal("").optional(),
-    ...tdsShape,
-  }),
-  z.object({
-    gstRegistered: z.literal(true),
-    fullName: z
-      .string()
-      .trim()
-      .min(1, "Client name is required")
-      .max(120, "Name is too long"),
-    businessName: optionalText(120),
-    email: optionalEmail,
-    phone: optionalText(20),
-    country: countrySchema,
-    currency: currencySchema,
-    locale: optionalText(20),
-    stateCode: stateCodeSchema,
-    billingAddress: billingAddressSchema,
-    notes: optionalText(500),
-    gstin: gstinSchema,
-    ...tdsShape,
-  }),
-]);
+export const clientCrudSchema = z
+  .discriminatedUnion("gstRegistered", [
+    z.object({
+      gstRegistered: z.literal(false),
+      fullName: z.string().trim().min(1, "Client name is required").max(120, "Name is too long"),
+      businessName: optionalText(120),
+      email: optionalEmail,
+      phone: optionalText(20),
+      country: countrySchema,
+      currency: currencySchema,
+      locale: optionalText(20),
+      // The country check below makes the state mandatory for domestic clients.
+      stateCode: optionalText(2),
+      // Optional for unregistered clients — it was the one required field that
+      // stopped a first invoice. Rule 46's ₹50k case is checked at send time.
+      billingAddress: optionalText(300),
+      notes: optionalText(500),
+      gstin: z.literal("").optional(),
+      ...tdsShape,
+    }),
+    z.object({
+      gstRegistered: z.literal(true),
+      fullName: z.string().trim().min(1, "Client name is required").max(120, "Name is too long"),
+      businessName: optionalText(120),
+      email: optionalEmail,
+      phone: optionalText(20),
+      country: countrySchema,
+      currency: currencySchema,
+      locale: optionalText(20),
+      stateCode: stateCodeSchema,
+      billingAddress: billingAddressSchema,
+      notes: optionalText(500),
+      gstin: gstinSchema,
+      ...tdsShape,
+    }),
+  ])
+  .superRefine((client, ctx) => {
+    if (client.country === "IN" && !client.gstRegistered && !isValidStateCode(client.stateCode ?? "")) {
+      ctx.addIssue({ code: "custom", path: ["stateCode"], message: "Choose the client’s state." });
+    }
+    if (client.gstRegistered && client.country !== "IN") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["country"],
+        message: "Check the client’s country and registration.",
+      });
+    } else if (client.gstRegistered && client.gstin.slice(0, 2) !== client.stateCode) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["stateCode"],
+        message: "Choose the state shown in the GSTIN.",
+      });
+    }
+  });
 
 export type ClientCrudInput = z.infer<typeof clientCrudSchema>;
 
 export const clientIdSchema = z.string().uuid("Invalid client id");
+
+export function parseClientForm(formData: FormData) {
+  return clientCrudSchema.safeParse(
+    coerceFormValues({
+      gstRegistered: formData.get("gstRegistered") === "true",
+      fullName: formData.get("fullName"),
+      businessName: formData.get("businessName"),
+      email: formData.get("email"),
+      phone: formData.get("phone"),
+      country: formData.get("country") ?? undefined,
+      currency: formData.get("currency") ?? undefined,
+      locale: formData.get("locale") ?? undefined,
+      stateCode: formData.get("stateCode") ?? "",
+      billingAddress: formData.get("billingAddress") ?? "",
+      notes: formData.get("notes"),
+      gstin: formData.get("gstin") ?? "",
+      tdsApplicable: formData.get("tdsApplicable") === "true",
+      tdsKind: formData.get("tdsKind") || undefined,
+      tdsRateOverride: formData.get("tdsRateOverride") || undefined,
+      remindersPaused: formData.get("remindersPaused") === "true",
+    }),
+  );
+}

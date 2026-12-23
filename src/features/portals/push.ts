@@ -1,24 +1,11 @@
 import "server-only";
 
-/**
- * Web Push (VAPID) send helpers.
- *
- * Gracefully no-ops when VAPID env vars are unset (same pattern as the other
- * optional integrations). `web-push` is imported lazily and loosely typed so
- * the project type-checks even before `npm install web-push` is run.
- */
-
+/** Load Web Push only when VAPID credentials are configured. */
 import { requireServerEnv } from "@/config/env";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import type { PushSubscriptionRow } from "@/lib/supabase/types";
 
-interface WebPushModule {
-  setVapidDetails(subject: string, publicKey: string, privateKey: string): void;
-  sendNotification(
-    subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
-    payload?: string,
-  ): Promise<unknown>;
-}
+type WebPushModule = typeof import("web-push").default;
 
 export interface PushPayload {
   title: string;
@@ -44,10 +31,7 @@ async function getWebPush(): Promise<WebPushModule | null> {
     return null;
   }
   try {
-    const moduleName = "web-push"; // non-literal → not statically resolved by tsc
-    const mod = (await import(moduleName)) as unknown as
-      { default?: WebPushModule } & WebPushModule;
-    const webpush = (mod.default ?? mod) as WebPushModule;
+    const { default: webpush } = await import("web-push");
     webpush.setVapidDetails(env.vapidSubject, env.vapidPublicKey, env.vapidPrivateKey);
     cached = webpush;
   } catch {
@@ -57,18 +41,12 @@ async function getWebPush(): Promise<WebPushModule | null> {
 }
 
 /** Send a push to every device a user has registered. Prunes dead endpoints. */
-export async function sendPushToUser(
-  userId: string,
-  payload: PushPayload,
-): Promise<void> {
+export async function sendPushToUser(userId: string, payload: PushPayload): Promise<void> {
   const webpush = await getWebPush();
   if (!webpush) return;
 
   const admin = getAdminSupabase();
-  const { data } = await admin
-    .from("push_subscriptions")
-    .select("*")
-    .eq("user_id", userId);
+  const { data } = await admin.from("push_subscriptions").select("*").eq("user_id", userId);
   const subs = (data ?? []) as PushSubscriptionRow[];
   if (subs.length === 0) return;
 

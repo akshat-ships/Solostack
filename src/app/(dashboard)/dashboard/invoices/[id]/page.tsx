@@ -32,7 +32,6 @@ import { CancelInvoiceButton } from "@/features/invoices/components/cancel-invoi
 import { listActivity, type ActivityRecord } from "@/features/activity/server";
 import { friendlyEmailError } from "@/features/email/friendly-error";
 import { IvoContextActions, type IvoContextAction } from "@/features/ai-workflows/components/ivo-context-actions";
-import type { IvoResourceReference } from "@/features/ai-workflows/resource-mentions";
 import {
   getClientBehaviorInsights,
   type ClientInsightTone,
@@ -232,7 +231,7 @@ export default async function InvoiceDetailPage({
             clientName={client ? getClientDisplayName(client) : null}
             clientPhone={client?.phone ?? null}
             publicToken={invoice.publicToken}
-            showWhatsApp={!reminderView.whatsappHref}
+            showWhatsApp={!readOnly && !reminderView.open}
           />
           <Button asChild variant="outline" size="sm" className="flex-1 sm:flex-none">
             <a
@@ -525,7 +524,8 @@ export default async function InvoiceDetailPage({
           paymentReported={claims.some((c) => c.status === "pending")}
           nextReminder={reminderView.nextReminder}
           history={reminderView.history}
-          whatsappHref={reminderView.whatsappHref}
+          canPrepareWhatsapp={reminderView.canPrepareWhatsapp}
+          clientNeedsReview={Boolean(client?.needsReview || (invoice.clientId && !client))}
           hasClientEmail={Boolean(client?.email)}
           readOnly={readOnly}
         />

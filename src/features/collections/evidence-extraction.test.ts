@@ -41,7 +41,7 @@ describe("synthetic collection extraction benchmark", () => {
   it("validates the fixture annotations and scoring harness using an oracle, not a model", async () => {
     const oracle: EvidenceExtractor = async (messages) => COLLECTION_EVIDENCE_FIXTURES.find((f) => JSON.stringify(f.conversation) === messages[1]?.content)?.expected ?? null;
     const report = await runCollectionEvidenceBenchmark(oracle);
-    assert.equal(report.cases.length, 21);
+    assert.equal(report.cases.length, 24);
     assert.equal(report.exactCaseRate, 1);
     assert.equal(report.precision, 1);
     assert.equal(report.recall, 1);
@@ -49,7 +49,7 @@ describe("synthetic collection extraction benchmark", () => {
   });
   it("counts provider outages and invalid output as failures and scores literal-field mismatch separately", async () => {
     const report = await runCollectionEvidenceBenchmark(async () => null);
-    assert.equal(report.totals.unavailable, 20);
+    assert.equal(report.totals.unavailable, 23);
     assert.equal(report.recall, 0);
     assert.equal(report.precision, null);
     const actual = validateExtraction(fixture.conversation, result({ ...candidate, dateText: null }));

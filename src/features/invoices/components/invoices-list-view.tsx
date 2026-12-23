@@ -26,10 +26,7 @@ import type { InvoiceRecord } from "../server";
 import type { ClientRecord } from "@/features/clients/server";
 import type { ProjectRecord } from "@/features/projects/server";
 import { getClientDisplayName } from "@/features/clients/utils";
-import {
-  buildInvoiceColumns,
-  type InvoiceColumnLookup,
-} from "./invoices-columns";
+import { buildInvoiceColumns, type InvoiceColumnLookup } from "./invoices-columns";
 import { InvoicesSummary } from "./invoices-summary";
 import { InvoicesToolbar } from "./invoices-toolbar";
 import { InvoicesBulkActions } from "./invoices-bulk-actions";
@@ -59,11 +56,7 @@ const invoiceFlow = [
   { label: "Paid", icon: BadgeIndianRupee },
 ];
 
-function EmptyInvoiceDesk({
-  nextInvoiceNumber,
-}: {
-  nextInvoiceNumber: string;
-}) {
+function EmptyInvoiceDesk({ nextInvoiceNumber }: { nextInvoiceNumber: string }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="grid lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
@@ -72,11 +65,10 @@ function EmptyInvoiceDesk({
             Invoice desk
           </p>
           <h2 className="mt-3 max-w-md font-display text-2xl font-semibold tracking-tight sm:text-3xl">
-            Turn finished work into money owed.
+            Send your first invoice.
           </h2>
           <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-            Build the bill, apply the right GST treatment, send the PDF, and
-            keep payment status connected to the work.
+            Choose a client, add the work and set a due date. You can review the PDF before sending it.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Button asChild className="min-h-11">
@@ -92,6 +84,15 @@ function EmptyInvoiceDesk({
               Ask Ivo
             </Button>
           </div>
+          <p className="mt-5 text-sm leading-6 text-muted-foreground">
+            Already billed the client elsewhere?{" "}
+            <Link
+              href="/dashboard/collectant#add"
+              className="inline-flex min-h-11 items-center rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Track the balance in Collectant
+            </Link>
+          </p>
         </div>
 
         <div className="p-6 sm:p-8 lg:p-10">
@@ -101,9 +102,7 @@ function EmptyInvoiceDesk({
                 <p className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Next invoice
                 </p>
-                <p className="mt-2 font-mono text-lg font-semibold tabular-nums">
-                  {nextInvoiceNumber}
-                </p>
+                <p className="mt-2 font-mono text-lg font-semibold tabular-nums">{nextInvoiceNumber}</p>
               </div>
               <span className="rounded-lg border border-primary/20 bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
                 Ready to draft
@@ -116,10 +115,7 @@ function EmptyInvoiceDesk({
                 className="absolute left-[16.66%] right-[16.66%] top-4 h-px bg-primary/25"
               />
               {invoiceFlow.map(({ label, icon: Icon }, index) => (
-                <div
-                  key={label}
-                  className="relative z-10 flex flex-col items-center text-center"
-                >
+                <div key={label} className="relative z-10 flex flex-col items-center text-center">
                   <span
                     className={
                       index === 0
@@ -135,18 +131,16 @@ function EmptyInvoiceDesk({
             </div>
 
             <div className="mt-6 divide-y divide-border/60 border-t border-border/60">
-              {[
-                "Client and billing details",
-                "Line items and GST",
-                "PDF and payment tracking",
-              ].map((label, index) => (
-                <div key={label} className="flex items-center gap-3 py-3 text-sm">
-                  <span className="font-mono text-micro text-primary">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className="text-muted-foreground">{label}</span>
-                </div>
-              ))}
+              {["Client and billing details", "Line items and GST", "PDF and payment tracking"].map(
+                (label, index) => (
+                  <div key={label} className="flex items-center gap-3 py-3 text-sm">
+                    <span className="font-mono text-micro text-primary">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="text-muted-foreground">{label}</span>
+                  </div>
+                ),
+              )}
             </div>
           </div>
         </div>
@@ -181,9 +175,7 @@ export function InvoicesListView({
   );
 
   const clientOptions = React.useMemo(() => {
-    const present = new Set(
-      invoices.map((i) => i.clientId).filter(Boolean) as string[],
-    );
+    const present = new Set(invoices.map((i) => i.clientId).filter(Boolean) as string[]);
     return clients
       .filter((c) => present.has(c.id))
       .map((c) => ({ value: c.id, label: getClientDisplayName(c) }))
@@ -192,10 +184,7 @@ export function InvoicesListView({
 
   // --- single-row actions used inside column dropdowns ---------------------
 
-  const runStatusChange = (
-    invoice: InvoiceRecord,
-    next: "paid",
-  ) => {
+  const runStatusChange = (invoice: InvoiceRecord, next: "paid") => {
     const fd = new FormData();
     fd.set("id", invoice.id);
     fd.set("status", next);
@@ -205,15 +194,12 @@ export function InvoicesListView({
         toast.error(res.error);
         return;
       }
-      toast.success(
-        `${invoice.invoiceNumber} marked as paid`,
-      );
+      toast.success(`${invoice.invoiceNumber} marked as paid`);
       router.refresh();
     });
   };
 
-  const handleMarkPaid = (invoice: InvoiceRecord) =>
-    runStatusChange(invoice, "paid");
+  const handleMarkPaid = (invoice: InvoiceRecord) => runStatusChange(invoice, "paid");
 
   const handleDelete = (invoice: InvoiceRecord) => {
     setPendingDeleteIds([invoice.id]);
@@ -282,9 +268,7 @@ export function InvoicesListView({
         else toast.error(res.error);
       }
       if (okCount > 0) {
-        toast.success(
-          `${okCount} invoice${okCount === 1 ? "" : "s"} deleted`,
-        );
+        toast.success(`${okCount} invoice${okCount === 1 ? "" : "s"} deleted`);
       }
       setPendingDeleteIds([]);
       setBulkDeleteOpen(false);
@@ -301,9 +285,9 @@ export function InvoicesListView({
         onDuplicate: handleDuplicate,
         onResend: handleResend,
         lookup,
-      }),
+      }).filter((column) => !readOnly || (column.id !== "select" && column.id !== "actions")),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lookup],
+    [lookup, readOnly],
   );
 
   const claimInvoices = Array.from(new Set(pendingClaims.map((c) => c.invoiceId)));
@@ -312,7 +296,8 @@ export function InvoicesListView({
       {claimInvoices.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-subtle bg-warning-subtle px-4 py-3 text-sm">
           <span className="text-warning-strong">
-            {pendingClaims.length} payment{pendingClaims.length === 1 ? "" : "s"} reported by clients — check your bank and confirm.
+            {pendingClaims.length} payment{pendingClaims.length === 1 ? "" : "s"} reported by clients —
+            check your bank and confirm.
           </span>
           <div className="flex flex-wrap gap-2">
             {claimInvoices.slice(0, 5).map((id) => (
@@ -335,11 +320,13 @@ export function InvoicesListView({
         <div className="flex items-center gap-2">
           {invoices.length > 0 ? (
             <>
-              <IvoEntryPoint
-                prompt="Show my unpaid invoices and tell me what I should follow up on."
-                label="Ask Ivo"
-                variant="secondary"
-              />
+              {!readOnly && (
+                <IvoEntryPoint
+                  prompt="Show my unpaid invoices and tell me what I should follow up on."
+                  label="Ask Ivo"
+                  variant="secondary"
+                />
+              )}
               {invoices.some((i) => i.tdsApplicable || i.tdsDeductedAmount > 0) ? (
                 <Button asChild size="sm" variant="outline">
                   <Link href="/dashboard/invoices/tds">TDS ledger</Link>
@@ -358,7 +345,9 @@ export function InvoicesListView({
       </div>
 
       {invoices.length === 0 && readOnly ? (
-        <p className="rounded-2xl border p-8 text-center text-sm text-muted-foreground">No invoices in this workspace yet.</p>
+        <p className="rounded-2xl border p-8 text-center text-sm text-muted-foreground">
+          No invoices in this workspace yet.
+        </p>
       ) : invoices.length === 0 ? (
         <EmptyInvoiceDesk nextInvoiceNumber={nextInvoiceNumber} />
       ) : (
@@ -370,16 +359,13 @@ export function InvoicesListView({
             data={invoices}
             initialPageSize={10}
             onRowClick={(inv) => router.push(`/dashboard/invoices/${inv.id}`)}
-            toolbar={(table) => (
-              <InvoicesToolbar table={table} clientOptions={clientOptions} />
-            )}
+            toolbar={(table) => <InvoicesToolbar table={table} clientOptions={clientOptions} />}
             mobileCard={(invoice, { isSelected, toggleSelected, onOpen }) => (
               <InvoiceMobileCard
                 invoice={invoice}
+                readOnly={readOnly}
                 clientName={
-                  invoice.clientId
-                    ? (lookup.clientNameById.get(invoice.clientId) ?? null)
-                    : null
+                  invoice.clientId ? (lookup.clientNameById.get(invoice.clientId) ?? null) : null
                 }
                 isSelected={isSelected}
                 onToggleSelected={toggleSelected}
@@ -408,82 +394,88 @@ export function InvoicesListView({
                 />
               )
             }
-            bulkBar={(table) => {
-              const selected = table.getFilteredSelectedRowModel().rows;
-              const count = selected.length;
-              return (
-                <InvoicesBulkActions
-                  selectedCount={count}
-                  onMarkPaid={() => {
-                    const targets = selected
-                      .map((r) => r.original)
-                      .filter((i) => i.status !== "paid" && i.status !== "draft");
-                    if (targets.length === 0) {
-                      toast("Nothing to mark as paid");
-                      return;
-                    }
-                    startTransition(async () => {
-                      let okCount = 0;
-                      for (const inv of targets) {
-                        const fd = new FormData();
-                        fd.set("id", inv.id);
-                        fd.set("status", "paid");
-                        const res = await setInvoiceStatusAction(undefined, fd);
-                        if (res.ok) okCount += 1;
-                      }
-                      toast.success(
-                        `${okCount} invoice${okCount === 1 ? "" : "s"} marked as paid`,
-                      );
-                      table.resetRowSelection();
-                      router.refresh();
-                    });
-                  }}
-                  onExport={() => {
-                    const rows = selected.map((r) => r.original);
-                    const headers = [
-                      "Invoice #",
-                      "Status",
-                      "Issue Date",
-                      "Due Date",
-                      "Currency",
-                      "Subtotal",
-                      "Tax",
-                      "Total",
-                      "Paid At",
-                    ];
-                    const csvRows = rows.map((inv) =>
-                      [
-                        inv.invoiceNumber,
-                        inv.status,
-                        inv.issueDate,
-                        inv.dueDate,
-                        inv.currency,
-                        inv.subtotal.toFixed(2),
-                        inv.taxTotal.toFixed(2),
-                        inv.totalAmount.toFixed(2),
-                        inv.paidAt ?? "",
-                      ]
-                        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
-                        .join(","),
+            bulkBar={
+              readOnly
+                ? undefined
+                : (table) => {
+                    const selected = table.getFilteredSelectedRowModel().rows;
+                    const count = selected.length;
+                    return (
+                      <InvoicesBulkActions
+                        selectedCount={count}
+                        onMarkPaid={() => {
+                          const targets = selected
+                            .map((r) => r.original)
+                            .filter((i) => i.status !== "paid" && i.status !== "draft");
+                          if (targets.length === 0) {
+                            toast("Nothing to mark as paid");
+                            return;
+                          }
+                          startTransition(async () => {
+                            let okCount = 0;
+                            for (const inv of targets) {
+                              const fd = new FormData();
+                              fd.set("id", inv.id);
+                              fd.set("status", "paid");
+                              const res = await setInvoiceStatusAction(undefined, fd);
+                              if (res.ok) okCount += 1;
+                            }
+                            toast.success(
+                              `${okCount} invoice${okCount === 1 ? "" : "s"} marked as paid`,
+                            );
+                            table.resetRowSelection();
+                            router.refresh();
+                          });
+                        }}
+                        onExport={() => {
+                          const rows = selected.map((r) => r.original);
+                          const headers = [
+                            "Invoice #",
+                            "Status",
+                            "Issue Date",
+                            "Due Date",
+                            "Currency",
+                            "Subtotal",
+                            "Tax",
+                            "Total",
+                            "Paid At",
+                          ];
+                          const csvRows = rows.map((inv) =>
+                            [
+                              inv.invoiceNumber,
+                              inv.status,
+                              inv.issueDate,
+                              inv.dueDate,
+                              inv.currency,
+                              inv.subtotal.toFixed(2),
+                              inv.taxTotal.toFixed(2),
+                              inv.totalAmount.toFixed(2),
+                              inv.paidAt ?? "",
+                            ]
+                              .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+                              .join(","),
+                          );
+                          const csv = [headers.join(","), ...csvRows].join("\n");
+                          const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement("a");
+                          a.href = url;
+                          a.download = `invoices-${new Date().toISOString().slice(0, 10)}.csv`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                          toast.success(
+                            `Exported ${rows.length} invoice${rows.length === 1 ? "" : "s"}`,
+                          );
+                        }}
+                        onDelete={() => {
+                          setPendingDeleteIds(selected.map((r) => r.original.id));
+                          setBulkDeleteOpen(true);
+                        }}
+                        onClear={() => table.resetRowSelection()}
+                      />
                     );
-                    const csv = [headers.join(","), ...csvRows].join("\n");
-                    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = `invoices-${new Date().toISOString().slice(0, 10)}.csv`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                    toast.success(`Exported ${rows.length} invoice${rows.length === 1 ? "" : "s"}`);
-                  }}
-                  onDelete={() => {
-                    setPendingDeleteIds(selected.map((r) => r.original.id));
-                    setBulkDeleteOpen(true);
-                  }}
-                  onClear={() => table.resetRowSelection()}
-                />
-              );
-            }}
+                  }
+            }
           />
         </>
       )}
@@ -497,14 +489,12 @@ export function InvoicesListView({
             </AlertDialogTitle>
             <AlertDialogDescription>
               This permanently removes the selected invoice
-              {pendingDeleteIds.length === 1 ? "" : "s"} and any associated
-              line items. This action cannot be undone.
+              {pendingDeleteIds.length === 1 ? "" : "s"} and any associated line items. This action
+              cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setPendingDeleteIds([])}>
-              Cancel
-            </AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setPendingDeleteIds([])}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
               className={cn(buttonVariants({ variant: "destructive" }))}
@@ -523,19 +513,14 @@ export function InvoicesListView({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Cancel invoice {cancelTarget?.invoiceNumber}?
-            </AlertDialogTitle>
+            <AlertDialogTitle>Cancel invoice {cancelTarget?.invoiceNumber}?</AlertDialogTitle>
             <AlertDialogDescription>
-              The invoice is kept and its number retained for your records, but
-              marked Cancelled — it stops counting toward revenue and any billed
-              time is released. This can&rsquo;t be undone.
+              The invoice is kept and its number retained for your records, but marked Cancelled — it
+              stops counting toward revenue and any billed time is released. This can&rsquo;t be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setCancelTarget(null)}>
-              Keep invoice
-            </AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setCancelTarget(null)}>Keep invoice</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmCancel}
               className={cn(buttonVariants({ variant: "destructive" }))}

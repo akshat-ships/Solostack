@@ -25,19 +25,15 @@ export function AuthFormShell({
   return (
     <div className={cn("space-y-7", className)}>
       <div className="space-y-2 text-left">
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">
+          {title}
+        </h1>
         {description ? (
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {description}
-          </p>
+          <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
         ) : null}
       </div>
       {children}
-      {footer ? (
-        <div className="text-left text-sm text-muted-foreground">
-          {footer}
-        </div>
-      ) : null}
+      {footer ? <div className="text-left text-sm text-muted-foreground">{footer}</div> : null}
     </div>
   );
 }
@@ -54,10 +50,7 @@ export function AuthFormFooterLink({
   return (
     <>
       {prefix}{" "}
-      <Link
-        href={href}
-        className="font-medium text-foreground hover:underline"
-      >
+      <Link href={href} className="font-medium text-foreground hover:underline">
         {label}
       </Link>
     </>
@@ -71,7 +64,7 @@ export function AuthFormFooterLink({
  * are always real links (not a client-side toggle) since the two flows are
  * genuinely separate pages (password/OAuth login vs. one-time portal code).
  */
-export function AuthModeSwitch({ active }: { active: "login" | "portal" }) {
+export function AuthModeSwitch({ active, next }: { active: "login" | "portal"; next?: string }) {
   return (
     <div
       role="tablist"
@@ -79,25 +72,25 @@ export function AuthModeSwitch({ active }: { active: "login" | "portal" }) {
       className="mb-6 flex gap-1 rounded-full border border-border bg-muted/50 p-1"
     >
       <Link
-        href="/login"
+        href={next ? "/login?next=" + encodeURIComponent(next) : "/login"}
         role="tab"
         aria-selected={active === "login"}
         className={cn(
-          "flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors",
+          "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-1 py-2 text-xs font-semibold transition-colors",
           active === "login"
             ? "bg-card text-foreground shadow-sm"
             : "text-muted-foreground hover:text-foreground",
         )}
       >
         <Briefcase className="h-3.5 w-3.5" />
-        Freelancer
+        Workspace
       </Link>
       <Link
         href="/portal-access"
         role="tab"
         aria-selected={active === "portal"}
         className={cn(
-          "flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors",
+          "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-1 py-2 text-xs font-semibold transition-colors",
           active === "portal"
             ? "bg-card text-foreground shadow-sm"
             : "text-muted-foreground hover:text-foreground",
@@ -116,9 +109,7 @@ export function AuthModeSwitch({ active }: { active: "login" | "portal" }) {
  */
 export function AuthFormError({ message }: { message?: string | null }) {
   const safeMessage =
-    typeof message === "string" && message.trim() !== "{}" && message.trim() !== "[]"
-      ? message
-      : null;
+    typeof message === "string" && message.trim() !== "{}" && message.trim() !== "[]" ? message : null;
   if (!safeMessage) return null;
   return (
     <div
@@ -155,9 +146,7 @@ export function AuthOrSeparator() {
         <span className="w-full border-t" />
       </div>
       <div className="relative flex justify-center text-micro uppercase tracking-wider">
-        <span className="bg-card px-2 text-muted-foreground">
-          or continue with email
-        </span>
+        <span className="bg-card px-2 text-muted-foreground">or continue with email</span>
       </div>
     </div>
   );

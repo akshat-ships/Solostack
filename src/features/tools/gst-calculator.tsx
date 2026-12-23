@@ -162,7 +162,8 @@ export function GstCalculator() {
 
         <ToolInlineCta
           resultLine={`Total invoice ₹${r.total.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`}
-          ctaText="send it to your client in 30 seconds"
+          ctaText="prepare an invoice with the tax breakdown"
+          toolSlug="gst-calculator"
         />
 
         <div className="mt-4 rounded-lg border bg-background/60 p-4 text-xs leading-relaxed text-muted-foreground">

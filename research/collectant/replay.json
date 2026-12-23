@@ -1,0 +1,328 @@
+{
+  "score": {
+    "current": 14,
+    "privateOnly": 14,
+    "withFacts": 24
+  },
+  "total": 26,
+  "outcomes": [
+    {
+      "label": "Partial without wider agreement",
+      "expected": "review_remainder",
+      "current": "wait",
+      "privateOnly": "review_remainder",
+      "withFacts": "review_remainder"
+    },
+    {
+      "label": "Same partial, seller agreed to wait",
+      "expected": "wait",
+      "current": "wait",
+      "privateOnly": "review_remainder",
+      "withFacts": "wait"
+    },
+    {
+      "label": "Promise covers all",
+      "expected": "wait",
+      "current": "wait",
+      "privateOnly": "wait",
+      "withFacts": "wait"
+    },
+    {
+      "label": "Buyer reports transfer",
+      "expected": "verify_claim",
+      "current": "verify_claim",
+      "privateOnly": "verify_claim",
+      "withFacts": "verify_claim"
+    },
+    {
+      "label": "Receipt entered while claim open",
+      "expected": "verify_claim",
+      "current": "verify_claim",
+      "privateOnly": "verify_claim",
+      "withFacts": "verify_claim"
+    },
+    {
+      "label": "Claim review complete, changed balance",
+      "expected": "review_balance",
+      "current": "review_balance",
+      "privateOnly": "review_balance",
+      "withFacts": "review_balance"
+    },
+    {
+      "label": "Future document, no earlier cutoff",
+      "expected": "wait",
+      "current": "wait",
+      "privateOnly": "wait",
+      "withFacts": "wait"
+    },
+    {
+      "label": "Future document, cutoff tomorrow",
+      "expected": "prepare_before_cutoff",
+      "current": "wait",
+      "privateOnly": "wait",
+      "withFacts": "prepare_before_cutoff"
+    },
+    {
+      "label": "Approval missed cutoff",
+      "expected": "check_next_run",
+      "current": "wait",
+      "privateOnly": "wait",
+      "withFacts": "check_next_run"
+    },
+    {
+      "label": "Buyer auto-generates document",
+      "expected": "find_generated_bill",
+      "current": "wait",
+      "privateOnly": "wait",
+      "withFacts": "find_generated_bill"
+    },
+    {
+      "label": "Agency first inquiry",
+      "expected": "clarify_dependency",
+      "current": "clarify_dependency",
+      "privateOnly": "clarify_dependency",
+      "withFacts": "clarify_dependency"
+    },
+    {
+      "label": "Same route after cooldown",
+      "expected": "review_routes",
+      "current": "clarify_dependency",
+      "privateOnly": "review_routes",
+      "withFacts": "review_routes"
+    },
+    {
+      "label": "New route after cooldown",
+      "expected": "clarify_dependency",
+      "current": "clarify_dependency",
+      "privateOnly": "review_routes",
+      "withFacts": "clarify_dependency"
+    },
+    {
+      "label": "New route within cooldown",
+      "expected": "wait",
+      "current": "wait",
+      "privateOnly": "wait",
+      "withFacts": "wait"
+    },
+    {
+      "label": "First unanswered case",
+      "expected": "request_status",
+      "current": "request_status",
+      "privateOnly": "request_status",
+      "withFacts": "request_status"
+    },
+    {
+      "label": "Already exhausted before enrolment",
+      "expected": "review_routes",
+      "current": "request_status",
+      "privateOnly": "request_status",
+      "withFacts": "review_routes"
+    },
+    {
+      "label": "Agency team already acting",
+      "expected": "coordinate_team",
+      "current": "request_status",
+      "privateOnly": "request_status",
+      "withFacts": "coordinate_team"
+    },
+    {
+      "label": "Cash exists without allocation",
+      "expected": "match_cash",
+      "current": "request_status",
+      "privateOnly": "request_status",
+      "withFacts": "match_cash"
+    },
+    {
+      "label": "Owner confirms ordinary bill",
+      "expected": "request_status",
+      "current": "request_status",
+      "privateOnly": "request_status",
+      "withFacts": "request_status"
+    },
+    {
+      "label": "Disputed balance",
+      "expected": "review_dispute",
+      "current": "review_dispute",
+      "privateOnly": "review_dispute",
+      "withFacts": "review_dispute"
+    },
+    {
+      "label": "Paused pre-due work",
+      "expected": "wait",
+      "current": "wait",
+      "privateOnly": "wait",
+      "withFacts": "wait"
+    },
+    {
+      "label": "Permission withdrawn",
+      "expected": "review",
+      "current": "review",
+      "privateOnly": "review",
+      "withFacts": "review"
+    },
+    {
+      "label": "Cutoff and seller hold on contact only",
+      "expected": "prepare_before_cutoff",
+      "current": "wait",
+      "privateOnly": "wait",
+      "withFacts": "wait"
+    },
+    {
+      "label": "Auto bill blocked by approval cutoff",
+      "expected": "prepare_before_cutoff",
+      "current": "wait",
+      "privateOnly": "wait",
+      "withFacts": "find_generated_bill"
+    },
+    {
+      "label": "Unresolved transfer before missing report",
+      "expected": "match_cash",
+      "current": "wait",
+      "privateOnly": "wait",
+      "withFacts": "match_cash"
+    },
+    {
+      "label": "Partial plus internal coordination",
+      "expected": "coordinate_team",
+      "current": "wait",
+      "privateOnly": "review_remainder",
+      "withFacts": "coordinate_team"
+    }
+  ],
+  "sweep": {
+    "partial": 10,
+    "wholeHold": 14,
+    "full": 4,
+    "restrictions": 896
+  },
+  "comparisons": 900,
+  "perInvoice": [
+    {
+      "id": "A",
+      "job": "request_status",
+      "amount": null,
+      "externalCandidate": true
+    },
+    {
+      "id": "B",
+      "job": "request_status",
+      "amount": null,
+      "externalCandidate": true
+    },
+    {
+      "id": "X",
+      "job": "wait",
+      "amount": null,
+      "externalCandidate": false
+    },
+    {
+      "id": "D",
+      "job": "review_dispute",
+      "amount": null,
+      "externalCandidate": false
+    }
+  ],
+  "privateChecks": 256,
+  "misses": [
+    {
+      "label": "Cutoff and seller hold on contact only",
+      "plan": {
+        "main": {
+          "job": "wait",
+          "amount": null,
+          "externalCandidate": false
+        },
+        "sideTask": "prepare_before_cutoff",
+        "externalCandidate": false
+      }
+    },
+    {
+      "label": "Auto bill blocked by approval cutoff",
+      "plan": {
+        "main": {
+          "job": "find_generated_bill",
+          "amount": null,
+          "externalCandidate": false
+        },
+        "sideTask": "prepare_before_cutoff",
+        "externalCandidate": false
+      }
+    }
+  ],
+  "dropOne": {
+    "wholeHoldUntil": [
+      "Same partial, seller agreed to wait"
+    ],
+    "cutoff": [
+      "Future document, cutoff tomorrow",
+      "Approval missed cutoff"
+    ],
+    "autoBill": [
+      "Buyer auto-generates document"
+    ],
+    "changedRoute": [
+      "New route after cooldown"
+    ],
+    "history": [
+      "Already exhausted before enrolment"
+    ],
+    "ownerBusy": [
+      "Agency team already acting",
+      "Partial plus internal coordination"
+    ],
+    "unallocated": [
+      "Cash exists without allocation",
+      "Unresolved transfer before missing report"
+    ]
+  },
+  "timeSensitivity": [
+    {
+      "minutes": 0,
+      "assisted": 13,
+      "ordinarySaved": 37,
+      "skilledSaved": 12,
+      "netTimeValueAt600": 110,
+      "netAgainstSkilled": -140
+    },
+    {
+      "minutes": 3,
+      "assisted": 16,
+      "ordinarySaved": 34,
+      "skilledSaved": 9,
+      "netTimeValueAt600": 80,
+      "netAgainstSkilled": -170
+    },
+    {
+      "minutes": 5,
+      "assisted": 18,
+      "ordinarySaved": 32,
+      "skilledSaved": 7,
+      "netTimeValueAt600": 60,
+      "netAgainstSkilled": -190
+    },
+    {
+      "minutes": 10,
+      "assisted": 23,
+      "ordinarySaved": 27,
+      "skilledSaved": 2,
+      "netTimeValueAt600": 10,
+      "netAgainstSkilled": -240
+    },
+    {
+      "minutes": 15,
+      "assisted": 28,
+      "ordinarySaved": 22,
+      "skilledSaved": -3,
+      "netTimeValueAt600": -40,
+      "netAgainstSkilled": -290
+    },
+    {
+      "minutes": 22,
+      "assisted": 35,
+      "ordinarySaved": 15,
+      "skilledSaved": -10,
+      "netTimeValueAt600": -110,
+      "netAgainstSkilled": -360
+    }
+  ]
+}

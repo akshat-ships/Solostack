@@ -1,11 +1,9 @@
 import "server-only";
 
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { getInvoiceShareUrl } from "@/features/documents/urls";
-import { formatCurrencyAmount } from "@/lib/format";
 import { istDateOf } from "@/features/compliance/msme/claim";
 import type { InvoiceRecord } from "@/features/invoices/server";
-import { DEFAULT_REMINDER_OFFSETS, daysFromDue, nextScheduledReminderDate, whatsappLink, whatsappReminderText } from "./engine";
+import { DEFAULT_REMINDER_OFFSETS, nextScheduledReminderDate } from "./engine";
 import type { ReminderHistoryItem } from "./components/invoice-reminders-card";
 
 /**
@@ -65,21 +63,8 @@ export async function getReminderView(args: {
         })
       : null;
 
-  const whatsappHref =
-    open && invoice.publicToken && args.payableNow > 0 && invoice.dueDate
-      ? whatsappLink(
-          client?.phone ?? null,
-          whatsappReminderText({
-            clientName: client?.name ?? "there",
-            senderName: s?.business_name || s?.full_name || "",
-            invoiceNumber: invoice.invoiceNumber,
-            amountFormatted: formatCurrencyAmount(args.payableNow, invoice.currency),
-            dueDate: invoice.dueDate,
-            daysFromDue: daysFromDue(invoice.dueDate, today),
-            payUrl: getInvoiceShareUrl(invoice.publicToken),
-          }),
-        )
-      : null;
+  // The link is built on click with a fresh balance and contact check.
+  const canPrepareWhatsapp = Boolean(open && invoice.publicToken && args.payableNow > 0 && invoice.dueDate);
 
   return {
     open,
@@ -89,6 +74,6 @@ export async function getReminderView(args: {
       ? new Date(`${nextReminder}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })
       : null,
     history,
-    whatsappHref,
+    canPrepareWhatsapp,
   };
 }

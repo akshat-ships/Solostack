@@ -119,7 +119,7 @@ function resolveOAuthError(code: string): string {
     case "missing_code":
       return "Google sign-in was cancelled or timed out. Please try again.";
     default: {
-      const decoded = decodeURIComponent(code);
+      const decoded = code;
       if (decoded.toLowerCase().includes("redirect_uri_mismatch")) {
         return "Google sign-in is misconfigured. Contact support.";
       }

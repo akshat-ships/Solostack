@@ -5,7 +5,7 @@
  * mutate the outgoing response's cookie jar to refresh the access token
  * on every request. This helper encapsulates that glue.
  *
- * Used by the root `middleware.ts`. Do not use elsewhere.
+ * Used by the request handler in `src/proxy.ts`. Do not use elsewhere.
  */
 
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
@@ -15,7 +15,7 @@ import type { Database } from "./types";
 
 /**
  * Returns a fresh response with refreshed Supabase auth cookies + the
- * authenticated user (or null). Call this first thing in `middleware.ts`
+ * authenticated user (or null). Call this first thing in `src/proxy.ts`
  * before any route-protection logic.
  */
 export async function updateSession(request: NextRequest) {

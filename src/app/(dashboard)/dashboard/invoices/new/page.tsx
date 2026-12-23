@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 import { CreateInvoiceView } from "@/features/invoices/components/new-invoice/create-invoice-view";
-import { listClients } from "@/features/clients/server";
+import Link from "next/link";
+import { invoiceClients } from "@/features/invoices/client-handoff";
+import { invoiceForClient } from "@/features/products/destination";
+import { listClients, getClient } from "@/features/clients/server";
 import { listProjects } from "@/features/projects/server";
 import { nextInvoiceNumber } from "@/features/invoices/server";
 import { getUnbilledTime } from "@/features/time/server";
@@ -37,18 +40,47 @@ export default async function NewInvoicePage({
 
   // ?barter=<id>: bill a barter deal's promotion at its fair value (Track 1.7).
   const sp = await searchParams;
-  const barterId = typeof sp.barter === "string" && /^[0-9a-f-]{36}$/i.test(sp.barter) ? sp.barter : null;
+  const barterId =
+    typeof sp.barter === "string" && /^[0-9a-f-]{36}$/i.test(sp.barter) ? sp.barter : null;
   const barter = barterId ? await getBarter(barterId) : null;
   const barterPrefill =
     barter && !barter.invoiceId
       ? {
           barterId: barter.id,
           clientId: barter.clientId,
-          description: `Promotional services for ${barter.brandName}${barter.deliverables ? ` — ${barter.deliverables}` : ""} (consideration in kind: ${barter.description})`.slice(0, 480),
+          description:
+            `Promotional services for ${barter.brandName}${barter.deliverables ? ` — ${barter.deliverables}` : ""} (consideration in kind: ${barter.description})`.slice(
+              0,
+              480,
+            ),
           amount: barter.fairValue,
         }
       : null;
 
+  // A barter invoice already has its own context. Never combine two payers.
+  const raw = sp.client;
+  const valid = typeof raw === "string" && invoiceForClient(raw) !== "/dashboard/invoices/new";
+  const choice =
+    raw !== undefined && (!valid || sp.barter !== undefined)
+      ? null
+      : await invoiceClients(clients, valid ? raw.toLowerCase() : null, getClient);
+  if (!choice) {
+    return (
+      <section className="max-w-lg space-y-3 rounded-lg border bg-card p-6">
+        <h1 className="font-display text-xl font-semibold">Check the invoice recipient</h1>
+        <p className="text-sm text-muted-foreground">
+          We couldn’t confirm one client for this invoice in your current workspace. Choose a client
+          again before entering billing details.
+        </p>
+        <Link
+          href="/dashboard/clients"
+          className="inline-flex min-h-11 items-center font-medium text-primary underline"
+        >
+          Choose a client
+        </Link>
+      </section>
+    );
+  }
   if (!hasFreelancerSignature(profile)) {
     return (
       <SignatureRequiredGate
@@ -62,7 +94,9 @@ export default async function NewInvoicePage({
 
   return (
     <CreateInvoiceView
-      clients={clients}
+      key={choice.selected || barterPrefill?.barterId || "new"}
+      initialClientId={choice.selected}
+      clients={choice.clients}
       projects={projects}
       nextInvoiceNumber={nextNumber.formatted}
       paymentReady={paymentReady}

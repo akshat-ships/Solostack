@@ -30,5 +30,8 @@ export const COLLECTION_EVIDENCE_FIXTURES: readonly CollectionEvidenceFixture[] 
   { id: "negated-payment", conversation: payer("We have not transferred the payment yet."), expected: abstain("ambiguous") },
   { id: "upstream-receipt-not-creator-payment", conversation: payer("The brand transferred money to our agency yesterday."), expected: abstain("ambiguous") },
   { id: "quoted-and-rejected-date", conversation: payer("Your email says 'pay ₹5,000 on Friday', but we cannot commit to that date."), expected: abstain("ambiguous") },
+  { id: "full-refusal", conversation: payer("We will not pay this invoice."), expected: { status: "candidates", candidates: [{ kind: "refusal_reported", sourceId: "m1", quote: "We will not pay this invoice." }] } },
+  { id: "partial-refusal", conversation: payer("We refuse to pay the remaining ₹8,000."), expected: { status: "candidates", candidates: [{ kind: "refusal_reported", sourceId: "m1", quote: "We refuse to pay the remaining ₹8,000." }] } },
+  { id: "negated-refusal", conversation: payer("We are not refusing payment. We cannot confirm a date yet."), expected: abstain("ambiguous") },
   { id: "mixed-language", conversation: payer("Finance se approval nahi mila abhi tak."), expected: blocker("Finance se approval nahi mila abhi tak.", "approval_pending") },
 ];

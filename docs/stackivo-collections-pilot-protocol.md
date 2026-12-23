@@ -21,6 +21,19 @@ Use a small feasibility pilot first. Where participants agree, assign payer rela
 
 Neither arm gets automated sends from this pilot. Current product cohort reports contain prospective cash observations but do not implement arm assignment, a control cohort, consent registry, or causal estimation; maintain those trial records separately with access limited to authorised operators until dedicated instrumentation is validated. If random assignment is impractical, use comparable concurrent cases and report selection bias explicitly. Historical comparisons alone are exploratory.
 
+### Isolated controlled comparison rehearsal
+
+Run `npm run --silent trial:collections` for the [fictional rehearsal](stackivo-collectant-trial.md) or add ` -- --json` for aggregate metrics. The command opens disposable PGlite storage. It uses scripted inputs and fixed demonstration draws. No participant is enrolled in the live product. The native dashboard and the external case review dashboard remain separate.
+
+The prototype accepts one prospective batch per trial, up to 30 invoices. A trusted caller supplies the enrollment instant, reconciled invoice and ledger snapshots, opaque payer and consent references, and explicit attestations of prior consent to assignment and absence of earlier intervention. Those attestations are test inputs. A live adapter would need to verify them and derive payer identity, timestamps and ledger snapshots from trusted records.
+
+1. Group all invoices for each payer, including across currencies. Match groups with the same set of currency and overdue bands (1–30, 31–60 and 61+ days). Sort by outstanding cash within each currency and pair adjacent groups. Mixed-currency profiles use the configured currency order without exchange rates.
+2. Draw one independent bit per pair. Assign opposite groups within a pair. An odd payer in a stratum gets an independent draw. Separate strata may be imbalanced. The database commits the full assignment before returning it and blocks repeat enrollment of the same invoice in that workspace.
+3. Compare by original assignment. At each checkpoint divide measured receipts by frozen cash within currency. Withhold the difference if an arm is empty or a mature outcome is missing. Summarize missing evidence by reason. A lost assignment invalidates the report. Compute the day-30 freelancer time difference as usual minus supervised only with complete reports. Operator time, contacts and incident counts include their reporting coverage.
+4. For day 30, enumerate every allocation permitted by the design for up to 15 draws per currency. The two-sided randomisation test counts absolute gaps at least as large as observed under the sharp null of no effect, conditional on having both arms. Above 15 draws the test is omitted. Days 14 and 60 are descriptive.
+
+The command validates assignment and reporting mechanics only. It does not apply a collection strategy, attest consent, verify bank receipts or persist live observations. Before real use, validate workspace access, consent and withdrawal handling, retention, safety monitoring, and prospective capture in both arms. Keep the separate first-email wording report out of this comparison because it excludes cases without a delivery.
+
 ## 3. Outcome schedule
 
 | Measure | Definition |

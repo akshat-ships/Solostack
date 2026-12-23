@@ -35,6 +35,7 @@ const IDLE_FALLBACK_MS = 60_000;
 const HIDE_ON_PATHS = [
   "/signup",
   "/login",
+  "/products",
   "/talk",
   "/demo",
   "/contact",
@@ -48,9 +49,7 @@ export function ExitIntentModal() {
   const triggered = React.useRef(false);
   const track = useTrack();
 
-  const shouldHidePath = pathname
-    ? HIDE_ON_PATHS.some((p) => pathname.startsWith(p))
-    : false;
+  const shouldHidePath = pathname === "/" || HIDE_ON_PATHS.some((p) => pathname.startsWith(p));
 
   React.useEffect(() => {
     if (shouldHidePath) return;
@@ -61,10 +60,7 @@ export function ExitIntentModal() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const ts = Number(raw);
-        if (
-          Number.isFinite(ts) &&
-          Date.now() - ts < HIDE_FOR_DAYS * 24 * 60 * 60 * 1000
-        ) {
+        if (Number.isFinite(ts) && Date.now() - ts < HIDE_FOR_DAYS * 24 * 60 * 60 * 1000) {
           return;
         }
       }
@@ -79,8 +75,7 @@ export function ExitIntentModal() {
       // Require at least 30% scroll so we don't ambush bounce-immediates.
       const scrolled =
         document.documentElement.scrollHeight > window.innerHeight
-          ? window.scrollY /
-            (document.documentElement.scrollHeight - window.innerHeight)
+          ? window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)
           : 1;
       if (scrolled < SCROLL_THRESHOLD) return;
       triggered.current = true;
@@ -148,15 +143,12 @@ export function ExitIntentModal() {
             Wait — before you go
           </span>
 
-          <h2
-            id="exit-intent-title"
-            className="mt-3 text-xl font-semibold tracking-tight sm:text-2xl"
-          >
+          <h2 id="exit-intent-title" className="mt-3 text-xl font-semibold tracking-tight sm:text-2xl">
             Get the GST invoice template, free.
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            A CA-approved GST invoice template (Excel + PDF), plus our monthly
-            India-freelancer newsletter. No spam, unsubscribe in one click.
+            A CA-approved GST invoice template (Excel + PDF), plus our monthly India-freelancer
+            newsletter. No spam, unsubscribe in one click.
           </p>
 
           <div className="mt-5">

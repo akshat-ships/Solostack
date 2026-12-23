@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 
 const ROOT = path.resolve(process.cwd());
 const SERVER = readFileSync(path.join(ROOT, "src/features/questionnaires/server.ts"), "utf8");
-const PAGE = readFileSync(path.join(ROOT, "src/app/(dashboard)/dashboard/questionnaires/[id]/responses/page.tsx"), "utf8");
+const PAGE = readFileSync(path.join(ROOT, "src/app/(standalone)/dashboard/questionnaires/[id]/responses/page.tsx"), "utf8");
 const VIEW = readFileSync(path.join(ROOT, "src/features/questionnaires/components/questionnaire-responses-view.tsx"), "utf8");
 const MIGRATION = readFileSync(path.join(ROOT, "supabase/migrations/0090_questionnaire_response_directory.sql"), "utf8");
 

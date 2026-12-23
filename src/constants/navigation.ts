@@ -19,6 +19,8 @@ import {
   ShieldCheck,
   type LucideIcon,
   HandCoins,
+  BriefcaseBusiness,
+  LayoutGrid, SlidersHorizontal, FileCheck2,
 } from "lucide-react";
 
 export interface NavItem {
@@ -36,6 +38,7 @@ export interface NavItem {
 
 export const primaryNav: NavItem[] = [
   { title: "Dashboard",    href: "/dashboard",          icon: LayoutDashboard },
+  { title: "Deals",        href: "/dashboard/deals",    icon: BriefcaseBusiness },
   { title: "Clients",      href: "/dashboard/clients",  icon: Users },
   { title: "Lead Forms",   href: "/dashboard/lead-forms", icon: ClipboardList },
   { title: "Projects",     href: "/dashboard/projects", icon: FolderKanban },
@@ -60,7 +63,13 @@ export const secondaryNav: NavItem[] = [
 ];
 
 /** Flat list of every nav item — useful for breadcrumbs and command palette. */
-export const allNavItems: NavItem[] = [...primaryNav, ...secondaryNav];
+export const allNavItems: NavItem[] = [
+  ...primaryNav, ...secondaryNav,
+  { title:"All products",href:"/dashboard/products",icon:LayoutGrid },
+  { title:"Collectant",href:"/dashboard/collectant",icon:HandCoins },
+  { title:"Negotiator",href:"/dashboard/negotiator",icon:SlidersHorizontal },
+  { title:"Reviewer",href:"/dashboard/reviewer",icon:FileCheck2 },
+];
 
 // --- Persona-shaped sidebar (0116) -------------------------------------------
 
@@ -83,7 +92,7 @@ const barterItem: NavItem = { title: "Barter log", href: "/dashboard/compliance/
  * keeps the original layout.
  */
 export function navGroupsFor(persona: NavPersona): NavGroup[] {
-  const money = byTitle(["Invoices", "Collections", "Compliance"]);
+  const money = byTitle(["Deals", "Invoices", "Collections", "Compliance"]);
   if (persona === "creator") {
     return [
       { label: "Workspace", items: byTitle(["Dashboard", "Clients", "Meetings"]) },

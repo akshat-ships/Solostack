@@ -252,7 +252,7 @@ export async function listInvoices(
     q = q.ilike("invoice_number", `%${term}%`);
   }
   const { data, error } = await q;
-  if (error || !data) return [];
+  if (error || !data) throw new Error("Could not load invoices.");
   return (data as unknown as InvoiceRow[]).map(mapInvoiceRow);
 }
 

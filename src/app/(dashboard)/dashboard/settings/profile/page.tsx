@@ -311,7 +311,7 @@ function ReputationAnalyticsCard({ profile }: { profile: BusinessProfile | null 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <div className="rounded-lg bg-card p-4 flex items-start gap-3">
-            <div className="flex-shrink-0 rounded-lg bg-violet-500/10 p-2">
+            <div className="flex-shrink-0 rounded-lg bg-warning-subtle p-2">
               <Star className="h-4 w-4 text-warning" />
             </div>
             <div className="flex-1">
@@ -322,7 +322,7 @@ function ReputationAnalyticsCard({ profile }: { profile: BusinessProfile | null 
         </div>
         <div>
           <div className="rounded-lg bg-card p-4 flex items-start gap-3">
-            <div className="flex-shrink-0 rounded-lg bg-violet-500/10 p-2">
+            <div className="flex-shrink-0 rounded-lg bg-info-subtle p-2">
               <Star className="h-4 w-4 fill-warning text-warning" />
             </div>
             <div className="flex-1">
@@ -333,7 +333,7 @@ function ReputationAnalyticsCard({ profile }: { profile: BusinessProfile | null 
         </div>
         <div>
           <div className="rounded-lg bg-card p-4 flex items-start gap-3">
-            <div className="flex-shrink-0 rounded-lg bg-violet-500/10 p-2">
+            <div className="flex-shrink-0 rounded-lg bg-info-subtle p-2">
               <Star className="h-4 w-4 fill-warning text-warning" />
             </div>
             <div className="flex-1">
@@ -344,7 +344,7 @@ function ReputationAnalyticsCard({ profile }: { profile: BusinessProfile | null 
         </div>
         <div>
           <div className="rounded-lg bg-card p-4 flex items-start gap-3">
-            <div className="flex-shrink-0 rounded-lg bg-violet-500/10 p-2">
+            <div className="flex-shrink-0 rounded-lg bg-info-subtle p-2">
               <Clock className="h-4 w-4" />
             </div>
             <div className="flex-1">

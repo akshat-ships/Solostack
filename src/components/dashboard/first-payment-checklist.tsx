@@ -59,7 +59,7 @@ export function FirstPaymentChecklist({
     {
       key: "send",
       title: "Send it",
-      body: "Your client gets a link to view and pay. Stackivo reminds them if it's late.",
+      body: "Share a link your client can use to view and pay the invoice.",
       done: false,
       href: state.draftId ? `/dashboard/invoices/${state.draftId}` : "/dashboard/invoices/new",
       cta: "Send",
@@ -85,10 +85,10 @@ export function FirstPaymentChecklist({
       <div className="flex flex-wrap items-end justify-between gap-2 border-b p-5 sm:p-6">
         <div>
           <h2 id="first-payment-title" className="text-lg font-semibold tracking-tight">
-            Get your first payment
+            Send your first Stackivo invoice
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {doneCount} of {required.length} done · most people finish in under 3 minutes
+            {doneCount} of {required.length} steps complete
           </p>
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted sm:w-48" aria-hidden>
@@ -113,7 +113,7 @@ export function FirstPaymentChecklist({
                 <p className={cn("text-sm font-medium", s.done && "text-muted-foreground line-through decoration-muted-foreground/40")}>
                   {s.title}
                   {s.optional && !s.done ? (
-                    <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">Optional</span>
+                    <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-micro font-normal text-muted-foreground">Optional</span>
                   ) : null}
                   <span className="sr-only">{s.done ? " (done)" : ""}</span>
                 </p>

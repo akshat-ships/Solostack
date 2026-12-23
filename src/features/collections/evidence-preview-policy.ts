@@ -1,3 +1,4 @@
+import { replyPrivacy } from "./reply-privacy";
 import { canAccessPilot } from "./pilot-access";
 import { extractCollectionEvidence, type EvidenceExtractor, type ExtractionResult } from "./evidence-extraction";
 import type { ReviewSnapshot } from "./review-queue";
@@ -27,7 +28,7 @@ export function validatePreviewReply(reply: unknown, confirmed: boolean): Previe
   const text = reply.trim();
   // Email/UPI handles, URLs, long account/phone/reference digit strings,
   // and obvious credential labels require removal before external inference.
-  if (/@|https?:\/\/|www\.|(?:\d[\s().+-]*){10,}|\b(?:password|passcode|otp|api[ _-]?key|account number|card number|ifsc|utr)\b/i.test(text)) return { ok: false, reason: "sensitive_text" };
+  if (replyPrivacy(text).sensitive) return { ok: false, reason: "sensitive_text" };
   return { ok: true, text };
 }
 

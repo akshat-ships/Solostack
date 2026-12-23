@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND_PRIMARY } from "@/config/brand-colors";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -59,7 +60,7 @@ export function ClientPortalShell({
   portalName,
   clientName,
   freelancerName,
-  brandColor = "#2563EB",
+  brandColor = BRAND_PRIMARY,
   brandLogoUrl,
   whiteLabel = false,
   title,
@@ -203,7 +204,7 @@ export function ClientPortalShell({
                   aria-label={label}
                 >
                   <Icon className="h-5 w-5" aria-hidden="true" />
-                  <span className="text-[10px] leading-none">{label}</span>
+                  <span className="text-micro leading-none">{label}</span>
                   {active && (
                     <span className="absolute top-1.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-white/30" aria-hidden="true" />
                   )}
@@ -951,7 +952,7 @@ function StatusCard({
 }) {
   const accents = {
     emerald: "bg-success-subtle text-success-strong",
-    blue: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+    blue: "bg-info-subtle text-info-strong",
     amber: "bg-warning-subtle text-warning-strong",
     rose: "bg-destructive-subtle text-destructive-strong",
     slate: "bg-foreground text-muted-foreground",

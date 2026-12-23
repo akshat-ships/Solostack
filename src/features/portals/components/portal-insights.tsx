@@ -331,11 +331,11 @@ function InsightStat({ icon: Icon, label, value, description, iconColor }: {
   iconColor: string;
 }) {
   const colors: Record<string, string> = {
-    blue: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+    blue: "bg-info-subtle text-info-strong",
     green: "bg-success/10 text-success",
     amber: "bg-warning/10 text-warning",
     red: "bg-destructive/10 text-destructive",
-    violet: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
+    violet: "bg-accent text-accent-foreground",
   };
 
   return (
@@ -359,11 +359,11 @@ function ActivityRow({ icon: Icon, label, time, iconColor }: {
   iconColor: string;
 }) {
   const colors: Record<string, string> = {
-    blue: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+    blue: "bg-info-subtle text-info-strong",
     green: "bg-success/10 text-success",
     amber: "bg-warning/10 text-warning",
     red: "bg-destructive/10 text-destructive",
-    violet: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
+    violet: "bg-accent text-accent-foreground",
   };
 
   return (

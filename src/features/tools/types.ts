@@ -48,11 +48,11 @@ export const TOOLS: readonly ToolMeta[] = [
     slug: "late-payment-interest-calculator",
     title: "Late payment interest calculator",
     tagline:
-      "Calculate the interest a client owes on an overdue invoice — per MSME / contract terms.",
+      "Estimate interest on an overdue balance using your own rate and dates.",
     eyebrow: "Recovery",
     icon: "Clock",
     helps:
-      "MSMED Act allows 18% p.a. compound interest on overdue payments. Compute exactly what you can claim.",
+      "Compare simple and monthly compound interest. Keep the original balance separate.",
   },
 ] as const;
 

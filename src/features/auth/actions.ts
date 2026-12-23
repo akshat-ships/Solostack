@@ -10,6 +10,8 @@
  */
 
 import { fieldErrorsOf } from "@/lib/form";
+import { requestVerification, withProduct } from "./verification";
+import { afterAuth } from "@/features/products/destination";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { env } from "@/config/env";
@@ -211,6 +213,31 @@ function isExistingAccountError(message: string): boolean {
 
 // --- signup -----------------------------------------------------------------
 
+export async function resendVerificationAction(
+  _prev: ActionResult | undefined,
+  formData: FormData,
+): Promise<ActionResult> {
+  return requestVerification(formData.get("email"), {
+    async check(email) {
+      const ip = await getClientIp();
+      const network = await signupLimit("resend:ip:" + ip);
+      if (!network.ok) return network.message;
+      const challenge = await verifyTurnstileToken(
+        formData.get("cf-turnstile-response")?.toString(),
+        ip,
+      );
+      if (!challenge.ok) return challenge.error;
+      const recipient = await signupLimit("resend:email:" + await hashedEmail(email.toLowerCase()));
+      if (!recipient.ok) return "Please wait before requesting another link.";
+    },
+    async send(email) {
+      const supabase = await getServerSupabase();
+      const callback = withProduct((await getOrigin()) + "/auth/callback", formData.get("next"));
+      return supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: callback } });
+    },
+  });
+}
+
 export async function signupAction(
   _prev: ActionResult | undefined,
   formData: FormData,
@@ -278,7 +305,7 @@ export async function signupAction(
       password,
       options: {
         data: { full_name: fullName },
-        emailRedirectTo: `${origin}/auth/callback`,
+        emailRedirectTo: withProduct(origin + "/auth/callback", next),
       },
     });
 
@@ -359,7 +386,7 @@ export async function signupAction(
       message:
         isClientPortalPath(next)
           ? "Check your inbox to verify your email. If it is not there, check Spam or Promotions too. Clicking the link signs you in and opens your client portal."
-          : "Check your inbox to verify your email. If it is not there, check Spam or Promotions too. Clicking the link signs you in and drops you into onboarding.",
+          : "Check your inbox to verify your email. If it is not there, check Spam or Promotions too. Open the link to finish setting up your account.",
     };
   } catch (err) {
     const message = userSafeErrorMessage(err);
@@ -484,7 +511,7 @@ export async function loginAction(
   }
 
   const next = sanitiseNext(rawNext);
-  redirect(next);
+  redirect(afterAuth(next));
 }
 
 // --- client portal code login ----------------------------------------------
@@ -785,7 +812,7 @@ export async function googleOAuthAction(formData: FormData): Promise<void> {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${origin}/auth/callback`,
+      redirectTo: withProduct(origin + "/auth/callback", next),
       queryParams: {
         // Request a refresh token so long-lived sessions work.
         access_type: "offline",
@@ -795,7 +822,7 @@ export async function googleOAuthAction(formData: FormData): Promise<void> {
   });
 
   if (error || !data?.url) {
-    redirect(`${from}?error=oauth_unavailable`);
+    redirect(withProduct(from + "?error=oauth_unavailable", next));
   }
   redirect(data.url);
 }

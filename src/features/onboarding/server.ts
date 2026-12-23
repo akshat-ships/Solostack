@@ -14,6 +14,7 @@ import { getProfile } from "@/features/profile/server";
 import { getCurrentOrganizationId } from "@/features/organizations/server-context";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { asOrgClient } from "@/lib/supabase/org-client";
+import { businessSetupTarget, invoiceForClient } from "@/features/products/destination";
 import type { BusinessProfile } from "./types";
 import { ONBOARDING_BASE, pathForStep } from "./routes";
 
@@ -36,9 +37,25 @@ export async function requireOnboarded(): Promise<BusinessProfile & { currentOrg
   const profile = await getBusinessProfile();
   if (!profile) redirect(AUTH_LOGIN_ROUTE);
   if (!profile.onboardingCompleted) {
+    if (profile.onboardingStep === "business") {
+      const request = await headers();
+      const path = request.get("x-pathname");
+      const client = request.get("x-invoice-client");
+      redirect(businessSetupTarget(path === "/dashboard/invoices/new" && client ? invoiceForClient(client) : path));
+    }
     redirect(pathForStep(profile.onboardingStep));
   }
+  return resolveWorkspace(profile);
+}
 
+// Standalone products never write business, tax or completion fields.
+export async function requireProductWorkspace() {
+  const profile = await getBusinessProfile();
+  if (!profile) redirect(AUTH_LOGIN_ROUTE);
+  return resolveWorkspace(profile);
+}
+
+async function resolveWorkspace(profile: BusinessProfile) {
   let currentOrgId = await getCurrentOrganizationId();
   if (!currentOrgId) {
     // No workspace (the signup trigger failed — see 0115). A solo freelancer
@@ -48,6 +65,9 @@ export async function requireOnboarded(): Promise<BusinessProfile & { currentOrg
       p_user_id: profile.userId,
     });
     currentOrgId = typeof data === "string" ? data : null;
+  }
+  if (!currentOrgId && !profile.onboardingCompleted) {
+    throw new Error("Unable to open your workspace. Please try again.");
   }
   if (!currentOrgId) {
     // Still nothing (database unavailable): last resort, let them create one —

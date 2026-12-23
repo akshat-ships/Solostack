@@ -1996,6 +1996,12 @@ export interface Database {
         Update: Partial<PaymentMilestoneRow>;
         Relationships: [];
       };
+      product_shortcuts: {
+        Row: { organization_id: string; actor_id: string; product_ids: string[] | null; revision: number };
+        Insert: { organization_id: string; actor_id: string; product_ids: string[] | null };
+        Update: { product_ids: string[] | null; revision: number };
+        Relationships: [];
+      };
       collection_cases: {
         Row: CollectionCaseRow;
         Insert: never;
@@ -2721,6 +2727,7 @@ export type OrganizationDatabase = {
         | "projects"
         | "project_members"
         | "invoices"
+        | "product_shortcuts"
         | "collection_cases"
         | "collection_case_events"
         | "collection_review_receipts"

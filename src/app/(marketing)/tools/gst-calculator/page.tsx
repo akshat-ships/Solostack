@@ -35,8 +35,8 @@ export default function GstCalculatorPage() {
       </Section>
       <ToolFooter
         toolSlug={meta.slug}
-        ctaHeadline="Stop computing GST per invoice."
-        ctaSubheadline="Stackivo computes CGST/SGST/IGST automatically on every invoice, handles place-of-supply, and generates GST-ready PDFs. Free forever for the first 5 clients."
+        ctaHeadline="Ready to send an invoice?"
+        ctaSubheadline="Create an invoice with your line items, tax breakdown and payment terms."
       />
     </>
   );

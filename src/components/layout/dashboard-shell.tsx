@@ -4,6 +4,8 @@ import { TopNav } from "./top-nav";
 import { MobileNav } from "./mobile-nav";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { PullToRefresh } from "./pull-to-refresh";
+import { AccountShortcuts } from "@/features/products/preferences";
+import { loadShortcuts, saveShortcuts } from "@/features/products/shortcut-server";
 import { DashboardShellProviders } from "./dashboard-shell-providers";
 import type { BusinessProfile } from "@/features/onboarding/types";
 import type { CurrentSubscription } from "@/features/subscription/types";
@@ -23,12 +25,13 @@ import type { CurrentSubscription } from "@/features/subscription/types";
  * (e.g. a server-side breadcrumb resolved against the request URL) can
  * slot in without first crossing a client boundary.
  */
-export function DashboardShell({
+export async function DashboardShell({
   children,
   profile,
   subscription,
   currentOrgId,
   accountant = false,
+  standalone = false,
 }: {
   children: React.ReactNode;
   profile: BusinessProfile;
@@ -36,45 +39,49 @@ export function DashboardShell({
   currentOrgId: string;
   /** Read-only accountant in this org (Track 1.8): trimmed navigation. */
   accountant?: boolean;
+  standalone?: boolean;
 }) {
+  const scope = profile.userId + ":" + currentOrgId;
+  const initial =
+    accountant || !currentOrgId ? null : await loadShortcuts(profile.userId, currentOrgId);
   return (
     <DashboardShellProviders profile={profile} subscription={subscription} currentOrgId={currentOrgId}>
-      <div className="flex min-h-[100dvh] w-full bg-background">
-        <AppSidebar accountant={accountant} persona={profile.persona} />
-        <MobileNav accountant={accountant} persona={profile.persona} />
-        <div
-          data-dashboard-content
-          className="flex min-w-0 flex-1 flex-col"
-        >
-          <TopNav
-            aiUser={{
-              name: profile.displayName || profile.fullName,
-              businessName: profile.businessName,
-            }}
-          />
-          <main
-            className="flex-1"
-            style={{
-              // Reserve room on mobile for the fixed bottom nav (h-14) +
-              // device safe-area inset so iOS home indicator never clips content.
-              paddingBottom:
-                "calc(env(safe-area-inset-bottom, 0px) + var(--mobile-bottom-nav-h, 0px))",
-            }}
-          >
-            {/* animate-page-enter: subtle lift+fade on every route render.
+      <AccountShortcuts key={scope} scope={scope} initial={initial} persist={saveShortcuts}>
+        <div data-surface="workspace" className="flex min-h-[100dvh] w-full bg-background">
+          <AppSidebar accountant={accountant} persona={profile.persona} />
+          <MobileNav accountant={accountant} persona={profile.persona} />
+          <div data-dashboard-content className="flex min-w-0 flex-1 flex-col">
+            <TopNav
+              standalone={standalone}
+              aiUser={{
+                name: profile.displayName || profile.fullName,
+                businessName: profile.businessName,
+              }}
+            />
+            <main
+              className="flex-1"
+              style={{
+                // Reserve room on mobile for the fixed bottom nav (h-14) +
+                // device safe-area inset so iOS home indicator never clips content.
+                paddingBottom:
+                  "calc(env(safe-area-inset-bottom, 0px) + var(--mobile-bottom-nav-h, 0px))",
+              }}
+            >
+              {/* animate-page-enter: subtle lift+fade on every route render.
                 GPU-only (transform + opacity). Collapsed to instant under
                 prefers-reduced-motion via the global CSS rule. */}
-            <div className="mx-auto w-full max-w-[90rem] px-4 py-6 md:px-7 md:py-8 md:pb-24 lg:px-10 lg:pt-10 motion-safe:animate-page-enter">
-              {children}
-            </div>
-          </main>
+              <div className="mx-auto w-full max-w-[90rem] px-4 py-6 md:px-7 md:py-8 md:pb-24 lg:px-10 lg:pt-10 motion-safe:animate-page-enter">
+                {children}
+              </div>
+            </main>
+          </div>
+          <div className="stackivo-ai-rail hidden min-w-0 md:flex h-[100dvh] justify-end">
+            <div id="stackivo-ai-panel-slot" className="flex h-full w-full" />
+          </div>
+          <PullToRefresh />
+          {!accountant && <MobileBottomNav />}
         </div>
-        <div className="stackivo-ai-rail hidden min-w-0 md:flex h-[100dvh] justify-end">
-          <div id="stackivo-ai-panel-slot" className="flex h-full w-full" />
-        </div>
-        <PullToRefresh />
-        {!accountant && <MobileBottomNav />}
-      </div>
+      </AccountShortcuts>
     </DashboardShellProviders>
   );
 }

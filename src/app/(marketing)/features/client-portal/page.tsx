@@ -1,16 +1,17 @@
+import { pageSignup } from "@/features/products/destination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Section, SectionHeading, SectionEyebrow, RuledColumns, RuledColumn } from "@/components/marketing/section";
 import { siteConfig } from "@/config/site";
-import { Users, Shield, FileText, MessageSquare, CheckCheck, Globe, Zap, Settings } from "lucide-react";
+import { Users, Shield, FileText, MessageSquare, CheckCheck, Globe } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Client Portal · Stackivo Feature",
-  description: "White-label client portal — documents, approvals, messages, files, meetings, and payments. Your brand, not ours.",
+  description: "Share documents, approvals and project updates with each client in their own portal.",
   alternates: { canonical: "/features/client-portal" },
   openGraph: {
     title: "Client Portal · Stackivo Feature",
-    description: "White-label client portal — documents, approvals, messages, files, meetings, and payments. Your brand, not ours.",
+    description: "Share documents, approvals and project updates with each client in their own portal.",
     url: `${siteConfig.url}/features/client-portal`,
   },
 };
@@ -46,7 +47,7 @@ const FAQS = [
   },
   {
     q: "Can I white-label the portal?",
-    a: "Yes, on the Business plan: your logo, business name and favicon in the portal, and no Stackivo branding on the portal, documents or emails. Your logo and brand colour show on every plan.",
+    a: "Add a logo and brand colour in your workspace settings. Preview the portal to see what clients will see.",
   },
   {
     q: "Can clients pay invoices from the portal?",
@@ -54,7 +55,7 @@ const FAQS = [
   },
   {
     q: "Can clients upload files?",
-    a: "Yes. Clients can upload files to projects (design assets, briefs, assets). Size limits: Free 100MB, Pro 5GB, Business 50GB per portal.",
+    a: "Clients can share briefs, assets and other project files in their portal.",
   },
   {
     q: "Is there a mobile app for clients?",
@@ -71,11 +72,11 @@ export default function ClientPortalFeaturePage() {
           Client Portal
         </h1>
         <p className="mx-auto max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
-          White-label client portal — documents, approvals, messages, files, meetings, and payments. Your brand, not ours.
+          Share documents, approvals and project updates with each client in their own portal.
         </p>
         <div className="mt-8 flex items-center justify-center gap-4">
-          <Link href="/dashboard/portal" className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-            Try it free
+          <Link href={pageSignup("/features/client-portal")} className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+            Get started
           </Link>
           <Link href="/compare" className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-6 py-3 text-sm font-medium text-foreground hover:bg-primary/5">
             Compare alternatives
@@ -126,9 +127,9 @@ export default function ClientPortalFeaturePage() {
       <Section size="default" className="bg-primary/5 rounded-2xl border border-primary/20">
         <div className="mx-auto max-w-2xl text-center py-12 px-6">
           <h2 className="text-2xl font-display font-semibold tracking-tight sm:text-3xl">Ready to wow your clients?</h2>
-          <p className="mt-4 text-muted-foreground">Free forever for 5 clients. No card required.</p>
+          <p className="mt-4 text-muted-foreground">Choose the tools you need during early access.</p>
           <div className="mt-8 flex items-center justify-center gap-4">
-            <Link href="/signup" className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">Start free</Link>
+            <Link href={pageSignup("/features/client-portal")} className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">Get started</Link>
             <Link href="/compare" className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-6 py-3 text-sm font-medium text-foreground hover:bg-primary/5">Compare alternatives</Link>
           </div>
         </div>

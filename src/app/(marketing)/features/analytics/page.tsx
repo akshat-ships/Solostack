@@ -1,8 +1,9 @@
+import { pageSignup } from "@/features/products/destination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Section, SectionHeading, SectionEyebrow, RuledColumns, RuledColumn } from "@/components/marketing/section";
 import { siteConfig } from "@/config/site";
-import { BarChart, TrendingUp, DollarSign, Clock, Target, Users, FileText, Download } from "lucide-react";
+import { TrendingUp, DollarSign, Clock, Users, FileText, Download } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Business Analytics (Pulse) · Stackivo Feature",
@@ -41,8 +42,8 @@ const WORKFLOWS = [
 
 const FAQS = [
   {
-    q: "Is Pulse included in the Free plan?",
-    a: "Yes. Free plan includes basic revenue analytics, project tracking, and client metrics. Advanced reports (GSTR-1 export, project profitability, client concentration) are Pro+.",
+    q: "Can I use Pulse during early access?",
+    a: "Yes. Open Pulse from the product catalogue to review your invoice and project data.",
   },
   {
     q: "Can I export data for my own analysis?",
@@ -70,8 +71,8 @@ export default function AnalyticsFeaturePage() {
           Real-time business analytics — revenue, profitability, client concentration, GST reports, project margins. Built for Indian freelancers.
         </p>
         <div className="mt-8 flex items-center justify-center gap-4">
-          <Link href="/dashboard/pulse" className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-            Try it free
+          <Link href={pageSignup("/features/analytics")} className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+            Get started
           </Link>
           <Link href="/compare" className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-6 py-3 text-sm font-medium text-foreground hover:bg-primary/5">
             Compare alternatives
@@ -122,9 +123,9 @@ export default function AnalyticsFeaturePage() {
       <Section size="default" className="bg-primary/5 rounded-2xl border border-primary/20">
         <div className="mx-auto max-w-2xl text-center py-12 px-6">
           <h2 className="text-2xl font-display font-semibold tracking-tight sm:text-3xl">Ready to understand your business?</h2>
-          <p className="mt-4 text-muted-foreground">Free forever for 5 clients. No card required.</p>
+          <p className="mt-4 text-muted-foreground">Choose the tools you need during early access.</p>
           <div className="mt-8 flex items-center justify-center gap-4">
-            <Link href="/signup" className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">Start free</Link>
+            <Link href={pageSignup("/features/analytics")} className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">Get started</Link>
             <Link href="/compare" className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-6 py-3 text-sm font-medium text-foreground hover:bg-primary/5">Compare alternatives</Link>
           </div>
         </div>

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
+  HandCoins,
+  LayoutGrid,
   FileText,
   FileSignature,
   FilePlus2,
@@ -23,6 +25,8 @@ import {
   LifeBuoy,
   type LucideIcon,
 } from "lucide-react";
+import { lookup } from "@/features/products/catalog";
+import { MobileProductBar } from "@/features/products/mobile-product-bar";
 import { cn } from "@/lib/utils";
 
 /* ── Bottom bar slots (2 left + 2 right of FAB) ──────────────────────── */
@@ -35,7 +39,7 @@ interface NavSlot {
 
 const LEFT_SLOTS: NavSlot[] = [
   { title: "Home",     href: "/dashboard",          icon: LayoutDashboard },
-  { title: "Invoices", href: "/dashboard/invoices",  icon: FileText },
+  { title: "Collectant", href: "/dashboard/collectant", icon: HandCoins },
 ];
 
 const RIGHT_SLOTS: NavSlot[] = [
@@ -98,6 +102,8 @@ interface MoreItem {
 }
 
 const MORE_ITEMS: MoreItem[] = [
+  { title: "All products", href: "/dashboard/products", icon: LayoutGrid },
+  { title: "Invoices", href: "/dashboard/invoices", icon: FileText },
   { title: "Lead Forms",   href: "/dashboard/lead-forms", icon: ClipboardList },
   { title: "Projects",     href: "/dashboard/projects",   icon: FolderKanban },
   { title: "Proposals",    href: "/dashboard/proposals",  icon: FilePlus2 },
@@ -116,7 +122,7 @@ const MORE_ITEMS: MoreItem[] = [
 /**
  * Mobile bottom navigation — only visible below the md breakpoint.
  *
- * Layout: [Home] [Invoices] [+FAB] [Clients] [More]
+ * Layout: [Home] [Collectant] [+FAB] [Clients] [More]
  *
  * • FAB opens a quick-create sheet: Invoice / Contract / Client / Project.
  * • More opens an inline bottom sheet with all remaining pages
@@ -125,6 +131,11 @@ const MORE_ITEMS: MoreItem[] = [
  */
 export function MobileBottomNav() {
   const pathname = usePathname() ?? "";
+  if (pathname === "/dashboard/deals" || pathname === "/dashboard/products" || lookup(pathname.split("/")[2]))
+    return <MobileProductBar />;
+  return <WorkspaceBar pathname={pathname}/>;
+}
+function WorkspaceBar({pathname}:{pathname:string}){
   const [createOpen, setCreateOpen] = React.useState(false);
   const [moreOpen, setMoreOpen] = React.useState(false);
 
@@ -158,6 +169,7 @@ export function MobileBottomNav() {
 
       {/* ── Quick-create sheet ─────────────────────────────────────────── */}
       <div
+        inert={!createOpen}
         aria-hidden={!createOpen}
         className={cn(
           "fixed inset-x-0 z-50 mx-auto max-w-sm px-3 transition-all duration-300 ease-out",
@@ -193,6 +205,7 @@ export function MobileBottomNav() {
 
       {/* ── More sheet ─────────────────────────────────────────────────── */}
       <div
+        inert={!moreOpen}
         aria-hidden={!moreOpen}
         className={cn(
           "fixed inset-x-0 z-50 mx-auto max-w-sm px-3 transition-all duration-300 ease-out",
@@ -208,7 +221,7 @@ export function MobileBottomNav() {
               More pages
             </p>
           </div>
-          <div className="grid grid-cols-2">
+          <div className="grid max-h-[60dvh] grid-cols-2 overflow-y-auto">
             {MORE_ITEMS.map((item, i) => {
               const Icon = item.icon;
               const active = isActive(item.href);
@@ -260,7 +273,7 @@ export function MobileBottomNav() {
               onClick={() => (createOpen ? setCreateOpen(false) : openCreate())}
               className={cn(
                 "-mt-5 flex h-14 w-14 items-center justify-center rounded-full",
-                "bg-gradient-to-br from-primary to-blue-700 text-white",
+                "bg-primary text-primary-foreground",
                 "shadow-lg shadow-primary/30 transition-all duration-200 ease-out",
                 "hover:scale-105 hover:shadow-xl hover:shadow-primary/40",
                 "active:scale-95",
@@ -307,7 +320,7 @@ function NavTabItem({
     <span
       className={cn(
         "relative flex h-16 flex-col items-center justify-center gap-[3px]",
-        "text-[10.5px] font-medium tracking-tight transition-colors duration-150",
+        "text-xs font-medium tracking-tight transition-colors duration-150",
         active ? "text-primary" : "text-muted-foreground hover:text-foreground",
       )}
     >

@@ -36,7 +36,7 @@ export function PublicLeadFormView({ form, whiteLabel = false }: { form: LeadFor
   const fullPhone = normalizeLeadPhone(phone, country);
 
   return (
-    <main className="relative min-h-screen cursor-default select-none overflow-hidden bg-slate-50 px-4 py-6 text-slate-950 sm:px-6 sm:py-10">
+    <main className="relative min-h-screen cursor-default select-none overflow-hidden doc-light-theme bg-muted/40 px-4 py-6 text-foreground sm:px-6 sm:py-10">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-80"
@@ -46,13 +46,13 @@ export function PublicLeadFormView({ form, whiteLabel = false }: { form: LeadFor
       />
       <div className="relative mx-auto flex min-h-[calc(100vh-3rem)] max-w-3xl flex-col">
         <header className="mb-5 flex items-center justify-between gap-4">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg text-white shadow-sm" style={{ background: form.brand_color }}><FileInput className="h-4 w-4" /></span>
             {form.name}
           </div>
-          <span className="text-xs text-slate-500">Project inquiry</span>
+          <span className="text-xs text-muted-foreground">Project inquiry</span>
         </header>
-        <section className="my-auto overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_18px_60px_-30px_rgba(15,23,42,0.35)]">
+        <section className="my-auto overflow-hidden rounded-2xl border border-border bg-card shadow-[0_18px_60px_-30px_rgba(15,23,42,0.35)]">
           <div className="h-1.5 w-full" style={{ background: form.brand_color }} />
           <div className="p-6 sm:p-10">
           {state?.ok ? (
@@ -84,11 +84,11 @@ export function PublicLeadFormView({ form, whiteLabel = false }: { form: LeadFor
 
               {!fields.some((field) => field.name === "country") ? <input type="hidden" name="country" value={country} /> : null}
 
-              <div className="border-b border-slate-100 pb-6">
+              <div className="border-b border-border pb-6">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: form.brand_color }}>Project inquiry</p>
                 <h1 className="mt-2 text-balance text-2xl font-semibold tracking-tight sm:text-3xl">{form.title}</h1>
-                {form.description ? <p className="mt-2 text-sm leading-6 text-slate-600">{form.description}</p> : null}
-                <p className="mt-3 text-xs text-slate-500"><span className="text-red-500">*</span> Required</p>
+                {form.description ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{form.description}</p> : null}
+                <p className="mt-3 text-xs text-muted-foreground"><span className="text-destructive">*</span> Required</p>
               </div>
 
               <div className="grid gap-5">
@@ -114,7 +114,7 @@ export function PublicLeadFormView({ form, whiteLabel = false }: { form: LeadFor
               ) : null}
 
               <SubmitButton brandColor={form.brand_color} />
-              <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
+              <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
                 <Lock className="h-3 w-3" />
                 {whiteLabel ? "Your details stay private" : "Your details stay private · Powered by Stackivo"}
               </p>
@@ -122,7 +122,7 @@ export function PublicLeadFormView({ form, whiteLabel = false }: { form: LeadFor
           )}
           </div>
         </section>
-        <p className="mt-4 text-center text-xs text-slate-400">{whiteLabel ? "Your details are shared privately." : "Powered by Stackivo · Your details are shared privately."}</p>
+        <p className="mt-4 text-center text-xs text-muted-foreground">{whiteLabel ? "Your details are shared privately." : "Powered by Stackivo · Your details are shared privately."}</p>
       </div>
     </main>
   );

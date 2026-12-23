@@ -1,0 +1,1832 @@
+{
+  "fixed": 540,
+  "counts": [
+    {
+      "balance": 5000,
+      "scenarios": 36,
+      "noPositiveUpside": 26
+    },
+    {
+      "balance": 10000,
+      "scenarios": 36,
+      "noPositiveUpside": 16
+    },
+    {
+      "balance": 25000,
+      "scenarios": 36,
+      "noPositiveUpside": 4
+    },
+    {
+      "balance": 35000,
+      "scenarios": 36,
+      "noPositiveUpside": 1
+    },
+    {
+      "balance": 75000,
+      "scenarios": 36,
+      "noPositiveUpside": 0
+    }
+  ],
+  "rows": [
+    {
+      "balance": 5000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 540,
+      "netIfSuccessful": 4460,
+      "requiredProbabilityPercent": 10.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 5000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 540,
+      "netIfSuccessful": 1960,
+      "requiredProbabilityPercent": 21.6,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 5000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 540,
+      "netIfSuccessful": 710,
+      "requiredProbabilityPercent": 43.2,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 5000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 2040,
+      "netIfSuccessful": 2960,
+      "requiredProbabilityPercent": 40.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 5000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 2040,
+      "netIfSuccessful": 460,
+      "requiredProbabilityPercent": 81.6,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 5000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 2040,
+      "netIfSuccessful": -790,
+      "requiredProbabilityPercent": 163.2,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 5540,
+      "netIfSuccessful": -540,
+      "requiredProbabilityPercent": 110.8,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 5540,
+      "netIfSuccessful": -3040,
+      "requiredProbabilityPercent": 221.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 5540,
+      "netIfSuccessful": -4290,
+      "requiredProbabilityPercent": 443.2,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 1540,
+      "netIfSuccessful": 3460,
+      "requiredProbabilityPercent": 30.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 5000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 1540,
+      "netIfSuccessful": 960,
+      "requiredProbabilityPercent": 61.6,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 5000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 1540,
+      "netIfSuccessful": -290,
+      "requiredProbabilityPercent": 123.2,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 3040,
+      "netIfSuccessful": 1960,
+      "requiredProbabilityPercent": 60.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 5000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 3040,
+      "netIfSuccessful": -540,
+      "requiredProbabilityPercent": 121.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 3040,
+      "netIfSuccessful": -1790,
+      "requiredProbabilityPercent": 243.2,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 6540,
+      "netIfSuccessful": -1540,
+      "requiredProbabilityPercent": 130.8,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 6540,
+      "netIfSuccessful": -4040,
+      "requiredProbabilityPercent": 261.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 6540,
+      "netIfSuccessful": -5290,
+      "requiredProbabilityPercent": 523.2,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 3290,
+      "netIfSuccessful": 1710,
+      "requiredProbabilityPercent": 65.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 5000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 3290,
+      "netIfSuccessful": -790,
+      "requiredProbabilityPercent": 131.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 3290,
+      "netIfSuccessful": -2040,
+      "requiredProbabilityPercent": 263.2,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 4790,
+      "netIfSuccessful": 210,
+      "requiredProbabilityPercent": 95.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 5000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 4790,
+      "netIfSuccessful": -2290,
+      "requiredProbabilityPercent": 191.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 4790,
+      "netIfSuccessful": -3540,
+      "requiredProbabilityPercent": 383.2,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 8290,
+      "netIfSuccessful": -3290,
+      "requiredProbabilityPercent": 165.8,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 8290,
+      "netIfSuccessful": -5790,
+      "requiredProbabilityPercent": 331.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 8290,
+      "netIfSuccessful": -7040,
+      "requiredProbabilityPercent": 663.2,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 5540,
+      "netIfSuccessful": -540,
+      "requiredProbabilityPercent": 110.8,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 5540,
+      "netIfSuccessful": -3040,
+      "requiredProbabilityPercent": 221.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 5540,
+      "netIfSuccessful": -4290,
+      "requiredProbabilityPercent": 443.2,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 7040,
+      "netIfSuccessful": -2040,
+      "requiredProbabilityPercent": 140.8,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 7040,
+      "netIfSuccessful": -4540,
+      "requiredProbabilityPercent": 281.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 7040,
+      "netIfSuccessful": -5790,
+      "requiredProbabilityPercent": 563.2,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 10540,
+      "netIfSuccessful": -5540,
+      "requiredProbabilityPercent": 210.8,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 10540,
+      "netIfSuccessful": -8040,
+      "requiredProbabilityPercent": 421.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 5000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 10540,
+      "netIfSuccessful": -9290,
+      "requiredProbabilityPercent": 843.2,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 540,
+      "netIfSuccessful": 9460,
+      "requiredProbabilityPercent": 5.4,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 540,
+      "netIfSuccessful": 4460,
+      "requiredProbabilityPercent": 10.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 540,
+      "netIfSuccessful": 1960,
+      "requiredProbabilityPercent": 21.6,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 2040,
+      "netIfSuccessful": 7960,
+      "requiredProbabilityPercent": 20.4,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 2040,
+      "netIfSuccessful": 2960,
+      "requiredProbabilityPercent": 40.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 2040,
+      "netIfSuccessful": 460,
+      "requiredProbabilityPercent": 81.6,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 5540,
+      "netIfSuccessful": 4460,
+      "requiredProbabilityPercent": 55.4,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 5540,
+      "netIfSuccessful": -540,
+      "requiredProbabilityPercent": 110.8,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 5540,
+      "netIfSuccessful": -3040,
+      "requiredProbabilityPercent": 221.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 1540,
+      "netIfSuccessful": 8460,
+      "requiredProbabilityPercent": 15.4,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 1540,
+      "netIfSuccessful": 3460,
+      "requiredProbabilityPercent": 30.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 1540,
+      "netIfSuccessful": 960,
+      "requiredProbabilityPercent": 61.6,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 3040,
+      "netIfSuccessful": 6960,
+      "requiredProbabilityPercent": 30.4,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 3040,
+      "netIfSuccessful": 1960,
+      "requiredProbabilityPercent": 60.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 3040,
+      "netIfSuccessful": -540,
+      "requiredProbabilityPercent": 121.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 6540,
+      "netIfSuccessful": 3460,
+      "requiredProbabilityPercent": 65.4,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 6540,
+      "netIfSuccessful": -1540,
+      "requiredProbabilityPercent": 130.8,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 6540,
+      "netIfSuccessful": -4040,
+      "requiredProbabilityPercent": 261.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 3290,
+      "netIfSuccessful": 6710,
+      "requiredProbabilityPercent": 32.9,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 3290,
+      "netIfSuccessful": 1710,
+      "requiredProbabilityPercent": 65.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 3290,
+      "netIfSuccessful": -790,
+      "requiredProbabilityPercent": 131.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 4790,
+      "netIfSuccessful": 5210,
+      "requiredProbabilityPercent": 47.9,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 4790,
+      "netIfSuccessful": 210,
+      "requiredProbabilityPercent": 95.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 4790,
+      "netIfSuccessful": -2290,
+      "requiredProbabilityPercent": 191.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 8290,
+      "netIfSuccessful": 1710,
+      "requiredProbabilityPercent": 82.9,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 8290,
+      "netIfSuccessful": -3290,
+      "requiredProbabilityPercent": 165.8,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 8290,
+      "netIfSuccessful": -5790,
+      "requiredProbabilityPercent": 331.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 5540,
+      "netIfSuccessful": 4460,
+      "requiredProbabilityPercent": 55.4,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 5540,
+      "netIfSuccessful": -540,
+      "requiredProbabilityPercent": 110.8,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 5540,
+      "netIfSuccessful": -3040,
+      "requiredProbabilityPercent": 221.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 7040,
+      "netIfSuccessful": 2960,
+      "requiredProbabilityPercent": 70.4,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 10000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 7040,
+      "netIfSuccessful": -2040,
+      "requiredProbabilityPercent": 140.8,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 7040,
+      "netIfSuccessful": -4540,
+      "requiredProbabilityPercent": 281.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 10540,
+      "netIfSuccessful": -540,
+      "requiredProbabilityPercent": 105.4,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 10540,
+      "netIfSuccessful": -5540,
+      "requiredProbabilityPercent": 210.8,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 10000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 10540,
+      "netIfSuccessful": -8040,
+      "requiredProbabilityPercent": 421.6,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 25000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 540,
+      "netIfSuccessful": 24460,
+      "requiredProbabilityPercent": 2.16,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 540,
+      "netIfSuccessful": 11960,
+      "requiredProbabilityPercent": 4.32,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 540,
+      "netIfSuccessful": 5710,
+      "requiredProbabilityPercent": 8.64,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 2040,
+      "netIfSuccessful": 22960,
+      "requiredProbabilityPercent": 8.16,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 2040,
+      "netIfSuccessful": 10460,
+      "requiredProbabilityPercent": 16.32,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 2040,
+      "netIfSuccessful": 4210,
+      "requiredProbabilityPercent": 32.64,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 5540,
+      "netIfSuccessful": 19460,
+      "requiredProbabilityPercent": 22.16,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 5540,
+      "netIfSuccessful": 6960,
+      "requiredProbabilityPercent": 44.32,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 5540,
+      "netIfSuccessful": 710,
+      "requiredProbabilityPercent": 88.64,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 1540,
+      "netIfSuccessful": 23460,
+      "requiredProbabilityPercent": 6.16,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 1540,
+      "netIfSuccessful": 10960,
+      "requiredProbabilityPercent": 12.32,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 1540,
+      "netIfSuccessful": 4710,
+      "requiredProbabilityPercent": 24.64,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 3040,
+      "netIfSuccessful": 21960,
+      "requiredProbabilityPercent": 12.16,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 3040,
+      "netIfSuccessful": 9460,
+      "requiredProbabilityPercent": 24.32,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 3040,
+      "netIfSuccessful": 3210,
+      "requiredProbabilityPercent": 48.64,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 6540,
+      "netIfSuccessful": 18460,
+      "requiredProbabilityPercent": 26.16,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 6540,
+      "netIfSuccessful": 5960,
+      "requiredProbabilityPercent": 52.32,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 6540,
+      "netIfSuccessful": -290,
+      "requiredProbabilityPercent": 104.64,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 25000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 3290,
+      "netIfSuccessful": 21710,
+      "requiredProbabilityPercent": 13.16,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 3290,
+      "netIfSuccessful": 9210,
+      "requiredProbabilityPercent": 26.32,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 3290,
+      "netIfSuccessful": 2960,
+      "requiredProbabilityPercent": 52.64,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 4790,
+      "netIfSuccessful": 20210,
+      "requiredProbabilityPercent": 19.16,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 4790,
+      "netIfSuccessful": 7710,
+      "requiredProbabilityPercent": 38.32,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 4790,
+      "netIfSuccessful": 1460,
+      "requiredProbabilityPercent": 76.64,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 8290,
+      "netIfSuccessful": 16710,
+      "requiredProbabilityPercent": 33.16,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 8290,
+      "netIfSuccessful": 4210,
+      "requiredProbabilityPercent": 66.32,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 8290,
+      "netIfSuccessful": -2040,
+      "requiredProbabilityPercent": 132.64,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 25000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 5540,
+      "netIfSuccessful": 19460,
+      "requiredProbabilityPercent": 22.16,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 5540,
+      "netIfSuccessful": 6960,
+      "requiredProbabilityPercent": 44.32,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 5540,
+      "netIfSuccessful": 710,
+      "requiredProbabilityPercent": 88.64,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 7040,
+      "netIfSuccessful": 17960,
+      "requiredProbabilityPercent": 28.16,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 7040,
+      "netIfSuccessful": 5460,
+      "requiredProbabilityPercent": 56.32,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 7040,
+      "netIfSuccessful": -790,
+      "requiredProbabilityPercent": 112.64,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 25000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 10540,
+      "netIfSuccessful": 14460,
+      "requiredProbabilityPercent": 42.16,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 10540,
+      "netIfSuccessful": 1960,
+      "requiredProbabilityPercent": 84.32,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 25000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 10540,
+      "netIfSuccessful": -4290,
+      "requiredProbabilityPercent": 168.64,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 35000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 540,
+      "netIfSuccessful": 34460,
+      "requiredProbabilityPercent": 1.54,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 540,
+      "netIfSuccessful": 16960,
+      "requiredProbabilityPercent": 3.09,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 540,
+      "netIfSuccessful": 8210,
+      "requiredProbabilityPercent": 6.17,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 2040,
+      "netIfSuccessful": 32960,
+      "requiredProbabilityPercent": 5.83,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 2040,
+      "netIfSuccessful": 15460,
+      "requiredProbabilityPercent": 11.66,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 2040,
+      "netIfSuccessful": 6710,
+      "requiredProbabilityPercent": 23.31,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 5540,
+      "netIfSuccessful": 29460,
+      "requiredProbabilityPercent": 15.83,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 5540,
+      "netIfSuccessful": 11960,
+      "requiredProbabilityPercent": 31.66,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 5540,
+      "netIfSuccessful": 3210,
+      "requiredProbabilityPercent": 63.31,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 1540,
+      "netIfSuccessful": 33460,
+      "requiredProbabilityPercent": 4.4,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 1540,
+      "netIfSuccessful": 15960,
+      "requiredProbabilityPercent": 8.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 1540,
+      "netIfSuccessful": 7210,
+      "requiredProbabilityPercent": 17.6,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 3040,
+      "netIfSuccessful": 31960,
+      "requiredProbabilityPercent": 8.69,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 3040,
+      "netIfSuccessful": 14460,
+      "requiredProbabilityPercent": 17.37,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 3040,
+      "netIfSuccessful": 5710,
+      "requiredProbabilityPercent": 34.74,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 6540,
+      "netIfSuccessful": 28460,
+      "requiredProbabilityPercent": 18.69,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 6540,
+      "netIfSuccessful": 10960,
+      "requiredProbabilityPercent": 37.37,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 6540,
+      "netIfSuccessful": 2210,
+      "requiredProbabilityPercent": 74.74,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 3290,
+      "netIfSuccessful": 31710,
+      "requiredProbabilityPercent": 9.4,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 3290,
+      "netIfSuccessful": 14210,
+      "requiredProbabilityPercent": 18.8,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 3290,
+      "netIfSuccessful": 5460,
+      "requiredProbabilityPercent": 37.6,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 4790,
+      "netIfSuccessful": 30210,
+      "requiredProbabilityPercent": 13.69,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 4790,
+      "netIfSuccessful": 12710,
+      "requiredProbabilityPercent": 27.37,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 4790,
+      "netIfSuccessful": 3960,
+      "requiredProbabilityPercent": 54.74,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 8290,
+      "netIfSuccessful": 26710,
+      "requiredProbabilityPercent": 23.69,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 8290,
+      "netIfSuccessful": 9210,
+      "requiredProbabilityPercent": 47.37,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 8290,
+      "netIfSuccessful": 460,
+      "requiredProbabilityPercent": 94.74,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 5540,
+      "netIfSuccessful": 29460,
+      "requiredProbabilityPercent": 15.83,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 5540,
+      "netIfSuccessful": 11960,
+      "requiredProbabilityPercent": 31.66,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 5540,
+      "netIfSuccessful": 3210,
+      "requiredProbabilityPercent": 63.31,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 7040,
+      "netIfSuccessful": 27960,
+      "requiredProbabilityPercent": 20.11,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 7040,
+      "netIfSuccessful": 10460,
+      "requiredProbabilityPercent": 40.23,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 7040,
+      "netIfSuccessful": 1710,
+      "requiredProbabilityPercent": 80.46,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 10540,
+      "netIfSuccessful": 24460,
+      "requiredProbabilityPercent": 30.11,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 10540,
+      "netIfSuccessful": 6960,
+      "requiredProbabilityPercent": 60.23,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 35000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 10540,
+      "netIfSuccessful": -1790,
+      "requiredProbabilityPercent": 120.46,
+      "noPositiveUpside": true
+    },
+    {
+      "balance": 75000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 540,
+      "netIfSuccessful": 74460,
+      "requiredProbabilityPercent": 0.72,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 540,
+      "netIfSuccessful": 36960,
+      "requiredProbabilityPercent": 1.44,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 0,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 540,
+      "netIfSuccessful": 18210,
+      "requiredProbabilityPercent": 2.88,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 2040,
+      "netIfSuccessful": 72960,
+      "requiredProbabilityPercent": 2.72,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 2040,
+      "netIfSuccessful": 35460,
+      "requiredProbabilityPercent": 5.44,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 0,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 2040,
+      "netIfSuccessful": 16710,
+      "requiredProbabilityPercent": 10.88,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 5540,
+      "netIfSuccessful": 69460,
+      "requiredProbabilityPercent": 7.39,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 5540,
+      "netIfSuccessful": 31960,
+      "requiredProbabilityPercent": 14.77,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 0,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 5540,
+      "netIfSuccessful": 13210,
+      "requiredProbabilityPercent": 29.55,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 1540,
+      "netIfSuccessful": 73460,
+      "requiredProbabilityPercent": 2.05,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 1540,
+      "netIfSuccessful": 35960,
+      "requiredProbabilityPercent": 4.11,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 1000,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 1540,
+      "netIfSuccessful": 17210,
+      "requiredProbabilityPercent": 8.21,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 3040,
+      "netIfSuccessful": 71960,
+      "requiredProbabilityPercent": 4.05,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 3040,
+      "netIfSuccessful": 34460,
+      "requiredProbabilityPercent": 8.11,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 1000,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 3040,
+      "netIfSuccessful": 15710,
+      "requiredProbabilityPercent": 16.21,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 6540,
+      "netIfSuccessful": 68460,
+      "requiredProbabilityPercent": 8.72,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 6540,
+      "netIfSuccessful": 30960,
+      "requiredProbabilityPercent": 17.44,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 1000,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 6540,
+      "netIfSuccessful": 12210,
+      "requiredProbabilityPercent": 34.88,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 3290,
+      "netIfSuccessful": 71710,
+      "requiredProbabilityPercent": 4.39,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 3290,
+      "netIfSuccessful": 34210,
+      "requiredProbabilityPercent": 8.77,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 2750,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 3290,
+      "netIfSuccessful": 15460,
+      "requiredProbabilityPercent": 17.55,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 4790,
+      "netIfSuccessful": 70210,
+      "requiredProbabilityPercent": 6.39,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 4790,
+      "netIfSuccessful": 32710,
+      "requiredProbabilityPercent": 12.77,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 2750,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 4790,
+      "netIfSuccessful": 13960,
+      "requiredProbabilityPercent": 25.55,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 8290,
+      "netIfSuccessful": 66710,
+      "requiredProbabilityPercent": 11.05,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 8290,
+      "netIfSuccessful": 29210,
+      "requiredProbabilityPercent": 22.11,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 2750,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 8290,
+      "netIfSuccessful": 10460,
+      "requiredProbabilityPercent": 44.21,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 1,
+      "cost": 5540,
+      "netIfSuccessful": 69460,
+      "requiredProbabilityPercent": 7.39,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 0.5,
+      "cost": 5540,
+      "netIfSuccessful": 31960,
+      "requiredProbabilityPercent": 14.77,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 5000,
+      "otherCosts": 0,
+      "share": 0.25,
+      "cost": 5540,
+      "netIfSuccessful": 13210,
+      "requiredProbabilityPercent": 29.55,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 1,
+      "cost": 7040,
+      "netIfSuccessful": 67960,
+      "requiredProbabilityPercent": 9.39,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 0.5,
+      "cost": 7040,
+      "netIfSuccessful": 30460,
+      "requiredProbabilityPercent": 18.77,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 5000,
+      "otherCosts": 1500,
+      "share": 0.25,
+      "cost": 7040,
+      "netIfSuccessful": 11710,
+      "requiredProbabilityPercent": 37.55,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 1,
+      "cost": 10540,
+      "netIfSuccessful": 64460,
+      "requiredProbabilityPercent": 14.05,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 0.5,
+      "cost": 10540,
+      "netIfSuccessful": 26960,
+      "requiredProbabilityPercent": 28.11,
+      "noPositiveUpside": false
+    },
+    {
+      "balance": 75000,
+      "fee": 5000,
+      "otherCosts": 5000,
+      "share": 0.25,
+      "cost": 10540,
+      "netIfSuccessful": 8210,
+      "requiredProbabilityPercent": 56.21,
+      "noPositiveUpside": false
+    }
+  ]
+}

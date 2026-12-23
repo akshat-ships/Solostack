@@ -194,7 +194,8 @@ export function FreelanceRateCalculator() {
 
         <ToolInlineCta
           resultLine={`Your rate: ₹${formatINR(Math.ceil(result.hourly / 50) * 50)}/hr`}
-          ctaText="invoice clients at this rate directly in Stackivo"
+          ctaText="review the scope before agreeing to a fee"
+          toolSlug="freelance-rate-calculator"
         />
 
         <div className="mt-4 rounded-lg border bg-background/60 p-4 text-xs leading-relaxed text-muted-foreground">

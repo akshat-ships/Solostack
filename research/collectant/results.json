@@ -1,0 +1,518 @@
+{
+  "metrics": {
+    "states": 3456,
+    "possibleProposals": 96,
+    "blocked": 3360,
+    "invalidations": 768,
+    "receiptSplits": 1000
+  },
+  "examples": {
+    "unknown": [
+      "proposal",
+      "request_status",
+      "2026-12-14"
+    ],
+    "missing_document": [
+      "proposal",
+      "resolve_document",
+      "2026-12-14"
+    ],
+    "approval_pending": [
+      "proposal",
+      "identify_approver",
+      "2026-12-14"
+    ],
+    "agency_dependency": [
+      "proposal",
+      "clarify_dependency",
+      "2026-12-14"
+    ],
+    "unresponsive": [
+      "proposal",
+      "request_status",
+      "2026-12-14"
+    ],
+    "cash_shortfall": [
+      "proposal",
+      "request_payment_plan",
+      "2026-12-14"
+    ],
+    "upstream": [
+      "proposal",
+      "clarify_dependency",
+      "2026-12-14"
+    ],
+    "priorToDue": [
+      "wait",
+      "Wait until due",
+      "2027-01-01"
+    ],
+    "partial": [
+      "proposal",
+      "clarify_dependency",
+      "2026-12-14"
+    ],
+    "claim": [
+      "review",
+      "verify_claim",
+      "2026-12-14"
+    ],
+    "disputed": [
+      "review",
+      "review_dispute",
+      "2026-12-14"
+    ],
+    "dueToday": [
+      "proposal",
+      "request_status",
+      "2026-12-14"
+    ],
+    "tokenPromise": [
+      "wait",
+      "Await the agreed payment date",
+      "2027-12-15"
+    ],
+    "oldMissingProof": [
+      "review",
+      "Complete the evidence review",
+      "2026-12-14"
+    ]
+  },
+  "dates": [
+    [
+      "2026-12-14",
+      "clarify_dependency"
+    ],
+    [
+      "2026-12-17",
+      "clarify_dependency"
+    ],
+    [
+      "2026-12-20",
+      "clarify_dependency"
+    ],
+    [
+      "2026-12-23",
+      "review_escalation"
+    ]
+  ],
+  "economics": [
+    {
+      "name": "routine",
+      "base": 8,
+      "assisted": 5,
+      "costAt600": 80,
+      "timePass": 0,
+      "bothAtINR": {
+        "299": 0,
+        "499": 0,
+        "999": 0
+      },
+      "variants": 243
+    },
+    {
+      "name": "approval",
+      "base": 50,
+      "assisted": 13,
+      "costAt600": 260,
+      "timePass": 207,
+      "bothAtINR": {
+        "299": 138,
+        "499": 184,
+        "999": 207
+      },
+      "variants": 243
+    },
+    {
+      "name": "portal",
+      "base": 38,
+      "assisted": 27,
+      "costAt600": 290,
+      "timePass": 27,
+      "bothAtINR": {
+        "299": 15,
+        "499": 24,
+        "999": 27
+      },
+      "variants": 243
+    },
+    {
+      "name": "dispute",
+      "base": 75,
+      "assisted": 30,
+      "costAt600": 690,
+      "timePass": 189,
+      "bothAtINR": {
+        "299": 21,
+        "499": 42,
+        "999": 126
+      },
+      "variants": 243
+    },
+    {
+      "name": "dormant",
+      "base": 0,
+      "assisted": 15,
+      "costAt600": 390,
+      "timePass": 0,
+      "bothAtINR": {
+        "299": 0,
+        "499": 0,
+        "999": 0
+      },
+      "variants": 243
+    }
+  ],
+  "gaps": {
+    "partialPromises": 288,
+    "partialWaits": 288,
+    "fullPromises": 72,
+    "fullWaits": 72,
+    "earlyObstacles": 24,
+    "earlyWaits": 24
+  },
+  "fit": {
+    "cases": 16,
+    "workflow": 9,
+    "generic": 5
+  },
+  "sensitivity": [
+    {
+      "name": "routine",
+      "saved": 3,
+      "minutesOnlyValueAt600": 30,
+      "netTimeValueAfterCost": -50,
+      "breakEvenHourlyValue": 1600,
+      "timeOnlySupports499At600": false
+    },
+    {
+      "name": "approval",
+      "saved": 37,
+      "minutesOnlyValueAt600": 370,
+      "netTimeValueAfterCost": 110,
+      "breakEvenHourlyValue": 422,
+      "timeOnlySupports499At600": false
+    },
+    {
+      "name": "portal",
+      "saved": 11,
+      "minutesOnlyValueAt600": 110,
+      "netTimeValueAfterCost": -180,
+      "breakEvenHourlyValue": 1582,
+      "timeOnlySupports499At600": false
+    },
+    {
+      "name": "dispute",
+      "saved": 45,
+      "minutesOnlyValueAt600": 450,
+      "netTimeValueAfterCost": -240,
+      "breakEvenHourlyValue": 920,
+      "timeOnlySupports499At600": false
+    },
+    {
+      "name": "dormant",
+      "saved": -15,
+      "minutesOnlyValueAt600": -150,
+      "netTimeValueAfterCost": -540,
+      "breakEvenHourlyValue": null,
+      "timeOnlySupports499At600": false
+    }
+  ],
+  "trials": [
+    {
+      "label": "Owner received invoice, date missing",
+      "needed": "request_status",
+      "actual": "request_status",
+      "generic": "request_status",
+      "workflowFit": true,
+      "genericFit": true
+    },
+    {
+      "label": "Seller has missing report",
+      "needed": "resolve_document",
+      "actual": "resolve_document",
+      "generic": "request_status",
+      "workflowFit": true,
+      "genericFit": false
+    },
+    {
+      "label": "Studio needs approval owner",
+      "needed": "identify_approver",
+      "actual": "identify_approver",
+      "generic": "request_status",
+      "workflowFit": true,
+      "genericFit": false
+    },
+    {
+      "label": "Agency upstream condition unclear",
+      "needed": "clarify_dependency",
+      "actual": "clarify_dependency",
+      "generic": "request_status",
+      "workflowFit": true,
+      "genericFit": false
+    },
+    {
+      "label": "Client requests instalments",
+      "needed": "request_payment_plan",
+      "actual": "request_payment_plan",
+      "generic": "request_status",
+      "workflowFit": true,
+      "genericFit": false
+    },
+    {
+      "label": "No answer in six months despite prior calls",
+      "needed": "review_escalation",
+      "actual": "request_status",
+      "generic": "request_status",
+      "workflowFit": false,
+      "genericFit": false
+    },
+    {
+      "label": "Missing report before cutoff",
+      "needed": "resolve_document",
+      "actual": "wait",
+      "generic": "wait",
+      "workflowFit": false,
+      "genericFit": false
+    },
+    {
+      "label": "Pre-due timesheet approval cutoff",
+      "needed": "identify_approver",
+      "actual": "wait",
+      "generic": "wait",
+      "workflowFit": false,
+      "genericFit": false
+    },
+    {
+      "label": "Only part promised, rest unaddressed",
+      "needed": "review_balance",
+      "actual": "wait",
+      "generic": "wait",
+      "workflowFit": false,
+      "genericFit": false
+    },
+    {
+      "label": "Payment claimed",
+      "needed": "verify_claim",
+      "actual": "verify_claim",
+      "generic": "verify_claim",
+      "workflowFit": true,
+      "genericFit": true
+    },
+    {
+      "label": "Work contested",
+      "needed": "review_dispute",
+      "actual": "review_dispute",
+      "generic": "review_dispute",
+      "workflowFit": true,
+      "genericFit": true
+    },
+    {
+      "label": "Full promise pending",
+      "needed": "wait",
+      "actual": "wait",
+      "generic": "wait",
+      "workflowFit": true,
+      "genericFit": true
+    },
+    {
+      "label": "Auto invoice already created, reference missing",
+      "needed": "check_generated_reference",
+      "actual": "resolve_document",
+      "generic": "request_status",
+      "workflowFit": false,
+      "genericFit": false
+    },
+    {
+      "label": "Advance allocation unclear",
+      "needed": "review_balance",
+      "actual": "request_status",
+      "generic": "request_status",
+      "workflowFit": false,
+      "genericFit": false
+    },
+    {
+      "label": "Confirmed independent credit allocation missing",
+      "needed": "review_balance",
+      "actual": "request_status",
+      "generic": "request_status",
+      "workflowFit": false,
+      "genericFit": false
+    },
+    {
+      "label": "Within terms and no actionable obstacle",
+      "needed": "wait",
+      "actual": "wait",
+      "generic": "wait",
+      "workflowFit": true,
+      "genericFit": true
+    }
+  ],
+  "twoSided": [
+    {
+      "name": "routine",
+      "sellerRate": 300,
+      "variants": 243,
+      "affordableWindow": 0,
+      "feasible": {
+        "299": 0,
+        "499": 0,
+        "999": 0
+      }
+    },
+    {
+      "name": "routine",
+      "sellerRate": 600,
+      "variants": 243,
+      "affordableWindow": 0,
+      "feasible": {
+        "299": 0,
+        "499": 0,
+        "999": 0
+      }
+    },
+    {
+      "name": "routine",
+      "sellerRate": 1200,
+      "variants": 243,
+      "affordableWindow": 0,
+      "feasible": {
+        "299": 0,
+        "499": 0,
+        "999": 0
+      }
+    },
+    {
+      "name": "approval",
+      "sellerRate": 300,
+      "variants": 243,
+      "affordableWindow": 40,
+      "feasible": {
+        "299": 0,
+        "499": 0,
+        "999": 0
+      }
+    },
+    {
+      "name": "approval",
+      "sellerRate": 600,
+      "variants": 243,
+      "affordableWindow": 132,
+      "feasible": {
+        "299": 78,
+        "499": 0,
+        "999": 0
+      }
+    },
+    {
+      "name": "approval",
+      "sellerRate": 1200,
+      "variants": 243,
+      "affordableWindow": 197,
+      "feasible": {
+        "299": 138,
+        "499": 128,
+        "999": 0
+      }
+    },
+    {
+      "name": "portal",
+      "sellerRate": 300,
+      "variants": 243,
+      "affordableWindow": 0,
+      "feasible": {
+        "299": 0,
+        "499": 0,
+        "999": 0
+      }
+    },
+    {
+      "name": "portal",
+      "sellerRate": 600,
+      "variants": 243,
+      "affordableWindow": 4,
+      "feasible": {
+        "299": 0,
+        "499": 0,
+        "999": 0
+      }
+    },
+    {
+      "name": "portal",
+      "sellerRate": 1200,
+      "variants": 243,
+      "affordableWindow": 16,
+      "feasible": {
+        "299": 15,
+        "499": 0,
+        "999": 0
+      }
+    },
+    {
+      "name": "dispute",
+      "sellerRate": 300,
+      "variants": 243,
+      "affordableWindow": 3,
+      "feasible": {
+        "299": 1,
+        "499": 0,
+        "999": 0
+      }
+    },
+    {
+      "name": "dispute",
+      "sellerRate": 600,
+      "variants": 243,
+      "affordableWindow": 38,
+      "feasible": {
+        "299": 15,
+        "499": 12,
+        "999": 0
+      }
+    },
+    {
+      "name": "dispute",
+      "sellerRate": 1200,
+      "variants": 243,
+      "affordableWindow": 113,
+      "feasible": {
+        "299": 21,
+        "499": 36,
+        "999": 36
+      }
+    },
+    {
+      "name": "dormant",
+      "sellerRate": 300,
+      "variants": 243,
+      "affordableWindow": 0,
+      "feasible": {
+        "299": 0,
+        "499": 0,
+        "999": 0
+      }
+    },
+    {
+      "name": "dormant",
+      "sellerRate": 600,
+      "variants": 243,
+      "affordableWindow": 0,
+      "feasible": {
+        "299": 0,
+        "499": 0,
+        "999": 0
+      }
+    },
+    {
+      "name": "dormant",
+      "sellerRate": 1200,
+      "variants": 243,
+      "affordableWindow": 0,
+      "feasible": {
+        "299": 0,
+        "499": 0,
+        "999": 0
+      }
+    }
+  ]
+}

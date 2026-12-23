@@ -124,21 +124,20 @@ export default async function BlogPostPage({
         <Reveal>
           <div className="mx-auto max-w-3xl overflow-hidden rounded-2xl border bg-card p-8 text-center shadow-sm sm:p-10">
             <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
-              Stackivo turns freelance admin into 10 clicks a week.
+              Still waiting for a client to pay?
             </h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              GST invoices, contracts, time tracking, payments, reminders &mdash;
-              one workspace. Free forever for your first 5 clients.
+              Track what’s overdue, review your next message and record payments as they arrive.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Button asChild size="lg" className="h-11">
-                <Link href="/signup" data-cta={`blog_${post.slug}_signup`}>
-                  Start free <ArrowRight className="ml-1 h-4 w-4" />
+                <Link href="/products/collectant" data-cta={`blog_${post.slug}_collectant`}>
+                  Explore Collectant <ArrowRight className="ml-1 h-4 w-4" />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="h-11">
-                <Link href="/community" data-cta={`blog_${post.slug}_community`}>
-                  See pricing
+                <Link href="/products" data-cta={`blog_${post.slug}_products`}>
+                  All products
                 </Link>
               </Button>
             </div>

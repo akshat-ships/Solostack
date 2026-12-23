@@ -1,27 +1,16 @@
 "use server";
 
 import { friendlyEmailError } from "@/features/email/friendly-error";
-import { redirect } from "next/navigation";
+import { invoiceWriter } from "./writer";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { getAdminSupabase } from "@/lib/supabase/admin";
-import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { getInvoice } from "./server";
-import {
-  buildInvoicePdfData,
-  buildInvoicePdfDataByToken,
-  buildReceiptPdfDataByToken,
-} from "@/features/documents/builders";
+import { buildInvoicePdfData } from "@/features/documents/builders";
 import { renderPdfToBuffer } from "@/features/documents/pdf/render";
 import { InvoicePdf } from "@/features/documents/pdf/invoice-pdf";
-import { ReceiptPdf } from "@/features/documents/pdf/receipt-pdf";
-import {
-  buildEmailBrand,
-  renderInvoicePaidEmail,
-  renderInvoiceSentEmail,
-} from "@/features/email/templates";
+import { buildEmailBrand, renderInvoiceSentEmail } from "@/features/email/templates";
 import { ensureInvoicePublicToken } from "@/features/share/server";
 import { env } from "@/config/env";
 import { dispatchDelivery, pdfAttachment } from "@/features/email/send";
@@ -44,15 +33,6 @@ const sendSchema = z.object({
   idempotencyKey: z.string().trim().min(8).max(200).optional(),
 });
 
-async function requireUser() {
-  const supabase = await getServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect(AUTH_LOGIN_ROUTE);
-  return user;
-}
-
 /**
  * Send an invoice to the client as DUE (status -> 'sent', NOT 'paid').
  *
@@ -67,7 +47,9 @@ export async function sendInvoiceAction(
   const parsed = sendSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Invalid input." };
 
-  const user = await requireUser();
+  const writer = await invoiceWriter();
+  if (!writer.ok) return writer;
+  const { user } = writer;
   const supabase = await getServerSupabase();
   const record = await getInvoice(parsed.data.invoiceId);
   if (!record) return { ok: false, error: "Invoice not found." };

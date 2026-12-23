@@ -10,7 +10,7 @@ import { siteConfig } from "@/config/site";
 export const metadata: Metadata = {
   title: "Free freelancer tools",
   description:
-    "Free calculators for Indian freelancers — set your hourly rate, compute GST, and claim interest on overdue invoices. Built by Stackivo.",
+    "Free calculators for Indian freelancers — set your hourly rate, compute GST, and estimate interest on overdue invoices. Built by Stackivo.",
   alternates: { canonical: "/tools" },
   openGraph: {
     title: "Free freelancer tools by Stackivo",
@@ -33,8 +33,8 @@ export default function ToolsIndexPage() {
     <>
       <PageHero
         eyebrow="Free tools"
-        title="Tiny calculators that pay for themselves."
-        subtitle="Three free calculators that solve real problems Indian freelancers run into every week. No signup, no email gate."
+        title="Plan a quote, invoice or follow-up."
+        subtitle="Estimate your hourly rate, split GST or review an overdue balance."
       >
         <p className="text-xs font-medium text-muted-foreground/80">
           100% free · No account needed · Works on mobile
@@ -59,20 +59,19 @@ export default function ToolsIndexPage() {
               </span>
               <div>
                 <p className="font-display text-lg font-semibold tracking-tight text-foreground">
-                  These calculators live inside Stackivo too.
+                  Ready to work with a client?
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Rates flow into projects, GST into invoices, and overdue interest
-                  into payment reminders — automatically.
+                  Compare an offer in Negotiator, prepare an invoice or track an unpaid project in Collectant.
                 </p>
               </div>
             </div>
             <Link
-              href="/signup"
-              data-cta="tools_index_signup"
+              href="/products"
+              data-cta="tools_index_products"
               className="btn-gradient inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border-0 px-6 text-sm font-semibold text-primary-foreground"
             >
-              Start free <ArrowRight className="h-4 w-4" />
+              Explore products <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </Reveal>

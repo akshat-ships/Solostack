@@ -2,6 +2,7 @@ import "server-only";
 
 import { getServerSupabase } from "@/lib/supabase/server";
 import { asOrgClient } from "@/lib/supabase/org-client";
+import { pagesById } from "@/features/deals/paging";
 import { istDateOf } from "@/features/compliance/msme/claim";
 import { settlementFromSummary } from "@/features/invoices/settlement";
 import type { OpenInvoice, PaidHistory } from "./ageing";
@@ -31,6 +32,7 @@ interface InvoiceSummary {
 interface ClientNames {
   id: string;
   full_name: string;
+  needs_review: boolean | null;
   company_name: string | null;
   business_name: string | null;
   reminders_paused: boolean | null;
@@ -42,21 +44,53 @@ const COLS =
 /** Open invoices of the active org with what's still payable (RLS-scoped). */
 async function loadOpen() {
   const db = asOrgClient(await getServerSupabase());
-  const { data: rows } = await db.from("invoices").select(COLS).in("status", [...OPEN]).order("due_date").limit(2000);
-  const invoices = (rows as InvoiceSummary[] | null) ?? [];
-  const clientIds = [...new Set(invoices.map((i) => i.client_id).filter((x): x is string => Boolean(x)))];
-  const [{ data: clientRows }, { data: claimRows }] = await Promise.all([
-    clientIds.length
-      ? db.from("clients").select("id, full_name, company_name, business_name, reminders_paused").in("id", clientIds)
-      : Promise.resolve({ data: [] }),
-    db.from("payment_claims").select("id, invoice_id, amount, reference").eq("status", "pending").limit(500),
-  ]);
-  const clients = new Map(((clientRows as ClientNames[] | null) ?? []).map((c) => [c.id, c]));
-  const claims = (claimRows as Array<{ id: string; invoice_id: string; amount: number; reference: string | null }> | null) ?? [];
+  // Neither a database page cap nor a failed claim lookup may hide an unpaid
+  // invoice or make a reported transfer look safe to chase.
+  const invoicePages = pagesById(async (after) => {
+    let query = db
+      .from("invoices")
+      .select(COLS, after ? {} : { count: "exact" })
+      .in("status", [...OPEN])
+      .order("id")
+      .limit(200);
+    if (after) query = query.gt("id", after);
+    return await query;
+  });
+  const invoices: InvoiceSummary[] = [];
+  for await (const page of invoicePages) invoices.push(...page);
+  invoices.sort((left, right) => (left.due_date ?? "").localeCompare(right.due_date ?? ""));
+  const clientIds = [
+    ...new Set(invoices.map((i) => i.client_id).filter((x): x is string => Boolean(x))),
+  ];
+  const clients = new Map<string, ClientNames>();
+  for (let i = 0; i < clientIds.length; i += 50) {
+    const { data, error } = await db
+      .from("clients")
+      .select("id, full_name, company_name, business_name, reminders_paused, needs_review")
+      .in("id", clientIds.slice(i, i + 50));
+    if (error || !data) throw new Error("Could not verify client reminder preferences.");
+    for (const client of data) clients.set(client.id, client);
+  }
+  const claims: Array<{ id: string; invoice_id: string; amount: number; reference: string | null }> =
+    [];
+  if (invoices.length) {
+    const claimPages = pagesById(async (after) => {
+      let query = db
+        .from("payment_claims")
+        .select("id, invoice_id, amount, reference", after ? {} : { count: "exact" })
+        .eq("status", "pending")
+        .order("id")
+        .limit(200);
+      if (after) query = query.gt("id", after);
+      return await query;
+    });
+    for await (const page of claimPages) claims.push(...page);
+  }
   return { db, invoices, clients, claims };
 }
 
-const displayName = (c: ClientNames | undefined) => c?.company_name || c?.business_name || c?.full_name || "No client";
+const displayName = (c: ClientNames | undefined) =>
+  c?.company_name || c?.business_name || c?.full_name || "No client";
 
 export async function loadCollections(): Promise<{
   today: string;
@@ -78,7 +112,7 @@ export async function loadCollections(): Promise<{
       dueDate: i.due_date,
       outstanding: settlementFromSummary(i).payableNow,
       remindersPaused: Boolean(i.reminders_paused),
-      clientRemindersPaused: Boolean(c?.reminders_paused),
+      clientRemindersPaused: Boolean((i.client_id && !c) || c?.reminders_paused || c?.needs_review),
       lastReminderAt: i.reminder_last_sent_at,
       pendingClaim: claimed.has(i.id),
       msmeDueDate: i.msme_applicable ? i.msme_due_date : null,
@@ -86,13 +120,17 @@ export async function loadCollections(): Promise<{
   });
 
   const since = new Date(Date.now() - 400 * 86_400_000).toISOString();
-  const { data: paid } = await db
+  const { data: paid, error } = await db
     .from("invoices")
     .select("client_id, due_date, paid_at")
     .eq("status", "paid")
     .gte("paid_at", since)
+    .order("paid_at", { ascending: false })
     .limit(3000);
-  const history: PaidHistory[] = ((paid as Array<{ client_id: string | null; due_date: string; paid_at: string | null }> | null) ?? [])
+  if (error) throw new Error("Could not load payment history.");
+  const history: PaidHistory[] = (
+    (paid as Array<{ client_id: string | null; due_date: string; paid_at: string | null }> | null) ?? []
+  )
     .filter((p) => p.paid_at && p.due_date)
     .map((p) => ({ clientId: p.client_id, dueDate: p.due_date, paidOn: istDateOf(p.paid_at!) }));
   return { today, open, history };
@@ -117,7 +155,9 @@ export async function loadMatchables(): Promise<{
       id: i.id,
       invoiceNumber: i.invoice_number,
       clientId: i.client_id,
-      clientNames: [c?.full_name, c?.company_name, c?.business_name].filter((x): x is string => Boolean(x)),
+      clientNames: [c?.full_name, c?.company_name, c?.business_name].filter((x): x is string =>
+        Boolean(x),
+      ),
       issueDate: i.issue_date,
       payableNow: s.payableNow,
       balance: s.balance,
@@ -129,7 +169,12 @@ export async function loadMatchables(): Promise<{
     invoices: out,
     claims: claims
       .filter((c) => openIds.has(c.invoice_id))
-      .map((c) => ({ claimId: c.id, invoiceId: c.invoice_id, amount: Number(c.amount), reference: c.reference })),
+      .map((c) => ({
+        claimId: c.id,
+        invoiceId: c.invoice_id,
+        amount: Number(c.amount),
+        reference: c.reference,
+      })),
     labels,
     skippedForeign: invoices.length - inr.length,
   };

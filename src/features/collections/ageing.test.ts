@@ -93,3 +93,13 @@ describe("chase today", () => {
     assert.equal(list.find((i) => i.invoice.invoiceNumber === "small-old")!.reason.label, "85 days overdue");
   });
 });
+
+it("keeps paused balances in totals and only surfaces a reported payment for verification", () => {
+  const invoices = [
+    inv({ invoiceNumber: "held", remindersPaused: true }),
+    inv({ invoiceNumber: "client hold", clientRemindersPaused: true }),
+    inv({ invoiceNumber: "check", remindersPaused: true, pendingClaim: true }),
+  ];
+  assert.equal(ageReceivables(invoices, today)[0].total, 30000);
+  assert.deepEqual(chaseToday(invoices, today).map((item) => item.reason.kind), ["claim"]);
+});

@@ -439,7 +439,7 @@ function MeetingCard({
           </Link>
           <span
             className={cn(
-              "inline-flex h-5 shrink-0 items-center rounded-full px-1.5 text-[11px] font-semibold leading-none",
+              "inline-flex h-5 shrink-0 items-center rounded-full px-1.5 text-micro font-semibold leading-none",
               STATUS_STYLE[status],
             )}
           >

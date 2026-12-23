@@ -1,8 +1,9 @@
+import { pageSignup } from "@/features/products/destination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Section, SectionHeading, SectionEyebrow, RuledColumns, RuledColumn } from "@/components/marketing/section";
 import { siteConfig } from "@/config/site";
-import { Shield, Calculator, Globe, FileText, CheckCheck, AlertTriangle, Download } from "lucide-react";
+import { Calculator, Globe, FileText, CheckCheck, AlertTriangle } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "GST Compliance · Stackivo Feature",
@@ -74,8 +75,8 @@ export default function GSTFeaturePage() {
           GST-ready invoicing for Indian freelancers — CGST/SGST/IGST auto-split, GSTIN validation, place-of-supply logic, export invoices, GSTR-1 export.
         </p>
         <div className="mt-8 flex items-center justify-center gap-4">
-          <Link href="/dashboard/invoices/new" className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-            Try it free
+          <Link href={pageSignup("/features/gst")} className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+            Get started
           </Link>
           <Link href="/compare" className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-6 py-3 text-sm font-medium text-foreground hover:bg-primary/5">
             Compare alternatives
@@ -126,9 +127,9 @@ export default function GSTFeaturePage() {
       <Section size="default" className="bg-primary/5 rounded-2xl border border-primary/20">
         <div className="mx-auto max-w-2xl text-center py-12 px-6">
           <h2 className="text-2xl font-display font-semibold tracking-tight sm:text-3xl">Ready for GST without the headache?</h2>
-          <p className="mt-4 text-muted-foreground">Free forever for 5 clients. No card required.</p>
+          <p className="mt-4 text-muted-foreground">Choose the tools you need during early access.</p>
           <div className="mt-8 flex items-center justify-center gap-4">
-            <Link href="/signup" className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">Start free</Link>
+            <Link href={pageSignup("/features/gst")} className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">Get started</Link>
             <Link href="/compare" className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-6 py-3 text-sm font-medium text-foreground hover:bg-primary/5">Compare alternatives</Link>
           </div>
         </div>

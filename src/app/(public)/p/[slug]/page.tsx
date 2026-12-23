@@ -1,3 +1,4 @@
+import { BRAND_PRIMARY } from "@/config/brand-colors";
 import { resolveWhiteLabel } from "@/features/white-label/server";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
@@ -107,14 +108,14 @@ export default async function PublicProfilePage({ params }: PageProps) {
   return (
     <div className="min-h-screen bg-background">
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b" style={{ borderTop: `4px solid ${profile.brand_color || "#0066CC"}` }}>
+      <section className="relative overflow-hidden border-b" style={{ borderTop: `4px solid ${profile.brand_color || BRAND_PRIMARY}` }}>
         <div className="max-w-6xl mx-auto px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
           <div className="grid gap-8 lg:grid-cols-3">
             <div className="lg:col-span-2 space-y-6">
               <div className="flex items-center gap-3">
                 <Avatar className="h-20 w-20">
                   <AvatarImage src={profile.avatar_url ?? undefined} alt={displayName} />
-                  <AvatarFallback className="text-2xl font-bold" style={{ backgroundColor: profile.brand_color || "#0066CC" }}>
+                  <AvatarFallback className="text-2xl font-bold" style={{ backgroundColor: profile.brand_color || BRAND_PRIMARY }}>
                     {initials}
                   </AvatarFallback>
                 </Avatar>
@@ -197,7 +198,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
                     <p className="text-sm text-muted-foreground">Want to work together?</p>
                     <Button
                       className="w-full mt-2 h-12 text-lg"
-                      style={{ backgroundColor: profile.brand_color || "#0066CC" }}
+                      style={{ backgroundColor: profile.brand_color || BRAND_PRIMARY }}
                       asChild
                     >
                       <a
@@ -422,7 +423,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         <Button
           size="lg"
           className="w-full sm:w-auto"
-          style={{ backgroundColor: profile.brand_color || "#0066CC" }}
+          style={{ backgroundColor: profile.brand_color || BRAND_PRIMARY }}
           asChild
         >
           <a

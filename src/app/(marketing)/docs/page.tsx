@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Section } from "@/components/marketing/section";
 import { PageHero } from "@/components/marketing/page-hero";
@@ -5,8 +6,9 @@ import { DocsSidebar } from "./docs-sidebar";
 
 export const metadata: Metadata = {
   title: "Documentation",
+  alternates: { canonical: "/docs" },
   description:
-    "Everything you need to know about using Stackivo — invoices, contracts, client portal, AI assistant, GST, time tracking, and more.",
+    "Track unpaid work with Collectant, review offers and find the right Stackivo workspace for your next task.",
 };
 
 export const dynamic = "force-static";
@@ -16,6 +18,8 @@ export const dynamic = "force-static";
 ───────────────────────────────────────────── */
 const NAV = [
   { id: "getting-started", label: "Getting Started" },
+  { id: "collectant", label: "Collectant" },
+  { id: "offers", label: "Negotiator and Reviewer" },
   { id: "clients", label: "Clients" },
   { id: "invoices", label: "Invoices" },
   { id: "contracts", label: "Contracts" },
@@ -26,7 +30,7 @@ const NAV = [
   { id: "ask-ai", label: "Ask AI" },
   { id: "pulse", label: "Pulse Analytics" },
   { id: "settings", label: "Settings" },
-  { id: "plans-billing", label: "Plans & Billing" },
+  { id: "plans-billing", label: "Early access" },
   { id: "gst-guide", label: "GST Guide" },
   { id: "payments", label: "Payments" },
   { id: "faq", label: "FAQ & Troubleshooting" },
@@ -61,7 +65,7 @@ function DocSection({
 
 function H3({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="mt-8 mb-2 text-sm font-semibold uppercase tracking-wider text-foreground/60">
+    <h3 className="mt-8 mb-2 text-sm font-semibold text-foreground">
       {children}
     </h3>
   );
@@ -95,29 +99,23 @@ function Callout({
   children: React.ReactNode;
 }) {
   const styles = {
-    info: "bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-950/40 dark:border-blue-800 dark:text-blue-200",
+    info: "bg-muted border-border text-foreground",
     tip: "bg-success-subtle border-success-subtle text-success-strong",
     warning:
       "bg-warning-subtle border-warning-subtle text-warning-strong",
   };
-  const icons = { info: "ℹ️", tip: "✅", warning: "⚠️" };
+  const icons = { info: "Note", tip: "Tip", warning: "Check" };
   return (
     <div
       className={`flex gap-3 rounded-lg border px-4 py-3 text-sm leading-6 ${styles[type]}`}
     >
-      <span className="mt-0.5 shrink-0">{icons[type]}</span>
+      <span className="shrink-0 font-semibold">{icons[type]}</span>
       <span>{children}</span>
     </div>
   );
 }
 
-function Badge({ plan }: { plan: "Pro" | "Business" }) {
-  return (
-    <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-micro font-semibold uppercase tracking-wide text-primary">
-      {plan}
-    </span>
-  );
-}
+
 
 /* ─────────────────────────────────────────────
    Page
@@ -129,12 +127,12 @@ export default function DocsPage() {
         align="left"
         eyebrow="Documentation"
         title="Stackivo Help Center"
-        subtitle="Everything you need to run your freelance business — invoices, contracts, projects, payments, GST compliance, AI workflows, and more. If you're stuck, this is the place to start."
+        subtitle="Start with an overdue payment, a new offer or an existing client. Find the steps for your workspace."
       />
 
       <Section size="ultra" className="pb-20">
       {/* Two-column layout */}
-      <div className="flex gap-12 lg:gap-16">
+      <div className="lg:flex lg:gap-16">
         {/* ── Sticky sidebar (client component, tracks scroll) ── */}
         <DocsSidebar items={NAV} />
 
@@ -143,98 +141,72 @@ export default function DocsPage() {
           {/* ══════════════════════════════════════
               1. GETTING STARTED
           ══════════════════════════════════════ */}
-          <DocSection id="getting-started" title="Getting Started">
+          <DocSection id="getting-started" title="Choose where to start">
             <P>
-              Welcome to Stackivo — your all-in-one business operating system
-              built specifically for Indian freelancers. This guide walks you
-              through everything from your first login to sending your first
-              invoice.
+              If a client already owes you money, open Collectant. If you are preparing a quote,
+              start with Negotiator. Use Reviewer to compare the original and revised terms.
+              You can start with any of the three using the same Stackivo account.
             </P>
-
-            <H3>Creating your account</H3>
-            <OL>
-              <li>
-                Go to <strong>stackivo.me</strong> and click{" "}
-                <strong>Get started free</strong>.
-              </li>
-              <li>Sign up with your Google account or email address.</li>
-              <li>
-                You&apos;ll land on the onboarding screen — it takes under two
-                minutes.
-              </li>
-            </OL>
-
-            <H3>Two-step onboarding</H3>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/demo" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-medium text-primary-foreground hover:bg-primary/90">Try a ₹35,000 example</Link>
+              <Link href="/products" className="inline-flex min-h-11 items-center rounded-lg border px-4 font-medium text-foreground hover:bg-muted">Explore products</Link>
+            </div>
+            <H3>Opening your first workspace</H3>
             <P>
-              Stackivo&apos;s onboarding is designed to feel like a premium
-              welcome, not a form. There are only two steps:
+              Choose a product and sign in. If you need an account, choose Sign up on the sign-in screen.
+              The product you chose stays selected. Clients, Projects, Time, Templates, Meetings,
+              Questionnaires and Lead Forms can also open before business setup.
+              Invoicing asks for business details when you need them.
             </P>
+            <H3>Keep your usual tools close</H3>
+            <P>
+              Open My products to choose shortcuts or start with a suggested bundle.
+              Check the save status to see whether the selection is on this device or in your account.
+              Removing a shortcut leaves your work and permissions unchanged.
+            </P>
+          </DocSection>
+
+          <DocSection id="collectant" title="Collectant">
+            <H3>Start with what the client still owes</H3>
             <OL>
-              <li>
-                <strong>Business setup</strong> — Enter your business name,
-                profession, and currency. This populates your invoices and
-                client-facing documents automatically.
-              </li>
-              <li>
-                <strong>GST setup</strong> — If you are GST-registered, toggle
-                the switch and enter your GSTIN. If you&apos;re not registered,
-                leave it off — you&apos;ll still get clean, professional invoices
-                without any GST lines.
-              </li>
+              <li>Open <Link className="font-medium text-primary underline" href="/dashboard/collectant">Collectant</Link> and choose <strong>Track your first payment</strong>.</li>
+              <li>Enter the payer, unpaid amount and work delivered. Use a client chat, agency email or invoice as your source. If you paste text, check the suggested fields before saving.</li>
+              <li>Leave an unknown due date blank. Record any refusal, disputed work or reported transfer, then choose <strong>Start tracking</strong>.</li>
             </OL>
             <Callout type="tip">
-              You can update everything you enter here later under{" "}
-              <strong>Settings → Company</strong>. Nothing is locked.
+              For an invoice issued in Stackivo, open <Link className="font-medium underline" href="/dashboard/collections">Collections</Link>.
+              Adding the same invoice as an external balance could count it twice.
             </Callout>
-
-            <H3>Your dashboard at a glance</H3>
+            <H3>Review a follow-up</H3>
             <P>
-              After onboarding you land on your dashboard. The main sidebar
-              gives you access to:
+              Open the case and check what is holding up payment. Confirm who you can contact and
+              review the draft before sharing it yourself. If an agency handles payment, stay with
+              the agreed contact. If someone asks you to stop, log the request and pause outreach.
             </P>
-            <UL>
-              <li>
-                <strong>Clients</strong> — your full client directory
-              </li>
-              <li>
-                <strong>Projects</strong> — active and archived project
-                workspaces
-              </li>
-              <li>
-                <strong>Invoices</strong> — create, send, and track payments
-              </li>
-              <li>
-                <strong>Contracts</strong> — draft professional agreements on
-                any plan; sending &amp; e-signature are Pro+
-              </li>
-              <li>
-                <strong>Time</strong> — start/stop timer, log hours by project
-              </li>
-              <li>
-                <strong>Portal</strong> — per-client collaboration spaces
-              </li>
-              <li>
-                <strong>Pulse</strong> — your business analytics overview
-              </li>
-              <li>
-                <strong>Ask AI</strong> — create invoices, contracts, clients,
-                and projects from a chat interface
-              </li>
-            </UL>
-
-            <H3>Early access</H3>
+            <H3>Record money received</H3>
             <P>
-              Pricing and subscriptions are paused while Stackivo is being
-              tested with its early community. Every member can use the full
-              workspace, including contracts, time tracking, portals, branding,
-              GST reports, and Ivo. See{" "}
-              <a
-                href="/community"
-                className="font-medium text-foreground underline underline-offset-4 hover:opacity-70"
-              >
-                the community page
-              </a>{" "}
-              to join or learn how early access works.
+              Your client pays you directly. Check your own bank account before recording a credit.
+              A screenshot or a promised payment date keeps the balance open. Record a refusal
+              or dispute so you can review the evidence and decide when to revisit the case.
+            </P>
+            <div className="rounded-lg border bg-card p-4">
+              <h3 className="font-semibold text-foreground">Example · ₹35,000 project</h3>
+              <dl className="mt-2 divide-y">
+                {[["Starting balance", "₹35,000"], ["Credit confirmed in your bank", "₹20,000"], ["Still unpaid after a promise", "₹15,000"]].map(([label, amount]) => (
+                  <div key={label} className="flex flex-wrap justify-between gap-x-4 py-2">
+                    <dt>{label}</dt><dd className="font-mono font-medium text-foreground">{amount}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </DocSection>
+
+          <DocSection id="offers" title="Negotiator and Reviewer">
+            <P>
+              Record the proposed scope, fee and source in Negotiator. Check revision limits,
+              deadlines and usage rights before deciding how to reply. In Reviewer, compare a
+              change against the previous offer. Confirm the terms you actually agreed before
+              using them to track a balance.
             </P>
           </DocSection>
 
@@ -243,9 +215,8 @@ export default function DocsPage() {
           ══════════════════════════════════════ */}
           <DocSection id="clients" title="Clients">
             <P>
-              Clients are the foundation of Stackivo. Every invoice, project,
-              contract, and portal is linked to a client, so adding them first
-              makes everything else faster.
+              Save a client when you expect to reuse their details. For a one-off payment,
+              you can type the payer directly in Collectant.
             </P>
 
             <H3>Adding a client</H3>
@@ -255,12 +226,11 @@ export default function DocsPage() {
                 <strong>Add client</strong>.
               </li>
               <li>
-                Enter the client&apos;s name, email, phone, and billing address.
+                Enter the name and choose a country. For India, select the state. Email is optional.
               </li>
               <li>
-                If the client is GST-registered, toggle{" "}
-                <strong>GST client</strong> and enter their GSTIN. Stackivo
-                validates the format automatically.
+                Expand <strong>Contact, billing and reminders</strong> for further details.
+                If you enable GST registration, add the client’s GSTIN and billing address.
               </li>
               <li>
                 Save. The client is now available across invoices, projects, and
@@ -270,10 +240,9 @@ export default function DocsPage() {
 
             <H3>Client details page</H3>
             <P>
-              Click any client to open their detail view. You&apos;ll see a
-              summary of their total billed amount, outstanding balance, all
-              linked invoices, active projects, and contracts — all in one
-              place.
+              Open the client and choose <strong>Track payment</strong> to begin with the payer
+              filled in. For new work, choose the invoice action to use the same client on
+              an invoice. Check the recipient before you send it.
             </P>
 
             <H3>Early-access limits</H3>
@@ -299,8 +268,7 @@ export default function DocsPage() {
             <P>
               Stackivo&apos;s invoice builder is built for Indian freelancers —
               it handles GST, Razorpay payment links, due dates, and
-              professional PDF generation out of the box. Invoices are unlimited
-              on all plans.
+              professional PDF generation.
             </P>
 
             <H3>Creating an invoice</H3>
@@ -356,19 +324,10 @@ export default function DocsPage() {
               also copy the link and send it via WhatsApp.
             </P>
 
-            <H3>Custom branding & advanced templates</H3>
-            <Callout type="info">
-              Custom logo on invoices, advanced invoice templates, and recurring
-              invoices require the <Badge plan="Pro" /> plan.
-            </Callout>
 
             <H3>Payment links</H3>
             <P>
-              Payment links and the Razorpay gateway are available on all plans
-              including Free. A <strong>Pay now</strong> button appears on every
-              hosted invoice when Razorpay is connected. Your client can pay via
-              UPI, debit/credit card, net banking, or wallets — directly from
-              the invoice page.
+              If you connect a payment provider, check the payment options on your invoice preview before sharing the link.
             </P>
 
             <H3>Invoice statuses</H3>
@@ -419,12 +378,7 @@ export default function DocsPage() {
               clients before work begins. Stackivo includes contract templates,
               an e-signature flow, and signed PDF storage.
             </P>
-            <Callout type="info">
-              The contracts module is visible on all plans, but{" "}
-              <strong>sending contracts and e-signatures require the{" "}
-              <Badge plan="Pro" /> plan</strong>. Free plan users can browse
-              the contracts section but cannot send contracts to clients.
-            </Callout>
+
 
             <H3>Creating a contract</H3>
             <OL>
@@ -507,8 +461,7 @@ export default function DocsPage() {
             <P>
               Projects give every piece of work its own workspace — linking time
               entries, invoices, and client communications in one place so
-              nothing falls through the cracks. Projects are unlimited on all
-              plans.
+              nothing falls through the cracks.
             </P>
 
             <H3>Creating a project</H3>
@@ -539,16 +492,11 @@ export default function DocsPage() {
                 Monitor budget utilisation — hours logged vs. budget.
               </li>
               <li>
-                Share files with the client through the portal{" "}
-                <Badge plan="Pro" />.
+                Share files with the client through the portal.
               </li>
             </UL>
 
-            <H3>Team collaborators</H3>
-            <Callout type="info">
-              Adding team members to projects requires the{" "}
-              <Badge plan="Business" /> plan.
-            </Callout>
+
 
             <H3>Archiving a project</H3>
             <P>
@@ -568,11 +516,7 @@ export default function DocsPage() {
               the overhead of complex project management tools.
             </P>
 
-            <Callout type="info">
-              Time tracking is a <Badge plan="Pro" /> feature. Free plan users
-              can preview it, but logging time, billable rates, and CSV/PDF
-              exports require Pro.
-            </Callout>
+
 
             <H3>Starting the timer</H3>
             <OL>
@@ -611,11 +555,7 @@ export default function DocsPage() {
               converted to invoice line items.
             </P>
 
-            <H3>Billable rates & reports export</H3>
-            <Callout type="info">
-              Custom billable rates per project and exporting time reports as
-              CSV require the <Badge plan="Pro" /> plan.
-            </Callout>
+
 
             <H3>Converting hours to an invoice</H3>
             <OL>
@@ -641,11 +581,7 @@ export default function DocsPage() {
               project updates, and chat with you — all without needing a
               Stackivo account.
             </P>
-            <Callout type="info">
-              The client portal requires the <Badge plan="Pro" /> plan or above.
-              Custom portal branding (your logo and colours) is a{" "}
-              <Badge plan="Business" /> feature.
-            </Callout>
+
 
             <H3>Enabling the portal for a client</H3>
             <OL>
@@ -872,8 +808,7 @@ export default function DocsPage() {
               Pulse is your real-time business health dashboard. It aggregates
               data from invoices, payments, time entries, and clients to give
               you a clear picture of how your freelance business is performing.
-              Basic Pulse is available on all plans; advanced reports and GST
-              reports require Pro.
+
             </P>
 
             <H3>Key metrics</H3>
@@ -927,8 +862,7 @@ export default function DocsPage() {
 
             <H3>GST reports</H3>
             <Callout type="info">
-              GST summary reports require the <Badge plan="Pro" /> plan. The
-              report shows taxable value, CGST, SGST, and IGST by period —
+              The GST report shows taxable value, CGST, SGST and IGST by period,
               suitable for sharing with your CA for GSTR-1 filing.
             </Callout>
           </DocSection>
@@ -947,7 +881,7 @@ export default function DocsPage() {
             <P>Update your:</P>
             <UL>
               <li>Business name and legal entity type</li>
-              <li>Logo (appears on all invoices and documents — Pro+)</li>
+              <li>Logo for invoices and documents</li>
               <li>Address (used for GST compliance and invoice headers)</li>
               <li>Phone, email, and website</li>
               <li>Default currency</li>
@@ -1004,8 +938,7 @@ export default function DocsPage() {
             <H3>Payments &amp; integrations</H3>
             <P>
               Under <strong>Settings → Payments</strong> you can connect
-              Razorpay so clients can pay your invoices online. Business plan
-              users also get API key management.
+              your own payment details for invoices.
             </P>
 
             <H3>Security</H3>
@@ -1020,126 +953,17 @@ export default function DocsPage() {
           {/* ══════════════════════════════════════
               12. PLANS & BILLING
           ══════════════════════════════════════ */}
-          <DocSection id="plans-billing" title="Plans & Billing">
-            <H3>Plan comparison</H3>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="py-2 text-left font-semibold text-foreground">
-                      Feature
-                    </th>
-                    <th className="py-2 text-center font-semibold text-foreground">
-                      Free
-                    </th>
-                    <th className="py-2 text-center font-semibold text-primary">
-                      Pro
-                    </th>
-                    <th className="py-2 text-center font-semibold text-foreground">
-                      Business
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {[
-                    ["Clients", "5 lifetime", "Unlimited", "Unlimited"],
-                    ["Invoices", "Unlimited", "Unlimited", "Unlimited"],
-                    ["Projects", "Unlimited", "Unlimited", "Unlimited"],
-                    ["Time tracking", "—", "✓", "✓"],
-                    ["Payment links (Razorpay)", "✓", "✓", "✓"],
-                    ["Contracts (send + e-sign)", "—", "✓", "✓"],
-                    ["Contract templates library", "—", "✓", "✓"],
-                    ["Client portal", "—", "✓", "✓"],
-                    ["Custom portal branding", "—", "—", "✓"],
-                    ["Custom invoice branding", "—", "✓", "✓"],
-                    ["Recurring invoices", "—", "✓", "✓"],
-                    ["Advanced invoice templates", "—", "✓", "✓"],
-                    ["Project file sharing", "—", "✓", "✓"],
-                    ["Billable rates + time export", "—", "✓", "✓"],
-                    ["Pulse GST reports", "—", "✓", "✓"],
-                    ["Remove Stackivo branding (white-label)", "—", "—", "✓"],
-                    ["Team collaborators", "—", "—", "✓"],
-                    ["API access", "—", "—", "✓"],
-                    ["Priority support", "—", "—", "✓"],
-                    ["Storage", "100 MB", "5 GB", "50 GB"],
-                    ["Price (monthly)", "Free", "₹499/mo", "₹1,499/mo"],
-                    [
-                      "Price (annual)",
-                      "—",
-                      "₹399/mo · ₹4,788/yr",
-                      "₹1,199/mo · ₹14,388/yr",
-                    ],
-                  ].map(([feature, free, pro, business]) => (
-                    <tr key={feature}>
-                      <td className="py-2 text-muted-foreground">{feature}</td>
-                      <td className="py-2 text-center text-muted-foreground">
-                        {free}
-                      </td>
-                      <td className="py-2 text-center font-medium text-primary">
-                        {pro}
-                      </td>
-                      <td className="py-2 text-center text-muted-foreground">
-                        {business}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <H3>Upgrading your plan</H3>
-            <OL>
-              <li>
-                Go to <strong>Settings → Billing</strong> or click{" "}
-                <strong>Upgrade</strong> in the sidebar.
-              </li>
-              <li>
-                Choose Pro or Business and select monthly or annual billing.
-              </li>
-              <li>
-                Complete payment via Razorpay (UPI, card, net banking).
-              </li>
-              <li>Your plan upgrades instantly — no restart needed.</li>
-            </OL>
-
-            <H3>Annual billing discount</H3>
+          <DocSection id="plans-billing" title="Early access and bundles">
             <P>
-              Annual billing saves you the equivalent of 2 months on both Pro
-              and Business plans (billed upfront). You can switch from monthly
-              to annual at any time — unused days from your monthly cycle are
-              prorated as credit.
+              Pricing and subscriptions are paused during early access. A bundle groups your
+              product shortcuts. Choosing one does not start a subscription or change your
+              team role. Your workspace administrator controls access to shared work.
             </P>
-
-            <H3>Cancelling your subscription</H3>
             <P>
-              Go to <strong>Settings → Billing → Cancel subscription</strong>.
-              Your Pro or Business features remain active until the end of your
-              billing period. After that, you&apos;ll revert to the Free plan.
-            </P>
-
-            <Callout type="info">
-              Stackivo never deletes your data when you downgrade. All invoices,
-              contracts, clients, and files are preserved — you just won&apos;t
-              be able to create new contracts or portal entries on the Free
-              plan.
-            </Callout>
-
-            <H3>Refunds</H3>
-            <P>
-              You can request a refund within 30 days of any payment by emailing{" "}
-              <a
-                href="mailto:support@stackivo.me"
-                className="font-medium text-foreground underline underline-offset-4 hover:opacity-70"
-              >
-                support@stackivo.me
-              </a>
-              . We process refunds in good faith.
+              Check <Link className="font-medium text-primary underline" href="/community">early access</Link> for updates.
             </P>
           </DocSection>
 
-          {/* ══════════════════════════════════════
-              13. GST GUIDE
-          ══════════════════════════════════════ */}
           <DocSection id="gst-guide" title="GST Guide">
             <P>
               Stackivo is built for GST compliance from the ground up. Whether
@@ -1209,7 +1033,7 @@ export default function DocsPage() {
 
             <H3>GST reports</H3>
             <P>
-              Pro and Business users can download GST summary reports from{" "}
+              Download GST summary reports from{" "}
               <strong>Pulse → GST report</strong>. The report shows total
               taxable value, CGST, SGST, and IGST collected, with an
               invoice-wise breakup suitable for GSTR-1 filing. Export as CSV to
@@ -1220,85 +1044,19 @@ export default function DocsPage() {
           {/* ══════════════════════════════════════
               14. PAYMENTS
           ══════════════════════════════════════ */}
-          <DocSection id="payments" title="Payments">
+          <DocSection id="payments" title="Where payments go">
             <P>
-              Stackivo integrates with Razorpay so your clients can pay invoices
-              online — via UPI, IMPS, NEFT, debit/credit cards, or net banking
-              — all without leaving the invoice page. Razorpay payment links are
-              available on all plans, including Free.
+              A client pays you using the details you share with them. Stackivo does not hold
+              the money. For external work, record each verified credit in Collectant.
+              For a Stackivo invoice, check the payment history on the invoice before adding a manual credit.
             </P>
-
-            <H3>Connecting Razorpay</H3>
-            <OL>
-              <li>
-                Go to <strong>Settings → Payments</strong>.
-              </li>
-              <li>
-                Click <strong>Connect Razorpay</strong> and authorise the
-                connection. If you don&apos;t have a Razorpay account, create
-                one for free at{" "}
-                <a
-                  href="https://razorpay.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-foreground underline underline-offset-4 hover:opacity-70"
-                >
-                  razorpay.com
-                </a>
-                .
-              </li>
-              <li>
-                Once authorised, return to Stackivo. The connection is active
-                immediately.
-              </li>
-            </OL>
-
-            <H3>How payment links work</H3>
             <P>
-              When you send an invoice, Stackivo generates a Razorpay payment
-              link and embeds a <strong>Pay now</strong> button. When your
-              client pays:
-            </P>
-            <UL>
-              <li>
-                Razorpay processes the payment and notifies Stackivo via
-                webhook.
-              </li>
-              <li>
-                The invoice status updates to <strong>Paid</strong>{" "}
-                automatically.
-              </li>
-              <li>You receive an email confirmation.</li>
-              <li>Your Pulse revenue figures update in real time.</li>
-            </UL>
-
-            <H3>Razorpay fees</H3>
-            <P>
-              Razorpay charges a transaction fee — typically 2% + GST for
-              domestic cards; UPI transactions have their own rate structure.
-              Stackivo does not add any markup. Check{" "}
-              <a
-                href="https://razorpay.com/pricing/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-foreground underline underline-offset-4 hover:opacity-70"
-              >
-                Razorpay&apos;s pricing page
-              </a>{" "}
-              for current rates. Settlement typically takes T+2 business days.
-            </P>
-
-            <H3>Recording offline payments</H3>
-            <P>
-              For bank transfers, cheques, or cash, open the invoice and click{" "}
-              <strong>Mark as paid</strong>. Select the payment method, enter
-              the date and amount, and save.
+              If a payer reports a transfer, check the reference and amount against your bank record.
+              Keep any shortfall open while you check it. An estimated late fee from a calculator
+              stays separate from the amount you record.
             </P>
           </DocSection>
 
-          {/* ══════════════════════════════════════
-              15. FAQ & TROUBLESHOOTING
-          ══════════════════════════════════════ */}
           <DocSection id="faq" title="FAQ & Troubleshooting">
             <H3>Account & login</H3>
 
@@ -1357,9 +1115,9 @@ export default function DocsPage() {
               I can see the Contracts section but I can&apos;t send contracts.
             </p>
             <P>
-              The contracts section is visible on the Free plan but sending
-              contracts requires the <strong>Pro plan</strong>. Upgrade from{" "}
-              <strong>Settings → Billing</strong>.
+              Check that the recipient has a valid email, that your profile is complete
+              and that your workspace role allows sending. If the problem continues,
+              include the message shown on screen when contacting support.
             </P>
 
             <H3>Ask AI</H3>
@@ -1436,25 +1194,6 @@ export default function DocsPage() {
               for inter-state. No manual selection needed.
             </P>
 
-            <H3>Plans & billing</H3>
-
-            <p className="font-medium text-foreground">
-              Can I switch from monthly to annual billing?
-            </p>
-            <P>
-              Yes. Go to <strong>Settings → Billing</strong> and click{" "}
-              <strong>Switch to annual</strong>. Unused days from your current
-              monthly cycle are prorated as credit.
-            </P>
-
-            <p className="mt-4 font-medium text-foreground">
-              What happens to my data if I cancel?
-            </p>
-            <P>
-              Your data is never deleted. If you cancel, you&apos;ll revert to
-              the Free plan at the end of your billing period. All invoices,
-              clients, contracts, and files remain accessible.
-            </P>
 
             <H3>Need more help?</H3>
             <P>
@@ -1468,8 +1207,7 @@ export default function DocsPage() {
               >
                 support@stackivo.me
               </a>
-              . Pro and Business users receive priority responses within 4
-              business hours.
+              .
             </P>
           </DocSection>
         </div>

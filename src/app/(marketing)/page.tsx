@@ -1,30 +1,28 @@
 import type { Metadata } from "next";
 import { Hero } from "@/components/marketing/home/hero";
-import { TaxSection } from "@/components/marketing/home/tax-section";
-import { FounderNote } from "@/components/marketing/founder-note";
-import { ProductSection } from "@/components/marketing/home/product-section";
-import { ConnectedWorkflowSection } from "@/components/marketing/home/connected-workflow-section";
-import { AiSection } from "@/components/marketing/home/ai-section";
-import { FinalCta } from "@/components/marketing/home/final-cta";
-import { FaqSection } from "@/components/marketing/faq-section";
-import { DEFAULT_FAQS } from "@/components/marketing/faq-data";
+import { RecoveryHome, recoveryQuestions } from "@/components/marketing/home/recovery-home";
 import { getMarketingAuthState } from "@/features/marketing/auth-state";
 import { siteConfig } from "@/config/site";
 
+const title = "Payment recovery and client work for creators and freelancers";
 export const metadata: Metadata = {
-  title: "Stackivo - Client work, invoices, contracts, and portals",
-  description:
-    "Stackivo is a SaaS workspace for freelancers and studios to manage clients, invoices, contracts, projects, time tracking, payments, client portals, and business insights.",
+  title,
+  description: siteConfig.description,
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Stackivo - Client work, invoices, contracts, and portals",
-    description:
-      "Stackivo is a SaaS workspace for freelancers and studios to manage clients, invoices, contracts, projects, time tracking, payments, client portals, and business insights.",
+    title,
+    description: siteConfig.description,
     url: siteConfig.url,
+    images: [siteConfig.ogImage],
+  },
+  twitter: {
+    title,
+    description: siteConfig.description,
+    card: "summary_large_image",
+    images: ["/twitter-image"],
   },
 };
 
-/** Calm Command homepage: connected product evidence before feature breadth. */
 export default async function LandingPage() {
   const authState = await getMarketingAuthState();
 
@@ -43,11 +41,6 @@ export default async function LandingPage() {
             operatingSystem: "Web",
             description: siteConfig.description,
             url: siteConfig.url,
-            offers: {
-              "@type": "Offer",
-              price: "0",
-              priceCurrency: "INR",
-            },
           }),
         }}
       />
@@ -58,7 +51,7 @@ export default async function LandingPage() {
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "FAQPage",
-            mainEntity: DEFAULT_FAQS.map((f) => ({
+            mainEntity: recoveryQuestions.map((f) => ({
               "@type": "Question",
               name: f.q,
               acceptedAnswer: { "@type": "Answer", text: f.a },
@@ -67,13 +60,7 @@ export default async function LandingPage() {
         }}
       />
       <Hero authState={authState} />
-      <ProductSection />
-      <ConnectedWorkflowSection />
-      <TaxSection />
-      <AiSection />
-      <FounderNote />
-      <FaqSection />
-      <FinalCta authState={authState} />
+      <RecoveryHome signedIn={authState.isAuthenticated} />
     </>
   );
 }

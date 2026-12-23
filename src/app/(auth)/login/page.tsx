@@ -1,3 +1,4 @@
+import { afterAuth, productChoice } from "@/features/products/destination";
 import { redirect } from "next/navigation";
 import {
   AuthFormFooterLink,
@@ -6,10 +7,7 @@ import {
 } from "@/features/auth/components/auth-form-shell";
 import { LoginForm } from "@/features/auth/components/login-form";
 import { getCurrentUser } from "@/features/auth/server";
-import {
-  AUTH_DEFAULT_REDIRECT,
-  isProtectedPath,
-} from "@/features/auth/routes";
+import { AUTH_DEFAULT_REDIRECT, isProtectedPath } from "@/features/auth/routes";
 
 export const metadata = { title: "Log in" };
 
@@ -22,23 +20,29 @@ export default async function LoginPage({ searchParams }: PageProps) {
 
   // Send authenticated users straight to their destination.
   const user = await getCurrentUser();
-  if (user) {
-    redirect(sp.next && sp.next.startsWith("/") ? sp.next : AUTH_DEFAULT_REDIRECT);
-  }
 
   const next =
-    sp.next && sp.next.startsWith("/") && !sp.next.startsWith("//")
+    typeof sp.next === "string" &&
+    sp.next.startsWith("/") &&
+    !sp.next.startsWith("//") &&
+    !sp.next.includes("\\")
       ? sp.next
       : isProtectedPath(AUTH_DEFAULT_REDIRECT)
         ? AUTH_DEFAULT_REDIRECT
         : undefined;
 
+  if (user) redirect(afterAuth(next ?? AUTH_DEFAULT_REDIRECT));
+  const choice = productChoice(next);
   return (
     <>
-      <AuthModeSwitch active="login" />
+      <AuthModeSwitch active="login" next={next} />
       <AuthFormShell
-        title="Welcome back"
-        description="Log in to your Stackivo workspace."
+        title={choice ? "Open " + choice.name : "Welcome back"}
+        description={
+          choice
+            ? "Sign in with your Stackivo account to continue."
+            : "Log in to your Stackivo workspace."
+        }
         footer={
           <AuthFormFooterLink
             prefix="Don't have an account?"

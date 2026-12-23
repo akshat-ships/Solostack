@@ -9,6 +9,7 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { afterSetup } from "@/features/products/destination";
 import { redirect } from "next/navigation";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { normaliseGstin } from "@/features/gst/validation";
@@ -172,7 +173,7 @@ export async function saveQuickSetup(
   });
 
   revalidatePath("/onboarding", "layout");
-  redirect("/dashboard");
+  redirect(afterSetup(formData.get("next")));
 }
 
 async function renamePersonalWorkspace(userId: string, name: string): Promise<void> {

@@ -19,6 +19,7 @@ import { renderInvoiceReminderEmail } from "@/features/email/templates";
 import { getInvoiceShareUrl } from "@/features/documents/urls";
 import { formatCurrencyAmount } from "@/lib/format";
 import { settlementFromSummary } from "@/features/invoices/settlement";
+import { checkReminderContact } from "./contact-server";
 import { invoicesWithPendingClaims } from "@/features/invoices/payment-claims/paused";
 import { msmeReminderLine } from "@/features/compliance/msme/server";
 import { istDateOf } from "@/features/compliance/msme/claim";
@@ -62,6 +63,7 @@ interface Seller {
   msme_interest_in_reminders: boolean | null;
 }
 interface Client {
+  needs_review: boolean | null;
   id: string;
   email: string | null;
   full_name: string | null;
@@ -69,7 +71,7 @@ interface Client {
 }
 
 const SELLER_COLS = "id, business_name, legal_name, full_name, email, invoice_send_reminders, reminder_offsets, msme_interest_in_reminders";
-const CLIENT_COLS = "id, email, full_name, reminders_paused";
+const CLIENT_COLS = "id, email, full_name, reminders_paused, needs_review";
 
 async function sendOne(args: {
   invoice: ReminderInvoice;
@@ -283,12 +285,15 @@ export async function sendReminderNow(invoiceId: string): Promise<{ ok: true } |
   if (!inv.public_token) return { ok: false, error: "This invoice has no share link yet — send it first." };
   if (!client?.email) return { ok: false, error: "This client has no email address." };
 
+  const hold = await checkReminderContact(inv);
+  if (hold) return { ok: false, error: hold };
   const idempotencyKey = `invoice-reminder-manual:${inv.id}:${today}`;
-  const { data: already } = await admin
+  const { data: already, error: lookupError } = await admin
     .from("delivery_logs")
     .select("id")
     .eq("idempotency_key", idempotencyKey)
     .maybeSingle();
+  if (lookupError) return { ok: false, error: "Couldn’t check previous reminders. Try again." };
   if (already) return { ok: false, error: "You've already sent a reminder for this invoice today." };
 
   const offsets = Array.isArray(seller?.reminder_offsets) ? seller.reminder_offsets : [...DEFAULT_REMINDER_OFFSETS];

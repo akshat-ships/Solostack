@@ -11,6 +11,10 @@ const ok = {
 };
 
 describe("reminder blockers", () => {
+  it("holds records under review and missing seller settings", () => {
+    assert.equal(reminderBlocker({ ...ok, client: { ...ok.client, needs_review: true } }), "paused_client");
+    assert.equal(reminderBlocker({ ...ok, seller: null }), "off_for_seller");
+  });
   it("sends when nothing blocks", () => assert.equal(reminderBlocker(ok), null));
   it("honours the seller's 'send reminders' switch (was ignored before 2.2)", () =>
     assert.equal(reminderBlocker({ ...ok, seller: { invoice_send_reminders: false } }), "off_for_seller"));

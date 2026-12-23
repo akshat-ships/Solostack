@@ -35,8 +35,8 @@ export default function FreelanceRateCalculatorPage() {
       </Section>
       <ToolFooter
         toolSlug={meta.slug}
-        ctaHeadline="Now go bill at the right rate."
-        ctaSubheadline="Stackivo turns the hourly rate above into GST-ready invoices, with automated reminders so clients actually pay. Free forever for your first 5 clients."
+        ctaHeadline="Turn your rate into a quote."
+        ctaSubheadline="Use Negotiator to weigh the fee against revisions, deadlines and usage rights before you reply."
       />
     </>
   );

@@ -102,6 +102,6 @@ describe("Ivo on every page (Track 4.4) — buttons only open approval cards", (
       const before = invoicePage.slice(Math.max(0, m.index! - 260), m.index!);
       assert.match(before, /!readOnly/, `invoice page ${m[1]} must be gated by !readOnly`);
     }
-    assert.match(src("app/(dashboard)/dashboard/collections/page.tsx"), /!readOnly && c\.reason\.kind !== "claim" \? \(\s*<IvoMoneyButton/);
+    assert.match(src("app/(finance)/dashboard/collections/page.tsx"), /!readOnly && c\.reason\.kind !== "claim" \? \(\s*<IvoMoneyButton/);
   });
 });

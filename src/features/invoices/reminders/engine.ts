@@ -94,14 +94,14 @@ export type SkipReason =
 /** Why an invoice won't get a reminder right now (null = it can). Pure. */
 export function reminderBlocker(args: {
   invoice: { reminders_paused: boolean | null; public_token: string | null; client_id: string | null };
-  client: { email: string | null; reminders_paused: boolean | null } | null;
+  client: { email: string | null; reminders_paused: boolean | null; needs_review?: boolean | null } | null;
   seller: { invoice_send_reminders: boolean | null } | null;
   paymentReported: boolean;
   payableNow: number;
 }): SkipReason | null {
   if (args.invoice.reminders_paused) return "paused_invoice";
-  if (args.client?.reminders_paused) return "paused_client";
-  if (args.seller && args.seller.invoice_send_reminders === false) return "off_for_seller";
+  if (args.client?.reminders_paused || args.client?.needs_review) return "paused_client";
+  if (!args.seller || args.seller.invoice_send_reminders === false) return "off_for_seller";
   if (args.paymentReported) return "payment_reported";
   if (args.payableNow <= 0) return "nothing_due";
   if (!args.invoice.public_token) return "no_link";

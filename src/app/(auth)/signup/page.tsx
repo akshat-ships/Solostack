@@ -1,14 +1,9 @@
 import { redirect } from "next/navigation";
-import {
-  AuthFormFooterLink,
-  AuthFormShell,
-} from "@/features/auth/components/auth-form-shell";
+import { AuthFormFooterLink, AuthFormShell } from "@/features/auth/components/auth-form-shell";
 import { SignupForm } from "@/features/auth/components/signup-form";
+import { afterAuth, productChoice } from "@/features/products/destination";
 import { getCurrentUser } from "@/features/auth/server";
-import {
-  AUTH_DEFAULT_REDIRECT,
-  isClientPortalPath,
-} from "@/features/auth/routes";
+import { AUTH_DEFAULT_REDIRECT, isClientPortalPath } from "@/features/auth/routes";
 import { storeReferralCodeAction } from "@/features/referral/actions";
 
 export const metadata = { title: "Sign up" };
@@ -21,10 +16,14 @@ export default async function SignupPage({ searchParams }: PageProps) {
   const user = await getCurrentUser();
   const sp = await searchParams;
   const next =
-    sp.next && sp.next.startsWith("/") && !sp.next.startsWith("//")
+    typeof sp.next === "string" &&
+    sp.next.startsWith("/") &&
+    !sp.next.startsWith("//") &&
+    !sp.next.includes("\\")
       ? sp.next
       : undefined;
-  if (user) redirect(next ?? AUTH_DEFAULT_REDIRECT);
+  if (user) redirect(afterAuth(next ?? AUTH_DEFAULT_REDIRECT));
+  const choice = productChoice(next);
 
   // Persist the referral code in a cookie so it survives email verification
   // and can be applied during onboarding.
@@ -34,11 +33,19 @@ export default async function SignupPage({ searchParams }: PageProps) {
 
   return (
     <AuthFormShell
-      title={next && isClientPortalPath(next) ? "Create portal access" : "Create your workspace"}
+      title={
+        next && isClientPortalPath(next)
+          ? "Create portal access"
+          : choice
+            ? "Start with " + choice.name
+            : "Create your workspace"
+      }
       description={
         next && isClientPortalPath(next)
           ? "Use the invited email address to open your client portal."
-          : "Start managing your freelance business in minutes."
+          : choice
+            ? "Create your Stackivo account. You can use the same login for every product."
+            : "Use one account for your Stackivo products."
       }
       footer={
         <AuthFormFooterLink

@@ -1,3 +1,5 @@
+import { marketingTarget, productEntry } from "@/features/products/destination";
+import { products } from "@/features/products/catalog";
 import Link from "next/link";
 import { ArrowRight, Zap } from "lucide-react";
 import { Section } from "@/components/marketing/section";
@@ -12,7 +14,7 @@ import { NewsletterForm } from "@/components/marketing/newsletter-form";
  * Calculators consist of three vertically-stacked sections:
  *   - `<ToolHero/>`   — eyebrow / title / tagline (server-rendered)
  *   - `<ToolBody/>`   — the actual calculator UI (client component)
- *   - `<ToolFooter/>` — CTA to start free + newsletter capture (server)
+ *   - `<ToolFooter/>` — product action + newsletter capture (server)
  *
  * All three are pinned by the parent page; this file is just helpers
  * + the closing CTA component.
@@ -34,6 +36,12 @@ export function ToolHero({ eyebrow, title, tagline }: ToolHeroProps) {
   );
 }
 
+function toolAction(toolSlug: string) {
+  const href = marketingTarget("/tools/" + toolSlug) ?? "/dashboard/products";
+  const product = products.find((item) => item.href === href);
+  return { href: productEntry(href, false), label: product ? "Open " + product.name : "Get started" };
+}
+
 /**
  * Closing CTA shown after every calculator.
  *
@@ -47,12 +55,13 @@ export function ToolHero({ eyebrow, title, tagline }: ToolHeroProps) {
 export function ToolFooter({
   toolSlug,
   ctaHeadline = "Use Stackivo to do the rest.",
-  ctaSubheadline = "Stackivo invoices your clients, tracks payments, and reminds you when something's overdue — automatically.",
+  ctaSubheadline = "Choose a workspace for quotes, invoices or payment follow-ups.",
 }: {
   toolSlug: string;
   ctaHeadline?: string;
   ctaSubheadline?: string;
 }) {
+  const action = toolAction(toolSlug);
   return (
     <>
       <Section size="default" className="pb-10 pt-12 sm:pt-14">
@@ -66,13 +75,13 @@ export function ToolFooter({
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               <Button asChild size="lg" className="h-11">
-                <Link href="/signup" data-cta={`tool_${toolSlug}_signup`}>
-                  Start free <ArrowRight className="ml-1 h-4 w-4" />
+                <Link href={action.href} data-cta={`tool_${toolSlug}_signup`}>
+                  {action.label} <ArrowRight className="ml-1 h-4 w-4" />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="h-11">
-                <Link href="/community" data-cta={`tool_${toolSlug}_community`}>
-                  See pricing
+                <Link href="/products" data-cta={`tool_${toolSlug}_products`}>
+                  Explore products
                 </Link>
               </Button>
             </div>
@@ -117,25 +126,26 @@ export function ToolFooter({
 export function ToolInlineCta({
   resultLine,
   ctaText,
-  href = "/signup",
+  toolSlug,
 }: {
   resultLine: string;
   ctaText: string;
-  href?: string;
+  toolSlug: string;
 }) {
+  const action = toolAction(toolSlug);
   return (
     <div className="mt-5 flex flex-col gap-3 rounded-lg border border-primary/20 bg-primary/[0.04] p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-2.5">
+      <div className="flex min-w-0 items-center gap-2.5">
         <Zap className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-        <p className="text-sm text-muted-foreground">
+        <p className="min-w-0 break-words text-sm text-muted-foreground">
           <span className="font-semibold text-foreground">{resultLine}</span>
           {" — "}
           {ctaText}
         </p>
       </div>
-      <Button asChild size="sm" className="shrink-0 gap-1.5 whitespace-nowrap">
-        <Link href={href}>
-          Send invoice free <ArrowRight className="h-3.5 w-3.5" />
+      <Button asChild size="sm" className="min-h-11 shrink-0 gap-1.5 whitespace-nowrap">
+        <Link href={action.href}>
+          {action.label} <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </Button>
     </div>

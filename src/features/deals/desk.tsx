@@ -1,0 +1,516 @@
+"use client";
+import { navigateDeal as select, useDealNavigation } from "./use-deal-navigation";
+import { useEffect, useRef, useState } from "react";
+import { istDateOf } from "@/features/compliance/msme/claim";
+import { type ReviewAction } from "./reply";
+import { connectionHold, type LinkedClient } from "./connections";
+import { saveOnce, type ReadBack } from "./save-confirmation";
+import { CopyCheck } from "./draft-card";
+import { OutcomePanel } from "./outcome-panel";
+import { ImportPanel } from "./import-panel";
+import { NativePanel, type InvoiceList } from "./native-panel";
+import { projectKey, type SaveBatch } from "./import";
+import { CalendarDownload } from "./review-calendar";
+import { workQueue, queueFilters, type QueueFilter } from "./recovery";
+import { ArrowLeft, Upload, Plus, Search, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { remainingCash } from "../collections/collectant-workflow";
+import {
+  money,
+  payerKey,
+  replay,
+  validateNewAction,
+  payerContext,
+  creditOwner,
+  type Entry,
+  type RecordSet,
+} from "./model";
+import { shortDate, input, muted, heading, panel, btn, type Submit } from "./form";
+import { TermsForm } from "./offer-form";
+import { Workspace } from "./workspace";
+
+import { RecoveryOverview } from "./overview";
+import { sections, type DeskMode } from "./sections";
+import { lookup } from "../products/catalog";
+import { ProductMark } from "../products/mark";
+
+type Props = {
+  mode?: DeskMode;
+  clients?: LinkedClient[];
+  fromClient?: LinkedClient;
+  invoices?: InvoiceList;
+  importRows?: SaveBatch;
+  review?: ReviewAction;
+  incomplete?: boolean;
+  initial: RecordSet[];
+  today: string;
+  readBack?: ReadBack;
+  verifyCopy?: (id: string, revision: number, day: string) => Promise<boolean>;
+  save?: (id: string, revision: number, entry: Entry) => Promise<boolean>;
+};
+export function DealDesk({
+  mode = "collectant",
+  clients = [],
+  fromClient,
+  incomplete,
+  initial,
+  today,
+  save,
+  readBack,
+  verifyCopy,
+  review,
+  invoices,
+  importRows,
+}: Props) {
+  const [records, setRecords] = useState(() => initial.map(replay));
+  const [added, setAdded] = useState(0);
+  const [stale, setStale] = useState(false);
+  const updates = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    if (!save) return;
+    const checkDay = () => {
+      if (istDateOf() !== today) setStale(true);
+    };
+    const onReturn = (event: PageTransitionEvent) => {
+      if (event.persisted) setStale(true);
+    };
+    checkDay();
+    const timer = window.setInterval(checkDay, 30000);
+    window.addEventListener("focus", checkDay);
+    window.addEventListener("pageshow", onReturn);
+    if (typeof BroadcastChannel !== "undefined") {
+      updates.current = new BroadcastChannel("stackivo-deals-refresh");
+      updates.current.onmessage = () => setStale(true);
+    }
+    return () => {
+      updates.current?.close();
+      updates.current = null;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", checkDay);
+      window.removeEventListener("pageshow", onReturn);
+    };
+  }, [today, save]);
+  const canImport = (!save || !!importRows) && !incomplete && invoices !== null;
+  const view = useDealNavigation(records, !!fromClient, canImport);
+  const section = sections.find((s) => s.id === view);
+  const id = section || view === "terms" || view === "products" ? "" : view;
+  const product = lookup(mode)!;
+  const overview = mode === "collectant" && !id && !view;
+  const outcomes = view === "outcomes";
+  const offers = mode !== "collectant";
+  const filter: QueueFilter =
+    view === "cases"
+      ? "All"
+      : (queueFilters.find((q) => q.toLowerCase() === view) ?? (offers ? "Terms" : "All"));
+  const title = useRef<HTMLHeadingElement>(null);
+
+  const [query, setQuery] = useState({ filter, text: "" });
+  const search = query.filter === filter ? query.text : "";
+  const setSearch = (text: string) => setQuery({ filter, text });
+  const [back, setBack] = useState<{ id: string; view: string; title: string }>();
+  if (back && back.id !== id) setBack(undefined);
+  const current = records.find((d) => d.id === id);
+  const repeatFrom = id.startsWith("repeat:") ? records.find((d) => d.id === id.slice(7)) : undefined;
+  const version = current?.entries.length;
+  const previous = useRef({ view, version });
+  useEffect(() => {
+    if (previous.current.view !== view || previous.current.version !== version) {
+      title.current?.focus({ preventScroll: true });
+      title.current?.closest("header")?.scrollIntoView({ block: "start" });
+      previous.current = { view, version };
+    }
+  }, [view, version]);
+  const invoiceKeys = new Set(invoices?.references);
+  const overlap = current && invoiceKeys.has(payerKey(current.name));
+  const rows = workQueue(records, today, clients, incomplete, invoiceKeys, invoices === null);
+  const offerCount = rows.filter((r) => r.queue === "Terms").length;
+  const filtered = rows.filter(
+    ({ d, queue }) =>
+      (filter === "All" || filter === queue) &&
+      (d.name + " " + d.payer).toLowerCase().includes(search.trim().toLowerCase()),
+  );
+
+  async function addBatch(batch: RecordSet[]) {
+    const originalUrl = window.location.href;
+    const created = batch.map(replay);
+    if (save) {
+      if (invoices === null)
+        throw Error("Reload to check Stackivo invoices before importing balances.");
+      if (
+        !importRows ||
+        stale ||
+        today !== istDateOf() ||
+        !(await saveOnce(() => importRows(batch), readBack, [...created, ...records], today))
+      ) {
+        setStale(true);
+        return;
+      }
+      updates.current?.postMessage("refresh");
+    }
+    setRecords((old) => [...created, ...old]);
+    if (window.location.href !== originalUrl) return;
+    setAdded(created.length);
+    setSearch("");
+    select("cases", true);
+  }
+  const submit: Submit = async (change) => {
+    const originalUrl = window.location.href;
+    const trackedName =
+      change.type === "start" && change.opening
+        ? change.name
+        : change.type === "collect"
+          ? current?.name
+          : null;
+    if (trackedName && invoiceKeys.has(payerKey(trackedName))) {
+      throw Error(
+        "This reference matches an open Stackivo invoice. Use Collections for that invoice or give this separate project a distinct reference.",
+      );
+    }
+    if (
+      change.type === "start" &&
+      records.some((d) => projectKey(d.payer, d.name) === projectKey(change.payer, change.name))
+    )
+      throw Error("This project already exists. Open the existing deal.");
+    if (change.type === "update" && change.action === "receipt") {
+      const owner = creditOwner(records, change.source);
+      if (owner)
+        throw Error(
+          "This credit is already recorded on " + owner.name + ". Check that entry before continuing.",
+        );
+    }
+    if (save && (stale || today !== istDateOf())) {
+      setStale(true);
+      return;
+    }
+    const entry = { change, on: today };
+    const key = current?.id ?? crypto.randomUUID();
+    const prior = current?.entries ?? [];
+    if (current) validateNewAction(current, entry);
+    const next = replay({ id: key, entries: [...prior, entry] });
+    if (save) {
+      const confirmed = await saveOnce(
+        () => save(key, prior.length, entry),
+        readBack,
+        [next, ...records.filter((d) => d.id !== key)],
+        today,
+      );
+      if (!confirmed) {
+        setStale(true);
+        return;
+      }
+      updates.current?.postMessage("refresh");
+    }
+    setRecords((old) => [next, ...old.filter((d) => d.id !== key)]);
+    if (!current && window.location.href === originalUrl) select(key, true);
+  };
+  if (stale)
+    return (
+      <section className={panel} role="alert">
+        <h1 className={heading}>Refresh your deals</h1>
+        <p>
+          We couldn’t confirm the latest balance, contact permissions or save. Reload and check the
+          current record before recording another credit or following up.
+        </p>
+        <Button className={btn} onClick={() => window.location.reload()}>
+          Reload deals
+        </Button>
+      </section>
+    );
+
+  return (
+    <div
+      data-clarity-mask="true"
+      className="ph-no-capture mx-auto max-w-7xl space-y-6 [overflow-wrap:anywhere]"
+    >
+      {incomplete && (
+        <p role="alert" className="rounded-lg bg-warning-subtle p-4 text-warning-strong">
+          Some records need repair. Totals exclude them. Check your original records before following
+          up.
+        </p>
+      )}
+      {invoices === null && (
+        <p role="alert" className="text-sm text-warning-strong">
+          Invoice matching is unavailable. You can record individual balances and credits. Check for
+          duplicates first. Imports and follow-ups are paused until the invoice list reloads.
+        </p>
+      )}
+      {id && (
+        <Button
+          variant="ghost"
+          className={btn}
+          onClick={() => select(back?.id === id ? back.view : "", true)}
+        >
+          <ArrowLeft />
+          {back?.id === id ? back.title : offers ? product.name : "Overview"}
+        </Button>
+      )}
+      <header className="scroll-mt-24 flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1
+            ref={title}
+            tabIndex={-1}
+            className="outline-none font-display text-2xl sm:text-3xl font-semibold tracking-tight"
+          >
+            {current?.name ??
+              (id === "import"
+                ? "Import unpaid work"
+                : id
+                  ? "Add work"
+                  : offers
+                    ? product.name
+                    : overview
+                      ? "Recovery overview"
+                      : view === "terms"
+                        ? "Offers & terms"
+                        : (section?.title ?? "Overview"))}
+          </h1>
+          <p className="mt-2 text-muted-foreground">
+            {current?.payer ??
+              (id
+                ? "Start with the details you already have."
+                : offers
+                  ? product.description
+                  : overview
+                    ? "Track unpaid work and decide which clients need a follow-up."
+                    : outcomes
+                      ? "Review recorded credits and the time spent following up."
+                      : "Review balances, offers and agreed terms.")}
+          </p>
+        </div>
+        {!id && (
+          <div className="flex flex-wrap gap-2">
+            {canImport && !offers && (
+              <Button
+                className={btn}
+                variant="outline"
+                onClick={() => {
+                  setAdded(0);
+                  select("import");
+                }}
+              >
+                <Upload /> Import
+              </Button>
+            )}
+            {(!overview || records.some((d) => d.recovery)) && (
+              <Button className={btn} onClick={() => select("new")}>
+                <Plus /> {offers ? "New offer" : "Track payment"}
+              </Button>
+            )}
+          </div>
+        )}
+        {current && (
+          <div className="ml-auto text-right">
+            <p className={muted}>{current.recovery ? "Remaining" : "Current fee"}</p>
+            <p className="font-mono text-xl">
+              {money(current.recovery ? remainingCash(current.recovery) : current.offer.fee)}
+            </p>
+          </div>
+        )}
+      </header>
+      {current ? (
+        <CopyCheck.Provider
+          value={
+            save
+              ? async () => {
+                  const ok =
+                    !!verifyCopy &&
+                    (await verifyCopy(current.id, current.entries.length, today).catch(() => false));
+                  if (!ok) setStale(true);
+                  return ok;
+                }
+              : null
+          }
+        >
+          <Workspace
+            mode={mode}
+            key={mode + id + ":" + current.entries.length}
+            d={current}
+            save={submit}
+            today={today}
+            review={review}
+            invoiceOverlap={overlap}
+            hold={
+              incomplete
+                ? "Some entries are missing. Keep outreach on hold until the history is complete."
+                : invoices === null
+                  ? "Check Collections before contacting this payer."
+                  : connectionHold(current, clients)
+            }
+            context={payerContext(records, current)}
+            repeat={() => select("repeat:" + current.id)}
+          />
+        </CopyCheck.Provider>
+      ) : id === "import" ? (
+        <ImportPanel
+          demo={!save}
+          invoices={invoices?.references ?? []}
+          today={today}
+          existing={records}
+          commit={addBatch}
+        />
+      ) : id ? (
+        <section className={panel + " max-w-2xl"}>
+          <TermsForm
+            key={mode + id}
+            startOffer={offers}
+            linked={id === "linked" ? fromClient : clients.find((c) => c.id === repeatFrom?.clientId)}
+            save={submit}
+            payer={repeatFrom?.payer}
+            demo={!save && !repeatFrom}
+          />
+        </section>
+      ) : (
+        <>
+          {added > 0 && (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-4 rounded-lg border bg-card px-4 text-sm"
+            >
+              Added {added} {added === 1 ? "balance" : "balances"}. No messages were sent.
+              <Button variant="ghost" className={btn} onClick={() => setAdded(0)}>
+                Dismiss
+              </Button>
+            </div>
+          )}
+          {overview || outcomes ? (
+            <>
+              {overview && <RecoveryOverview rows={rows} />}
+              {outcomes &&
+                !incomplete &&
+                (records.some((d) => d.recovery) ? (
+                  <OutcomePanel records={records} today={today} expanded />
+                ) : (
+                  <p className={panel}>Track a payment to see recovery outcomes.</p>
+                ))}
+              {invoices !== undefined && <NativePanel invoices={invoices} records={records} />}
+            </>
+          ) : (
+            <>
+              {offers && (
+                <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-card p-5">
+                  <ProductMark product={product} />
+                  <div className="flex-1">
+                    <h2 className={heading}>
+                      {mode === "reviewer" ? "Compare terms" : "Check an offer"}
+                    </h2>
+                    <p className={muted}>{product.steps[1]}</p>
+                  </div>
+                  <p className="font-mono text-lg">
+                    {offerCount} {offerCount === 1 ? "offer" : "offers"}
+                  </p>
+                </div>
+              )}
+              <section className="overflow-hidden rounded-lg border bg-card">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
+                  <div className="flex flex-wrap gap-1">
+                    {queueFilters.map((f) => (
+                      <Button
+                        key={f}
+                        variant={filter === f ? "secondary" : "ghost"}
+                        className={btn + " px-1.5 text-xs sm:px-3 sm:text-sm"}
+                        aria-pressed={filter === f}
+                        onClick={() => {
+                          setSearch("");
+                          select(f === "All" ? "cases" : f.toLowerCase());
+                        }}
+                      >
+                        {f}
+                      </Button>
+                    ))}
+                  </div>
+                  <label className="relative w-full min-w-0 sm:w-auto">
+                    <Search className="absolute left-3 top-3 size-5 text-muted-foreground" />
+                    <input
+                      type="search"
+                      aria-label="Search deals"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className={input + " pl-10"}
+                      placeholder="Search deals"
+                    />
+                  </label>
+                </div>
+                {filter === "Waiting" && filtered.some((r) => r.review) && (
+                  <CalendarDownload rows={filtered} today={today} />
+                )}
+                {filtered.length === 0 && (
+                  <div className="space-y-2 p-6">
+                    <h2 className={heading}>
+                      {records.length
+                        ? "No matching deals"
+                        : offers
+                          ? "Start with a client offer"
+                          : "Start with an unpaid project"}
+                    </h2>
+                    <p className={muted}>
+                      {records.length
+                        ? "Try a different client or filter."
+                        : offers
+                          ? "Enter the fee and deliverables from your client’s brief."
+                          : "Track a payment or record a new offer to get started."}
+                    </p>
+                  </div>
+                )}
+                {filtered.length > 0 && (
+                  <div className="hidden grid-cols-3 gap-3 border-b bg-background px-6 py-3 text-xs font-medium text-muted-foreground sm:grid">
+                    <span>Project and payer</span>
+                    <span>Next action</span>
+                    <span className="pr-7 text-right">Amount</span>
+                  </div>
+                )}
+                <div className="divide-y">
+                  {filtered.map(({ d, title, open, queue, review, overdue }) => (
+                    <button
+                      key={d.id}
+                      className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 p-4 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-3 sm:px-6"
+                      onClick={() => {
+                        setBack({
+                          id: d.id,
+                          view,
+                          title: section?.title || (view === "terms" ? "Offers & terms" : product.name),
+                        });
+                        select(d.id);
+                      }}
+                    >
+                      <span className="min-w-0">
+                        <span className="block font-semibold">{d.name}</span>
+                        <span className={muted}>{d.payer}</span>
+                      </span>
+                      <span className="col-span-2 row-start-2 text-sm text-info-strong sm:col-span-1 sm:row-start-auto">
+                        {title}
+                        <span className="block text-xs text-muted-foreground">
+                          {queue === "Today"
+                            ? overdue > 0
+                              ? overdue + (overdue === 1 ? " day past due" : " days past due")
+                              : "Review today"
+                            : queue === "Waiting"
+                              ? review
+                                ? "Review " + shortDate(review)
+                                : "On hold"
+                              : null}
+                        </span>
+                      </span>
+                      <span className="flex items-center justify-between gap-3 sm:justify-end">
+                        <span className="text-right font-mono">
+                          {money(d.recovery ? open : d.offer.fee)}
+                          <span className="block font-sans text-xs text-muted-foreground">
+                            {d.recovery ? "Remaining" : "Fee"}
+                          </span>
+                        </span>
+                        <ChevronRight className="size-4 shrink-0" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
+        </>
+      )}
+      <p className={muted}>
+        {!save && "Fictional data · Changes reset on refresh. "}Manual records only. No automatic
+        messages or bank verification.
+      </p>
+    </div>
+  );
+}

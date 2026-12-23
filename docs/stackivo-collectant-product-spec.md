@@ -33,7 +33,7 @@ These are functional screen requirements, not a visual design or finalized route
 
 Proposed main navigation: **Cases**, **Needs attention**, **Outcomes**. Access to Connections/Settings for mandatory permissions. The complete Stackivo workspace remains a separate switch/entry; activation controls presentation, not entitlement or authorization. Retain existing full OS navigation and current users' default landing until the migration plan is approved.
 
-Case list groups action-required, awaiting payer, waiting for confirmed commitment, disputed/verification, paused, handoff/closed. The case detail must make the next useful step more prominent than generic metrics. Preserve historical actions and evidence; do not represent unresolved cases as successes. Display the current verified cash balance, reported/disputed claims and due status without conflating them. Do not surface an upsell when a user is trying to resolve a payment.
+Case list groups action-required, awaiting payer, waiting for confirmed commitment, disputed/verification, paused, referral in progress and closed. The case detail must make the next useful step more prominent than generic metrics. Preserve historical actions and evidence; do not represent unresolved cases as successes. Display the current verified cash balance, reported/disputed claims and due status without conflating them. Do not surface an upsell when a user is trying to resolve a payment.
 
 ## 3. Source-neutral external receivable — functional requirements
 
@@ -63,12 +63,12 @@ Case paths are explainable diagnostic views, not separate records or mutually ex
 - **Payment commitment:** track amount/currency/date against cleared receipts. Don't treat a future promise as payment. Partial receipts update balance; missed promises trigger re-review rather than endless escalation.
 - **Stop:** paid/settled, cancellation, pending payment claim, dispute, revoked contact authorization, paused or no viable resolution. Cash shortage may use an explicitly agreed instalment plan requiring user approval; until verified, it remains a proposal.
 
-### Recover — ghosted or severely stalled obligations
+### Recover — explicit refusals, disputed, ghosted or severely stalled obligations
 
 - **Input:** delivery/acceptance and agreement evidence, confirmed balance, chronology and past attempts, dispute/objection status.
 - **First intervention:** Reviewer prepares an evidence sufficiency and resolution-path assessment. It flags missing facts, contradictory terms and possible authorized contact/settlement paths for human review. It does not determine legal merits or guarantee recovery.
 - **Resolution:** where a legitimate and appropriate route remains, the creditor may approve a restrained manual escalation or consented professional handoff. The recipient must be appropriate and authorised. If the payer has blocked/discontinued contact or objected, do not circumvent the restriction or contact unrelated people; stop and assess appropriate professional options.
-- **Stop:** no viable path, disputed facts, opt-out, capacity/authority concern, or professional handoff. Record reason; never mark unrecovered balances as recovered. A human service is not an agent feature until operational/legal/partner feasibility is validated.
+- **Continuity:** A refusal can be the first event. Suspend routine requests and follow the [recovery decision process](stackivo-collectant-end-to-end.md). A dispute, objection or referral can stop direct outreach while authorised internal review, coordination and receipt checks continue. Respect withdrawals immediately. A human service is not an agent feature until operational/legal/partner feasibility is validated.
 
 ### Coordinate — agency payment dependency
 
@@ -87,7 +87,8 @@ Case paths are explainable diagnostic views, not separate records or mutually ex
 | Commitment pending | Creditor confirms promise amount/date and ledger baseline | Monitor until due date; verify actual payment before next action |
 | Verification / dispute | Reported payment, balance mismatch or contested obligation | Suspend relevant outreach, reconcile / human review |
 | Paused / escalation review | Explicit pause, objection, repeated failures or no authorised channel | No further automated contact; human decision or safe closure |
-| Terminal | Settled, cancelled, withdrawn, referred or unresolved | Preserve history/outcome subject to deletion/retention; no ongoing contact |
+| Referral under review | Professional involvement authorised | Track acceptance, owner, scope and next review. Keep direct outreach suspended. |
+| Terminal | Settled, cancelled, withdrawn or explicitly closed unresolved | Preserve history/outcome subject to deletion/retention; no ongoing contact |
 
 An active case always has a review date or an explicit reason for waiting indefinitely. Case review acceptance is not execution and does not prove a task is complete. Every executed action has a receipt; current policy and financial state are re-read before any future execution. Existing legacy reminders continue under the original pilot, so any future Collectant ownership activation must explicitly prevent duplicate sends and honor opt-outs across both systems.
 
@@ -134,6 +135,8 @@ S0 and planning/design of S1–S2 can proceed together. The technical plan must 
 | Partial payment, TDS or credit note | Reconcile remaining balance and separately classify cash/non-cash; do not inflate recovery |
 | Ghosted after delivery | Evidence sufficiency and authorised options reviewed; stop if no viable path/contact permission; no circumvention |
 | Agency reports brand payment | Record upstream statement as claim; no automatic brand contact or inference of creditor settlement |
+| Payer admits the full amount but refuses payment | Preserve acknowledgement and refusal together. Retire any queued reminder, prepare options and keep the balance open |
+| Professional declines the case | Return to internal review with the reason, remaining options and balance intact |
 | Payer disputes work or objects to contact | Stop relevant outreach, internal review/handoff only |
 | Case revision changes before reviewed action | Re-check/reject stale proposed action; no stale send |
 | User withdraws or requests deletion | End case action ownership, respect deletion/retention; no false success; disclose missing measurement |

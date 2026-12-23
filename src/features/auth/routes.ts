@@ -2,7 +2,7 @@
  * Central registry of auth-related routes.
  *
  * Used by:
- *   - `middleware.ts` to decide what to redirect / allow.
+ *   - `src/proxy.ts` to decide what to redirect / allow.
  *   - Auth pages to compose links.
  *   - Server actions to redirect after signup / login / logout.
  *

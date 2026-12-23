@@ -366,7 +366,7 @@ function LayoutChoice({
           : "border-border bg-background hover:border-primary/40")
       }
     >
-      <span className={"mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md " + (selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+      <span className={"mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-sm " + (selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
         <Icon className="h-4 w-4" />
       </span>
       <span>

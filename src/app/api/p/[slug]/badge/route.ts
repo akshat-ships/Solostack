@@ -1,3 +1,4 @@
+import { RATING_BADGE } from "@/config/brand-colors";
 import { type NextRequest, NextResponse } from "next/server";
 import {
   getPublicProfileBySlug,
@@ -48,18 +49,18 @@ export async function GET(
 
   const stars = [1, 2, 3, 4, 5]
     .map((i) => {
-      const fill = i <= Math.round(Number(avg)) ? "#F59E0B" : "#E5E7EB";
+      const fill = i <= Math.round(Number(avg)) ? RATING_BADGE.star : RATING_BADGE.border;
       const x = 16 + (i - 1) * 22;
       return `<path d="M${x} 30 l3.1 6.3 6.9 1 -5 4.9 1.2 6.9 -6.2 -3.3 -6.2 3.3 1.2 -6.9 -5 -4.9 6.9 -1z" fill="${fill}"/>`;
     })
     .join("");
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="96" role="img" aria-label="${escapeXml(label)}">
-  <rect width="320" height="96" rx="12" fill="#ffffff" stroke="#e5e7eb"/>
-  <text x="16" y="22" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#111827">${escapeXml(name)}</text>
+  <rect width="320" height="96" rx="12" fill="${RATING_BADGE.paper}" stroke="${RATING_BADGE.border}"/>
+  <text x="16" y="22" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="${RATING_BADGE.title}">${escapeXml(name)}</text>
   ${stars}
-  <text x="16" y="72" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#374151">${escapeXml(label)}</text>
-  <text x="16" y="86" font-family="system-ui, -apple-system, sans-serif" font-size="10" fill="#6b7280">Verified by Stackivo</text>
+  <text x="16" y="72" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="${RATING_BADGE.label}">${escapeXml(label)}</text>
+  <text x="16" y="86" font-family="system-ui, -apple-system, sans-serif" font-size="10" fill="${RATING_BADGE.signature}">Verified by Stackivo</text>
 </svg>`;
 
   return new NextResponse(svg, {

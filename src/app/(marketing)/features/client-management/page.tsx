@@ -1,8 +1,9 @@
+import { pageSignup } from "@/features/products/destination";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Section, SectionHeading, SectionEyebrow, RuledColumns, RuledColumn, Paper } from "@/components/marketing/section";
+import { Section, SectionHeading, SectionEyebrow, RuledColumns, RuledColumn } from "@/components/marketing/section";
 import { siteConfig } from "@/config/site";
-import { Users, Building2, Mail, Phone, Tag, Shield, FileText, Search } from "lucide-react";
+import { Users, Building2, Tag, Shield, FileText, Search } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Client Management · Stackivo Feature",
@@ -42,7 +43,7 @@ const WORKFLOWS = [
 const FAQS = [
   {
     q: "Can I import clients from CSV?",
-    a: "Yes. Stackivo supports CSV import with columns for name, email, company, phone, GSTIN, address, and custom fields. Free plan includes import.",
+    a: "Yes. Stackivo supports CSV import with columns for name, email, company, phone, GSTIN, address, and custom fields.",
   },
   {
     q: "Does Stackivo validate GSTIN automatically?",
@@ -53,8 +54,8 @@ const FAQS = [
     a: "Yes. Each client has separate fields for individual name, business name, GSTIN, PAN, and registration type (individual, proprietorship, LLP, private limited, etc.).",
   },
   {
-    q: "Is there a client limit?",
-    a: "Free plan: 5 clients lifetime. Pro and Business: unlimited clients.",
+    q: "Do I have to create a client before tracking an overdue payment?",
+    a: "No. You can start in Collectant with the unpaid work and add a full client record later.",
   },
 ];
 
@@ -71,10 +72,10 @@ export default function ClientManagementFeaturePage() {
         </p>
         <div className="mt-8 flex items-center justify-center gap-4">
           <Link
-            href="/dashboard/clients?create=1"
+            href={pageSignup("/features/client-management")}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
-            Try it free
+            Get started
           </Link>
           <Link
             href="/compare"
@@ -145,14 +146,14 @@ export default function ClientManagementFeaturePage() {
             Ready to manage clients properly?
           </h2>
           <p className="mt-4 text-muted-foreground">
-            Free forever for 5 clients. No card required.
+            Choose the tools you need during early access.
           </p>
           <div className="mt-8 flex items-center justify-center gap-4">
             <Link
-              href="/signup"
+              href={pageSignup("/features/client-management")}
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             >
-              Start free
+              Get started
             </Link>
             <Link
               href="/compare/stackivo-vs-bonsai"

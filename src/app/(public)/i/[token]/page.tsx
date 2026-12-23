@@ -23,7 +23,7 @@ import { getStateName } from "@/features/gst/state-codes";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { loadSettlement } from "@/features/invoices/record-payment";
 import { computeMsmeClaim, istDateOf } from "@/features/compliance/msme/claim";
-import { DEFAULT_DOCUMENT_BRAND } from "@/config/brand-colors";
+import { DEFAULT_DOCUMENT_BRAND, DOCUMENT_ON_DARK, DOCUMENT_ON_LIGHT } from "@/config/brand-colors";
 import { ReportPaymentForm } from "@/features/invoices/payment-claims/components/report-payment-form";
 
 export const dynamic = "force-dynamic";
@@ -713,7 +713,7 @@ function fmt(value: number, currency: string): string {
 /** White or near-black text, whichever reads on the brand colour (WCAG luminance). */
 function readableOn(hex: string): string {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return "#ffffff";
+  if (!m) return DOCUMENT_ON_DARK;
   const n = parseInt(m[1], 16);
   const lin = (c: number) => {
     const v = c / 255;
@@ -721,5 +721,5 @@ function readableOn(hex: string): string {
   };
   const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
   // Contrast vs white is 1.05/(L+0.05); vs #111 is (L+0.05)/0.0559.
-  return 1.05 / (L + 0.05) >= (L + 0.05) / 0.0559 ? "#ffffff" : "#111111";
+  return 1.05 / (L + 0.05) >= (L + 0.05) / 0.0559 ? DOCUMENT_ON_DARK : DOCUMENT_ON_LIGHT;
 }

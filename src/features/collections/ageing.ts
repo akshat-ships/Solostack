@@ -160,9 +160,7 @@ export interface ChaseItem {
  * Today's chase list, most important first. A pending client payment report
  * comes first (it's a 10-second check that may close the invoice). Then
  * invoices past the MSME 45-day limit, then overdue ones weighted by amount
- * and age. Invoices reminded in the last 3 days are left alone; paused ones
- * still appear (the reminder is paused, the money is still owed) unless
- * there's nothing else.
+ * and age. Held balances stay in totals without a contact suggestion.
  */
 export function chaseToday(invoices: OpenInvoice[], today: string, limit = 8): ChaseItem[] {
   const items: ChaseItem[] = [];
@@ -173,7 +171,7 @@ export function chaseToday(invoices: OpenInvoice[], today: string, limit = 8): C
       items.push({ invoice: inv, daysOverdue, score: 1e12, reason: { kind: "claim", label: "Client says they've paid — check your bank" } });
       continue;
     }
-    if (daysOverdue < 0) continue;
+    if (daysOverdue < 0 || inv.remindersPaused || inv.clientRemindersPaused) continue;
     const recentlyReminded =
       inv.lastReminderAt !== null && daysBetween(inv.lastReminderAt.slice(0, 10), today) < 3;
     if (recentlyReminded && daysOverdue > 0) continue;
@@ -184,8 +182,7 @@ export function chaseToday(invoices: OpenInvoice[], today: string, limit = 8): C
       : daysOverdue === 0
         ? { kind: "due_today", label: "Due today" }
         : { kind: "overdue", label: `${daysOverdue} day${daysOverdue === 1 ? "" : "s"} overdue` };
-    const paused = inv.remindersPaused || inv.clientRemindersPaused;
-    items.push({ invoice: inv, daysOverdue, reason, score: (msmeBreached ? 1e9 : 0) + weight * (paused ? 0.25 : 1) });
+    items.push({ invoice: inv, daysOverdue, reason, score: (msmeBreached ? 1e9 : 0) + weight });
   }
   return items.sort((a, b) => b.score - a.score).slice(0, limit);
 }

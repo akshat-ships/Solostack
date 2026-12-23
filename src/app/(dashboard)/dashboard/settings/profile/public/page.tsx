@@ -240,7 +240,7 @@ export default function PublicProfileSettingsPage() {
             error={publicForm.formState.errors.publicSlug?.message}
           >
             <div className="flex items-center gap-2">
-              <span className="px-3 py-2 text-sm text-muted-foreground bg-muted rounded-md">
+              <span className="px-3 py-2 text-sm text-muted-foreground bg-muted rounded-sm">
                 stackivo.me/p/
               </span>
               <Input
@@ -478,7 +478,7 @@ export default function PublicProfileSettingsPage() {
                 />
                 <SettingsField label="Embed code" hint="Paste this HTML where you want the badge to appear.">
                   <div className="flex items-start gap-2">
-                    <code className="flex-1 break-all rounded-md bg-muted p-3 font-mono text-xs">
+                    <code className="flex-1 break-all rounded-sm bg-muted p-3 font-mono text-xs">
                       {`<a href="${publicUrl}" target="_blank" rel="noopener"><img src="${typeof window !== "undefined" ? window.location.origin : ""}/api/p/${profile.publicSlug}/badge" alt="Verified reviews on Stackivo" /></a>`}
                     </code>
                     <Button

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProfileCompletenessAlert } from "@/features/onboarding/components/profile-completeness-alert";
+import { PaymentStart } from "@/components/dashboard/payment-start";
 import { FirstPaymentChecklist } from "@/components/dashboard/first-payment-checklist";
 import {
   getKpiSnapshot,
@@ -238,6 +239,12 @@ export default async function DashboardPage() {
     getActivationState(),
   ]);
   const greetingName = firstNameOf(profile);
+  const setup = !activation.activated && (
+    <div className="space-y-4">
+      <FirstPaymentChecklist state={activation} persona={profile?.persona ?? null} />
+      {profile && <ProfileCompletenessAlert profile={profile} />}
+    </div>
+  );
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -246,7 +253,7 @@ export default async function DashboardPage() {
         description={
           activation.activated
             ? "Your money, work, and next moves in one clear view."
-            : "One invoice away from getting paid through Stackivo."
+            : "Track outstanding payments or bill a client for new work."
         }
         className="border-b-0 pb-0 sm:pb-0"
         actions={
@@ -275,11 +282,16 @@ export default async function DashboardPage() {
       />
 
       {!activation.activated ? (
-        // Not activated yet (no invoice sent): one job on screen — get paid
-        // once. Money brief, KPIs, charts and feeds would all be empty.
         <>
-          <FirstPaymentChecklist state={activation} persona={profile?.persona ?? null} />
-          {profile ? <ProfileCompletenessAlert profile={profile} /> : null}
+          {activation.hasInvoice ? setup : (
+            <>
+              <PaymentStart />
+              <details className="rounded-lg border bg-card px-5 pb-0 open:pb-5">
+                <summary className="cursor-pointer py-4 font-medium">Set up invoicing</summary>
+                {setup}
+              </details>
+            </>
+          )}
           {activation.hasInvoice ? (
             <Suspense fallback={<FeedSkeleton />}>
               <FeedSection />

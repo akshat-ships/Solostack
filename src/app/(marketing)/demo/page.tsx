@@ -1,98 +1,77 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { Play, ArrowRight, MessageCircle } from "lucide-react";
-import { Section } from "@/components/marketing/section";
-import { PageHero } from "@/components/marketing/page-hero";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { siteConfig } from "@/config/site";
 import { env } from "@/config/env";
+import { getMarketingAuthState } from "@/features/marketing/auth-state";
+import { demoSteps } from "@/features/deals/demo";
+import { productEntry } from "@/features/products/destination";
+import { Walkthrough } from "@/components/marketing/home/walkthrough";
 
-export const metadata: Metadata = {
-  title: "Stackivo demo · See it work in 90 seconds",
+export const metadata = {
+  title: "Try Collectant",
   description:
-    "A 90-second walkthrough: signup, first GST invoice, and the Pulse revenue view. No sign-up required.",
+    "Follow a fictional ₹35,000 campaign from an overdue fee through a payment promise to the final credit.",
   alternates: { canonical: "/demo" },
-  openGraph: {
-    title: "Stackivo demo",
-    description: "See Stackivo end-to-end in 90 seconds.",
-    url: `${siteConfig.url}/demo`,
-  },
 };
-
-export const dynamic = "force-static";
-
-/**
- * /demo — embedded YouTube or Loom walkthrough (or placeholder when unset).
- */
-export default function DemoPage() {
+export default async function DemoPage() {
   const videoUrl = toVideoEmbedUrl(env.demoVideoUrl);
-
+  const { isAuthenticated } = await getMarketingAuthState();
   return (
-    <>
-      <PageHero
-        eyebrow="Stackivo in 90 seconds"
-        title="See it work end-to-end."
-        subtitle="Signup → first GST invoice → Pulse revenue view. Real screen, no fluff."
-      />
-
-      <Section size="default" className="pb-14 sm:pb-16">
-        {videoUrl ? (
-          <div className="mx-auto max-w-3xl">
-            <div className="overflow-hidden rounded-lg border bg-card shadow-xl">
-              <div className="relative aspect-video">
-                <iframe
-                  src={videoUrl}
-                  title="Stackivo 90-second product demo"
-                  loading="lazy"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                  className="absolute inset-0 h-full w-full"
-                />
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="mx-auto max-w-3xl">
-            <div className="flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-dashed bg-muted/30">
-              <div className="flex flex-col items-center gap-3 text-center">
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <Play className="h-6 w-6" />
-                </span>
-                <p className="text-sm font-medium">Demo video coming soon</p>
-                <p className="max-w-sm text-xs text-muted-foreground">
-                  We&rsquo;re recording a 90-second walkthrough. In the
-                  meantime, the fastest way to see Stackivo is to spin up a
-                  free workspace.
-                </p>
-                <Button asChild size="sm" className="mt-2">
-                  <Link href="/signup">
-                    Start free <ArrowRight className="ml-1 h-3 w-3" />
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <div className="mx-auto mt-10 flex max-w-3xl flex-wrap items-center justify-center gap-3 sm:gap-4">
-          <Button asChild size="lg" className="h-11">
-            <Link href="/signup">
-              Start free in 60 seconds <ArrowRight className="ml-1 h-4 w-4" />
-            </Link>
-          </Button>
-          <Button asChild size="lg" variant="outline" className="h-11">
-            <Link href="/talk">
-              <MessageCircle className="mr-2 h-4 w-4" />
-              Talk to founder
-            </Link>
-          </Button>
+    <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-20">
+      <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-16">
+        <div className="lg:col-span-5">
+          <p className="font-mono text-xs font-medium uppercase tracking-widest text-info-strong">
+            Interactive demo
+          </p>
+          <h1 className="mt-5 font-display text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">
+            Follow a ₹35,000 fee from overdue to paid.
+          </h1>
+          <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
+            Try a partial payment, a missed promise and a final credit. This fictional case resets on
+            refresh. Nothing is sent or saved.
+          </p>
+          <Link
+            href="/products/collectant"
+            className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-info-strong"
+          >
+            About Collectant <ArrowRight className="size-4" />
+          </Link>
         </div>
-      </Section>
-    </>
+        <div className="min-w-0 lg:col-span-7">
+          <Walkthrough steps={demoSteps()} />
+        </div>
+      </div>
+      <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t py-8">
+        <h2 className="font-display text-2xl font-semibold tracking-tight">
+          Ready to track your own payment?
+        </h2>
+        <Button asChild size="lg">
+          <Link href={productEntry("/dashboard/collectant", isAuthenticated)}>
+            {isAuthenticated ? "Open Collectant" : "Start with Collectant"}
+            <ArrowRight />
+          </Link>
+        </Button>
+      </div>
+      {videoUrl && (
+        <div className="mx-auto max-w-3xl">
+          <div className="overflow-hidden rounded-lg border bg-card shadow-xl">
+            <div className="relative aspect-video">
+              <iframe
+                src={videoUrl}
+                title="Stackivo 90-second product demo"
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                className="absolute inset-0 h-full w-full"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
-
 function toVideoEmbedUrl(value: string): string {
   if (!value) return "";
 

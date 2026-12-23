@@ -1279,7 +1279,7 @@ function MobileNavBar() {
               aria-label={label}
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
-              <span className="text-[10px] leading-none">{label}</span>
+              <span className="text-micro leading-none">{label}</span>
               {isActive && (
                 <span className="absolute top-1.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-primary" aria-hidden="true" />
               )}
@@ -1756,8 +1756,8 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 const CATEGORY_STYLE: Record<string, string> = {
-  contract:     "bg-blue-500/10 text-blue-700 dark:text-blue-400",
-  deliverable:  "bg-violet-500/10 text-violet-700 dark:text-violet-400",
+  contract:     "bg-info-subtle text-info-strong",
+  deliverable:  "bg-accent text-accent-foreground",
   asset:        "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400",
   invoice:      "bg-success-subtle text-success-strong",
   meeting_note: "bg-warning-subtle text-warning-strong",

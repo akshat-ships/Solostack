@@ -29,11 +29,11 @@ export function UserNav() {
           variant="ghost"
           size="icon"
           aria-label="Account menu"
-          className="rounded-full ring-2 ring-transparent transition-all hover:ring-primary/20"
+          className="size-11 rounded-full ring-2 ring-transparent transition-all hover:ring-primary/20"
         >
           <Avatar className="h-8 w-8 ring-1 ring-border">
             <AvatarImage src={profile?.avatarUrl ?? undefined} alt={displayName} />
-            <AvatarFallback className="bg-gradient-to-br from-primary/15 to-blue-500/15 text-xs font-bold text-primary">
+            <AvatarFallback className="bg-info-subtle text-xs font-bold text-primary">
               {initials}
             </AvatarFallback>
           </Avatar>
@@ -44,7 +44,7 @@ export function UserNav() {
           <div className="flex items-center gap-3 px-1 py-1">
             <Avatar className="h-10 w-10 shrink-0 ring-1 ring-border">
               <AvatarImage src={profile?.avatarUrl ?? undefined} alt={displayName} />
-              <AvatarFallback className="bg-gradient-to-br from-primary/15 to-blue-500/15 text-sm font-bold text-primary">
+              <AvatarFallback className="bg-info-subtle text-sm font-bold text-primary">
                 {initials}
               </AvatarFallback>
             </Avatar>
@@ -77,7 +77,7 @@ export function UserNav() {
           <form action={logoutAction} className="w-full">
             <button
               type="submit"
-              className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-11 w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               <LogOut className="h-4 w-4" /> Log out
             </button>

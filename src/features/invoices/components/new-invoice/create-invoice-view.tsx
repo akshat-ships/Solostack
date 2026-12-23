@@ -125,6 +125,7 @@ import {
 const NEW_CLIENT = "__new_client__";
 
 interface CreateInvoiceViewProps {
+  initialClientId?: string;
   clients: ClientRecord[];
   projects: ProjectRecord[];
   nextInvoiceNumber: string;
@@ -137,6 +138,7 @@ interface CreateInvoiceViewProps {
 }
 
 export function CreateInvoiceView({
+  initialClientId = "",
   clients,
   projects,
   nextInvoiceNumber,
@@ -155,7 +157,7 @@ export function CreateInvoiceView({
     resolver: zodResolver(invoiceFormSchema),
     defaultValues: (() => {
       const d = buildDefaults(nextInvoiceNumber, profile);
-      if (!barterPrefill) return d;
+      if (!barterPrefill) return { ...d, clientId: initialClientId };
       return {
         ...d,
         clientId: barterPrefill.clientId ?? "",

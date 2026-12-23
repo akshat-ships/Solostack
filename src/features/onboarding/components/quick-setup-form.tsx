@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useActionState } from "react";
+import { productChoice } from "@/features/products/destination";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,7 +27,14 @@ import { StateSelect } from "./state-select";
  * Signature, payment details and invoice defaults are asked at the moment
  * they're needed (creating / sending the first invoice), not up front.
  */
-export function QuickSetupForm({ profile }: { profile: BusinessProfile }) {
+export function QuickSetupForm({
+  profile,
+  destination,
+}: {
+  profile: BusinessProfile;
+  destination?: string;
+}) {
+  const target = productChoice(destination);
   const [state, formAction] = useActionState<ActionResult | undefined, FormData>(
     saveQuickSetup,
     undefined,
@@ -36,10 +44,12 @@ export function QuickSetupForm({ profile }: { profile: BusinessProfile }) {
   const [gst, setGst] = React.useState<boolean>(profile.gstRegistered);
   const [gstin, setGstin] = React.useState<string>(profile.gstin ?? "");
 
-  const gstinState = gstin.length >= 2 && isValidStateCode(gstin.slice(0, 2)) ? gstin.slice(0, 2) : null;
+  const gstinState =
+    gstin.length >= 2 && isValidStateCode(gstin.slice(0, 2)) ? gstin.slice(0, 2) : null;
 
   return (
     <form action={formAction} className="space-y-6">
+      {target && <input type="hidden" name="next" value={target.href} />}
       <AuthFormError message={state && !state.ok ? state.error : null} />
 
       <fieldset className="space-y-2.5">
@@ -62,7 +72,9 @@ export function QuickSetupForm({ profile }: { profile: BusinessProfile }) {
                 )}
               >
                 <span className="block text-sm font-semibold">{p.title}</span>
-                <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{p.hint}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
+                  {p.hint}
+                </span>
               </button>
             );
           })}
@@ -81,7 +93,7 @@ export function QuickSetupForm({ profile }: { profile: BusinessProfile }) {
             name="legalName"
             autoComplete="name"
             defaultValue={profile.legalName ?? profile.fullName}
-            placeholder="As it should appear on invoices"
+            placeholder="Your full name"
             required
           />
           <FieldError errors={errs} name="legalName" />
@@ -105,7 +117,13 @@ export function QuickSetupForm({ profile }: { profile: BusinessProfile }) {
             autoComplete="organization"
             defaultValue={profile.businessName ?? ""}
             required={persona === "agency"}
-            placeholder={persona === "agency" ? "Pixel & Co Studio" : persona === "creator" ? "@yourhandle or channel" : "Studio or brand name"}
+            placeholder={
+              persona === "agency"
+                ? "Pixel & Co Studio"
+                : persona === "creator"
+                  ? "@yourhandle or channel"
+                  : "Studio or brand name"
+            }
           />
           <FieldError errors={errs} name="businessName" />
         </div>
@@ -115,7 +133,7 @@ export function QuickSetupForm({ profile }: { profile: BusinessProfile }) {
         <legend className="text-sm font-medium">Are you registered for GST?</legend>
         <div className="grid grid-cols-2 gap-2.5" role="radiogroup">
           {[
-            { value: false, title: "No", hint: "Most freelancers under ₹20 lakh a year" },
+            { value: false, title: "No", hint: "I’m not registered" },
             { value: true, title: "Yes", hint: "I have a GSTIN" },
           ].map((opt) => {
             const on = gst === opt.value;
@@ -199,7 +217,9 @@ export function QuickSetupForm({ profile }: { profile: BusinessProfile }) {
                 maxLength={6}
               />
             </div>
-            <p className="text-xs text-muted-foreground">GST invoices must show your registered address.</p>
+            <p className="text-xs text-muted-foreground">
+              GST invoices must show your registered address.
+            </p>
           </div>
         </div>
       ) : (
@@ -207,17 +227,26 @@ export function QuickSetupForm({ profile }: { profile: BusinessProfile }) {
           <Label htmlFor="stateCode" className="text-sm font-medium">
             Your state <span className="text-destructive">*</span>
           </Label>
-          <StateSelect id="stateCode" name="stateCode" defaultValue={profile.stateCode} required placeholder="Select state" />
+          <StateSelect
+            id="stateCode"
+            name="stateCode"
+            defaultValue={profile.stateCode}
+            required
+            placeholder="Select state"
+          />
           <FieldError errors={errs} name="stateCode" />
           <p className="text-xs text-muted-foreground">
-            Your invoices will say &ldquo;GST not applicable&rdquo;. You can switch this on later in Settings.
+            Your invoices will say &ldquo;GST not applicable&rdquo;. You can switch this on later in
+            Settings.
           </p>
         </div>
       )}
 
       <div className="flex flex-col-reverse items-stretch gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-muted-foreground">Everything here can be changed later in Settings.</p>
-        <SubmitButton />
+        <p className="text-xs text-muted-foreground">
+          Everything here can be changed later in Settings.
+        </p>
+        <SubmitButton name={target?.name} />
       </div>
     </form>
   );
@@ -230,11 +259,11 @@ const PERSONAS: Array<{ value: Persona; title: string; hint: string }> = [
   { value: "services", title: "Other services", hint: "Tutor, coach, photographer, CA…" },
 ];
 
-function SubmitButton() {
+function SubmitButton({ name }: { name?: string }) {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending} className="min-h-11 sm:min-w-[200px]">
-      {pending ? "Setting up…" : "Open my dashboard"}
+      {pending ? "Setting up…" : name ? "Open " + name : "Open my dashboard"}
     </Button>
   );
 }

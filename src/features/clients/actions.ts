@@ -11,11 +11,10 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { coerceFormValues, fieldErrorsOf } from "@/lib/form";
+import { fieldErrorsOf } from "@/lib/form";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { normaliseGstin } from "@/features/gst/validation";
-import { clientCrudSchema, clientIdSchema } from "./server-schemas";
-import { isValidStateCode } from "@/features/gst/state-codes";
+import { parseClientForm, clientIdSchema } from "./server-schemas";
 import { assertCanCreateClient } from "./enforcement";
 
 export type ActionResult<T = undefined> =
@@ -66,36 +65,13 @@ function localeForCountry(code: string): string {
   return locales[code] ?? "en-US";
 }
 
-function parseFromFormData(formData: FormData) {
-  return clientCrudSchema.safeParse(
-    coerceFormValues({
-      gstRegistered: formData.get("gstRegistered") === "true",
-      fullName: formData.get("fullName"),
-      businessName: formData.get("businessName"),
-      email: formData.get("email"),
-      phone: formData.get("phone"),
-      country: formData.get("country") ?? undefined,
-      currency: formData.get("currency") ?? undefined,
-      locale: formData.get("locale") ?? undefined,
-      stateCode: formData.get("stateCode") ?? "",
-      billingAddress: formData.get("billingAddress") ?? "",
-      notes: formData.get("notes"),
-      gstin: formData.get("gstin") ?? "",
-      tdsApplicable: formData.get("tdsApplicable") === "true",
-      tdsKind: formData.get("tdsKind") || undefined,
-      tdsRateOverride: formData.get("tdsRateOverride") || undefined,
-      remindersPaused: formData.get("remindersPaused") === "true",
-    }),
-  );
-}
-
 // --- Create -----------------------------------------------------------------
 
 export async function createClientAction(
   _prev: ActionResult | undefined,
   formData: FormData,
 ): Promise<ActionResult<{ id: string }>> {
-  const parsed = parseFromFormData(formData);
+  const parsed = parseClientForm(formData);
   if (!parsed.success) {
     return {
       ok: false,
@@ -118,14 +94,6 @@ export async function createClientAction(
   const supabase = await getServerSupabase();
 
   const isForeign = parsed.data.country !== "IN";
-  // Indian (non-foreign) clients still need a valid state for place-of-supply.
-  if (!isForeign && !isValidStateCode(parsed.data.stateCode ?? "")) {
-    return {
-      ok: false,
-      error: "Please fix the highlighted fields.",
-      fieldErrors: { stateCode: ["Pick a valid Indian state"] },
-    };
-  }
 
   const insertRow = {
     user_id: userId,
@@ -181,7 +149,7 @@ export async function updateClientAction(
     return { ok: false, error: "Missing or invalid client id." };
   }
 
-  const parsed = parseFromFormData(formData);
+  const parsed = parseClientForm(formData);
   if (!parsed.success) {
     return {
       ok: false,
@@ -194,13 +162,6 @@ export async function updateClientAction(
   const supabase = await getServerSupabase();
 
   const isForeign = parsed.data.country !== "IN";
-  if (!isForeign && !isValidStateCode(parsed.data.stateCode ?? "")) {
-    return {
-      ok: false,
-      error: "Please fix the highlighted fields.",
-      fieldErrors: { stateCode: ["Pick a valid Indian state"] },
-    };
-  }
 
   const update = {
     full_name: parsed.data.fullName,

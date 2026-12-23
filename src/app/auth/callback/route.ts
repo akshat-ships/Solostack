@@ -16,6 +16,8 @@
  *   - Both pages (login + signup) now render the ?error= param.
  */
 
+import { withProduct } from "@/features/auth/verification";
+import { afterAuth } from "@/features/products/destination";
 import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import type { EmailOtpType } from "@supabase/supabase-js";
@@ -84,13 +86,13 @@ export async function GET(request: NextRequest) {
         "auth_callback_error",
     );
     return redirectAndClearOauthCookies(
-      `${origin}${errorRedirect}?error=${errorCode}`,
+      withProduct(`${origin}${errorRedirect}?error=${errorCode}`, next),
     );
   }
 
   if (!code && (!tokenHash || !type)) {
     return redirectAndClearOauthCookies(
-      `${origin}${errorRedirect}?error=missing_code`,
+      withProduct(`${origin}${errorRedirect}?error=missing_code`, next),
     );
   }
 
@@ -106,7 +108,7 @@ export async function GET(request: NextRequest) {
     // Surface the raw error code so login/signup can show something helpful.
     const errorCode = encodeURIComponent(error.message);
     return redirectAndClearOauthCookies(
-      `${origin}${errorRedirect}?error=${errorCode}`,
+      withProduct(`${origin}${errorRedirect}?error=${errorCode}`, next),
     );
   }
 
@@ -143,5 +145,5 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return redirectAndClearOauthCookies(`${origin}${next}`, next);
+  return redirectAndClearOauthCookies(`${origin}${afterAuth(next)}`, next);
 }

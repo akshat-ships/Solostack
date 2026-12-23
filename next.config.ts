@@ -45,7 +45,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // Permissions-Policy is set in middleware.ts (single source of truth) so it
+  // Permissions-Policy is set in src/proxy.ts (single source of truth) so it
   // can be relaxed on the video-call routes without conflicting header copies.
   {
     key: "Strict-Transport-Security",
@@ -64,6 +64,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Keep the local demo's bottom navigation clear on small screens.
+  ...(process.env.npm_lifecycle_event === "preview:deals" ? { devIndicators: false as const } : {}),
   poweredByHeader: false,
   outputFileTracingRoot: process.cwd(),
   turbopack: {
@@ -139,6 +141,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      {
+        source: "/features/payments",
+        destination: "/products/collectant",
+        permanent: false,
+      },
       {
         // Conventional favicon.ico path — many crawlers, bookmark managers
         // and browser address bars look here before respecting <link rel="icon">.

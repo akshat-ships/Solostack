@@ -378,7 +378,7 @@ export function PortalReviewsSection({
             <select
               value={resendProjectId}
               onChange={(e) => setResendProjectId(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm sm:flex-1"
+              className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm sm:flex-1"
               aria-label="Project to request a review for"
             >
               <option value="">Request a review for…</option>
@@ -436,7 +436,7 @@ export function PortalReviewsSection({
                 <select
                   value={selectedProjectId}
                   onChange={(e) => setSelectedProjectId(e.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm"
                   required
                 >
                   <option value="">Select a project</option>

@@ -1,0 +1,28 @@
+name: Collectant internal reviews
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: collectant-internal-reviews
+  cancel-in-progress: false
+jobs:
+  reassess:
+    if: vars.COLLECTANT_REVIEWS_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Reassess due cases
+        env:
+          BASE_URL: ${{ secrets.CRON_BASE_URL || secrets.APP_URL }}
+          SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -eu
+          test -n "$SECRET"
+          test -n "$BASE_URL"
+          status=$(curl --proto '=https' --silent --show-error --max-time 75 \
+            --output /dev/null --write-out '%{http_code}' \
+            --header "Authorization: Bearer $SECRET" \
+            "${BASE_URL%/}/api/cron/collectant-reviews")
+          test "$status" = 200

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { invoiceForClient } from "@/features/products/destination";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -11,6 +12,7 @@ import {
   Pencil,
   Trash2,
   FilePlus,
+  BriefcaseBusiness,
   MoreHorizontal,
   Receipt,
   FileText,
@@ -45,7 +47,6 @@ import type { ClientInsight } from "@/features/clients/insights";
 import { StatStrip } from "@/components/shared/stat-strip";
 import { getStateName } from "@/features/gst/state-codes";
 import { IvoContextActions } from "@/features/ai-workflows/components/ivo-context-actions";
-import type { IvoResourceReference } from "@/features/ai-workflows/resource-mentions";
 
 import type { ClientRecord } from "../server";
 import type { InvoiceRecord } from "@/features/invoices/server";
@@ -56,6 +57,7 @@ import { markClientReviewedAction } from "../actions";
 
 interface ClientProfileViewProps {
   client: ClientRecord;
+  canOpenDeals?: boolean;
   /** Aggregates pre-computed on the server. Keeps the client component dumb. */
   metrics: {
     invoiceCount: number;
@@ -100,6 +102,7 @@ function DocIcon({ kind }: { kind: ClientDocument["kind"] }) {
 export function ClientProfileView({
   client,
   metrics,
+  canOpenDeals = false,
   recentInvoices = [],
   documents = [],
   insights = [],
@@ -214,8 +217,15 @@ export function ClientProfileView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {canOpenDeals && (
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/dashboard/collectant?client=${client.id}`} prefetch={false}>
+                  <BriefcaseBusiness /> Track payment
+                </Link>
+              </Button>
+            )}
             <Button asChild size="sm">
-              <Link href="/dashboard/invoices/new">
+              <Link href={invoiceForClient(client.id)}>
                 <FilePlus /> New invoice
               </Link>
             </Button>
@@ -391,7 +401,7 @@ export function ClientProfileView({
                   className="min-h-[140px]"
                   action={{
                     label: "New invoice",
-                    href: `/dashboard/invoices/new?client=${client.id}`,
+                    href: invoiceForClient(client.id),
                   }}
                 />
               ) : (

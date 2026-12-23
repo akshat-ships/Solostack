@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useDealHash, navigateDeal } from "@/features/deals/use-deal-navigation";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import type { NavItem } from "@/constants/navigation";
@@ -15,15 +16,21 @@ interface SidebarNavProps {
 }
 
 export function SidebarNav({ items, collapsed, onNavigate, isFreePlan = false }: SidebarNavProps) {
-  const pathname = usePathname();
+  const path = usePathname();
+  const pathname = path === "/dashboard/deals" ? "/dashboard/collectant" : path;
+  const hash = useDealHash();
+  const target = pathname + hash;
+  const exact = items.find((i) => i.href === target);
   const matches = (href: string) =>
     pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
   // Only the most specific match lights up: on /dashboard/compliance/barter,
   // "Barter log" — not "Compliance" as well.
-  const activeHref = items
-    .map((i) => i.href)
-    .filter(matches)
-    .sort((a, b) => b.length - a.length)[0];
+  const activeHref =
+    exact?.href ??
+    items
+      .map((i) => i.href)
+      .filter(matches)
+      .sort((a, b) => b.length - a.length)[0];
 
   return (
     <nav className={cn("flex flex-col gap-1", collapsed ? "px-1" : "px-2")}>
@@ -36,9 +43,28 @@ export function SidebarNav({ items, collapsed, onNavigate, isFreePlan = false }:
             key={item.href}
             href={item.href}
             data-tour={item.href}
-            onClick={onNavigate}
+            onClick={(event) => {
+              const [base, fragment] = item.href.split("#");
+              if (
+                base === pathname &&
+                ["/dashboard/collectant", "/dashboard/negotiator", "/dashboard/reviewer"].includes(
+                  base,
+                ) &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.altKey &&
+                !event.shiftKey &&
+                event.button === 0
+              ) {
+                event.preventDefault();
+                navigateDeal(fragment === "add" ? "new" : (fragment ?? ""));
+              }
+              onNavigate?.();
+            }}
+            aria-label={item.title}
+            aria-current={isActive ? "page" : undefined}
             className={cn(
-              "group relative flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium",
+              "group relative flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium",
               "transition-colors duration-150 ease-out",
               "text-sidebar-foreground/75 hover:bg-sidebar-accent/80 hover:text-sidebar-foreground",
               isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
