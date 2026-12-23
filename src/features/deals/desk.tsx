@@ -14,7 +14,6 @@ import { CalendarDownload } from "./review-calendar";
 import { workQueue, queueFilters, type QueueFilter } from "./recovery";
 import { ArrowLeft, Upload, Plus, Search, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { remainingCash } from "../collections/collectant-workflow";
 import {
   money,
   payerKey,
@@ -29,7 +28,9 @@ import { shortDate, input, muted, heading, panel, btn, type Submit } from "./for
 import { TermsForm } from "./offer-form";
 import { Workspace } from "./workspace";
 
-import { RecoveryOverview } from "./overview";
+import { CollectantBoard } from "./board";
+import { CollectantLimits } from "./limits";
+import { CrewFace } from "../crew/crew";
 import { sections, type DeskMode } from "./sections";
 import { lookup } from "../products/catalog";
 import { ProductMark } from "../products/mark";
@@ -97,6 +98,7 @@ export function DealDesk({
   const product = lookup(mode)!;
   const overview = mode === "collectant" && !id && !view;
   const outcomes = view === "outcomes";
+  const limits = view === "limits";
   const offers = mode !== "collectant";
   const filter: QueueFilter =
     view === "cases"
@@ -107,7 +109,11 @@ export function DealDesk({
   const [query, setQuery] = useState({ filter, text: "" });
   const search = query.filter === filter ? query.text : "";
   const setSearch = (text: string) => setQuery({ filter, text });
-  const [back, setBack] = useState<{ id: string; view: string; title: string }>();
+  const [back, setBack] = useState<{
+    id: string;
+    view: string;
+    title: string;
+  }>();
   if (back && back.id !== id) setBack(undefined);
   const current = records.find((d) => d.id === id);
   const repeatFrom = id.startsWith("repeat:") ? records.find((d) => d.id === id.slice(7)) : undefined;
@@ -130,12 +136,18 @@ export function DealDesk({
       (d.name + " " + d.payer).toLowerCase().includes(search.trim().toLowerCase()),
   );
 
+  const tabs = [
+    { id: "", title: "Cases", on: !current && !outcomes && !limits },
+    ...(current ? [{ id: current.id, title: current.payer, on: true }] : []),
+    { id: "outcomes", title: "Outcomes", on: outcomes },
+    { id: "limits", title: "My limits", on: limits },
+  ];
+
   async function addBatch(batch: RecordSet[]) {
     const originalUrl = window.location.href;
     const created = batch.map(replay);
     if (save) {
-      if (invoices === null)
-        throw Error("Reload to check Stackivo invoices before importing balances.");
+      if (invoices === null) throw Error("Reload to check Stackivo invoices before importing balances.");
       if (
         !importRows ||
         stale ||
@@ -224,8 +236,7 @@ export function DealDesk({
     >
       {incomplete && (
         <p role="alert" className="rounded-lg bg-warning-subtle p-4 text-warning-strong">
-          Some records need repair. Totals exclude them. Check your original records before following
-          up.
+          Some records need repair. Totals exclude them. Check your original records before following up.
         </p>
       )}
       {invoices === null && (
@@ -234,54 +245,35 @@ export function DealDesk({
           duplicates first. Imports and follow-ups are paused until the invoice list reloads.
         </p>
       )}
-      {id && (
-        <Button
-          variant="ghost"
-          className={btn}
-          onClick={() => select(back?.id === id ? back.view : "", true)}
-        >
-          <ArrowLeft />
-          {back?.id === id ? back.title : offers ? product.name : "Overview"}
-        </Button>
-      )}
-      <header className="scroll-mt-24 flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h1
-            ref={title}
-            tabIndex={-1}
-            className="outline-none font-display text-2xl sm:text-3xl font-semibold tracking-tight"
-          >
-            {current?.name ??
-              (id === "import"
-                ? "Import unpaid work"
-                : id
-                  ? "Add work"
-                  : offers
-                    ? product.name
-                    : overview
-                      ? "Recovery overview"
-                      : view === "terms"
-                        ? "Offers & terms"
-                        : (section?.title ?? "Overview"))}
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            {current?.payer ??
-              (id
-                ? "Start with the details you already have."
-                : offers
-                  ? product.description
-                  : overview
-                    ? "Track unpaid work and decide which clients need a follow-up."
-                    : outcomes
-                      ? "Review recorded credits and the time spent following up."
-                      : "Review balances, offers and agreed terms.")}
-          </p>
-        </div>
-        {!id && (
-          <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        {!offers && (
+          <>
+            <div className="flex items-center gap-3">
+              <CrewFace who="collectant" />
+              <p className="leading-tight">
+                <span className="block font-display text-lg font-bold tracking-tight">Collectant</span>
+                <span className="text-xs text-muted-foreground">by Stackivo</span>
+              </p>
+            </div>
+            <nav aria-label="Collectant" className="flex max-w-full gap-1 overflow-x-auto">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.title}
+                  type="button"
+                  aria-current={tab.on ? "page" : undefined}
+                  onClick={() => select(tab.id)}
+                  className="min-h-11 max-w-48 shrink-0 truncate rounded-full px-4 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"
+                >
+                  {tab.title}
+                </button>
+              ))}
+            </nav>
+          </>
+        )}
+        {!id && !offers && (
+          <div className="ml-auto flex flex-wrap gap-2">
             {canImport && !offers && (
               <Button
-                className={btn}
                 variant="outline"
                 onClick={() => {
                   setAdded(0);
@@ -292,21 +284,83 @@ export function DealDesk({
               </Button>
             )}
             {(!overview || records.some((d) => d.recovery)) && (
-              <Button className={btn} onClick={() => select("new")}>
-                <Plus /> {offers ? "New offer" : "Track payment"}
+              <Button onClick={() => select("new")}>
+                <Plus /> {offers ? "New offer" : "Add unpaid work"}
               </Button>
             )}
           </div>
         )}
-        {current && (
-          <div className="ml-auto text-right">
-            <p className={muted}>{current.recovery ? "Remaining" : "Current fee"}</p>
-            <p className="font-mono text-xl">
-              {money(current.recovery ? remainingCash(current.recovery) : current.offer.fee)}
+      </div>
+      {id && (
+        <Button
+          variant="ghost"
+          className="-ml-3 px-3"
+          onClick={() => select(back?.id === id ? back.view : "", true)}
+        >
+          <ArrowLeft />
+          {back?.id === id ? back.title : offers ? product.name : "Cases"}
+        </Button>
+      )}
+      {!overview && (
+        <header className="scroll-mt-24 flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 ref={title} tabIndex={-1} className="page-title outline-none">
+              {current?.name ??
+                (id === "import"
+                  ? "Import unpaid work"
+                  : id
+                    ? "Add work"
+                    : offers
+                      ? product.name
+                      : outcomes
+                        ? "What actually came back"
+                        : limits
+                          ? "What I do, and what I leave to you"
+                          : view === "terms"
+                            ? "Offers & terms"
+                            : (section?.title ?? "Cases"))}
+            </h1>
+            <p className="mt-1.5 text-muted-foreground">
+              {current?.payer ??
+                (id
+                  ? "Start with the details you already have."
+                  : offers
+                    ? product.description
+                    : outcomes
+                      ? "Only money you confirmed in your bank counts here."
+                      : limits
+                        ? "You’re in charge. These rules protect you and your clients, so they’re always on."
+                        : "Every balance, offer and agreed term in one list.")}
             </p>
           </div>
-        )}
-      </header>
+          {!id && offers && (
+            <div className="ml-auto flex flex-wrap gap-2">
+              {canImport && !offers && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setAdded(0);
+                    select("import");
+                  }}
+                >
+                  <Upload /> Import
+                </Button>
+              )}
+              {(!overview || records.some((d) => d.recovery)) && (
+                <Button onClick={() => select("new")}>
+                  <Plus /> {offers ? "New offer" : "Add unpaid work"}
+                </Button>
+              )}
+            </div>
+          )}
+          {current && !current.recovery && (
+            <div className="ml-auto text-right">
+              <p className={muted}>Current fee</p>
+              <p className="figure text-2xl">{money(current.offer.fee)}</p>
+            </div>
+          )}
+        </header>
+      )}
       {current ? (
         <CopyCheck.Provider
           value={
@@ -372,13 +426,15 @@ export function DealDesk({
               </Button>
             </div>
           )}
-          {overview || outcomes ? (
+          {limits ? (
+            <CollectantLimits records={records} open={select} />
+          ) : overview || outcomes ? (
             <>
-              {overview && <RecoveryOverview rows={rows} />}
+              {overview && <CollectantBoard rows={rows} today={today} title={title} />}
               {outcomes &&
                 !incomplete &&
                 (records.some((d) => d.recovery) ? (
-                  <OutcomePanel records={records} today={today} expanded />
+                  <OutcomePanel records={records} today={today} />
                 ) : (
                   <p className={panel}>Track a payment to see recovery outcomes.</p>
                 ))}
@@ -387,7 +443,7 @@ export function DealDesk({
           ) : (
             <>
               {offers && (
-                <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-card p-5">
+                <div className="flex flex-wrap items-center gap-4 rounded-2xl border bg-card p-5">
                   <ProductMark product={product} />
                   <div className="flex-1">
                     <h2 className={heading}>
@@ -395,12 +451,12 @@ export function DealDesk({
                     </h2>
                     <p className={muted}>{product.steps[1]}</p>
                   </div>
-                  <p className="font-mono text-lg">
+                  <p className="figure text-lg">
                     {offerCount} {offerCount === 1 ? "offer" : "offers"}
                   </p>
                 </div>
               )}
-              <section className="overflow-hidden rounded-lg border bg-card">
+              <section className="overflow-hidden rounded-2xl border bg-card">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
                   <div className="flex flex-wrap gap-1">
                     {queueFilters.map((f) => (
@@ -491,9 +547,9 @@ export function DealDesk({
                         </span>
                       </span>
                       <span className="flex items-center justify-between gap-3 sm:justify-end">
-                        <span className="text-right font-mono">
+                        <span className="figure text-right">
                           {money(d.recovery ? open : d.offer.fee)}
-                          <span className="block font-sans text-xs text-muted-foreground">
+                          <span className="block font-sans text-xs font-normal tracking-normal text-muted-foreground">
                             {d.recovery ? "Remaining" : "Fee"}
                           </span>
                         </span>

@@ -84,7 +84,10 @@ export function Update({
   async function analyze() {
     if (!review || busy || !consent) return;
     if (!validatePreviewReply(excerpt, true).ok) {
-      setAi({ ok: false, message: "Remove contact details, payment references and links first." });
+      setAi({
+        ok: false,
+        message: "Remove contact details, payment references and links first.",
+      });
       return;
     }
     const token = ++request.current;
@@ -144,7 +147,11 @@ export function Update({
           <Form
             label="Remove deduction"
             submit={(data) =>
-              save({ type: "update", action: "removeDeduction", source: read(data, "source") })
+              save({
+                type: "update",
+                action: "removeDeduction",
+                source: read(data, "source"),
+              })
             }
           >
             <p className={muted}>
@@ -517,7 +524,7 @@ export function Update({
               defaultValue={prefill ? prefill.accepted / 100 : undefined}
               inputMode="decimal"
               required={admission}
-              className={input + " font-mono"}
+              className={input + " font-semibold tabular-nums"}
               placeholder={admission ? "Up to " + money(balance) : "Optional"}
             />
           </Field>

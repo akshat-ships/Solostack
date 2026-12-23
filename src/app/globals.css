@@ -15,26 +15,26 @@
     --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, Menlo, monospace;
 
     /* Calm Command — light workspace. */
-    --background: 216 45% 98%;
-    --foreground: 230 52% 14%;
+    --background: 222 56% 96.5%;
+    --foreground: 230 57% 14.5%;
 
     --card: 0 0% 100%;
-    --card-foreground: 230 52% 14%;
+    --card-foreground: 230 57% 14.5%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 230 52% 14%;
+    --popover-foreground: 230 57% 14.5%;
 
     --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 218 55% 96%;
-    --secondary-foreground: 230 52% 14%;
+    --secondary: 221 47% 93%;
+    --secondary-foreground: 230 57% 14.5%;
 
-    --muted: 218 55% 96%;
-    --muted-foreground: 225 18% 44%;
+    --muted: 220 54% 95.7%;
+    --muted-foreground: 224 20% 41.5%;
 
-    --accent: 214 100% 93%;
-    --accent-foreground: 224 75% 37%;
+    --accent: 222 100% 94.7%;
+    --accent-foreground: 224 76% 37%;
 
     --destructive: 353 56% 50%;
     --destructive-foreground: 0 0% 100%;
@@ -48,15 +48,15 @@
     --info: 221 83% 53%;
     --info-foreground: 0 0% 100%;
 
-    --border: 220 32% 90%;
-    --input: 220 32% 83%;
+    --border: 220 43% 90.4%;
+    --input: 223 24% 62%;
     --ring: 221 83% 53%;
 
-    --sidebar: 218 55% 97%;
-    --sidebar-foreground: 230 52% 14%;
-    --sidebar-border: 220 32% 90%;
-    --sidebar-accent: 214 100% 93%;
-    --sidebar-accent-foreground: 224 75% 37%;
+    --sidebar: 230 56% 16%;
+    --sidebar-foreground: 224 52% 87%;
+    --sidebar-border: 229 42% 28.6%;
+    --sidebar-accent: 229 42% 28.6%;
+    --sidebar-accent-foreground: 0 0% 100%;
 
     /* Status pills: tinted surface + readable text. Both halves, every surface. */
     --success-subtle: 158 50% 94%;
@@ -69,6 +69,35 @@
     --destructive-strong: 353 56% 50%;
 
     --radius: 0.625rem;
+
+    --sidebar-hover: 229 48% 22%;
+    --sidebar-muted: 225 35% 73%;
+
+    /* Product categories. Icons and small marks only, never a block. */
+    --category-money: 17 88% 40%;
+    --category-agreements: 171 85% 26%;
+    --category-work: 221 83% 53%;
+    --category-operations: 253 58% 56%;
+
+    /* The crew: tint behind a face, readable ink, solid mark. */
+    --crew-ivo-tint: 222 100% 94.7%;
+    --crew-ivo-ink: 224 76% 37%;
+    --crew-ivo-solid: 223 87% 55%;
+    --crew-collectant-tint: 20 100% 92.7%;
+    --crew-collectant-ink: 17 91% 33.5%;
+    --crew-collectant-solid: 17 100% 60%;
+    --crew-collectant-panel: 22 100% 98.4%;
+    --crew-negotiator-tint: 44 100% 89%;
+    --crew-negotiator-ink: 40 100% 21.8%;
+    --crew-negotiator-solid: 42 92% 54%;
+    --crew-reviewer-tint: 165 52% 89.4%;
+    --crew-reviewer-ink: 169 82% 21.4%;
+    --crew-reviewer-solid: 170 83% 35%;
+
+    /* Where outstanding money stands. */
+    --owed-decide: 224 76% 37%;
+    --owed-working: 222 86% 73%;
+    --owed-promised: 223 100% 89%;
   }
 
   .dark {
@@ -107,14 +136,14 @@
     --info-foreground: 210 11% 4%;
 
     --border: 221 40% 22%;
-    --input: 222 35% 31%;
+    --input: 222 28% 46%;
     --ring: 219 100% 71%;
 
-    --sidebar: 220 62% 7%;
-    --sidebar-foreground: 222 100% 98%;
-    --sidebar-border: 221 40% 20%;
-    --sidebar-accent: 218 68% 21%;
-    --sidebar-accent-foreground: 219 100% 84%;
+    --sidebar: 229 56% 11%;
+    --sidebar-foreground: 224 52% 87%;
+    --sidebar-border: 229 42% 22%;
+    --sidebar-accent: 229 42% 26%;
+    --sidebar-accent-foreground: 0 0% 100%;
 
     /* Desaturated tints. A pair that passes on white fails on canvas. */
     --success-subtle: 152 38% 13%;
@@ -125,6 +154,47 @@
     --info-strong: 205 76% 70%;
     --destructive-subtle: 0 38% 16%;
     --destructive-strong: 0 76% 72%;
+
+    --sidebar-hover: 229 48% 18%;
+    --sidebar-muted: 225 35% 73%;
+
+    --category-money: 18 100% 73%;
+    --category-agreements: 167 58% 59%;
+    --category-work: 220 100% 79%;
+    --category-operations: 253 100% 83%;
+
+    --crew-ivo-tint: 222 50% 22%;
+    --crew-ivo-ink: 220 100% 82%;
+    --crew-ivo-solid: 223 87% 62%;
+    --crew-collectant-tint: 17 42% 20%;
+    --crew-collectant-ink: 18 100% 78%;
+    --crew-collectant-solid: 17 100% 60%;
+    --crew-collectant-panel: 224 48% 14%;
+    --crew-negotiator-tint: 40 45% 18%;
+    --crew-negotiator-ink: 44 92% 74%;
+    --crew-negotiator-solid: 42 92% 54%;
+    --crew-reviewer-tint: 170 45% 16%;
+    --crew-reviewer-ink: 166 58% 70%;
+    --crew-reviewer-solid: 170 70% 42%;
+
+    --owed-decide: 219 100% 71%;
+    --owed-working: 222 50% 52%;
+    --owed-promised: 222 32% 36%;
+  }
+
+  /* The sidebar is navy in both themes, so marks on it need lighter values. */
+  [data-surface="sidebar"] {
+    --category-money: 18 100% 73%;
+    --category-agreements: 167 58% 59%;
+    --category-work: 220 100% 79%;
+    --category-operations: 253 100% 83%;
+    --ring: 220 100% 79%;
+  }
+
+  /* Workspace panels share one shape. Older screens draw their own bordered
+     panels, so this keeps them in step without editing every file. */
+  [data-surface="workspace"] :is(div, section, article, details, form, aside, ul, ol, dl, li).rounded-lg.border.bg-card {
+    border-radius: 1rem;
   }
 
   /* Calm Command marketing surface. Light-only and whiter than the app. */
@@ -213,6 +283,22 @@
     --border: 240 18% 90%;
     --input: 240 18% 90%;
     --ring: 221 83% 53%;
+  }
+}
+
+@layer components {
+  /* Money. Set it as a headline, aligned like a ledger. */
+  .figure {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.035em;
+  }
+  .page-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    @apply text-2xl sm:text-3xl;
   }
 }
 

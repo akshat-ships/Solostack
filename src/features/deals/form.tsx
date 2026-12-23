@@ -5,18 +5,12 @@ import { Button } from "@/components/ui/button";
 import { parseMinor } from "../collections/collectant-workflow";
 import { firstResponses, blockers, type Change } from "./model";
 
-export const shortDate = (day: string) =>
-  new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(day + "T00:00:00Z"));
+export { shortDate } from "./dates";
 export const input =
-  "block w-full min-w-0 rounded-sm border border-input bg-card px-3 text-base font-normal text-foreground min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "block w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base font-normal text-foreground min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 export const muted = "text-sm text-muted-foreground";
 export const heading = "text-lg font-semibold tracking-tight";
-export const panel = "min-w-0 rounded-lg border bg-card p-4 sm:p-6 space-y-4";
+export const panel = "min-w-0 rounded-2xl border bg-card p-4 sm:p-6 space-y-4";
 export const btn = "min-h-11 h-auto whitespace-normal";
 export type Submit = (change: Change) => Promise<void>;
 export function Field({ title, children }: { title: string; children: ReactNode }) {
@@ -131,7 +125,7 @@ export function Amount({
   return (
     <Field title={title}>
       <input
-        className={input + " font-mono"}
+        className={input + " tabular-nums"}
         name={name}
         inputMode="decimal"
         required
@@ -210,6 +204,10 @@ export function opening(data: FormData) {
   const value = read(data, "blocker");
   const due = read(data, "due") || null;
   if (Object.hasOwn(firstResponses, value))
-    return { due, blocker: "unknown" as const, response: value as keyof typeof firstResponses };
+    return {
+      due,
+      blocker: "unknown" as const,
+      response: value as keyof typeof firstResponses,
+    };
   return { due, blocker: value as keyof typeof blockers };
 }

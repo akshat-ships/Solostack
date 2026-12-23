@@ -2,12 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { lookup } from "@/features/products/catalog";
-import { ProductMark } from "@/features/products/mark";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { StackivoMark } from "@/components/brand/stackivo-logo";
 import { UserNav } from "./user-nav";
+import { CreateMenu } from "./create-menu";
+import { MobileNavTrigger } from "./mobile-nav";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { CommandPaletteTrigger } from "@/components/shared/command-palette";
@@ -18,16 +17,15 @@ import { Button } from "@/components/ui/button";
 import { OrgSwitcher } from "@/features/organizations/components/org-switcher";
 
 interface TopNavProps {
-  standalone?: boolean;
+  /** Read-only members can't create anything. */
+  accountant?: boolean;
   aiUser?: {
     name?: string | null;
     businessName?: string | null;
   };
 }
 
-export function TopNav({ aiUser, standalone }: TopNavProps) {
-  const slug = usePathname().split("/")[2];
-  const active = standalone ? lookup(slug === "deals" ? "collectant" : slug) : undefined;
+export function TopNav({ aiUser, accountant }: TopNavProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
 
   React.useEffect(() => {
@@ -44,22 +42,21 @@ export function TopNav({ aiUser, standalone }: TopNavProps) {
 
   return (
     <header
-      className="sticky top-0 z-30 flex items-center gap-2 border-b border-border/70 bg-background/90 px-3 backdrop-blur-xl md:gap-3 md:px-7"
+      className="sticky top-0 z-30 flex items-center gap-2 bg-background/90 px-3 backdrop-blur-xl md:gap-3 md:px-7"
       style={{
         height: "calc(3.5rem + env(safe-area-inset-top, 0px))",
         paddingTop: "env(safe-area-inset-top, 0px)",
       }}
     >
-      {/* Mobile brand — mark + wordmark. No hamburger needed; navigation
-          lives entirely in the bottom bar and its sheets. */}
+      <MobileNavTrigger />
       <Link
-        href={standalone ? "/dashboard/products" : "/dashboard"}
+        href="/dashboard"
         className="flex min-h-11 min-w-0 items-center gap-2 md:hidden"
-        aria-label={standalone ? "Switch products" : "Stackivo home"}
+        aria-label="Stackivo home"
       >
-        {active ? <ProductMark product={active} small /> : <StackivoMark className="h-7 w-7" />}
-        <span className="truncate text-sm font-semibold tracking-tight">
-          {active?.name ?? "Stackivo"}
+        <StackivoMark className="size-7 shrink-0" />
+        <span className="truncate font-display text-base font-bold tracking-tight max-xs:hidden">
+          Stackivo
         </span>
       </Link>
 
@@ -93,10 +90,9 @@ export function TopNav({ aiUser, standalone }: TopNavProps) {
 
       {/* Right cluster — theme toggle hidden on mobile (lives inside user menu) */}
       <div className="flex shrink-0 items-center gap-0.5 md:gap-1">
-        <div className={standalone ? "hidden md:contents" : "contents"}>
-          <StackivoAiAssistant user={aiUser} />
-          <NotificationsMenu />
-        </div>
+        {!accountant && <CreateMenu />}
+        <StackivoAiAssistant user={aiUser} />
+        <NotificationsMenu />
         <span className="hidden md:inline-flex">
           <ThemeToggle />
         </span>

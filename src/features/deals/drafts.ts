@@ -1,8 +1,11 @@
 import { askAgencyForDate, dealTask, money, type Deal } from "./model";
 import { remainingCash } from "../collections/collectant-workflow";
+import { shortDate } from "./dates";
 
 export const languages = ["English", "Hindi", "Hinglish"] as const;
 export type Language = (typeof languages)[number];
+export const tones = ["Warm", "Straight", "Firm"] as const;
+export type Tone = (typeof tones)[number];
 const asks: Record<string, Record<Language, string>> = {
   check_route: {
     English:
@@ -54,7 +57,7 @@ const asks: Record<string, Record<Language, string>> = {
 
 // Only reference, remaining cash and a permitted question enter the copy.
 // Never include a source label, private rate, contact name or transfer ID.
-export function paymentDraft(deal: Deal, today: string, restricted: boolean, language: Language) {
+export function paymentDraft(deal: Deal, today: string, restricted: boolean, language: Language, tone: Tone = "Straight") {
   const c = deal.recovery;
   if (!c || restricted || c.contact !== "authorized" || !c.intake.dueDate) return null;
   const task = dealTask(deal, today);
@@ -78,5 +81,25 @@ export function paymentDraft(deal: Deal, today: string, restricted: boolean, lan
     Hindi: "नमस्ते, मेरे रिकॉर्ड के अनुसार " + ref + " के लिए " + amount + " का भुगतान बाकी है।",
     Hinglish: "Hi, mere records ke hisaab se " + ref + " ke liye " + amount + " abhi pending hai.",
   };
+  // Tone changes the wording around the question. The facts, the amount and the
+  // question itself stay the same.
+  const due = shortDate(c.intake.dueDate);
+  const warm = {
+    English: "Hi, hope you’re doing well. " + amount + " for " + ref + " is still open on my side.",
+    Hindi: "नमस्ते, आशा है आप ठीक हैं। " + ref + " के लिए " + amount + " का भुगतान अभी बाकी है।",
+    Hinglish: "Hi, hope sab badhiya hai. " + ref + " ke liye " + amount + " abhi pending hai.",
+  };
+  const firm = {
+    English: amount + " for " + ref + " has been due since " + due + ".",
+    Hindi: ref + " के लिए " + amount + " का भुगतान " + due + " से बाकी है।",
+    Hinglish: ref + " ke liye " + amount + " ka payment " + due + " se due hai.",
+  };
+  const close = {
+    English: "Please reply with a clear answer this week.",
+    Hindi: "कृपया इसी हफ़्ते स्पष्ट जवाब दें।",
+    Hinglish: "Please is hafte clear reply dein.",
+  };
+  if (tone === "Warm") return warm[language] + " " + ask + (language === "Hindi" ? " धन्यवाद।" : " Thank you!");
+  if (tone === "Firm") return firm[language] + " " + ask + " " + close[language];
   return intro[language] + " " + ask;
 }

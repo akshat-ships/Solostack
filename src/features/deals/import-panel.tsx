@@ -146,7 +146,7 @@ export function ImportPanel({
                       <span className="block text-muted-foreground">{row.change.source}</span>
                     </span>
                     <span className="col-start-2 sm:col-start-auto sm:text-right">
-                      <span className="font-mono">{money(row.change.offer.fee)}</span>
+                      <span className="font-semibold tabular-nums">{money(row.change.offer.fee)}</span>
                       <span className="block text-muted-foreground">
                         {row.change.opening?.due ? "Due " + row.change.opening.due : "No agreed date"}
                       </span>

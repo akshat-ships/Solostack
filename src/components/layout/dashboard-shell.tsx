@@ -31,7 +31,6 @@ export async function DashboardShell({
   subscription,
   currentOrgId,
   accountant = false,
-  standalone = false,
 }: {
   children: React.ReactNode;
   profile: BusinessProfile;
@@ -39,11 +38,9 @@ export async function DashboardShell({
   currentOrgId: string;
   /** Read-only accountant in this org (Track 1.8): trimmed navigation. */
   accountant?: boolean;
-  standalone?: boolean;
 }) {
   const scope = profile.userId + ":" + currentOrgId;
-  const initial =
-    accountant || !currentOrgId ? null : await loadShortcuts(profile.userId, currentOrgId);
+  const initial = accountant || !currentOrgId ? null : await loadShortcuts(profile.userId, currentOrgId);
   return (
     <DashboardShellProviders profile={profile} subscription={subscription} currentOrgId={currentOrgId}>
       <AccountShortcuts key={scope} scope={scope} initial={initial} persist={saveShortcuts}>
@@ -52,7 +49,7 @@ export async function DashboardShell({
           <MobileNav accountant={accountant} persona={profile.persona} />
           <div data-dashboard-content className="flex min-w-0 flex-1 flex-col">
             <TopNav
-              standalone={standalone}
+              accountant={accountant}
               aiUser={{
                 name: profile.displayName || profile.fullName,
                 businessName: profile.businessName,
@@ -70,7 +67,7 @@ export async function DashboardShell({
               {/* animate-page-enter: subtle lift+fade on every route render.
                 GPU-only (transform + opacity). Collapsed to instant under
                 prefers-reduced-motion via the global CSS rule. */}
-              <div className="mx-auto w-full max-w-[90rem] px-4 py-6 md:px-7 md:py-8 md:pb-24 lg:px-10 lg:pt-10 motion-safe:animate-page-enter">
+              <div className="mx-auto w-full max-w-[90rem] px-4 py-5 md:px-8 md:pb-24 md:pt-4 motion-safe:animate-page-enter">
                 {children}
               </div>
             </main>

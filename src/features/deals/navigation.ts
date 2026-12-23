@@ -1,6 +1,6 @@
 // Only opaque record IDs and view names go in the fragment. A fragment never
 // selects an actor or organisation, and can only open an already loaded record.
-const pages = ["cases", "today", "waiting", "settled", "outcomes", "terms", "products"];
+const pages = ["cases", "today", "waiting", "settled", "outcomes", "limits", "terms", "products"];
 export function selectedView(
   hash: string,
   records: readonly { id: string }[],

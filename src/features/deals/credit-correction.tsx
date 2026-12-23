@@ -55,7 +55,7 @@ export function CorrectCredit({ d, save, cancel }: { d: Deal; save: Submit; canc
         </Field>
         <Field title="Correct amount (₹)">
           <input
-            className={input + " font-mono"}
+            className={input + " font-semibold tabular-nums"}
             required
             inputMode="decimal"
             value={value}
@@ -69,12 +69,13 @@ export function CorrectCredit({ d, save, cancel }: { d: Deal; save: Submit; canc
         </p>
         <div aria-live="polite" className="space-y-2 rounded-lg bg-background p-4">
           <p>
-            Current balance · <span className="font-mono">{money(current)}</span>
+            Current balance · <span className="font-semibold tabular-nums">{money(current)}</span>
           </p>
           {valid && corrected !== undefined ? (
             <>
               <p className="font-semibold">
-                New balance · <span className="font-mono">{money(max - corrected)}</span>
+                New balance ·{" "}
+                <span className="font-semibold tabular-nums">{money(max - corrected)}</span>
               </p>
               {max > corrected && (
                 <p className={muted}>Follow-ups will stay on hold until you review the balance.</p>

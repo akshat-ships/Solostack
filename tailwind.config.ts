@@ -104,6 +104,34 @@ const config: Config = {
           border: "hsl(var(--sidebar-border))",
           accent: "hsl(var(--sidebar-accent))",
           "accent-foreground": "hsl(var(--sidebar-accent-foreground))",
+          hover: "hsl(var(--sidebar-hover))",
+          muted: "hsl(var(--sidebar-muted))",
+        },
+        category: {
+          money: "hsl(var(--category-money))",
+          agreements: "hsl(var(--category-agreements))",
+          work: "hsl(var(--category-work))",
+          operations: "hsl(var(--category-operations))",
+        },
+        crew: {
+          "ivo-tint": "hsl(var(--crew-ivo-tint))",
+          "ivo-ink": "hsl(var(--crew-ivo-ink))",
+          "ivo-solid": "hsl(var(--crew-ivo-solid))",
+          "collectant-tint": "hsl(var(--crew-collectant-tint))",
+          "collectant-ink": "hsl(var(--crew-collectant-ink))",
+          "collectant-solid": "hsl(var(--crew-collectant-solid))",
+          "collectant-panel": "hsl(var(--crew-collectant-panel))",
+          "negotiator-tint": "hsl(var(--crew-negotiator-tint))",
+          "negotiator-ink": "hsl(var(--crew-negotiator-ink))",
+          "negotiator-solid": "hsl(var(--crew-negotiator-solid))",
+          "reviewer-tint": "hsl(var(--crew-reviewer-tint))",
+          "reviewer-ink": "hsl(var(--crew-reviewer-ink))",
+          "reviewer-solid": "hsl(var(--crew-reviewer-solid))",
+        },
+        owed: {
+          decide: "hsl(var(--owed-decide))",
+          working: "hsl(var(--owed-working))",
+          promised: "hsl(var(--owed-promised))",
         },
       },
       borderRadius: {
@@ -113,6 +141,10 @@ const config: Config = {
         "2xl": "1rem",
       },
       keyframes: {
+        "crew-pop": {
+          from: { opacity: "0.2", transform: "translateY(10px) scale(0.92)" },
+          to: { opacity: "1", transform: "none" },
+        },
         "accordion-down": {
           from: { height: "0" },
           to: { height: "var(--radix-accordion-content-height)" },
@@ -168,6 +200,7 @@ const config: Config = {
         },
       },
       animation: {
+        "crew-pop": "crew-pop 0.32s cubic-bezier(0.2,0.9,0.3,1.2)",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 0.2s ease-out",

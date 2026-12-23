@@ -118,7 +118,7 @@ test("a chat can acknowledge an amount without giving a deadline or formal terms
     assert.deepEqual(values(ambiguous), {});
 });
 
-import { paymentDraft, languages } from "./drafts";
+import { paymentDraft, languages, tones } from "./drafts";
 test("all languages use remaining cash, never disclose references and obey the same holds", () => {
   const draft = (...changes: Change[]) =>
     replay({ id: "demo", entries: [start, ...changes].map((change) => ({ on: day, change })) });
@@ -133,8 +133,11 @@ test("all languages use remaining cash, never disclose references and obey the s
     const d = draft(authorize, credit);
     assert.equal(paymentDraft(draft(), day, false, language), null);
     assert.equal(paymentDraft(d, day, true, language), null);
-    assert.match(paymentDraft(d, day, false, language)!, /₹15,000/);
-    assert.doesNotMatch(paymentDraft(d, day, false, language)!, /Private credit|Email|₹35,000/);
+    for (const tone of tones) {
+      assert.match(paymentDraft(d, day, false, language, tone)!, /₹15,000/);
+      assert.doesNotMatch(paymentDraft(d, day, false, language, tone)!, /Private credit|Email|₹35,000/);
+      assert.equal(paymentDraft(d, day, true, language, tone), null);
+    }
     for (const action of ["object", "claim", "pause", "dispute"] as const) {
       assert.equal(
         paymentDraft(draft(authorize, credit, { type: "update", action, source }), day, false, language),

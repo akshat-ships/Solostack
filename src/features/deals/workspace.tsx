@@ -4,13 +4,16 @@ import { type ReviewAction } from "./reply";
 import { ArrowRight, Landmark, FileCheck2, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { nextCollectantTask } from "../collections/collectant-workflow";
-import { openingResponse, actions, money, payerContext, type Deal } from "./model";
+import { openingResponse, money, payerContext, type Deal } from "./model";
 import { shortDate, muted, heading, panel, btn, type Submit } from "./form";
 import { dealTool } from "./navigation";
 import { Track } from "./offer-form";
 import { Negotiator, Reviewer } from "./offer-review";
 import { Recovery } from "./payment-panel";
 import { CorrectCredit } from "./credit-correction";
+import { caseStory, happened } from "./story";
+import { Crew } from "../crew/crew";
+import { cn } from "@/lib/utils";
 
 const tools = [
   ["Collectant", Landmark],
@@ -44,14 +47,38 @@ export function Workspace({
   const [view, setView] = useState(() =>
     tools.findIndex(([name]) => name.toLowerCase() === dealTool(mode, d)),
   );
+  const agent = view === 0 && !!d.recovery;
+  const held = invoiceOverlap
+    ? "The same reference is on an open Stackivo invoice."
+    : context.restricted
+      ? "This payer asked for no more contact on another project."
+      : hold;
+  const story = d.recovery ? caseStory(d, today, held) : null;
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <section className={panel + " lg:col-span-2"}>
-        <div className="grid grid-cols-3 gap-1 border-b pb-3">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
+      {agent && story && (
+        <section
+          aria-label="Collectant"
+          className="flex flex-col items-center gap-3 rounded-2xl border bg-crew-collectant-panel p-6 text-center"
+        >
+          <Crew
+            key={story.pose}
+            pose={story.pose}
+            className="h-32 w-44 animate-crew-pop motion-reduce:animate-none sm:h-36"
+          />
+          <span className="inline-flex items-center gap-2 rounded-full bg-card px-3 py-1 text-sm font-semibold text-crew-collectant-ink">
+            <span className="size-2 rounded-full bg-current" />
+            {story.status}
+          </span>
+          <p className="font-display text-xl font-bold leading-snug tracking-tight">{story.say}</p>
+        </section>
+      )}
+      <div className={cn("min-w-0 space-y-5 lg:col-start-2", agent && "lg:row-span-2")}>
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Tools for this deal">
           {tools.map(([name, Icon], i) => (
             <Button
               key={name}
-              className={btn + " flex-col px-1 text-xs sm:flex-row sm:text-sm"}
+              className="px-3 sm:px-4"
               aria-pressed={view === i}
               variant={view === i ? "secondary" : "ghost"}
               onClick={() => {
@@ -85,90 +112,93 @@ export function Workspace({
               : hold}
           </p>
         )}
-        {view === 0 &&
-          (d.recovery && correcting ? (
-            <CorrectCredit d={d} save={save} cancel={() => setCorrecting(false)} />
-          ) : d.recovery ? (
-            <>
-              <Recovery
-                deal={d}
-                review={review}
-                entries={d.entries.length}
-                c={d.recovery}
-                save={save}
-                today={today}
-                restricted={restricted}
-              />
-              {d.deduction?.verified && (
-                <p className={muted}>
-                  To correct a credit, remove the deduction first and check it again afterwards.
-                </p>
-              )}
-              {!d.deduction?.verified && d.recovery.receipts.length > 0 && (
-                <div>
-                  <Button className={btn} variant="outline" onClick={() => setCorrecting(true)}>
-                    Correct a credit
+        <section className={agent && !correcting ? "space-y-5" : panel}>
+          {view === 0 &&
+            (d.recovery && correcting ? (
+              <CorrectCredit d={d} save={save} cancel={() => setCorrecting(false)} />
+            ) : d.recovery ? (
+              <>
+                <Recovery
+                  deal={d}
+                  review={review}
+                  entries={d.entries.length}
+                  c={d.recovery}
+                  save={save}
+                  today={today}
+                  restricted={restricted}
+                  story={story!}
+                />
+                {d.deduction?.verified && (
+                  <p className={muted}>
+                    To correct a credit, remove the deduction first and check it again afterwards.
+                  </p>
+                )}
+                {!d.deduction?.verified && d.recovery.receipts.length > 0 && (
+                  <div>
+                    <Button className={btn} variant="outline" onClick={() => setCorrecting(true)}>
+                      Correct a credit
+                    </Button>
+                  </div>
+                )}
+                {!restricted && nextCollectantTask(d.recovery, today).kind === "closed" && (
+                  <Button className={btn} onClick={repeat}>
+                    Check a new offer from {d.payer} <ArrowRight />
                   </Button>
-                </div>
-              )}
-              {!restricted && nextCollectantTask(d.recovery, today).kind === "closed" && (
+                )}
+              </>
+            ) : invoiceOverlap ? null : d.draft || !d.confirmed ? (
+              <>
+                <h2 className={heading}>Confirm terms before tracking payment</h2>
+                <Button className={btn} onClick={() => setView(1)}>
+                  Review agreement <ArrowRight />
+                </Button>
+              </>
+            ) : (
+              <>
+                <h2 className={heading}>Track external payment</h2>
+                <Track fee={d.offer.fee} source={d.source} save={save} />
+              </>
+            ))}
+          {view === 1 && <Reviewer d={d} save={save} restricted={restricted} />}
+          {view === 1 && d.confirmed && !d.draft && !invoiceOverlap && (
+            <Button className={btn} onClick={() => setView(0)}>
+              {d.recovery ? "View payment in Collectant" : "Track this fee in Collectant"} <ArrowRight />
+            </Button>
+          )}
+          {view === 2 && externalBalance && (
+            <>
+              <h2 className={heading}>Check a future offer</h2>
+              <p className={muted}>
+                This record starts at an unpaid balance. Add a new offer with the full fee to check
+                production costs.
+              </p>
+              {!restricted && (
                 <Button className={btn} onClick={repeat}>
-                  Check a new offer from {d.payer} <ArrowRight />
+                  Check a new offer <ArrowRight />
                 </Button>
               )}
             </>
-          ) : invoiceOverlap ? null : d.draft || !d.confirmed ? (
+          )}
+          {view === 2 && !externalBalance && (
             <>
-              <h2 className={heading}>Confirm terms before tracking payment</h2>
-              <Button className={btn} onClick={() => setView(1)}>
-                Review agreement <ArrowRight />
-              </Button>
+              <p>
+                {d.draft ? "Revised" : "Current"} · {money((d.draft?.offer ?? d.offer).fee)} for{" "}
+                {(d.draft?.offer ?? d.offer).scope}
+              </p>
+              <Negotiator
+                offer={d.draft?.offer ?? d.offer}
+                canDraft={!restricted && (!d.confirmed || !!d.draft)}
+              />
+              {!d.recovery && (
+                <Button variant="outline" className={btn} onClick={() => setView(1)}>
+                  Review terms <ArrowRight />
+                </Button>
+              )}
             </>
-          ) : (
-            <>
-              <h2 className={heading}>Track external payment</h2>
-              <Track fee={d.offer.fee} source={d.source} save={save} />
-            </>
-          ))}
-        {view === 1 && <Reviewer d={d} save={save} restricted={restricted} />}
-        {view === 1 && d.confirmed && !d.draft && !invoiceOverlap && (
-          <Button className={btn} onClick={() => setView(0)}>
-            {d.recovery ? "View payment in Collectant" : "Track this fee in Collectant"} <ArrowRight />
-          </Button>
-        )}
-        {view === 2 && externalBalance && (
-          <>
-            <h2 className={heading}>Check a future offer</h2>
-            <p className={muted}>
-              This record starts at an unpaid balance. Add a new offer with the full fee to check
-              production costs.
-            </p>
-            {!restricted && (
-              <Button className={btn} onClick={repeat}>
-                Check a new offer <ArrowRight />
-              </Button>
-            )}
-          </>
-        )}
-        {view === 2 && !externalBalance && (
-          <>
-            <p>
-              {d.draft ? "Revised" : "Current"} · {money((d.draft?.offer ?? d.offer).fee)} for{" "}
-              {(d.draft?.offer ?? d.offer).scope}
-            </p>
-            <Negotiator
-              offer={d.draft?.offer ?? d.offer}
-              canDraft={!restricted && (!d.confirmed || !!d.draft)}
-            />
-            {!d.recovery && (
-              <Button variant="outline" className={btn} onClick={() => setView(1)}>
-                Review terms <ArrowRight />
-              </Button>
-            )}
-          </>
-        )}
-      </section>
-      <aside className={panel + " self-start"}>
+          )}
+        </section>
+      </div>
+      <aside className={panel + (agent ? "" : " lg:col-start-1 lg:row-start-1 lg:row-span-2")}>
         {d.clientId && (
           <a
             href={"/dashboard/clients/" + d.clientId}
@@ -187,11 +217,11 @@ export function Workspace({
             </p>
           </div>
         )}
-        <h2 className={heading}>Deal history</h2>
-        <ol className="ml-1 border-l border-primary/40">
+        <h2 className={heading}>{agent ? "What’s happened so far" : "Deal history"}</h2>
+        <ol className="ml-1 border-l">
           {[...d.entries].reverse().map(({ on, change: e }, i) => (
             <li key={i} className="relative pb-5 pl-5 last:pb-0">
-              <span className="absolute -left-1 top-1 size-2 rounded-full bg-primary" />
+              <span className="absolute -left-1 top-1 size-2 rounded-full bg-muted-foreground" />
               <p className="text-xs text-muted-foreground">{shortDate(on)}</p>
               <p className="font-medium">
                 {e.type === "start"
@@ -208,7 +238,7 @@ export function Workspace({
                           ? e.amount
                             ? "Credit corrected"
                             : "Credit removed from total"
-                          : actions[e.action]}
+                          : happened[e.action]}
               </p>
               {openingResponse(e) && <p className="text-sm">{openingResponse(e)}</p>}
               <p className={muted}>{e.source}</p>
@@ -237,7 +267,7 @@ export function Workspace({
                 <p className="text-sm">{shortDate(e.date)}</p>
               )}
               {e.type === "update" && e.amount && (
-                <span className="font-mono text-sm">
+                <span className="text-sm font-semibold tabular-nums">
                   {(e.action === "dispute" || e.action === "position") && "Disputed · "}
                   {money(e.amount)} {e.date}
                 </span>

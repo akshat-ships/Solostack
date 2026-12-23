@@ -1,62 +1,100 @@
-import { money, type Deal } from "./model";
+"use client";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+import { remainingCash } from "../collections/collectant-workflow";
+import { blockers, money, type Deal } from "./model";
+import { heading, muted, panel } from "./form";
 import { outcomes, percent } from "./outcomes";
-export function OutcomePanel({
-  records,
-  today,
-  expanded,
-}: {
-  records: Deal[];
-  today: string;
-  expanded?: boolean;
-}) {
+
+export const chip =
+  "min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background";
+
+export function OutcomePanel({ records, today }: { records: Deal[]; today: string }) {
+  const [days, setDays] = useState(30);
   const stats = outcomes(records, today);
   if (!stats.projects) return null;
+  const period = stats.periods.find((p) => p.days === days)!;
+  const open = records.filter((d) => d.recovery && remainingCash(d.recovery) > 0);
+  const total = open.reduce((sum, d) => sum + remainingCash(d.recovery!), 0);
+  const reasons = new Map<string, number>();
+  for (const d of open) {
+    const reason = blockers[d.recovery!.policy.blocker];
+    reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+  }
   return (
-    <details open={expanded} className="rounded-lg border bg-card px-4 sm:px-6">
-      <summary className="py-4 cursor-pointer font-medium">Recovery and follow-up time</summary>
-      <div className="space-y-4 pb-5">
-        <p className="text-sm text-muted-foreground">
-          Across {stats.projects} tracked {stats.projects === 1 ? "project" : "projects"} ·{" "}
-          {stats.checks} transfers to check · {stats.refusals} unresolved refusals · {stats.disputes}{" "}
-          open disputes
-        </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {stats.periods.map((p) => (
-            <div className="rounded-lg bg-background p-4 space-y-1" key={p.days}>
-              <h3 className="text-sm font-medium">Credits by day {p.days}</h3>
-              {p.projects ? (
-                <>
-                  <p className="text-xl font-mono">{percent(p.credited, p.opening)}</p>
-                  <p className="text-sm">
-                    {money(p.credited)} of {money(p.opening)} across {p.projects}{" "}
-                    {p.projects === 1 ? "project" : "projects"}
-                  </p>
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  No projects tracked for {p.days} days yet.
-                </p>
-              )}
+    <div className="grid items-start gap-4 lg:grid-cols-[1.5fr_1fr]">
+      <section className={panel}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className={heading}>Money received</h2>
+          <div className="flex gap-2" role="group" aria-label="Time since you added the case">
+            {stats.periods.map((p) => (
+              <button
+                key={p.days}
+                type="button"
+                className={chip}
+                aria-pressed={p.days === days}
+                onClick={() => setDays(p.days)}
+              >
+                {p.days} days
+              </button>
+            ))}
+          </div>
+        </div>
+        {period.projects ? (
+          <>
+            <p className="figure text-4xl text-success-strong">{percent(period.credited, period.opening)}</p>
+            <div className="h-2 overflow-hidden rounded-full bg-secondary">
+              <div
+                className="h-full rounded-full bg-success"
+                style={{
+                  width: (100 * period.credited) / period.opening + "%",
+                }}
+              />
             </div>
-          ))}
-        </div>
-        <div>
-          <p className="font-medium text-sm">
-            {stats.followUps} manual {stats.followUps === 1 ? "follow-up" : "follow-ups"} logged
+            <p>
+              {money(period.credited)} of {money(period.opening)} arrived within {days} days, across{" "}
+              {period.projects} {period.projects === 1 ? "project" : "projects"}.
+            </p>
+          </>
+        ) : (
+          <p className="text-muted-foreground">
+            No project has been tracked for {days} days yet. This fills in as your cases get older.
           </p>
-          <p className="text-muted-foreground text-sm">
-            {stats.timed
-              ? stats.minutes + " min recorded for " + stats.timed + " of " + stats.followUps + "."
-              : "No time entries yet."}{" "}
-            Add minutes when logging a follow-up.
-          </p>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Each window includes projects tracked for at least that long. Credits use the day you logged
-          them and reflect later corrections. These figures cannot show how much Stackivo caused you to
-          recover.
+        )}
+        <p className={muted}>
+          Counts only projects tracked for at least {days} days, using the day you logged each credit. It
+          can’t show how much of this Stackivo caused.
         </p>
+      </section>
+      <div className="space-y-4">
+        <section className={cn(panel, "space-y-3")}>
+          <h2 className={heading}>Still open</h2>
+          <p className="figure text-2xl">{money(total)}</p>
+          {reasons.size > 0 && (
+            <ul className="divide-y">
+              {[...reasons]
+                .sort((a, b) => b[1] - a[1])
+                .map(([reason, count]) => (
+                  <li key={reason} className="flex justify-between gap-4 py-2.5">
+                    <span className="text-muted-foreground">{reason}</span>
+                    <span className="font-semibold tabular-nums">{count}</span>
+                  </li>
+                ))}
+            </ul>
+          )}
+          <p className={muted}>
+            {stats.checks} to check in your bank, {stats.disputes} disputed, {stats.refusals} refused.
+          </p>
+        </section>
+        <section className={cn(panel, "space-y-2")}>
+          <h2 className={heading}>Your time</h2>
+          <p className="figure text-2xl">{stats.minutes} min</p>
+          <p className={muted}>
+            {stats.followUps} {stats.followUps === 1 ? "follow-up" : "follow-ups"} logged
+            {stats.followUps > 0 && ", " + stats.timed + " with a time"}. Add minutes when you log one.
+          </p>
+        </section>
       </div>
-    </details>
+    </div>
   );
 }

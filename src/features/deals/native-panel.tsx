@@ -39,7 +39,7 @@ export function NativePanel({ invoices, records }: { invoices: InvoiceList; reco
               </span>
             )}
           </span>
-          <span className="font-mono">{money(i.minor)}</span>
+          <span className="font-semibold tabular-nums">{money(i.minor)}</span>
         </a>
       ))}
     </section>

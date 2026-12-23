@@ -2,6 +2,20 @@
 
 ## 23 December 2026
 
+### Approved redesign: theme, home and Collectant
+
+Akshat approved the final design on 23 December. `design-system/MASTER.md` (v4) now matches it, and v3 is archived.
+
+- Shared theme: cool page ground, white 16px cards, pill buttons and a navy sidebar in light and dark mode. The sidebar lists Home, then the chosen products by category. Quick create moved to a New menu in the top bar. Phones get one bar: Home, Money, Ivo, Cases and Products.
+- Home has a first-day screen and a daily screen. The daily list joins the money brief with Collectant cases, offers and revised terms. Case balances and Stackivo invoices are shown separately and never added together, because one job can appear in both.
+- Collectant has a four-column board, a case page led by the character, Outcomes and My limits. The character's status and words come from the recorded case (`src/features/deals/story.ts`). Every earlier form, hold and history entry is still there.
+- Follow-up messages can be warm, straight or firm in three languages. "Open in WhatsApp" rechecks the case, then opens a filled message. The person picks the chat and presses send.
+- Preview locally with `npm run preview:deals`, then open `/home-preview` (`?first=1`, `?clear=1`) or `/deal-preview`. Both use fictional data and return 404 outside development.
+
+Designed but not built, and left out of the screens: a live agent log, automatic work and handoffs between agents, saved tone and per-client settings, message timing limits, reading Gmail replies for these cases, "what moved it" in Outcomes, and logging a WhatsApp message automatically.
+
+Checked: production build with placeholder settings, type check, lint on changed files, design tokens, 457 tests and the offline sample. The screens were viewed with fictional data at 320, 390 and 1440 pixels, in light and dark. Signed-in pages and the live database were not tested.
+
 ### Product entry and payment recovery
 
 All 20 catalog workspaces can open after sign-in and membership checks without completing business setup. Product permissions, subscription limits and task prerequisites still apply. The six additional general workspaces are Proposals, Contracts, Welcome Docs, Documents, Portal and Pulse. Invoices, Collections, Compliance and Organizations share a separate layout that supports accountants.

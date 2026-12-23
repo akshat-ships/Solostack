@@ -21,15 +21,15 @@ import { shortDate } from "@/features/deals/form";
 import { MobileWorkspace } from "@/features/deals/mobile-workspace";
 import { DealDesk } from "@/features/deals/desk";
 import { lookup, type Slug } from "@/features/products/catalog";
-import { ProductMark } from "@/features/products/mark";
+import { ProductGlyph, ProductMark } from "@/features/products/mark";
 import { ProductExplorer } from "@/features/products/explorer";
 import { useBundle } from "@/features/products/preferences";
 import { PreviewTheme } from "./theme";
 import { initial, on } from "./sample";
 
-const label = "mb-2 px-3 text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/60";
+const label = "mb-1 px-3 text-xs font-medium text-sidebar-muted";
 const link =
-  "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground";
+  "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-hover hover:text-sidebar-accent-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground";
 const sample = (s: Slug): s is DeskMode => s === "collectant" || s === "reviewer" || s === "negotiator";
 
 export function PreviewDesk({ empty = false }: { empty?: boolean } = {}) {
@@ -46,7 +46,7 @@ export function PreviewDesk({ empty = false }: { empty?: boolean } = {}) {
   const catalog = view === "products";
   const links =
     mode === "collectant"
-      ? sections
+      ? sections.filter((s) => !s.id || s.menu || s.id === "outcomes" || s.id === "limits")
       : [
           { id: "", title: "Offers", icon: Files },
           { id: "add", title: "New offer", icon: Plus },
@@ -79,21 +79,21 @@ export function PreviewDesk({ empty = false }: { empty?: boolean } = {}) {
     go("");
   }
   const rail = (
-    <div className="dark flex h-full flex-col bg-card text-sidebar-foreground">
+    <div data-surface="sidebar" className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-[76px] shrink-0 items-center gap-2 border-b border-sidebar-border px-5">
         <button
           onClick={() => go("products")}
           aria-label="Switch products"
           className="flex min-h-11 flex-1 items-center gap-3 text-left"
         >
-          <ProductMark product={product} small />
+          <ProductGlyph product={product} className="size-7" />
           <span className="flex-1">
-            <span className="block font-display text-lg font-semibold tracking-tight">
+            <span className="block font-display text-lg font-bold tracking-tight text-sidebar-accent-foreground">
               {product.name}
             </span>
-            <span className="block text-xs text-sidebar-foreground/65">by Stackivo</span>
+            <span className="block text-xs text-sidebar-muted">by Stackivo</span>
           </span>
-          <ChevronsUpDown className="hidden size-4 text-sidebar-foreground/65 lg:block" />
+          <ChevronsUpDown className="hidden size-4 text-sidebar-muted lg:block" />
         </button>
         <button
           className="grid size-11 place-items-center lg:hidden"
@@ -105,7 +105,7 @@ export function PreviewDesk({ empty = false }: { empty?: boolean } = {}) {
       </div>
       <nav aria-label="Workspace" className="flex-1 space-y-7 overflow-y-auto px-3 py-7">
         <section>
-          <h2 className={label}>{mode === "collectant" ? "Recovery" : "Workspace"}</h2>
+          <h2 className={label}>{mode === "collectant" ? "Money" : "Agreements"}</h2>
           <div className="space-y-1">
             {links.map(({ id, title, icon: Icon }) => (
               <button
@@ -145,7 +145,7 @@ export function PreviewDesk({ empty = false }: { empty?: boolean } = {}) {
           <h2 className={label}>My bundle</h2>
           {pinned.map((id) => (
             <button key={id} className={link} onClick={() => open(id)}>
-              <ProductMark product={lookup(id)!} small />
+              <ProductGlyph product={lookup(id)!} />
               {lookup(id)!.name}
               {!sample(id) && <span className="ml-auto text-xs">Info</span>}
             </button>
@@ -161,8 +161,8 @@ export function PreviewDesk({ empty = false }: { empty?: boolean } = {}) {
         </section>
       </nav>
       {!pinned.some((s) => s === product.next) && (
-        <div className="mx-4 mb-6 space-y-1 rounded-lg border border-sidebar-border bg-sidebar px-4 py-3">
-          <p className="pt-1 text-sm leading-relaxed text-sidebar-foreground/70">{product.why}</p>
+        <div className="mx-4 mb-6 space-y-1 rounded-lg bg-sidebar-hover px-4 py-3">
+          <p className="pt-1 text-sm leading-relaxed text-sidebar-foreground">{product.why}</p>
           <button
             className="flex min-h-11 items-center gap-2 text-sm font-semibold text-sidebar-accent-foreground"
             onClick={() => open(lookup(product.next)!.slug)}
@@ -172,7 +172,7 @@ export function PreviewDesk({ empty = false }: { empty?: boolean } = {}) {
           </button>
         </div>
       )}
-      <div className="flex items-center gap-3 border-t border-sidebar-border px-6 py-5 text-sm text-sidebar-foreground/80">
+      <div className="flex items-center gap-3 border-t border-sidebar-border px-6 py-5 text-sm text-sidebar-foreground">
         <span className="size-2 rounded-full bg-success" />
         Sample workspace
       </div>
@@ -192,7 +192,7 @@ export function PreviewDesk({ empty = false }: { empty?: boolean } = {}) {
         {rail}
       </dialog>
       <div className="min-w-0 flex-1">
-        <header className="flex min-h-[76px] flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b bg-card px-3 py-2 sm:px-7 xl:px-10">
+        <header className="flex min-h-[76px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 sm:px-7 xl:px-10">
           <div className="flex items-center gap-2 text-sm">
             <button
               aria-label="Open menu"
@@ -243,7 +243,7 @@ export function PreviewDesk({ empty = false }: { empty?: boolean } = {}) {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-[88rem] px-4 py-7 sm:px-7 xl:px-10 xl:py-10">
+        <main className="mx-auto max-w-[88rem] px-4 py-4 sm:px-7 xl:px-10">
           {catalog && (
             <ProductExplorer
               key={info ?? "catalog"}

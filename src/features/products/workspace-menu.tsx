@@ -1,7 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
 import {
-  ArrowUpRight,
   ClipboardList,
   FilePlus2,
   FolderOpen,
@@ -25,7 +24,7 @@ import {
 import { useOrgContext } from "@/features/organizations/context";
 import { useProfile } from "@/features/profile/context";
 import { sections } from "../deals/sections";
-import { lookup, type Product, type Slug } from "./catalog";
+import { categories, lookup, products, type Product, type Slug } from "./catalog";
 import { useBundle } from "./preferences";
 
 const icons: Partial<Record<Slug, LucideIcon>> = {
@@ -49,15 +48,13 @@ function item(p: Product): NavItem {
 function localItems(p: Product): NavItem[] {
   if (p.slug === "collectant")
     return [
-      ...sections.map(({ title, id, icon }) => ({
-        icon,
-        title,
-        href: p.href + (id ? "#" + id : ""),
-      })),
+      ...sections
+        .filter((s) => s.menu)
+        .map(({ title, id, icon }) => ({ icon, title, href: p.href + "#" + id })),
       { title: "Import balances", href: p.href + "#import", icon: Upload },
       { title: "Offers & terms", href: p.href + "#terms", icon: Files },
     ];
-  const links: NavItem[] = [item(p)];
+  const links: NavItem[] = [];
   if (p.slug === "negotiator" || p.slug === "reviewer") {
     links.push(
       { title: "New offer", icon: Plus, href: p.href + "#add" },
@@ -101,35 +98,32 @@ function localItems(p: Product): NavItem[] {
     );
   return links;
 }
+function row(p: Product, open: boolean): NavItem {
+  return { ...item(p), title: p.name, product: p, children: open ? localItems(p) : undefined };
+}
+// Products a new account starts with, taken from the menu for their kind of work.
+function starters(persona: NavPersona): Slug[] {
+  const hrefs = new Set(navGroupsFor(persona).flatMap((g) => g.items.map((n) => n.href)));
+  // The three agents were one "Deals" entry before they became products.
+  if (hrefs.has("/dashboard/deals"))
+    for (const slug of ["collectant", "negotiator", "reviewer"]) hrefs.add("/dashboard/" + slug);
+  return products.filter((p) => hrefs.has(p.href)).map((p) => p.slug);
+}
+/** Only the chosen products, plus the open one, grouped the way the catalogue is. */
 export function useProductMenu(persona: NavPersona) {
-  const path = usePathname();
-  const slug = path.split("/")[2];
+  const slug = usePathname().split("/")[2] ?? "";
   const active = lookup(slug === "deals" ? "collectant" : slug);
   const scope = useBundleScope();
   const { ids } = useBundle(scope ?? "none");
-  const groups: NavGroup[] = [];
-  const local = active ? localItems(active) : [];
-  const pinned =
-    ids?.map((s) => item(lookup(s)!)).filter((n) => !local.some((l) => l.href === n.href)) ?? [];
-  if (active) groups.push({ label: active.name, items: local });
-  if (!active && !ids) {
-    const defaults = navGroupsFor(persona);
-    return {
-      active,
-      groups: defaults.map((g, i) => ({
-        ...g,
-        items: [
-          ...g.items.map((n) => (n.href === "/dashboard/deals" ? item(lookup("collectant")!) : n)),
-          ...(i === 0 ? [library] : []),
-        ],
-      })),
-    };
-  }
-  if (pinned.length) groups.push({ label: "My bundle", items: pinned });
-  groups.push({ label: "Stackivo", items: [home, library] });
-  if (active && ![...local, ...pinned].some((p) => p.href === "/dashboard/" + active.next)) {
-    const next = lookup(active.next)!;
-    groups.push({ label: "Works with", items: [{ ...item(next), icon: ArrowUpRight }] });
-  }
-  return { active, groups };
+  const chosen = new Set<Slug>(ids ?? starters(persona));
+  if (active) chosen.add(active.slug);
+  const groups: NavGroup[] = categories
+    .map((label) => ({
+      label,
+      items: products
+        .filter((p) => p.category === label && chosen.has(p.slug))
+        .map((p) => row(p, p === active)),
+    }))
+    .filter((g) => g.items.length > 0);
+  return { active, groups, home, library };
 }

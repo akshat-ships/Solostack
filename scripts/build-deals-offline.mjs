@@ -14,6 +14,7 @@ try {
     "./src/app/deal-preview/*.{ts,tsx}",
     "./src/features/products/*.{ts,tsx}",
     "./src/features/deals/*.{ts,tsx}",
+    "./src/features/crew/*.{ts,tsx}",
     "./src/components/ui/button.tsx",
   ];
   const base = (await read("src/app/globals.css")).replace(/^@import .*$/gm, "");
@@ -67,7 +68,12 @@ try {
     ),
   );
   if (stats.hasErrors()) throw Error(stats.toString({ all: false, errors: true }));
-  const js = await read(join(temp, "demo.js"));
+  let js = await read(join(temp, "demo.js"));
+  // The sample is one file with no network access, so its art is embedded.
+  for (const path of new Set(js.match(/\/crew\/[a-z-]+\.webp/g))) {
+    const art = await readFile("public" + path);
+    js = js.replaceAll(path, "data:image/webp;base64," + art.toString("base64"));
+  }
   const license = await read(join(temp, "demo.js.LICENSE.txt")).catch(() => "");
   const out = resolve("out/Stackivo_Deals.html");
   await mkdir("out", { recursive: true });

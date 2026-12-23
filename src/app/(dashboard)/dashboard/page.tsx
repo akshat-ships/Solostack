@@ -1,6 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { FileText, FolderKanban, UserPlus } from "lucide-react";
 
 import { ActivityTimeline } from "@/components/dashboard/activity-timeline";
 import { BusinessCommandCenterLazy } from "@/components/dashboard/business-command-center-lazy";
@@ -10,11 +8,8 @@ import { RecentInvoices } from "@/components/dashboard/recent-invoices";
 import { UpcomingReminders } from "@/components/dashboard/upcoming-reminders";
 import { AutomationSuggestions } from "@/components/dashboard/automation-suggestions";
 import { IvoPreparedActions } from "@/components/dashboard/ivo-prepared-actions";
-import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProfileCompletenessAlert } from "@/features/onboarding/components/profile-completeness-alert";
-import { PaymentStart } from "@/components/dashboard/payment-start";
 import { FirstPaymentChecklist } from "@/components/dashboard/first-payment-checklist";
 import {
   getKpiSnapshot,
@@ -28,10 +23,13 @@ import { getCurrentSubscription } from "@/features/subscription/server";
 import { FreePlanBanner } from "@/components/dashboard/free-plan-banner";
 import { EARLY_ACCESS_MODE } from "@/config/product-mode";
 import { getAutomationLiteSnapshot } from "@/features/automation/server";
+import { DailyHome, FirstDayHome, HomeHeader, greeting } from "@/features/home/home";
+import { getHomeCases } from "@/features/home/server";
+import type { HomeCases } from "@/features/home/cases";
+import type { Persona } from "@/features/onboarding/types";
 import { getMoneyBriefAction } from "@/features/ai-workflows/money-brief-actions";
-import { MoneyBriefCard } from "@/features/ai-workflows/components/money-brief-card";
 
-export const metadata = { title: "Dashboard" };
+export const metadata = { title: "Home" };
 export const dynamic = "force-dynamic";
 
 
@@ -39,8 +37,8 @@ function firstNameOf(
   profile: { fullName: string; displayName?: string | null } | null,
 ): string {
   const source = profile?.displayName ?? profile?.fullName;
-  if (!source) return "back";
-  return source.trim().split(/\s+/)[0] ?? "back";
+  if (!source) return "there";
+  return source.trim().split(/\s+/)[0] ?? "there";
 }
 
 // ─── Async streaming sections ────────────────────────────────────────────────
@@ -68,12 +66,11 @@ async function KpiSection() {
   );
 }
 
-// Track 4.3: what needs the user today — cash, chasing, approvals, deadlines.
-async function MoneyBriefSection() {
-  const res = await getMoneyBriefAction();
-  if (!res.ok) return null;
-  const { readOnly, ...brief } = res.data;
-  return <MoneyBriefCard brief={brief} readOnly={readOnly} />;
+// What needs the user today: cash, chasing, offers, approvals and deadlines.
+async function DailySection({ cases, persona }: { cases: HomeCases | null; persona: Persona | null }) {
+  const res = await getMoneyBriefAction().catch(() => null);
+  const brief = res?.ok ? res.data : null;
+  return <DailyHome cases={cases} brief={brief} readOnly={brief?.readOnly ?? true} persona={persona} />;
 }
 
 async function FeedSection() {
@@ -233,82 +230,69 @@ function BottomGridSkeleton() {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function DashboardPage() {
-  const [profile, sub, activation] = await Promise.all([
+  const [profile, sub, activation, cases] = await Promise.all([
     getBusinessProfile(),
     getCurrentSubscription(),
     getActivationState(),
+    getHomeCases(),
   ]);
-  const greetingName = firstNameOf(profile);
+  const name = firstNameOf(profile);
+  const persona = profile?.persona ?? null;
+  const daily = activation.activated || !!cases?.tracked || !!cases?.offers.length || !!cases?.revisions.length;
+  // Invoicing keeps its own checklist until the first invoice goes out.
   const setup = !activation.activated && (
     <div className="space-y-4">
-      <FirstPaymentChecklist state={activation} persona={profile?.persona ?? null} />
+      <FirstPaymentChecklist state={activation} persona={persona} />
       {profile && <ProfileCompletenessAlert profile={profile} />}
     </div>
   );
+  const invoicing =
+    setup &&
+    (activation.hasInvoice ? (
+      setup
+    ) : (
+      <details className="rounded-2xl border bg-card px-5 pb-0 open:pb-5">
+        <summary className="cursor-pointer py-4 font-medium">Set up invoicing</summary>
+        {setup}
+      </details>
+    ));
+
+  if (!daily)
+    return (
+      <div className="space-y-6">
+        <HomeHeader
+          title={`Welcome, ${name}`}
+          line={
+            activation.hasInvoice
+              ? "Your first invoice is saved. Send it when you’re ready."
+              : "Your workspace is ready. It’s empty, and that’s fine."
+          }
+        />
+        {activation.hasInvoice && invoicing}
+        <FirstDayHome name={name} paymentReady={activation.paymentReady} />
+        {!activation.hasInvoice && invoicing}
+        {activation.hasInvoice && (
+          <Suspense fallback={<FeedSkeleton />}>
+            <FeedSection />
+          </Suspense>
+        )}
+      </div>
+    );
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      <PageHeader
-        title={activation.activated || activation.hasInvoice ? `Welcome back, ${greetingName}` : `Welcome, ${greetingName}`}
-        description={
-          activation.activated
-            ? "Your money, work, and next moves in one clear view."
-            : "Track outstanding payments or bill a client for new work."
-        }
-        className="border-b-0 pb-0 sm:pb-0"
-        actions={
-          <div className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
-            <Button asChild size="sm" variant="ghost" className="px-2 sm:px-3">
-              <Link href="/dashboard/clients?create=1">
-                <UserPlus /> <span className="sm:hidden">Client</span><span className="hidden sm:inline">New client</span>
-              </Link>
-            </Button>
-            <Button asChild size="sm" variant="ghost" className="px-2 sm:px-3">
-              <Link href="/dashboard/projects?create=1">
-                <FolderKanban /> <span className="sm:hidden">Project</span><span className="hidden sm:inline">New project</span>
-              </Link>
-            </Button>
-            <Button
-              asChild
-              size="sm"
-              className="rounded-lg px-2 sm:px-3"
-            >
-              <Link href="/dashboard/invoices/new">
-                <FileText /> <span className="sm:hidden">Invoice</span><span className="hidden sm:inline">New invoice</span>
-              </Link>
-            </Button>
-          </div>
-        }
-      />
+    <div className="space-y-6">
+      <HomeHeader {...greeting(name)} />
+      <Suspense fallback={<Skeleton className="h-80 w-full rounded-2xl" />}>
+        <DailySection cases={cases} persona={persona} />
+      </Suspense>
+      {invoicing}
 
-      {!activation.activated ? (
+      <Suspense fallback={<AutomationSkeleton />}>
+        <AutomationSection />
+      </Suspense>
+
+      {activation.activated && (
         <>
-          {activation.hasInvoice ? setup : (
-            <>
-              <PaymentStart />
-              <details className="rounded-lg border bg-card px-5 pb-0 open:pb-5">
-                <summary className="cursor-pointer py-4 font-medium">Set up invoicing</summary>
-                {setup}
-              </details>
-            </>
-          )}
-          {activation.hasInvoice ? (
-            <Suspense fallback={<FeedSkeleton />}>
-              <FeedSection />
-            </Suspense>
-          ) : null}
-        </>
-      ) : (
-        <>
-          {/* What needs you first: the brief, then what Ivo already drafted. */}
-          <Suspense fallback={<Skeleton className="h-40 w-full rounded-lg" />}>
-            <MoneyBriefSection />
-          </Suspense>
-
-          <Suspense fallback={<AutomationSkeleton />}>
-            <AutomationSection />
-          </Suspense>
-
           {profile ? <ProfileCompletenessAlert profile={profile} /> : null}
 
           {/* How the business is doing */}
@@ -319,16 +303,18 @@ export default async function DashboardPage() {
           {!EARLY_ACCESS_MODE && (!sub || sub.plan === "free") ? (
             <FreePlanBanner clientsUsed={profile?.lifetimeClientsCreated ?? 0} />
           ) : null}
-
-          <Suspense fallback={<FeedSkeleton />}>
-            <FeedSection />
-          </Suspense>
-
-          <Suspense fallback={<BottomGridSkeleton />}>
-            <BottomGridSection referralCode={profile?.referralCode ?? null} />
-          </Suspense>
         </>
       )}
+
+      {(activation.activated || activation.hasInvoice) && (
+        <Suspense fallback={<FeedSkeleton />}>
+          <FeedSection />
+        </Suspense>
+      )}
+
+      <Suspense fallback={<BottomGridSkeleton />}>
+        <BottomGridSection referralCode={profile?.referralCode ?? null} />
+      </Suspense>
     </div>
   );
 }

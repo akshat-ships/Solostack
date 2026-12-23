@@ -19,11 +19,11 @@ export function PageHeader({ title, description, actions, className }: PageHeade
       )}
     >
       <div className="min-w-0 space-y-1 sm:space-y-1.5">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl sm:leading-tight sm:tracking-[-0.02em]">
+        <h1 className="page-title">
           {title}
         </h1>
         {description ? (
-          <p className="text-xs leading-relaxed text-muted-foreground xs:text-sm">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             {description}
           </p>
         ) : null}

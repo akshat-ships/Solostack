@@ -1,26 +1,20 @@
-# Stackivo Design System — Master (v3)
+# Stackivo Design System — Master (v4)
 
 This is the source of truth for every Stackivo interface: marketing, auth,
 onboarding, the workspace, public documents, client portals, support and admin.
 If implementation and this document disagree, implementation is wrong unless a
 new decision has been explicitly approved and recorded here.
 
-**Direction:** Calm Command.
+**Direction:** Calm Command, "Stacked" theme. Approved by Akshat on 23 December 2026.
 
-Stackivo should feel calm enough for an independent professional and exact
-enough to hold contracts, tax records and money. The visual identity is cool,
-light-first and unmistakably blue. Marketing earns attention through spatial
-composition. Product screens earn trust through alignment, restraint and clear
-data hierarchy.
+White cards on a cool, quiet ground, beside a navy sidebar. Stackivo should feel
+calm enough for an independent professional and exact enough to hold contracts,
+tax records and money. A small crew of characters makes the agents easy to
+follow without turning serious screens into decoration.
 
-The approved visual reference is the composition and atmosphere of
-[Picktime — Smart Meetings Platform](https://dribbble.com/shots/25267926-Picktime-Smart-Meetings-Platform-SAAS).
-It is inspiration, not a template. Do not copy its assets, scheduling-specific
-cards, copy or brand details.
-
-The previous warm-paper/ember direction is archived in `MASTER.v2.md`. The
-original adherence-focused blue system remains in `MASTER.v1.md`. Neither is an
-active authority.
+Earlier masters are archived as `MASTER.v1.md`, `MASTER.v2.md` and
+`MASTER.v3.md`. None of them is an active authority. Marketing keeps the v3
+composition rules below until it gets its own pass.
 
 ---
 
@@ -139,22 +133,51 @@ image generation contexts and third-party marks.
 
 | Token | Hex | Use |
 |---|---:|---|
-| `background` | `#F7F9FC` | Cool page canvas |
+| `background` | `#F1F4FB` | Cool page ground |
 | `card` / `popover` | `#FFFFFF` | Primary surface |
-| `raised` | `#FBFCFF` | Subtle toolbar and nested surface |
-| `foreground` | `#111936` | Main text |
-| `muted-foreground` | `#5D6885` | Secondary text |
-| `border` / `input` | `#DCE2EE` | Default hairline |
-| `border-strong` | `#C7D0E2` | Input and structural boundary |
-| `primary` | `#2563EB` | Main action |
-| `primary-hover` | `#1D4ED8` | Hover |
-| `primary-pressed` | `#173EA5` | Pressed |
-| `primary-foreground` | `#FFFFFF` | Text on primary |
-| `accent` | `#DCEBFF` | Selection and supportive fill |
-| `ring` | `#2563EB` | Focus |
+| `foreground` | `#10173A` | Main text |
+| `muted-foreground` | `#55607F` | Secondary text |
+| `border` | `#DCE3F1` | Card and row hairline |
+| `input` | `#8794B5` | Form field boundary (3:1 on white) |
+| `primary` | `#2563EB` | "Press this", and nothing else |
+| `accent` / `accent-foreground` | `#E4ECFF` / `#173EA5` | Selection wash, links |
+| `secondary` | `#E6EBF6` | Active tab |
+| `muted` | `#EEF2FA` | Neutral icon tile, step number |
 
-Marketing may scope its canvas to `#FAFBFE` when a whiter composition is
-needed, but cards and product artifacts remain true white.
+### Sidebar
+
+The sidebar is navy in light and dark mode. Use the `sidebar-*` tokens only.
+
+| Token | Hex |
+|---|---:|
+| `sidebar` | `#121A40` |
+| `sidebar-foreground` | `#CDD6EF` |
+| `sidebar-muted` | `#A3AFD3` |
+| `sidebar-hover` | `#1D2753` |
+| `sidebar-accent` / `sidebar-border` | `#2A3568` |
+
+### Product and crew colours
+
+A product's colour appears in its icon and small marks, never as a block.
+Category colours switch to their on-navy values inside `[data-surface="sidebar"]`
+and in dark mode.
+
+| Category token | On light | On navy |
+|---|---:|---:|
+| `category-money` | `#C2410C` | `#FF9F75` |
+| `category-agreements` | `#0A7A69` | `#5AD3B8` |
+| `category-work` | `#2563EB` | `#93B7FF` |
+| `category-operations` | `#6A4FD0` | `#BBA9FF` |
+
+| Crew token | Tint | Ink | Solid |
+|---|---:|---:|---:|
+| `crew-ivo` | `#E4ECFF` | `#173EA5` | `#2A62F0` |
+| `crew-collectant` | `#FFE6DA` | `#A33308` | `#FF6E33` |
+| `crew-negotiator` | `#FFF0C7` | `#6F4B00` | `#F6B51E` |
+| `crew-reviewer` | `#D6F2EB` | `#0A6353` | `#0FA58C` |
+
+Money bars use `owed-decide`, `owed-working` and `owed-promised`. Received money
+is always `success`.
 
 ### Dark workspace roles
 
@@ -214,7 +237,7 @@ Not permitted:
 |---|---|---|---|
 | Display and large headings | Plus Jakarta Sans Variable | 500–700 | Recognizable geometric silhouette |
 | Body, UI and labels | Instrument Sans Variable | 400–600 | Readable at product density |
-| Data, IDs and tax figures | IBM Plex Mono | 400–500 | Tabular financial alignment |
+| IDs and tax codes | IBM Plex Mono | 400–500 | Character-level alignment |
 
 All fonts are self-hosted through `@fontsource`. Production rendering must not
 depend on Google Fonts or another remote CDN.
@@ -246,7 +269,8 @@ makes the new direction converge on generic SaaS output.
 - Body: `0`
 - Uppercase mono eyebrow: `+0.12em` to `+0.15em`
 - All currency and table numbers: `tabular-nums`
-- Financial totals and IDs may use IBM Plex Mono; ordinary prose numbers do not
+- Money uses the `figure` class: Plus Jakarta Sans 700, tabular, `-0.035em`
+- IDs and tax codes may use IBM Plex Mono. Amounts do not
 
 Minimum text size is 12px. Mobile form controls remain at least 16px to avoid
 iOS focus zoom.
@@ -313,11 +337,10 @@ layout constraint. Repeated arbitrary values must become tokens.
 
 | Token | Value | Use |
 |---|---:|---|
-| `radius-sm` | 6px | Inputs, compact controls |
-| `radius-md` | 10px | Buttons, standard cards |
-| `radius-lg` | 16px | Product windows, dialogs |
-| `radius-xl` | 24px | Large marketing frame only |
-| `radius-full` | 9999px | Avatars and statuses |
+| `rounded-sm` | 6px | Compact marks |
+| `rounded-lg` | 10px | Inputs, menu rows |
+| `rounded-2xl` | 16px | Cards, dialogs, agent panels |
+| `rounded-full` | 9999px | Buttons, tabs, avatars, statuses |
 
 Do not use the same large radius everywhere. Radius communicates scale and
 containment.
@@ -358,7 +381,8 @@ Everything connects through content or the Flowline. No random floating fragment
 
 ### Buttons
 
-- Primary: flat `primary` fill, 10px radius, 44–48px marketing height
+- Pills. Primary: flat `primary` fill, 44px in the workspace, 48px for the main action
+- Compact 36px buttons are only for dense tables and toolbars with a pointer
 - Secondary: white/surface fill with border
 - Ghost: no fill; reserve for tertiary actions
 - Destructive: semantic error fill only for destructive confirmation
@@ -392,8 +416,13 @@ Everything connects through content or the Flowline. No random floating fragment
 ### Navigation
 
 - Marketing header is compact, translucent only when it overlaps content
-- Workspace sidebar uses a pale blue selected state in light mode
-- Active navigation uses both colour and a structural marker
+- Sidebar order: Home, then the chosen products grouped as Money, Agreements,
+  Client work and Operations, then All products, Settings and Help
+- Only chosen products and the open one are listed. The open product shows its
+  own pages beneath it
+- The menu uses plain product icons, never characters
+- Active navigation uses a filled row and `aria-current`
+- Mobile bar: Home, Money, Ivo, Cases, Products. The full menu stays in the top bar
 - Mobile navigation keeps primary CTA separate from navigation choices
 
 ---
@@ -414,9 +443,25 @@ Motion explains relationship and state. It does not decorate idle screens.
 - Move/reorder: ease-in-out
 - Animate opacity and transform; avoid layout-property animation
 - Stagger 30–50ms, capped at six items
-- Never run decorative motion forever
+- Never run decorative motion forever. One exception: the character of an agent
+  that is really processing something may move gently until it finishes
 - Respect `prefers-reduced-motion` in CSS and the Motion provider
 - The Flowline may draw once when it becomes visible; it must then stop
+
+---
+
+## 11a. The crew
+
+Ivo guides. Collectant, Negotiator and Reviewer each lead their own product.
+
+- One character leads a screen. The crew appears together only on Home and marketing
+- Never place a character inside a contract, invoice, proposal or client portal
+- Pose means status: working, asking, waiting, paid or done. The status is always
+  written next to it as well
+- Celebrate only after the person confirms the money in their bank
+- Agents speak in the first person, in short plain sentences, and only about
+  things in the record. Never show invented steps, a fake live log or progress
+- If a designed feature is not built, leave it out. Do not show a dead control
 
 ---
 
@@ -525,3 +570,8 @@ documents, payments and responsive interaction.
 | 20 Aug 2026 | Use Plus Jakarta Sans, Instrument Sans and IBM Plex Mono | Distinct brand silhouette plus readable financial UI |
 | 20 Aug 2026 | Allow marketing information architecture and copy changes | Remove generic repetition while preserving product truth |
 | 20 Aug 2026 | Implement homepage first, then migrate product surfaces | Establish quality in one vertical slice before scaling |
+| 23 Dec 2026 | Adopt the Stacked theme: cool ground, white 16px cards, pill buttons | Akshat approved the final design |
+| 23 Dec 2026 | Navy sidebar grouped by product category | The all-white layout felt unfinished |
+| 23 Dec 2026 | Add the crew with status poses | Makes it clear who is doing what, without decorating documents |
+| 23 Dec 2026 | Set money in Plus Jakarta Sans instead of mono | Amounts are the headline on most screens |
+| 23 Dec 2026 | Keep dark mode, adapted from the light design | It was not drawn, but people already use it |

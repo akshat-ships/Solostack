@@ -1,54 +1,71 @@
 "use client";
-import { createContext, useContext, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { createContext, useContext, useId, useState } from "react";
+import { Check, Copy, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { input, btn } from "./form";
 
 export const CopyCheck = createContext<null | (() => Promise<boolean>)>(null);
 
-export function Reply({ children }: { children: string }) {
+/** A message the person can change, then copy or open in WhatsApp. Nothing is sent from here. */
+export function Reply({
+  children,
+  label = "Draft. Check it before sharing",
+  whatsapp = false,
+}: {
+  children: string;
+  label?: string;
+  whatsapp?: boolean;
+}) {
   const verify = useContext(CopyCheck);
+  const field = useId();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
-  const [edited, setEdited] = useState<string>();
-  const copy = (edited ?? children).trim();
+  const [text, setText] = useState(children);
+  const copy = text.trim();
+
+  async function open() {
+    // The tab opens on the click itself, because browsers block one opened after a wait.
+    const tab = window.open("", "_blank");
+    if (!tab) return setStatus("Your browser blocked WhatsApp. Copy the message instead.");
+    tab.opener = null;
+    setBusy(true);
+    setStatus("");
+    let ok = false;
+    try {
+      ok = !verify || (await verify());
+    } finally {
+      setBusy(false);
+      if (!ok) tab.close();
+    }
+    if (!ok) return;
+    tab.location.href = "https://wa.me/?text=" + encodeURIComponent(copy);
+    setStatus("WhatsApp is open. Pick the chat and press send, then log it below.");
+  }
   return (
-    <div className="space-y-2 rounded-lg border bg-background p-4">
-      <p className="text-xs font-semibold">Draft · review before sharing</p>
-      {edited === undefined ? (
-        <p className="select-text text-base leading-6">{children}</p>
-      ) : (
-        <label className="block text-sm">
-          Edit on this device
-          <textarea
-            className={input + " py-2 mt-1"}
-            readOnly={busy}
-            rows={5}
-            maxLength={1200}
-            value={edited}
-            onChange={(e) => {
-              setStatus("");
-              setEdited(e.target.value);
-            }}
-          />
-        </label>
-      )}
+    <div className="space-y-3">
+      <label htmlFor={field} className="block text-sm font-semibold">
+        {label}
+      </label>
+      <textarea
+        id={field}
+        className="block w-full rounded-2xl rounded-bl-sm border border-input bg-background px-4 py-3 text-base leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        readOnly={busy}
+        rows={4}
+        maxLength={1200}
+        value={text}
+        onChange={(e) => {
+          setStatus("");
+          setText(e.target.value);
+        }}
+      />
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          disabled={busy}
-          variant="ghost"
-          className={btn}
-          onClick={() => {
-            setEdited(edited === undefined ? children : undefined);
-            setStatus("");
-          }}
-        >
-          {edited === undefined ? "Edit draft" : "Restore draft"}
-        </Button>
+        {whatsapp && (
+          <Button type="button" size="lg" disabled={!copy || busy} onClick={open}>
+            <MessageCircle /> Open in WhatsApp
+          </Button>
+        )}
         <Button
           variant="outline"
-          className={btn}
+          size="lg"
           type="button"
           disabled={!copy || busy}
           onClick={async (event) => {
@@ -70,9 +87,21 @@ export function Reply({ children }: { children: string }) {
           }}
         >
           {status === "Copied" ? <Check /> : <Copy />}
-          <span aria-live="polite">{busy ? "Checking…" : status || "Copy draft"}</span>
+          {busy ? "Checking…" : status === "Copied" ? "Copied" : "Copy"}
         </Button>
+        {text !== children && (
+          <Button type="button" size="lg" variant="ghost" disabled={busy} onClick={() => setText(children)}>
+            Undo my changes
+          </Button>
+        )}
       </div>
+      <p aria-live="polite" className="text-sm text-muted-foreground">
+        {status && status !== "Copied"
+          ? status
+          : whatsapp
+            ? "You press send in WhatsApp. Payment goes straight to your bank account."
+            : ""}
+      </p>
     </div>
   );
 }

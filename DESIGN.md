@@ -13,7 +13,8 @@ file is the fast orientation layer required before any visual work.
 
 ## Direction
 
-- **Name:** Calm Command
+- **Name:** Calm Command, Stacked theme (approved 23 December 2026)
+- **In one line:** White cards on a cool, quiet ground, beside a navy sidebar
 - **Memorable impression:** Calm, unmistakably blue, serious software that does
   not look machine-generated.
 - **Reference:** [Picktime — Smart Meetings Platform](https://dribbble.com/shots/25267926-Picktime-Smart-Meetings-Platform-SAAS), used for atmosphere and composition only.
@@ -25,19 +26,24 @@ file is the fast orientation layer required before any visual work.
 - **Primary:** `#2563EB`
 - **Deep blue:** `#173EA5`
 - **Periwinkle:** `#7186E8`
-- **Canvas:** `#F7F9FC`
-- **Ink:** `#111936`
-- **Border:** `#DCE2EE`
+- **Ground:** `#F1F4FB`
+- **Sidebar:** `#121A40`
+- **Ink:** `#10173A`
+- **Border:** `#DCE3F1`
+- **Crew:** Ivo blue, Collectant orange, Negotiator yellow, Reviewer green
 - **Display:** Plus Jakarta Sans Variable
 - **Body/UI:** Instrument Sans Variable
-- **Data:** IBM Plex Mono
+- **Money:** Plus Jakarta Sans 700, tabular
+- **IDs and tax codes:** IBM Plex Mono
 - **Spacing:** 4px base; spacious marketing, comfortable product, compact operations
 - **Layout:** Editorial 12-column marketing; disciplined product grid
 - **Motion:** Intentional, finite, transform/opacity only
-- **Radius:** 6 / 10 / 16 / 24 / full, each with a defined purpose
+- **Radius:** 6 compact, 10 inputs, 16 cards, pill buttons and tabs
 
 ## Non-negotiables
 
+- Blue means "press this". A product's colour stays in its icon and small marks
+- One character per screen, never inside a document. Never fake agent activity
 - Semantic colours only in components
 - Flat primary buttons, never gradient CTAs
 - Real product artifacts and credible data

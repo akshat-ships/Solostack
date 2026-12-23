@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
  * communicated nothing because everything had it.
  */
 const cardVariants = cva(
-  "rounded-lg border bg-card text-card-foreground",
+  "rounded-2xl border bg-card text-card-foreground",
   {
     variants: {
       elevation: {

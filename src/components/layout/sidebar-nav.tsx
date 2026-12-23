@@ -5,109 +5,115 @@ import Link from "next/link";
 import { useDealHash, navigateDeal } from "@/features/deals/use-deal-navigation";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { ProductGlyph } from "@/features/products/mark";
 import type { NavItem } from "@/constants/navigation";
 
 interface SidebarNavProps {
   items: NavItem[];
   collapsed?: boolean;
   onNavigate?: () => void;
-  /** When true, Pro badges are shown next to pro-required nav items. */
-  isFreePlan?: boolean;
 }
 
-export function SidebarNav({ items, collapsed, onNavigate, isFreePlan = false }: SidebarNavProps) {
+const DEAL_PAGES = ["/dashboard/collectant", "/dashboard/negotiator", "/dashboard/reviewer"];
+
+/** Menu rows on the navy sidebar. The open product lists its own pages below it. */
+export function SidebarNav({ items, collapsed, onNavigate }: SidebarNavProps) {
   const path = usePathname();
   const pathname = path === "/dashboard/deals" ? "/dashboard/collectant" : path;
   const hash = useDealHash();
   const target = pathname + hash;
-  const exact = items.find((i) => i.href === target);
+  const all = items.flatMap((i) => [i, ...(i.children ?? [])]);
   const matches = (href: string) =>
     pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
   // Only the most specific match lights up: on /dashboard/compliance/barter,
   // "Barter log" — not "Compliance" as well.
   const activeHref =
-    exact?.href ??
-    items
+    all.find((i) => i.href === target)?.href ??
+    all
       .map((i) => i.href)
       .filter(matches)
       .sort((a, b) => b.length - a.length)[0];
 
-  return (
-    <nav className={cn("flex flex-col gap-1", collapsed ? "px-1" : "px-2")}>
-      {items.map((item) => {
-        const isActive = item.href === activeHref;
-        const Icon = item.icon;
-        const showProBadge = isFreePlan && item.proRequired && !collapsed;
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            data-tour={item.href}
-            onClick={(event) => {
-              const [base, fragment] = item.href.split("#");
-              if (
-                base === pathname &&
-                ["/dashboard/collectant", "/dashboard/negotiator", "/dashboard/reviewer"].includes(
-                  base,
-                ) &&
-                !event.ctrlKey &&
-                !event.metaKey &&
-                !event.altKey &&
-                !event.shiftKey &&
-                event.button === 0
-              ) {
-                event.preventDefault();
-                navigateDeal(fragment === "add" ? "new" : (fragment ?? ""));
-              }
-              onNavigate?.();
-            }}
-            aria-label={item.title}
-            aria-current={isActive ? "page" : undefined}
-            className={cn(
-              "group relative flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium",
-              "transition-colors duration-150 ease-out",
-              "text-sidebar-foreground/75 hover:bg-sidebar-accent/80 hover:text-sidebar-foreground",
-              isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
-              collapsed && "justify-center px-0",
-            )}
-            title={collapsed ? item.title : undefined}
-          >
-            {/* Active indicator — glowing indigo-violet pill */}
-            {isActive && !collapsed && (
-              <span
-                aria-hidden
-                className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r-full bg-primary"
-              />
-            )}
-            {/* Active collapsed dot */}
-            {isActive && collapsed && (
-              <span
-                aria-hidden
-                className="absolute right-1 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-primary"
-              />
-            )}
+  function link(item: NavItem, nested = false) {
+    const current = item.href === activeHref;
+    // The product row stays filled while one of its own pages is open.
+    const filled = current || !!item.children?.some((c) => c.href === activeHref);
+    const Icon = item.icon;
+    return (
+      <Link
+        href={item.href}
+        data-tour={item.href}
+        onClick={(event) => {
+          const [base, fragment] = item.href.split("#");
+          if (
+            base === pathname &&
+            DEAL_PAGES.includes(base) &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey &&
+            !event.shiftKey &&
+            event.button === 0
+          ) {
+            event.preventDefault();
+            navigateDeal(fragment === "add" ? "new" : (fragment ?? ""));
+          }
+          onNavigate?.();
+        }}
+        aria-label={item.title}
+        aria-current={current ? "page" : undefined}
+        title={collapsed ? item.title : undefined}
+        className={cn(
+          "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors md:min-h-10",
+          "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-accent-foreground",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          nested && "md:min-h-9",
+          filled && !nested && "bg-sidebar-accent text-sidebar-accent-foreground",
+          current && nested && "font-semibold text-sidebar-accent-foreground",
+          collapsed && "justify-center px-0",
+        )}
+      >
+        {!nested &&
+          (item.product ? (
+            <ProductGlyph product={item.product} />
+          ) : (
             <Icon
               className={cn(
-                "h-5 w-5 shrink-0 transition-all duration-150",
-                isActive
-                  ? "text-primary"
-                  : "text-sidebar-foreground/50 group-hover:text-sidebar-foreground/90",
+                "size-5 shrink-0",
+                item.href === "/dashboard" ? "text-category-work" : "text-sidebar-muted",
               )}
             />
-            {!collapsed && <span className="truncate">{item.title}</span>}
-            {!collapsed && item.badge && !showProBadge ? (
-              <span className="ml-auto rounded-lg bg-primary/15 px-1.5 py-0.5 text-micro font-semibold text-primary">
-                {item.badge}
-              </span>
-            ) : null}
-            {showProBadge && (
-              <span className="ml-auto text-micro font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/35">
-                Pro
-              </span>
+          ))}
+        {!collapsed && <span className="truncate">{item.title}</span>}
+        {!collapsed && item.badge ? (
+          <span
+            className={cn(
+              "ml-auto rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+              filled
+                ? "bg-sidebar-accent-foreground text-sidebar"
+                : "bg-sidebar-accent text-sidebar-accent-foreground",
             )}
-          </Link>
-        );
-      })}
-    </nav>
+          >
+            {item.badge}
+          </span>
+        ) : null}
+      </Link>
+    );
+  }
+
+  return (
+    <ul className="space-y-0.5">
+      {items.map((item) => (
+        <li key={item.href}>
+          {link(item)}
+          {!collapsed && !!item.children?.length && (
+            <ul className="my-1 ml-5 border-l border-sidebar-border pl-2">
+              {item.children.map((child) => (
+                <li key={child.href}>{link(child, true)}</li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

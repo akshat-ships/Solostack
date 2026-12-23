@@ -19,7 +19,7 @@ test("deal navigation restores only records in the loaded workspace", () => {
 });
 
 test("product sections round-trip without unlocking restricted imports or foreign deals", () => {
-  for (const view of ["cases", "today", "waiting", "settled", "terms", "outcomes", "products"])
+  for (const view of ["cases", "today", "waiting", "settled", "terms", "outcomes", "limits", "products"])
     assert.equal(selectedView(dealHash(view), [], false, false), view);
   assert.equal(selectedView("#cases/foreign", [], false, false), "");
   assert.equal(selectedView("#import", [], false, false), "");
