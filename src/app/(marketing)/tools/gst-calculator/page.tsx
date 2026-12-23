@@ -24,18 +24,17 @@ export default function GstCalculatorPage() {
   return (
     <>
       <ToolHero
-        eyebrow={meta.eyebrow}
         title={meta.title}
         tagline={meta.tagline}
       />
-      <Section size="default" className="pb-10">
+      <Section size="default" className="pb-14 pt-8 sm:pt-8 sm:pb-16">
         <Reveal>
           <GstCalculator />
         </Reveal>
       </Section>
       <ToolFooter
         toolSlug={meta.slug}
-        ctaHeadline="Ready to send an invoice?"
+        ctaHeadline="Put it on an invoice"
         ctaSubheadline="Create an invoice with your line items, tax breakdown and payment terms."
       />
     </>

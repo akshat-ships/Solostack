@@ -26,33 +26,33 @@ export interface ToolMeta {
 export const TOOLS: readonly ToolMeta[] = [
   {
     slug: "freelance-rate-calculator",
-    title: "Freelance hourly rate calculator",
+    title: "What should I charge an hour?",
     tagline:
-      "Reverse-engineer the hourly rate you need from your target take-home income.",
+      "Change any number. No sign up, nothing saved.",
     eyebrow: "Pricing",
     icon: "Calculator",
     helps:
-      "Stop guessing your rate. Plug in income, expenses, and realistic billable hours — get the number.",
+      "From what you want to take home, your costs and the hours you can really bill.",
   },
   {
     slug: "gst-calculator",
-    title: "GST calculator (India)",
+    title: "How much GST do I add?",
     tagline:
-      "Compute CGST + SGST or IGST split for any invoice amount, inclusive or exclusive.",
+      "Type a price and pick a rate.",
     eyebrow: "Tax",
     icon: "FileText",
     helps:
-      "Built for Indian freelancers: handles place-of-supply (intra-state vs inter-state) and reverse calculation.",
+      "Add it to a price or take it out of one, and see how it splits.",
   },
   {
     slug: "late-payment-interest-calculator",
-    title: "Late payment interest calculator",
+    title: "What is late payment costing me?",
     tagline:
-      "Estimate interest on an overdue balance using your own rate and dates.",
+      "Use the late fee in your own agreement.",
     eyebrow: "Recovery",
     icon: "Clock",
     helps:
-      "Compare simple and monthly compound interest. Keep the original balance separate.",
+      "Turn days late into rupees, using the rate in your own agreement.",
   },
 ] as const;
 

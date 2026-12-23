@@ -71,14 +71,14 @@ export function GstCalculator() {
   );
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1.1fr_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
       {/* --- Inputs ------------------------------------------------------ */}
-      <div className="rounded-2xl border bg-card p-6 shadow-sm sm:p-7">
-        <h3 className="text-base font-semibold">Invoice details</h3>
+      <div className="rounded-band border p-6 sm:p-8">
+        <h2 className="font-sans text-lg font-semibold tracking-normal">Invoice details</h2>
 
         <div className="mt-6 space-y-5">
           <label className="block">
-            <span className="text-sm font-medium">
+            <span className="text-base font-semibold">
               Amount {mode === "exclusive" ? "(before GST)" : "(total including GST)"}
             </span>
             <div className="mt-1.5 flex items-center gap-2">
@@ -90,22 +90,22 @@ export function GstCalculator() {
                 step={500}
                 min={0}
                 onChange={(e) => setAmount(Number(e.target.value) || 0)}
-                className="h-9 w-full rounded-lg border bg-background px-3 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className="h-12 w-full rounded-lg border border-input bg-background px-4 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40"
               />
             </div>
           </label>
 
           <div>
-            <span className="text-sm font-medium">GST rate</span>
+            <span className="text-base font-semibold">GST rate</span>
             <div className="mt-1.5 grid grid-cols-4 gap-2">
               {SLABS.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setRate(s)}
-                  className={`h-9 rounded-lg border text-sm font-medium transition ${
+                  className={`h-12 rounded-lg border text-sm font-medium transition ${
                     rate === s
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-foreground bg-foreground text-background"
                       : "bg-background hover:bg-muted"
                   }`}
                 >
@@ -113,7 +113,7 @@ export function GstCalculator() {
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="mt-2 text-sm text-muted-foreground">
               Most freelance services fall under 18%. Verify your HSN/SAC code.
             </p>
           </div>
@@ -141,8 +141,8 @@ export function GstCalculator() {
       </div>
 
       {/* --- Result ------------------------------------------------------ */}
-      <div className="rounded-2xl border bg-gradient-to-br from-primary/[0.04] via-background to-indigo-500/[0.03] p-6 shadow-sm sm:p-7">
-        <h3 className="text-base font-semibold">Breakdown</h3>
+      <div className="rounded-band bg-muted p-6 sm:p-8">
+        <h2 className="font-sans text-lg font-semibold tracking-normal">Breakdown</h2>
 
         <dl className="mt-6 space-y-3 text-sm">
           <Row label="Taxable amount (base)" value={r.base} bold={false} />
@@ -166,7 +166,7 @@ export function GstCalculator() {
           toolSlug="gst-calculator"
         />
 
-        <div className="mt-4 rounded-lg border bg-background/60 p-4 text-xs leading-relaxed text-muted-foreground">
+        <div className="mt-4 rounded-lg border border-input bg-background/60 p-4 text-sm leading-relaxed text-muted-foreground">
           <p className="font-medium text-foreground">Heads up</p>
           <p className="mt-1.5">
             GST applies once you cross{" "}
@@ -216,16 +216,16 @@ function ToggleGroup<T extends string>({
 }) {
   return (
     <div>
-      <span className="text-sm font-medium">{label}</span>
+      <span className="text-base font-semibold">{label}</span>
       <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
         {options.map((o) => (
           <button
             key={o.id}
             type="button"
             onClick={() => onChange(o.id)}
-            className={`h-9 rounded-lg border px-3 text-sm font-medium transition ${
+            className={`h-12 rounded-lg border px-3 text-sm font-medium transition ${
               value === o.id
-                ? "border-primary bg-primary text-primary-foreground"
+                ? "border-foreground bg-foreground text-background"
                 : "bg-background hover:bg-muted"
             }`}
           >

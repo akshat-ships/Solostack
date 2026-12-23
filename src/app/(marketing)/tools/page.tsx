@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Calculator, FileText, Clock, Sparkles } from "lucide-react";
-import { Section } from "@/components/marketing/section";
-import { PageHero } from "@/components/marketing/page-hero";
-import { Reveal, StaggerItem, StaggerReveal } from "@/components/marketing/motion";
-import { TOOLS, type ToolMeta } from "@/features/tools/types";
+import { Calculator, Clock, FileText } from "lucide-react";
+import { CrewBand, SiteHeader, SitePage } from "@/components/marketing/site";
+import { TOOLS } from "@/features/tools/types";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -22,98 +20,47 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-static";
 
-const ICONS = {
-  Calculator,
-  FileText,
-  Clock,
-} as const;
+const ICONS = { Calculator, FileText, Clock } as const;
 
 export default function ToolsIndexPage() {
   return (
-    <>
-      <PageHero
-        eyebrow="Free tools"
-        title="Plan a quote, invoice or follow-up."
-        subtitle="Estimate your hourly rate, split GST or review an overdue balance."
-      >
-        <p className="text-xs font-medium text-muted-foreground/80">
-          100% free · No account needed · Works on mobile
-        </p>
-      </PageHero>
-
-      <Section size="ultra">
-        <StaggerReveal className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {TOOLS.map((t) => (
-            <StaggerItem key={t.slug} className="h-full">
-              <ToolCard tool={t} />
-            </StaggerItem>
-          ))}
-        </StaggerReveal>
-
-        {/* Product cross-sell */}
-        <Reveal className="mt-8">
-          <div className="flex flex-col items-center justify-between gap-5 rounded-2xl border border-primary/15 bg-primary/[0.03] px-7 py-8 text-center lg:flex-row lg:text-left">
-            <div className="flex items-start gap-4">
-              <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary sm:flex">
-                <Sparkles className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="font-display text-lg font-semibold tracking-tight text-foreground">
-                  Ready to work with a client?
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Compare an offer in Negotiator, prepare an invoice or track an unpaid project in Collectant.
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/products"
-              data-cta="tools_index_products"
-              className="btn-gradient inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border-0 px-6 text-sm font-semibold text-primary-foreground"
-            >
-              Explore products <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </Reveal>
-
-        <Reveal>
-          <p className="mt-10 text-center text-sm text-muted-foreground">
-            Want a calculator that doesn&rsquo;t exist yet?{" "}
-            <Link
-              href="/contact"
-              className="font-medium text-foreground underline underline-offset-4 hover:opacity-80"
-            >
-              Tell us
-            </Link>{" "}
-            &mdash; we ship the most-requested ones first.
-          </p>
-        </Reveal>
-      </Section>
-    </>
-  );
-}
-
-function ToolCard({ tool }: { tool: ToolMeta }) {
-  const Icon = ICONS[tool.icon];
-  return (
-    <Link
-      href={`/tools/${tool.slug}`}
-      data-cta={`tools_index_${tool.slug}`}
-      className="group flex h-full flex-col rounded-2xl border bg-card p-7 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-lg hover:shadow-primary/[0.05]"
-    >
-      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-        <Icon className="h-5 w-5" />
-      </span>
-      <h3 className="mt-4 font-display text-lg font-semibold tracking-tight">
-        {tool.title}
-      </h3>
-      <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
-        {tool.helps}
-      </p>
-      <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-        Open calculator
-        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-      </span>
-    </Link>
+    <SitePage>
+      <div className="space-y-9">
+        <SiteHeader title="Small sums, done for you" lead="No sign up. Nothing is saved." />
+        <ul className="grid gap-4 md:grid-cols-3">
+          {TOOLS.map((tool) => {
+            const Icon = ICONS[tool.icon];
+            return (
+              <li key={tool.slug}>
+                <Link
+                  href={"/tools/" + tool.slug}
+                  data-cta={"tools_index_" + tool.slug}
+                  className="flex h-full flex-col gap-2.5 rounded-tile border p-6 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Icon
+                    className={
+                      "size-7 " +
+                      (tool.eyebrow === "Pricing" ? "text-category-operations" : "text-category-money")
+                    }
+                    aria-hidden
+                  />
+                  <h2 className="font-sans text-lg font-semibold tracking-normal">{tool.title}</h2>
+                  <p className="flex-1 text-muted-foreground">{tool.helps}</p>
+                  <span className="font-semibold text-info-strong">Open it</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <CrewBand
+        pose="collectant-work"
+        title="Numbers done. Now the message."
+        text="Collectant prepares the follow-up and shows it to you first."
+        href="/demo"
+        cta="Try a sample case"
+        track="tools_index_demo"
+      />
+    </SitePage>
   );
 }

@@ -24,11 +24,10 @@ export default function FreelanceRateCalculatorPage() {
   return (
     <>
       <ToolHero
-        eyebrow={meta.eyebrow}
         title={meta.title}
         tagline={meta.tagline}
       />
-      <Section size="default" className="pb-10">
+      <Section size="default" className="pb-14 pt-8 sm:pt-8 sm:pb-16">
         <Reveal>
           <FreelanceRateCalculator />
         </Reveal>

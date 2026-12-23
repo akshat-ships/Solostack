@@ -18,14 +18,14 @@ export function LatePaymentCalculator() {
   const result = estimateInterest(principal, rate, dueDate, asOfDate, mode);
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1.1fr_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
       {/* --- Inputs ------------------------------------------------------ */}
-      <div className="min-w-0 rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
-        <h3 className="text-base font-semibold">Invoice details</h3>
+      <div className="min-w-0 rounded-band border p-5 sm:p-8">
+        <h2 className="font-sans text-lg font-semibold tracking-normal">Invoice details</h2>
 
         <div className="mt-6 space-y-5">
           <label className="block">
-            <span className="text-sm font-medium">Outstanding invoice amount</span>
+            <span className="text-base font-semibold">Outstanding invoice amount</span>
             <div className="mt-1.5 flex items-center gap-2">
               <span className="text-sm text-muted-foreground">₹</span>
               <input
@@ -35,33 +35,33 @@ export function LatePaymentCalculator() {
                 step="0.01"
                 min={0}
                 onChange={(e) => setPrincipal(e.target.value)}
-                className="h-11 min-w-0 w-full rounded-lg border bg-background px-3 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className="h-12 min-w-0 w-full rounded-lg border border-input bg-background px-3 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40"
               />
             </div>
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Invoice due date</span>
+            <span className="text-base font-semibold">Invoice due date</span>
             <input
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="mt-1.5 h-11 min-w-0 w-full rounded-lg border bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="mt-1.5 h-12 min-w-0 w-full rounded-lg border border-input bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-primary/40"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Calculate interest as of</span>
+            <span className="text-base font-semibold">Calculate interest as of</span>
             <input
               type="date"
               value={asOfDate}
               onChange={(e) => setAsOfDate(e.target.value)}
-              className="mt-1.5 h-11 min-w-0 w-full rounded-lg border bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="mt-1.5 h-12 min-w-0 w-full rounded-lg border border-input bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-primary/40"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Annual interest rate (%)</span>
+            <span className="text-base font-semibold">Annual interest rate (%)</span>
             <input
               type="number"
               min={0}
@@ -69,15 +69,15 @@ export function LatePaymentCalculator() {
               inputMode="decimal"
               value={rate}
               onChange={(e) => setRate(e.target.value)}
-              className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-base tabular-nums focus:ring-2 focus:ring-primary/40"
+              className="mt-1.5 h-12 w-full rounded-lg border border-input bg-background px-3 text-base tabular-nums focus:ring-2 focus:ring-primary/40"
             />
-            <span className="mt-1.5 block text-xs text-muted-foreground">
+            <span className="mt-1.5 block text-sm text-muted-foreground">
               Use the rate in your agreement. Leave it at zero if you’re unsure.
             </span>
           </label>
 
           <fieldset>
-            <legend className="text-sm font-medium">Interest type</legend>
+            <legend className="text-base font-semibold">Interest type</legend>
             <div className="mt-1.5 grid grid-cols-2 gap-2">
               {(["compound", "simple"] as const).map((m) => (
                 <button
@@ -85,9 +85,9 @@ export function LatePaymentCalculator() {
                   type="button"
                   aria-pressed={mode === m}
                   onClick={() => setMode(m)}
-                  className={`h-11 rounded-lg border text-sm font-medium capitalize transition ${
+                  className={`h-12 rounded-lg border text-sm font-medium capitalize transition ${
                     mode === m
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-foreground bg-foreground text-background"
                       : "bg-background hover:bg-muted"
                   }`}
                 >
@@ -95,7 +95,7 @@ export function LatePaymentCalculator() {
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 text-xs text-muted-foreground">
+            <p className="mt-1.5 text-sm text-muted-foreground">
               {mode === "compound"
                 ? "Monthly compounding uses an average month of 30.4375 days, including fractional months."
                 : "Simple interest uses a 365-day year."}
@@ -104,8 +104,8 @@ export function LatePaymentCalculator() {
         </div>
       </div>
 
-      <section className="min-w-0 rounded-2xl border bg-card p-5 sm:p-7" aria-live="polite">
-        <h3 className="text-base font-semibold">Estimated interest</h3>
+      <section className="min-w-0 rounded-band bg-muted p-5 sm:p-8" aria-live="polite">
+        <h2 className="font-sans text-lg font-semibold tracking-normal">Estimated interest</h2>
         {result.error ? (
           <p className="mt-4 text-sm text-destructive">{result.error}</p>
         ) : (

@@ -6,18 +6,18 @@ import { cn } from "@/lib/utils";
 
 const SIZE_CLASSES = {
   /** Readable prose and text-led sections. */
-  default: "max-w-7xl",
+  default: "max-w-[1240px]",
   /** Visual-heavy sections — documents, tables, mockups. */
-  wide: "max-w-[1400px]",
+  wide: "max-w-[1240px]",
   /** Cinematic / full-bleed compositions. */
-  ultra: "max-w-[1440px]",
+  ultra: "max-w-[1240px]",
   /** No max width; the caller handles it. */
   full: "max-w-none",
 } as const;
 
-const HORIZONTAL_PADDING = "px-5 sm:px-8 lg:px-10 xl:px-14 2xl:px-20";
+const HORIZONTAL_PADDING = "px-5";
 
-const VERTICAL_PADDING = "py-20 sm:py-24 lg:py-28 xl:py-[120px]";
+const VERTICAL_PADDING = "py-10 sm:py-12";
 
 export function Section({
   children,

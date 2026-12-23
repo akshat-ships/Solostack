@@ -10,7 +10,7 @@ export function ComparisonWorksheet({ name, checks }: { name: string; checks: Ch
   const manual = reviewed.filter((c) => answers[c.title] === "manual");
   const missing = reviewed.filter((c) => answers[c.title] === "missing");
   return (
-    <section className="mt-10 overflow-hidden rounded-2xl border bg-card">
+    <section className="overflow-hidden rounded-band border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b p-5 sm:p-7">
         <div>
           <h2 className="font-display text-xl font-semibold">Payment follow-up checklist</h2>
@@ -34,7 +34,7 @@ export function ComparisonWorksheet({ name, checks }: { name: string; checks: Ch
             className="grid items-center gap-5 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_14rem_12rem] lg:gap-10"
           >
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 font-mono text-sm text-primary" aria-hidden>
+              <span className="mt-0.5 text-sm font-semibold text-primary" aria-hidden>
                 {String(i + 1).padStart(2, "0")}
               </span>
               <div>
@@ -49,7 +49,7 @@ export function ComparisonWorksheet({ name, checks }: { name: string; checks: Ch
               ].map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-xs text-muted-foreground">{label}</dt>
-                  <dd className="mt-1 font-mono text-base font-medium">{value}</dd>
+                  <dd className="mt-1 text-base tabular-nums font-medium">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -84,7 +84,7 @@ export function ComparisonWorksheet({ name, checks }: { name: string; checks: Ch
           </p>
         )}
         {(missing[0] ?? manual[0]) && (
-          <p>Try this step in the demo next — {(missing[0] ?? manual[0]).title.toLowerCase()}.</p>
+          <p>Try this step in the sample case next: {(missing[0] ?? manual[0]).title.toLowerCase()}.</p>
         )}
       </div>
     </section>

@@ -1,115 +1,78 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ProsePage } from "@/components/marketing/prose-page";
+import { CrewBand, SiteHeader, SitePage, siteHeading } from "@/components/marketing/site";
+import { Crew } from "@/features/crew/crew";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "About Stackivo · The freelance business OS for India",
+  title: "About Stackivo",
   description:
-    "Stackivo is built for Indian freelancers — GST invoicing, contracts, projects, time tracking, and revenue analytics in one workspace. Learn what we believe and where we're going.",
+    "A small team in India building tools for finding work, agreeing it, doing it and being paid.",
   alternates: { canonical: "/about" },
   openGraph: {
     title: "About Stackivo",
     description:
-      "GST invoicing, contracts, projects, time tracking, and revenue analytics built for Indian freelancers.",
+      "Tools for finding work, agreeing it, doing it and being paid.",
     url: `${siteConfig.url}/about`,
   },
 };
 
 export const dynamic = "force-static";
 
+const beliefs = [
+  ["India first", "Rupees, UPI, GST and the way work is agreed here, from the start."],
+  ["You decide", "Agents prepare. You approve. Nothing reaches your client without you."],
+  ["Your money is yours", "Clients pay your bank directly. We never hold it."],
+  ["Your data is yours", "Each workspace is kept apart, and you can close your account whenever you like."],
+  ["Say what we can’t do", "Some clients won’t pay. We’d rather tell you early."],
+];
+
 export default function AboutPage() {
   return (
-    <ProsePage
-      title="About Stackivo"
-      lead="We&rsquo;re building the operating system Indian freelancers actually deserve. India-first, freelancer-first, free-to-start."
-    >
-      <h2>Why Stackivo exists</h2>
-      <p>
-        Indian freelancers stitch together five tools to run a one-person
-        business: a US-built invoicing app that pretends GST doesn&rsquo;t
-        exist, a separate contracts tool, a separate time tracker, a
-        spreadsheet for revenue, and an inbox full of late-payment chases.
-      </p>
-      <p>
-        We&rsquo;ve felt this pain ourselves. Stackivo exists to collapse all
-        of it into one calm workspace — designed first for freelancers in
-        India, with GST, place-of-supply, and INR pricing baked in from day
-        zero.
-      </p>
-
-      <h2>What we believe</h2>
-
-      <h3>India-first, not India-also</h3>
-      <p>
-        Most freelance SaaS treats India as an afterthought. We treat it as
-        the home market: CGST/SGST/IGST split correctly, GSTIN validation,
-        ₹ everywhere, and pricing that respects Indian purchasing power.
-      </p>
-
-      <h3>Early access should be useful</h3>
-      <p>
-        Early community members get every workflow — invoices, contracts,
-        projects, time, Pulse, and Ivo — without an upgrade prompt. That lets
-        us learn from real businesses before pricing returns.
-      </p>
-
-      <h3>Your data is yours</h3>
-      <p>
-        Every workspace is isolated through Supabase row-level security
-        policies — no other user can ever read your data. You can export
-        everything as JSON at any time, and we&rsquo;ll never hold your
-        records hostage if you cancel.
-      </p>
-
-      <h3>We build in the open</h3>
-      <p>
-        Our roadmap is public. The features that ship are the ones our
-        users ask for. If something breaks, we&rsquo;d rather you tell us
-        than churn quietly.
-      </p>
-
-      <h2>The team</h2>
-      <p>
-        Stackivo is a small team working from India. We answer support
-        ourselves — there&rsquo;s no offshore tier-one queue between you
-        and the people who built the product.
-      </p>
-      <p>
-        Reach us by{" "}
-        <Link href="/contact">live chat or email on the contact page</Link>,
-        or follow along on{" "}
-        <a
-          href={siteConfig.links.twitter}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Twitter
-        </a>
-        .
-      </p>
-
-      <h2>Where we&rsquo;re going</h2>
-      <ul>
-        <li>
-          Deeper GST tooling — input tax credit tracking, GSTR-1 export,
-          composition-scheme support
-        </li>
-        <li>
-          Native e-signature and stamp-paper integration for Indian
-          contracts
-        </li>
-        <li>UPI / bank-statement matching for automatic payment reconciliation</li>
-        <li>A WhatsApp channel for sending and receiving invoices</li>
-        <li>API access for power users and tiny teams</li>
-      </ul>
-
-      <h2>Get involved</h2>
-      <p>
-        The best way to shape Stackivo&rsquo;s next year is to{" "}
-        <Link href="/community">join the early community</Link> and tell us what
-        worked and what didn&rsquo;t. We read every reply.
-      </p>
-    </ProsePage>
+    <SitePage>
+      <section className="grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
+        <SiteHeader
+          title="Good work deserves to be paid for"
+          lead="We’re a small team in India building the tools we wished we had: for finding work, agreeing it, doing it and being paid."
+        />
+        <Crew
+          pose="crew"
+          alt="Negotiator, Ivo, Collectant and Reviewer"
+          className="h-auto w-full max-w-[520px] justify-self-center"
+        />
+      </section>
+      <section className="grid gap-6 lg:grid-cols-[1fr_2fr] lg:gap-12">
+        <h2 className={siteHeading}>Why we changed direction</h2>
+        <div className="max-w-[680px] space-y-4 text-lg">
+          <p>
+            Stackivo began as one big workspace for freelancers. Then we asked people what hurt most. They
+            didn’t say invoices or project boards. They said clients who pay late, or not at all, and the
+            hours spent chasing them.
+          </p>
+          <p>
+            So we started again from that problem. Collectant came first. The other products grew around
+            it, each small enough to use alone.
+          </p>
+        </div>
+      </section>
+      <section className="space-y-6">
+        <h2 className={siteHeading}>What we believe</h2>
+        <dl className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+          {beliefs.map(([title, text]) => (
+            <div key={title} className="border-t py-5">
+              <dt className="text-lg font-semibold">{title}</dt>
+              <dd className="mt-1.5 text-muted-foreground">{text}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <CrewBand
+        pose="ivo-wave"
+        title="Help us build it"
+        text="Early members talk to the people making it."
+        href="/community"
+        cta="Join early access"
+        track="about_community"
+      />
+    </SitePage>
   );
 }

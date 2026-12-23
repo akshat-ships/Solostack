@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
-import { StackivoLogo } from "@/components/brand/stackivo-logo";
+import { StackivoLogo, StackivoMark, StackivoWordmark } from "@/components/brand/stackivo-logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { marketingTarget, productEntry } from "@/features/products/destination";
@@ -47,8 +47,9 @@ export function MarketingHeader({ authState }: { authState: MarketingAuthState }
       )}
     >
       <div className="relative mx-auto flex h-20 w-full max-w-[1240px] items-center px-5">
-        <Link href="/" aria-label="Stackivo home" className="flex shrink-0 items-center gap-2">
-          <StackivoLogo />
+        <Link href="/" aria-label="Stackivo home" className="flex shrink-0 items-center gap-2.5">
+          <StackivoMark className="size-9" />
+          <StackivoWordmark className="text-xl" />
         </Link>
 
         <nav

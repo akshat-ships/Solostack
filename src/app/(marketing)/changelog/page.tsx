@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { ProsePage } from "@/components/marketing/prose-page";
+import { CrewBand, SiteHeader, SitePage } from "@/components/marketing/site";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -41,17 +39,8 @@ const ENTRIES: Entry[] = [
     items: [
       {
         tag: "shipped",
-        text: "Founder console (`/admin`) v1 — revenue snapshot, user management, audit log.",
+        text: "Live chat and tickets, answered in the app and by email",
       },
-      {
-        tag: "shipped",
-        text: "Built-in live chat + ticketing — first-party support, replies in-app and by email.",
-      },
-      {
-        tag: "added",
-        text: "30-day money-back guarantee + risk-reversal strip on /pricing.",
-      },
-      { tag: "added", text: "Heatmaps + session replay (Microsoft Clarity)." },
     ],
   },
   {
@@ -59,82 +48,79 @@ const ENTRIES: Entry[] = [
     items: [
       {
         tag: "shipped",
-        text: "Automated email delivery via Brevo: invoice sent / paid / overdue notifications.",
+        text: "Emails when an invoice is sent, paid or late",
       },
-      { tag: "improved", text: "Dashboard performance — 40% faster initial paint." },
-      { tag: "fixed", text: "GST place-of-supply rules for inter-state invoices." },
+      { tag: "improved", text: "The dashboard opens faster" },
+      { tag: "fixed", text: "GST for clients in another state" },
     ],
   },
   {
     date: "2026-04-25",
     items: [
-      { tag: "shipped", text: "Pulse analytics — revenue, top clients, time analytics." },
-      { tag: "shipped", text: "Razorpay subscription billing (Pro plan)." },
+      { tag: "shipped", text: "Pulse: revenue, top clients and time" },
     ],
   },
 ];
 
-const TAG_STYLES: Record<Entry["items"][number]["tag"], string> = {
-  shipped:
-    "bg-success-subtle text-success-strong border-success-subtle",
-  added: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
-  improved:
-    "bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/30",
-  fixed:
-    "bg-warning-subtle text-warning-strong border-warning-subtle",
+const LABELS: Record<Entry["items"][number]["tag"], string> = {
+  shipped: "New",
+  added: "New",
+  improved: "Better",
+  fixed: "Fixed",
 };
 
 export default function ChangelogPage() {
   return (
-    <ProsePage
-      title="What&rsquo;s new"
-      lead={
-        <>
-          Every feature, fix, and improvement we ship. We build in the open
-          &mdash; the roadmap follows the messages our users send us.
-        </>
-      }
-    >
-      <p>
-        Want a feature?{" "}
-        <Link href="/contact">
-          Tell us <ArrowRight className="inline h-3 w-3" />
-        </Link>
-      </p>
-
-      <div className="not-prose space-y-10">
-        {ENTRIES.map((entry) => (
-          <section key={entry.date}>
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              {formatDate(entry.date)}
-            </h2>
-            <ul className="mt-3 space-y-2">
-              {entry.items.map((item, i) => (
-                <li
-                  key={`${entry.date}-${i}`}
-                  className="flex items-start gap-3 text-sm leading-7"
-                >
-                  <span
-                    className={`mt-1 inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-micro font-semibold uppercase tracking-wider ${TAG_STYLES[item.tag]}`}
-                  >
-                    {item.tag}
-                  </span>
-                  <span className="text-foreground">{item.text}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+    <SitePage>
+      <div className="space-y-9">
+        <SiteHeader title="What’s new" lead="The changes you’ll notice, newest first." />
+        <div className="max-w-[860px]">
+          {ENTRIES.map((entry) => (
+            <section
+              key={entry.date}
+              className="grid gap-x-10 gap-y-3 border-t py-7 sm:grid-cols-[170px_1fr]"
+            >
+              <h2 className="font-sans text-base font-semibold tracking-normal">
+                {formatDate(entry.date)}
+              </h2>
+              <ul className="space-y-3.5">
+                {entry.items.map((item) => (
+                  <li key={item.text} className="flex items-start gap-3.5">
+                    <span
+                      className={
+                        "w-16 shrink-0 rounded-full py-1 text-center text-xs font-semibold " +
+                        (LABELS[item.tag] === "New"
+                          ? "bg-success-subtle text-success-strong"
+                          : "bg-muted text-muted-foreground")
+                      }
+                    >
+                      {LABELS[item.tag]}
+                    </span>
+                    {item.text}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       </div>
-    </ProsePage>
+      <CrewBand
+        pose="ivo-think"
+        title="Missing something?"
+        text="Tell us what would help. We read every message."
+        href="/contact"
+        cta="Contact us"
+        track="changelog_contact"
+      />
+    </SitePage>
   );
 }
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
+    day: "numeric",
+    month: "long",
     year: "numeric",
   });
 }

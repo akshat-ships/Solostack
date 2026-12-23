@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BookOpen, Calendar } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { ProsePage } from "@/components/marketing/prose-page";
-import { Section } from "@/components/marketing/section";
-import { Reveal } from "@/components/marketing/motion";
-import { Button } from "@/components/ui/button";
+import { CrewBand, siteLink } from "@/components/marketing/site";
 import { NewsletterForm } from "@/components/marketing/newsletter-form";
 import { POSTS, getPostBySlug } from "@/features/blog/posts";
 import { siteConfig } from "@/config/site";
@@ -64,18 +62,15 @@ export default async function BlogPostPage({
       <ProsePage
         title={post.title}
         eyebrow={
-          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-micro font-semibold uppercase tracking-wider text-primary">
-              <BookOpen className="h-3 w-3" />
-              {post.category}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar className="h-3 w-3" />
-              {formatDate(post.publishedAt)}
-            </span>
-            <span>·</span>
-            <span>{post.readingMinutes} min read</span>
-          </span>
+          <div>
+            <Link href="/blog" className={siteLink}>
+              Blog
+            </Link>
+            <p className="mt-1 text-muted-foreground">
+              {post.category.replace("&", "and")}, {formatDate(post.publishedAt)}, {post.readingMinutes}{" "}
+              min read
+            </p>
+          </div>
         }
       >
         {post.body}
@@ -119,85 +114,44 @@ export default async function BlogPostPage({
         />
       </ProsePage>
 
-      {/* Closing CTA + newsletter + next-post nav */}
-      <Section size="default" className="pb-8">
-        <Reveal>
-          <div className="mx-auto max-w-3xl overflow-hidden rounded-2xl border bg-card p-8 text-center shadow-sm sm:p-10">
-            <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
-              Still waiting for a client to pay?
-            </h2>
-            <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              Track what’s overdue, review your next message and record payments as they arrive.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Button asChild size="lg" className="h-11">
-                <Link href="/products/collectant" data-cta={`blog_${post.slug}_collectant`}>
-                  Explore Collectant <ArrowRight className="ml-1 h-4 w-4" />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="h-11">
-                <Link href="/products" data-cta={`blog_${post.slug}_products`}>
-                  All products
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </Reveal>
-      </Section>
-
-      <Section size="default" className="pb-16">
-        <Reveal>
-          <div className="mx-auto max-w-xl rounded-lg border bg-muted/20 p-6 text-center">
-            <p className="text-sm font-medium">
-              Get one practical tip a month.
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              India-specific freelancing &mdash; pricing, GST, cashflow. No spam.
-            </p>
-            <div className="mt-4 flex justify-center">
-              <NewsletterForm
-                source={`blog_post_${post.slug}`}
-                ctaLabel="Subscribe"
-                successLabel="Subscribed. Talk soon."
-              />
-            </div>
-          </div>
-        </Reveal>
-      </Section>
-
-      {/* Next / back navigation */}
-      <Section size="default" className="pb-24">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-4">
-          <Link
-            href="/blog"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            All posts
-          </Link>
-          {next ? (
-            <Link
-              href={`/blog/${next.slug}`}
-              className="group inline-flex max-w-md flex-col items-end rounded-lg border bg-card p-3 text-right shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <span className="text-micro uppercase tracking-wider text-muted-foreground">
-                Read next
-              </span>
-              <span className="mt-0.5 text-sm font-semibold transition group-hover:text-primary">
-                {next.title} <ArrowRight className="ml-0.5 inline h-3 w-3" />
-              </span>
-            </Link>
-          ) : null}
+      <div className="mx-auto mt-14 w-full max-w-[740px] space-y-10 px-5">
+        <CrewBand
+          pose="collectant-ask"
+          title="Still waiting for a client to pay?"
+          text="Bring one client. Collectant shows you the next message first."
+          href="/products/collectant"
+          cta="See Collectant"
+          track={`blog_${post.slug}_collectant`}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-5 border-t pt-8">
+          <p className="font-semibold">Get one practical tip a month.</p>
+          <NewsletterForm
+            source={`blog_post_${post.slug}`}
+            ctaLabel="Subscribe"
+            successLabel="Subscribed. Talk soon."
+          />
         </div>
-      </Section>
+        {next && (
+          <Link
+            href={`/blog/${next.slug}`}
+            className="group flex items-center gap-4 rounded-tile border px-6 py-5 hover:border-primary"
+          >
+            <span className="flex-1">
+              <span className="text-sm text-muted-foreground">Read next</span>
+              <span className="block font-semibold">{next.title}</span>
+            </span>
+            <ArrowRight className="size-5 shrink-0" aria-hidden />
+          </Link>
+        )}
+      </div>
     </>
   );
 }
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
+    day: "numeric",
+    month: "long",
     year: "numeric",
   });
 }

@@ -100,7 +100,7 @@ export function SupportTicketForm({ initialEmail, showContactFields, channel }: 
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <Link
             href={success.href}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background hover:bg-foreground/90"
+            className="inline-flex items-center gap-1.5 min-h-11 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
           >
             View your ticket <ArrowRight className="h-3 w-3" />
           </Link>
@@ -119,14 +119,14 @@ export function SupportTicketForm({ initialEmail, showContactFields, channel }: 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <legend className="text-sm font-semibold">
           What&apos;s this about?
         </legend>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {CATEGORY_OPTIONS.map((opt) => (
             <label
               key={opt.value}
-              className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-xs transition hover:border-foreground/30 ${
+              className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-sm transition hover:border-foreground/30 ${
                 category === opt.value ? "border-foreground bg-muted/30" : "border-border"
               }`}
             >
@@ -140,7 +140,7 @@ export function SupportTicketForm({ initialEmail, showContactFields, channel }: 
               />
               <span>
                 <span className="block font-medium">{opt.label}</span>
-                <span className="block text-micro text-muted-foreground">{opt.hint}</span>
+                <span className="block text-muted-foreground">{opt.hint}</span>
               </span>
             </label>
           ))}
@@ -150,7 +150,7 @@ export function SupportTicketForm({ initialEmail, showContactFields, channel }: 
       {showContactFields ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label htmlFor="sup-name" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <label htmlFor="sup-name" className="text-sm font-semibold">
               Your name
             </label>
             <input
@@ -159,11 +159,11 @@ export function SupportTicketForm({ initialEmail, showContactFields, channel }: 
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Optional"
-              className="block h-9 w-full rounded-lg border bg-background px-3 text-sm"
+              className="block h-12 w-full rounded-lg border border-input bg-background px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="sup-email" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <label htmlFor="sup-email" className="text-sm font-semibold">
               Your email
             </label>
             <input
@@ -173,14 +173,14 @@ export function SupportTicketForm({ initialEmail, showContactFields, channel }: 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="block h-9 w-full rounded-lg border bg-background px-3 text-sm"
+              className="block h-12 w-full rounded-lg border border-input bg-background px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
         </div>
       ) : null}
 
       <div className="space-y-1.5">
-        <label htmlFor="sup-subject" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <label htmlFor="sup-subject" className="text-sm font-semibold">
           Subject
         </label>
         <input
@@ -190,13 +190,13 @@ export function SupportTicketForm({ initialEmail, showContactFields, channel }: 
           maxLength={200}
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
-          placeholder="e.g. Razorpay checkout shows a blank page"
-          className="block h-9 w-full rounded-lg border bg-background px-3 text-sm"
+          placeholder="e.g. I can’t open an invoice"
+          className="block h-12 w-full rounded-lg border border-input bg-background px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="sup-message" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <label htmlFor="sup-message" className="text-sm font-semibold">
           Tell us what&apos;s going on
         </label>
         <textarea
@@ -207,7 +207,7 @@ export function SupportTicketForm({ initialEmail, showContactFields, channel }: 
           onChange={(e) => setMessage(e.target.value)}
           rows={6}
           placeholder="Steps to reproduce, what went wrong, what you expected..."
-          className="block w-full rounded-lg border bg-background p-3 text-sm"
+          className="block w-full rounded-lg border border-input bg-background px-4 py-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
         <div className="flex justify-between text-xs text-muted-foreground">
           <span>Plain text - you can attach screenshots by replying to the email.</span>
@@ -223,10 +223,10 @@ export function SupportTicketForm({ initialEmail, showContactFields, channel }: 
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex h-9 items-center gap-2 rounded-lg bg-foreground px-4 text-xs font-medium text-background hover:bg-foreground/90 disabled:opacity-50"
+        className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
       >
         {pending ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
-        {pending ? "Sending..." : "Send to support"}
+        {pending ? "Sending…" : "Send message"}
       </button>
     </form>
   );

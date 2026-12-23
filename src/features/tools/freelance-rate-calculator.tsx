@@ -84,11 +84,11 @@ export function FreelanceRateCalculator() {
   };
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1.1fr_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
       {/* --- Inputs panel ------------------------------------------------ */}
-      <div className="rounded-2xl border bg-card p-6 shadow-sm sm:p-7">
-        <h3 className="text-base font-semibold">Your situation</h3>
-        <p className="mt-1 text-xs text-muted-foreground">
+      <div className="rounded-band border p-6 sm:p-8">
+        <h2 className="font-sans text-lg font-semibold tracking-normal">Your situation</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
           Edit any field — the rate updates instantly.
         </p>
 
@@ -155,20 +155,20 @@ export function FreelanceRateCalculator() {
       </div>
 
       {/* --- Result panel ------------------------------------------------ */}
-      <div className="rounded-2xl border bg-gradient-to-br from-primary/[0.04] via-background to-indigo-500/[0.03] p-6 shadow-sm sm:p-7">
-        <h3 className="text-base font-semibold">Your minimum rate</h3>
-        <p className="mt-1 text-xs text-muted-foreground">
+      <div className="rounded-band bg-muted p-6 sm:p-8">
+        <h2 className="font-sans text-lg font-semibold tracking-normal">Your minimum rate</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
           To hit ₹{formatINR(inputs.targetIncome)} take-home this year, you need to charge at least:
         </p>
 
         <div className="mt-6">
-          <div className="text-5xl font-bold leading-none tracking-tight sm:text-5xl">
+          <div className="font-display text-5xl font-extrabold tabular-nums">
             ₹{formatINR(Math.ceil(result.hourly / 50) * 50)}
             <span className="ml-1.5 text-base font-medium text-muted-foreground">
               / hour
             </span>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground">
             Rounded up to the nearest ₹50 for negotiation comfort.
           </p>
         </div>
@@ -198,7 +198,7 @@ export function FreelanceRateCalculator() {
           toolSlug="freelance-rate-calculator"
         />
 
-        <div className="mt-4 rounded-lg border bg-background/60 p-4 text-xs leading-relaxed text-muted-foreground">
+        <div className="mt-4 rounded-lg border border-input bg-background/60 p-4 text-sm leading-relaxed text-muted-foreground">
           <p className="font-medium text-foreground">Reality check</p>
           <p className="mt-1.5">
             This is the <strong>floor</strong>, not the ceiling. Charge more
@@ -231,7 +231,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-sm font-medium">{label}</span>
+      <span className="text-base font-semibold">{label}</span>
       <div className="mt-1.5 flex items-center gap-2">
         {unit ? (
           <span className="text-sm text-muted-foreground">{unit}</span>
@@ -243,11 +243,11 @@ function Field({
           step={step}
           min={min}
           onChange={(e) => onChange(Number(e.target.value) || 0)}
-          className="h-9 w-full rounded-lg border bg-background px-3 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="h-12 w-full rounded-lg border border-input bg-background px-4 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40"
         />
       </div>
       {hint ? (
-        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
       ) : null}
     </label>
   );
@@ -275,7 +275,7 @@ function SliderField({
   return (
     <label className="block">
       <div className="flex items-baseline justify-between">
-        <span className="text-sm font-medium">{label}</span>
+        <span className="text-base font-semibold">{label}</span>
         <span className="text-sm font-semibold tabular-nums">
           {value} {unit}
         </span>
@@ -290,7 +290,7 @@ function SliderField({
         className="mt-2 w-full accent-primary"
       />
       {hint ? (
-        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
       ) : null}
     </label>
   );
@@ -298,7 +298,7 @@ function SliderField({
 
 function ResultRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border bg-background/60 px-3 py-2">
+    <div className="rounded-lg border border-input bg-background/60 px-3 py-2">
       <dt className="text-micro uppercase tracking-wider text-muted-foreground">
         {label}
       </dt>

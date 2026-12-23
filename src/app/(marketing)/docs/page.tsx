@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Section } from "@/components/marketing/section";
 import { PageHero } from "@/components/marketing/page-hero";
 import { DocsSidebar } from "./docs-sidebar";
+import { GuideFinder, type GuideGroup } from "./guide-finder";
 
 export const metadata: Metadata = {
   title: "Documentation",
@@ -36,6 +37,61 @@ const NAV = [
   { id: "faq", label: "FAQ & Troubleshooting" },
 ];
 
+/** Questions people ask, each pointing at the section that answers it. */
+const GUIDES = [
+  {
+    title: "Getting paid",
+    links: [
+      ["Add a client who hasn’t paid", "collectant"],
+      ["Review a follow-up before I send it", "collectant-follow-up"],
+      ["Record part of a payment", "collectant-money"],
+      ["Get my client’s payment into my bank", "payments"],
+    ],
+  },
+  {
+    title: "Offers and terms",
+    links: [
+      ["Compare an offer and check new terms", "offers"],
+      ["Create a contract", "contracts"],
+      ["Collect a signature", "contracts-signature"],
+    ],
+  },
+  {
+    title: "Clients",
+    links: [
+      ["Add a client", "clients"],
+      ["Share a client page", "client-portal"],
+      ["Send a welcome guide", "welcome-documents"],
+    ],
+  },
+  {
+    title: "Invoices and GST",
+    links: [
+      ["Create an invoice", "invoices"],
+      ["Record a payment on an invoice", "invoices-payment"],
+      ["Find out if I need GST", "gst-guide"],
+      ["Bill without GST", "gst-without"],
+    ],
+  },
+  {
+    title: "Running your work",
+    links: [
+      ["Set up a project", "projects"],
+      ["Start the clock on a job", "time-tracking"],
+      ["Read my monthly picture", "pulse"],
+      ["Ask Ivo for help", "ask-ai"],
+    ],
+  },
+  {
+    title: "Your account",
+    links: [
+      ["Choose what’s in my menu", "plans-billing"],
+      ["Change my business details", "settings"],
+      ["Fix a problem", "faq"],
+    ],
+  },
+] satisfies GuideGroup[];
+
 /* ─────────────────────────────────────────────
    Small reusable primitives (server-safe)
 ───────────────────────────────────────────── */
@@ -53,19 +109,19 @@ function DocSection({
       id={id}
       className="scroll-mt-24 border-b border-border pb-14 pt-12 first:pt-0"
     >
-      <h2 className="mb-6 text-2xl font-semibold tracking-tight text-foreground">
+      <h2 className="mb-5 font-display text-2xl font-bold tracking-tight text-foreground">
         {title}
       </h2>
-      <div className="space-y-5 text-sm leading-7 text-muted-foreground">
+      <div className="space-y-5 text-base leading-7 text-muted-foreground">
         {children}
       </div>
     </section>
   );
 }
 
-function H3({ children }: { children: React.ReactNode }) {
+function H3({ children, id }: { children: React.ReactNode; id?: string }) {
   return (
-    <h3 className="mt-8 mb-2 text-sm font-semibold text-foreground">
+    <h3 id={id} className="mb-2 mt-8 scroll-mt-28 font-sans text-lg font-semibold tracking-normal text-foreground">
       {children}
     </h3>
   );
@@ -123,12 +179,10 @@ function Callout({
 export default function DocsPage() {
   return (
     <>
-      <PageHero
-        align="left"
-        eyebrow="Documentation"
-        title="Stackivo Help Center"
-        subtitle="Start with an overdue payment, a new offer or an existing client. Find the steps for your workspace."
-      />
+      <PageHero title="How do I…" subtitle="Short guides, written as answers." />
+      <div className="mx-auto w-full max-w-[1240px] px-5 pt-6">
+        <GuideFinder groups={GUIDES} />
+      </div>
 
       <Section size="ultra" className="pb-20">
       {/* Two-column layout */}
@@ -177,13 +231,13 @@ export default function DocsPage() {
               For an invoice issued in Stackivo, open <Link className="font-medium underline" href="/dashboard/collections">Collections</Link>.
               Adding the same invoice as an external balance could count it twice.
             </Callout>
-            <H3>Review a follow-up</H3>
+            <H3 id="collectant-follow-up">Review a follow-up</H3>
             <P>
               Open the case and check what is holding up payment. Confirm who you can contact and
               review the draft before sharing it yourself. If an agency handles payment, stay with
               the agreed contact. If someone asks you to stop, log the request and pause outreach.
             </P>
-            <H3>Record money received</H3>
+            <H3 id="collectant-money">Record money received</H3>
             <P>
               Your client pays you directly. Check your own bank account before recording a credit.
               A screenshot or a promised payment date keeps the balance open. Record a refusal
@@ -353,7 +407,7 @@ export default function DocsPage() {
               </li>
             </UL>
 
-            <H3>Recording a manual payment</H3>
+            <H3 id="invoices-payment">Recording a manual payment</H3>
             <P>
               If a client pays via bank transfer or cash, open the invoice and
               click <strong>Mark as paid</strong>. Enter the payment date and
@@ -409,7 +463,7 @@ export default function DocsPage() {
               agreements, NDAs, retainers, and more.
             </P>
 
-            <H3>E-signature flow</H3>
+            <H3 id="contracts-signature">E-signature flow</H3>
             <P>
               Your client receives an email with a link to review and sign the
               contract. They can sign on desktop or mobile using a drawn or
@@ -1024,7 +1078,7 @@ export default function DocsPage() {
               up to date for accurate tax calculations.
             </Callout>
 
-            <H3>Non-GST invoices</H3>
+            <H3 id="gst-without">Non-GST invoices</H3>
             <P>
               If you&apos;re not GST-registered, Stackivo generates clean
               invoices with no GST lines — just your service charges and totals.

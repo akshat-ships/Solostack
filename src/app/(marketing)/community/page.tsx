@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Building2, Check, UserRound } from "lucide-react";
-
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PageHero } from "@/components/marketing/page-hero";
-import { Section } from "@/components/marketing/section";
-import { Reveal } from "@/components/marketing/motion";
+import { CrewBand, RuledSection, SiteHeader, SitePage } from "@/components/marketing/site";
 
 export const metadata: Metadata = {
   title: "Join the Stackivo Early Community",
@@ -13,54 +10,85 @@ export const metadata: Metadata = {
   alternates: { canonical: "/community" },
 };
 
-const INCLUDED = [
-  "The complete Stackivo workspace",
-  "Ivo actions with approval before changes",
-  "Direct access to the team building it",
-  "A real voice in what ships next",
+const paths = [
+  {
+    title: "I work on my own",
+    who: "Freelancers and creators.",
+    points: [
+      "Every product, in one account",
+      "Agents that ask before they act",
+      "A direct line to the team",
+    ],
+    href: "/signup?source=community&role=freelancer",
+    cta: "Join as a freelancer",
+  },
+  {
+    title: "We’re a small agency",
+    who: "Up to a handful of people.",
+    points: [
+      "Everything a freelancer gets",
+      "Your team, with their own access",
+      "A setup call if you want one",
+    ],
+    href: "/signup?source=community&role=agency",
+    cta: "Join as an agency",
+  },
+];
+const deal = [
+  { title: "What we ask", text: "Use it on real work. Tell us where it falls short." },
+  { title: "What you can expect", text: "Things will change, and sometimes break. We’ll say so." },
+  {
+    title: "What happens to pricing",
+    text: "You’ll hear about any price before it applies to you.",
+  },
 ];
 
 export default function CommunityPage() {
   return (
-    <>
-      <PageHero
-        eyebrow="Early Stackivo community"
-        title="Build a calmer client business with us."
-        subtitle="Pricing is paused while we test Stackivo with a small group of freelancers and agencies. Join early, use every workflow, and help us make the workspace genuinely useful."
-      />
-      <Section size="wide">
-        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-          <Reveal>
-            <div>
-              <p className="font-mono text-micro font-semibold uppercase tracking-[0.16em] text-primary">What early access means</p>
-              <h2 className="mt-4 text-balance font-display text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">Use the whole workspace. Tell us where it falls short.</h2>
-              <ul className="mt-8 space-y-3">
-                {INCLUDED.map((item) => (
-                  <li key={item} className="flex items-center gap-3 text-sm text-muted-foreground">
-                    <Check className="h-4 w-4 shrink-0 text-success-strong" />{item}
+    <SitePage>
+      <div className="space-y-9">
+        <SiteHeader
+          title="Join while it’s still being made"
+          lead="Pricing is paused while a small group of freelancers and agencies uses Stackivo on real work."
+        />
+        <div className="grid gap-4 md:grid-cols-2">
+          {paths.map((path) => (
+            <article
+              key={path.title}
+              className="flex flex-col items-start gap-4 rounded-band border p-6 sm:p-8"
+            >
+              <div>
+                <h2 className="font-display text-2xl font-bold tracking-tight">{path.title}</h2>
+                <p className="mt-1 text-muted-foreground">{path.who}</p>
+              </div>
+              <ul className="space-y-2.5">
+                {path.points.map((point) => (
+                  <li key={point} className="flex gap-2.5">
+                    <Check
+                      className="mt-1 size-4 shrink-0 text-success-strong"
+                      strokeWidth={3}
+                      aria-hidden
+                    />
+                    {point}
                   </li>
                 ))}
               </ul>
-            </div>
-          </Reveal>
-          <Reveal delay={0.06}>
-            <div className="divide-y divide-border border-y border-border">
-              <CommunityPath icon={UserRound} title="I work independently" description="For freelancers, consultants, creators, and solo operators managing client work end to end." href="/signup?source=community&role=freelancer" cta="Join as a freelancer" />
-              <CommunityPath icon={Building2} title="We are a small agency" description="For compact teams and studios that need shared client context without enterprise overhead." href="/signup?source=community&role=agency" cta="Join as an agency" />
-            </div>
-          </Reveal>
+              <Button asChild size="lg" className="mt-auto">
+                <Link href={path.href}>{path.cta}</Link>
+              </Button>
+            </article>
+          ))}
         </div>
-      </Section>
-    </>
-  );
-}
-
-function CommunityPath({ icon: Icon, title, description, href, cta }: { icon: typeof UserRound; title: string; description: string; href: string; cta: string }) {
-  return (
-    <article className="grid gap-5 py-7 sm:grid-cols-[44px_1fr_auto] sm:items-center">
-      <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-primary/20 bg-primary/[0.06] text-primary"><Icon className="h-5 w-5" /></span>
-      <div><h3 className="font-display text-xl font-semibold tracking-[-0.03em]">{title}</h3><p className="mt-1 max-w-[52ch] text-sm leading-6 text-muted-foreground">{description}</p></div>
-      <Button asChild className="h-11 rounded-lg px-5"><Link href={href}>{cta}<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
-    </article>
+      </div>
+      <RuledSection title="The deal" items={deal} />
+      <CrewBand
+        pose="ivo-think"
+        title="Want to talk first?"
+        text="Thirty minutes with the team, on Indian time."
+        href="/talk"
+        cta="Book a call"
+        track="community_talk"
+      />
+    </SitePage>
   );
 }

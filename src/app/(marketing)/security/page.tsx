@@ -22,7 +22,7 @@ export const dynamic = "force-static";
 export default function SecurityPage() {
   return (
     <ProsePage
-      title="Security &amp; data protection"
+      title="How we look after your work"
       toc
       badge={
         <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium text-muted-foreground">
@@ -30,12 +30,7 @@ export default function SecurityPage() {
           DPDP Act compliant
         </span>
       }
-      lead={
-        <>
-          Your invoices, contracts, and client records are some of the most
-          sensitive data in your business. Here&rsquo;s how we protect them.
-        </>
-      }
+      lead="Invoices, agreements and client chats are private. This is what we do about that, in plain words."
     >
       <h2>Where your data lives</h2>
       <ul>
