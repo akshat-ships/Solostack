@@ -1,5 +1,24 @@
 # Stackivo development progress
 
+## 24 December 2026
+
+### Whole app and website matched to the approved design
+
+Branch `redesign/full-design`, not live until Akshat has seen it. It covers the website, sign-up, login, setup, Negotiator, Reviewer, every product's main, create and detail pages, client pages, the public profile, settings, help, admin and the products page. Existing forms, required fields, legal text and permission checks are unchanged. Two things moved or were added: sign-up requires an 18-or-older confirmation, and account deletion moved to Settings, Your data and consent.
+
+Preview with `npm run preview:deals`: `/home-preview`, `/deal-preview?mode=`, `/onboarding-preview`, `/product-preview?p=`, `/client-preview?p=` and `/account-preview?p=`. All use fictional data and return 404 outside development.
+
+Designed but not built, and left out of the screens:
+
+- Agents: live log, automatic handoffs, saved tone, reading Gmail replies, a saved negotiation floor and rates, Reviewer's saved usual terms.
+- Client pages: optional extras on proposals, a bank transfer tab on invoices, declining an agreement online, a role field when signing, a note when booking, the portal progress strip.
+- Account: data download, nominee, email sign-in codes, the data notice in other languages, product update emails.
+- Products: week slot picker in Meetings, per-client visibility switches in Portal, "what this job really pays" in Time, task progress on project cards.
+
+Checked: production build with placeholder settings, types, lint, design tokens and 468 tests. Most screens were viewed with fictional data on desktop, phone and dark mode. Not checked: anything with a real account or live data, Pulse, the Organizations list and the project page.
+
+Needs a follow-up: the privacy policy still names the old place for deleting an account, and it and the help pages mention a data export that isn't built.
+
 ## 23 December 2026
 
 ### Approved redesign: theme, home and Collectant

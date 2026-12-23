@@ -242,15 +242,7 @@ export function QuestionnairesView({
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
-                    <SendQuestionnaireDialog
-                      questionnaireId={q.id}
-                      clients={clients}
-                      trigger={
-                        <Button size="sm">
-                          <Send className="h-3.5 w-3.5" /> Send
-                        </Button>
-                      }
-                    />
+                    <SendQuestionnaireDialog questionnaireId={q.id} clients={clients} />
                     <form action={deleteQuestionnaireAction}>
                       <input type="hidden" name="id" value={q.id} />
                       <Button

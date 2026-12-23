@@ -322,6 +322,15 @@ layout constraint. Repeated arbitrary values must become tokens.
 - Use 1px borders and spacing before adding shadows
 - Dense admin screens may reduce gaps, never touch targets or type below the floor
 
+### Page patterns
+
+- Product pages share one header: product mark, name, page tabs, then a `page-title` that states the current situation ("4 jobs on the go"), not the product's name.
+- Card headings use `section-title`. Small grey labels are for field and table labels only.
+- Create and detail pages use a main column and a narrower side column for summary, reminders and activity.
+- Settings pages open with a title card, with a character where one helps.
+- Sign-up, login and setup use a navy character panel beside the form.
+- Pages a freelancer's client sees use the freelancer's name, logo and colour (`clientThemeVars`), always in light mode except the portal, and never show the crew.
+
 ### Responsive behavior
 
 - Desktop: compose, overlap and use asymmetry deliberately

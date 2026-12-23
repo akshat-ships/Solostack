@@ -37,11 +37,9 @@ export function buildWhatsappHref(
 
 export function SendQuestionnaireDialog({
   questionnaireId,
-  trigger,
 }: {
   questionnaireId: string;
   clients?: SendClientOption[];
-  trigger?: React.ReactNode;
 }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
@@ -91,11 +89,9 @@ export function SendQuestionnaireDialog({
       }}
     >
       <DialogTrigger asChild>
-        {trigger ?? (
-          <Button size="sm">
+        <Button size="sm">
             <Send className="h-3.5 w-3.5" /> Send
           </Button>
-        )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
