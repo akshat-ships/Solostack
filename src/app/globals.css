@@ -316,7 +316,40 @@
     --info-foreground: 0 0% 100%;
     --border: 240 18% 90%;
     --input: 240 18% 90%;
+    --success-subtle: 158 50% 94%;
+    --success-strong: 162 88% 26%;
+    --warning-subtle: 39 100% 94%;
+    --warning-strong: 29 84% 36%;
+    --info-subtle: 216 100% 95%;
+    --info-strong: 224 75% 37%;
+    --destructive-subtle: 352 100% 96%;
+    --destructive-strong: 353 56% 50%;
     --ring: 221 83% 53%;
+  }
+
+  /* Pages a freelancer's client opens. Tinted with the freelancer's own colour,
+     see src/features/share/client-theme.ts. */
+  .client-theme {
+    --primary: var(--client-primary);
+    --primary-foreground: 0 0% 100%;
+    --ring: var(--client-primary);
+  }
+  .doc-light-theme.client-theme,
+  :root:not(.dark) .client-theme {
+    --background: var(--client-h) calc(var(--client-k) * 16%) 98%;
+    --foreground: var(--client-h) calc(var(--client-k) * 30%) 13%;
+    --card-foreground: var(--client-h) calc(var(--client-k) * 30%) 13%;
+    --muted: var(--client-h) calc(var(--client-k) * 40%) 95%;
+    --muted-foreground: var(--client-h) calc(var(--client-k) * 14%) 36%;
+    --accent: var(--client-h) calc(var(--client-k) * 40%) 95%;
+    --accent-foreground: var(--client-h) calc(var(--client-k) * 30%) 13%;
+    --border: var(--client-h) calc(var(--client-k) * 24%) 89%;
+    --input: var(--client-h) calc(var(--client-k) * 14%) 62%;
+  }
+  .dark .client-theme:not(.doc-light-theme) {
+    --primary: var(--client-primary-dark);
+    --primary-foreground: 222 47% 11%;
+    --ring: var(--client-primary-dark);
   }
 }
 

@@ -12,7 +12,6 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { IntegrationLogo } from "@/components/integrations/integration-logo";
 import { Check, Copy, QrCode, Smartphone } from "lucide-react";
 
 interface Props {
@@ -24,6 +23,8 @@ interface Props {
   alreadyPaid: boolean;
   /** Who's being paid — "the freelancer" read wrong on an agency's invoice. */
   payeeName?: string;
+  /** The UPI ID is the payee's own account, not a collection account. */
+  paysDirectly?: boolean;
 }
 
 export function PublicUpiPanel({
@@ -34,12 +35,13 @@ export function PublicUpiPanel({
   upiUri,
   alreadyPaid,
   payeeName,
+  paysDirectly = false,
 }: Props) {
   const [copiedVpa, setCopiedVpa] = React.useState(false);
 
   if (alreadyPaid) {
     return (
-      <div className="rounded-lg border border-success-subtle bg-success-subtle p-5 text-center">
+      <div className="rounded-2xl bg-success-subtle p-5 text-center">
         <Check className="mx-auto mb-2 h-7 w-7 text-success-strong" />
         <p className="text-sm font-semibold text-success-strong">
           This invoice has been paid.
@@ -52,21 +54,18 @@ export function PublicUpiPanel({
   }
 
   return (
-    <div className="rounded-2xl border bg-card p-5">
-      <div className="mb-4 space-y-1">
-        <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg border bg-background">
-            <IntegrationLogo id="upi" className="h-4 w-4" />
-          </span>
-          <p className="text-xs font-semibold text-muted-foreground">
-            Pay invoice {invoiceNumber}
+    <div className="rounded-2xl border bg-card p-5 sm:p-6">
+      <div className="mb-5 space-y-1.5">
+        <h2 className="text-lg font-bold">
+          Pay {payeeName ?? "this invoice"}{paysDirectly ? " directly" : ""}
+        </h2>
+        {paysDirectly ? (
+          <p className="text-sm text-muted-foreground">
+            The money goes straight to their bank. Stackivo never holds it.
           </p>
-        </div>
-        <p className="text-2xl font-semibold tracking-tight">
-          {amountFormatted}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Scan with any UPI app — GPay, PhonePe, Paytm, BHIM, etc.
+        ) : null}
+        <p className="text-sm text-muted-foreground">
+          Scan with any UPI app to pay {amountFormatted} for invoice {invoiceNumber}. The amount is filled in.
         </p>
       </div>
 
@@ -79,7 +78,7 @@ export function PublicUpiPanel({
         />
         <a
           href={upiUri}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-primary underline-offset-4 hover:underline sm:hidden"
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground sm:hidden"
         >
           <Smartphone className="h-3.5 w-3.5" />
           Open in UPI app

@@ -16,6 +16,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import { clientThemeVars } from "../client-theme";
 
 type SignaturePadData = Parameters<SignatureCanvas["fromData"]>[0];
 type SignaturePadLike = {
@@ -46,6 +48,8 @@ interface SignatureCaptureModalProps {
   submitLabel?: string;
   showConsent?: boolean;
   defaultLegalName?: string;
+  /** On a client page, the freelancer's colour. The dialog renders outside the page, so it can't inherit it. */
+  clientAccent?: string | null;
 }
 
 export function SignatureCaptureModal({
@@ -57,6 +61,7 @@ export function SignatureCaptureModal({
   submitLabel = "Complete Signature",
   showConsent = true,
   defaultLegalName = "",
+  clientAccent,
 }: SignatureCaptureModalProps) {
   const signatureCanvasRef = useRef<SignatureCanvas>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -248,7 +253,13 @@ export function SignatureCaptureModal({
 
   return (
     <Dialog open={open} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="flex max-w-2xl grid-rows-none flex-col gap-0 overflow-hidden p-0">
+      <DialogContent
+        className={cn(
+          "flex max-w-2xl grid-rows-none flex-col gap-0 overflow-hidden p-0",
+          clientAccent !== undefined && "doc-light-theme client-theme text-foreground",
+        )}
+        style={clientAccent !== undefined ? clientThemeVars(clientAccent) : undefined}
+      >
         <DialogHeader className="border-b px-5 py-4 pr-12 sm:px-6">
           <DialogTitle>{title}</DialogTitle>
           {description ? (

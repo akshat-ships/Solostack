@@ -1,7 +1,6 @@
 import { after } from "next/server";
 import { notFound } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
-import { PublicDocumentFrame } from "@/features/share/components/public-document-frame";
+import { ClientShell } from "@/features/share/components/client-shell";
 import { ContractPublicView } from "@/features/share/components/contract-public-view";
 import { ContractSigningPanel } from "@/features/share/components/contract-signing-panel";
 import {
@@ -46,14 +45,7 @@ export default async function PublicContractPage({ params }: Props) {
     resolveWhiteLabel(shared.user_id, (shared as { organization_id?: string | null }).organization_id),
   ]);
 
-  const status = shared.status;
-  const tone =
-    status === "signed"
-      ? "bg-success/10 text-success"
-      : status === "declined"
-        ? "bg-destructive/10 text-destructive"
-        : "bg-muted text-muted-foreground";
-  const eyebrow = viewModel.kind === "proposal" ? "Proposal" : "Contract";
+  const signed = shared.status === "signed";
   const slug = viewModel.title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -61,34 +53,30 @@ export default async function PublicContractPage({ params }: Props) {
     .slice(0, 60);
 
   return (
-    <PublicDocumentFrame
-      eyebrow={eyebrow}
-      title={viewModel.title}
-      subtitle={`From ${viewModel.seller.businessName}`}
+    <ClientShell
       senderName={viewModel.seller.businessName}
       logoUrl={viewModel.seller.logoDataUrl}
       accent={viewModel.brandColor}
-      statusBadge={
-        <Badge
-          variant="secondary"
-          className={`h-5 px-1.5 text-xs capitalize ${tone}`}
-        >
-          {status}
-        </Badge>
-      }
-      pdfUrl={getContractPdfShareUrl(token)}
-      pdfFileName={`${viewModel.kind}-${slug || viewModel.kind}.pdf`}
-      whiteLabel={whiteLabel}
+      aside={`For ${viewModel.client.name}`}
+      whiteLabel={Boolean(whiteLabel)}
     >
-      <div className="space-y-6">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)]">
         <ContractPublicView data={viewModel} />
-        <ContractSigningPanel
-          token={token}
-          signed={status === "signed"}
-          contractTitle={viewModel.title}
-        />
-        {!isContractBranded ? <StackivoGrowthCta kind="contract" /> : null}
+        <aside className="space-y-4 lg:sticky lg:top-6">
+          <ContractSigningPanel
+            token={token}
+            signed={signed}
+            contractTitle={viewModel.title}
+            clientName={viewModel.client.name}
+            sellerName={viewModel.seller.businessName}
+            sellerEmail={viewModel.seller.email}
+            accent={viewModel.brandColor}
+            pdfUrl={getContractPdfShareUrl(token)}
+            pdfFileName={`${viewModel.kind}-${slug || viewModel.kind}.pdf`}
+          />
+        </aside>
       </div>
-    </PublicDocumentFrame>
+      {!isContractBranded ? <StackivoGrowthCta kind="contract" /> : null}
+    </ClientShell>
   );
 }

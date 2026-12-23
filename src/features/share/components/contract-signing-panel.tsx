@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, LockKeyhole, PenLine } from "lucide-react";
+import { CheckCircle2, Download, PenLine } from "lucide-react";
 import { useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { signContractPublicAction } from "@/features/contracts/public-actions";
 import { SignatureCaptureModal } from "./signature-capture-modal";
 
@@ -13,10 +12,22 @@ export function ContractSigningPanel({
   token,
   signed,
   contractTitle,
+  clientName,
+  sellerName,
+  sellerEmail,
+  pdfUrl,
+  pdfFileName,
+  accent,
 }: {
   token: string;
   signed: boolean;
   contractTitle: string;
+  clientName: string;
+  sellerName: string;
+  sellerEmail?: string | null;
+  pdfUrl: string;
+  pdfFileName: string;
+  accent: string | null;
 }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [agreed, setAgreed] = useState(false);
@@ -64,71 +75,76 @@ export function ContractSigningPanel({
 
   return (
     <>
-      <Card className="mx-5 mb-8 overflow-hidden border-primary/15 bg-primary/[0.03] shadow-sm sm:mx-8 sm:mb-10">
-        <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="flex gap-3.5">
-            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              {signed ? <LockKeyhole className="h-4 w-4" /> : <PenLine className="h-4 w-4" />}
-            </div>
-            <div className="space-y-1">
-              <p className="text-base font-semibold tracking-tight">
-                {signed ? "Already signed" : "Ready to sign?"}
-              </p>
-              <p className="max-w-md text-sm leading-6 text-muted-foreground">
-                {signed
-                  ? "This agreement has already been signed and is locked for recordkeeping."
-                  : "It takes under a minute — draw, type, or upload your signature. Both parties get a timestamped record."}
-              </p>
-            </div>
+      <section className="space-y-5 rounded-2xl border bg-card p-5 sm:p-6">
+        {signed ? (
+          <div className="space-y-2">
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              <CheckCircle2 className="h-5 w-5 text-success-strong" /> Signed and recorded
+            </h2>
+            <p className="text-sm leading-6 text-muted-foreground">
+              This agreement has already been signed and is locked for recordkeeping.
+            </p>
           </div>
-
-          {signed ? (
-            <div className="inline-flex items-center justify-center gap-2 rounded-lg bg-success/10 px-4 py-2.5 text-sm font-semibold text-success">
-              <CheckCircle2 className="h-4 w-4" />
-              Signed and recorded
+        ) : (
+          <>
+            <div className="space-y-2">
+              <h2 className="text-lg font-bold">Sign for {clientName}</h2>
+              <p className="text-sm leading-6 text-muted-foreground">
+                Type, draw or upload your signature. You both get a timestamped record.
+              </p>
             </div>
-          ) : (
-            <div className="flex w-full flex-col gap-3 sm:w-72 sm:shrink-0">
-              <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={agreed}
-                  onChange={(e) => setAgreed(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-primary"
-                />
-                <span>
-                  I consent to signing this document electronically under the
-                  Information Technology Act, 2000, and agree my electronic
-                  signature is legally binding.
-                </span>
-              </label>
-              <Button
-                size="lg"
-                onClick={() => setIsModalOpen(true)}
-                disabled={isPending || !agreed}
-                className="w-full shadow-sm"
+            <label className="flex cursor-pointer items-start gap-3 text-sm leading-6">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-primary"
+              />
+              <span>
+                I consent to signing this document electronically under the Information Technology Act,
+                2000, and agree my electronic signature is legally binding.
+              </span>
+            </label>
+            <Button
+              size="lg"
+              onClick={() => setIsModalOpen(true)}
+              disabled={isPending || !agreed}
+              className="w-full"
+            >
+              <PenLine className="h-4 w-4" />
+              {isPending ? "Signing…" : "Sign agreement"}
+            </Button>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Do not use electronic signature for documents excluded under the First Schedule of the IT
+              Act, 2000 (e.g. wills, powers of attorney, negotiable instruments, or property
+              conveyances).
+            </p>
+          </>
+        )}
+        <div className="flex flex-wrap gap-2 border-t pt-5">
+          <Button asChild variant="outline">
+            <a href={pdfUrl} download={pdfFileName} rel="noopener">
+              <Download className="h-4 w-4" /> Download PDF
+            </a>
+          </Button>
+          {!signed && sellerEmail ? (
+            <Button asChild variant="outline">
+              <a
+                href={`mailto:${sellerEmail}?subject=${encodeURIComponent(`A change to ${contractTitle}`)}`}
               >
-                <PenLine className="h-4 w-4" />
-                {isPending ? "Signing…" : "Review & sign contract"}
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {!signed ? (
-        <p className="mx-5 -mt-4 mb-8 text-xs leading-relaxed text-muted-foreground sm:mx-8 sm:mb-10">
-          Do not use electronic signature for documents excluded under the First
-          Schedule of the IT Act, 2000 (e.g. wills, powers of attorney,
-          negotiable instruments, or property conveyances).
-        </p>
-      ) : null}
+                Ask {sellerName} for a change
+              </a>
+            </Button>
+          ) : null}
+        </div>
+      </section>
 
       <SignatureCaptureModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSignatureCapture={handleSignatureCapture}
-        title="Sign Contract"
+        clientAccent={accent}
+        title="Sign agreement"
         description={`"${contractTitle}" — Choose your preferred signing method`}
       />
     </>

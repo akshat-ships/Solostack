@@ -22,6 +22,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { clientThemeVars } from "@/features/share/client-theme";
 import { clientFacingInvoiceStatus } from "@/features/invoices/status";
 import { clientFacingContractStatus } from "@/features/contracts/status";
 import { PROPOSAL_STATUS_LABEL } from "@/features/proposals/status";
@@ -59,7 +60,7 @@ export function ClientPortalShell({
   portalId,
   portalName,
   clientName,
-  freelancerName,
+  freelancerName: freelancer,
   brandColor = BRAND_PRIMARY,
   brandLogoUrl,
   whiteLabel = false,
@@ -81,96 +82,52 @@ export function ClientPortalShell({
   const pathname = usePathname();
 
   return (
-    <div className="min-h-[calc(100svh-7rem)] pb-28 sm:pb-10">
-
-      {/* ── Branded workspace header ───────────────────────────────── */}
-      <section
-        className="relative -mx-4 overflow-hidden border-b px-4 pb-0 pt-5 sm:-mx-6 sm:px-6"
-        style={{
-          background: `linear-gradient(135deg, ${brandColor}14, transparent 55%)`,
-        }}
-      >
-        <div className="mx-auto max-w-[1400px]">
-          <div className="flex items-center gap-3.5">
-            {brandLogoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={brandLogoUrl}
-                alt=""
-                className="h-12 w-12 shrink-0 rounded-2xl object-contain shadow-md ring-1 ring-border bg-white"
-              />
-            ) : (
-              <div
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-md"
-                style={{ background: brandColor }}
-              >
-                {initials(portalName)}
-              </div>
-            )}
-            <div className="min-w-0">
-              <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">
-                {portalName}
-              </h1>
-              <p className="truncate text-xs text-muted-foreground sm:text-sm">
-                Shared client workspace{clientName ? ` · ${clientName}` : ""}
-              </p>
-            </div>
-          </div>
-
-          {/* Desktop nav tabs — brand-coloured active state */}
-          <nav
-            aria-label="Portal sections"
-            className="mt-4 hidden gap-1 overflow-x-auto sm:flex"
-          >
-            {navItems.map(({ key, href, icon: Icon, label }) => {
-              const url = href(portalId);
-              const active =
-                key === "home" ? pathname === url : pathname?.startsWith(url);
-              return (
-                <Link
-                  key={key}
-                  href={url}
-                  aria-current={active ? "page" : undefined}
-                  className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-t-lg px-3.5 py-2.5 text-xs font-semibold transition-colors ${
-                    active
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" style={active ? { color: brandColor } : undefined} />
-                  {label}
-                  {active && (
-                    <span
-                      aria-hidden
-                      className="absolute inset-x-2 -bottom-px h-[2.5px] rounded-full"
-                      style={{ background: brandColor }}
-                    />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-          {/* Spacer keeps the band height consistent on mobile (no tabs) */}
-          <div className="h-4 sm:hidden" />
-        </div>
-      </section>
-
-      {/* ── Page heading ───────────────────────────────────────────── */}
-      <div className="mx-auto mb-5 mt-6 flex max-w-[1400px] items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="truncate text-lg font-bold tracking-tight sm:text-xl">{title}</h2>
-          {subtitle && (
-            <p className="mt-0.5 truncate text-sm text-muted-foreground">{subtitle}</p>
+    <div className="client-theme mx-auto min-h-[calc(100svh-7rem)] max-w-6xl pb-28 text-foreground sm:pb-10" style={clientThemeVars(brandColor)}>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+        <div className="flex min-w-0 items-center gap-3">
+          {brandLogoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={brandLogoUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg border bg-card object-contain p-0.5" />
+          ) : (
+            <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+              {initials(freelancer ?? portalName)}
+            </span>
           )}
+          <span className="min-w-0">
+            <span className="block truncate font-semibold">{freelancer ?? portalName}</span>
+            {clientName ? <span className="block truncate text-xs text-muted-foreground">For {clientName}</span> : null}
+          </span>
         </div>
+        <nav aria-label="Portal sections" className="hidden flex-wrap gap-1 sm:flex">
+          {navItems.map(({ key, href, label }) => {
+            const url = href(portalId);
+            const active = key === "home" ? pathname === url : pathname?.startsWith(url);
+            return (
+              <Link
+                key={key}
+                href={url}
+                aria-current={active ? "page" : undefined}
+                className={`rounded-full px-4 py-2.5 text-sm font-semibold transition-colors ${
+                  active ? "bg-primary/10 text-foreground" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
       </div>
 
-      <div className="mx-auto min-w-0 max-w-[1400px] overflow-x-hidden">{children}</div>
+      <div className="mb-6 mt-8">
+        <h1 className="page-title text-balance sm:text-4xl">{title}</h1>
+        {subtitle ? <p className="mt-2 text-muted-foreground">{subtitle}</p> : null}
+      </div>
+
+      <div className="min-w-0">{children}</div>
 
       {/* ── Footer attribution ─────────────────────────────────────── */}
-      <p className="mx-auto mt-10 max-w-[1400px] text-center text-xs text-muted-foreground/70 sm:text-left">
-        {whiteLabel ? "A shared workspace between you and " : "Powered by Stackivo · A shared workspace between you and "}
-        {freelancerName ?? "your service provider"}
+      <p className="mt-12 border-t pt-5 text-xs text-muted-foreground">
+        {whiteLabel ? `Shared with you by ${freelancer ?? "your freelancer"}` : "Sent with Stackivo"}
       </p>
 
       {/* ── Mobile bottom nav ──────────────────────────────────────── */}
@@ -179,7 +136,7 @@ export function ClientPortalShell({
         className="fixed inset-x-0 bottom-0 z-50 px-3 pb-3 sm:hidden"
         style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 0.75rem)" }}
       >
-        <div className="mx-auto flex max-w-md items-center justify-between rounded-[1.4rem] border bg-background/95 p-1.5 shadow-2xl shadow-slate-900/15 backdrop-blur-md">
+        <div className="mx-auto flex max-w-md items-center justify-between rounded-[1.4rem] border bg-background/95 p-1.5 shadow-lg backdrop-blur-md">
           {navItems
             .filter((item) => item.mobile)
             .map(({ key, href, icon: Icon, label }) => {
@@ -196,10 +153,9 @@ export function ClientPortalShell({
                   onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if ("vibrate" in navigator) navigator.vibrate(10); window.location.href = url; } }}
                   className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-2 py-3 text-micro font-semibold transition ${
                     active
-                      ? "text-white shadow-sm"
+                      ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}
-                  style={active ? { background: brandColor } : undefined}
                   aria-current={active ? "page" : undefined}
                   aria-label={label}
                 >
@@ -298,6 +254,15 @@ export function ClientPortalHome({ data }: { data: ClientPortalProps }) {
   const showOnboarding =
     onboardingItems.length > 0 && onboardingDone < onboardingItems.length;
 
+  const waiting = openInvoices.length + unsignedContracts + openProposals.length + pendingApprovals;
+  const homeSubtitle =
+    waiting === 0
+      ? "Nothing is waiting on your side."
+      : waiting === 1
+        ? "One thing is waiting on your side."
+        : `${waiting} things are waiting on your side.`;
+  const payLink = openInvoices.length === 1 ? openInvoices[0].public_token : null;
+
   const welcomeEmbed = buildVideoEmbed(data.welcomeVideoUrl);
   const showWelcome = Boolean(welcomeEmbed || data.welcomeMessage);
 
@@ -310,10 +275,30 @@ export function ClientPortalHome({ data }: { data: ClientPortalProps }) {
       brandColor={data.brandColor}
       brandLogoUrl={data.brandLogoUrl}
       whiteLabel={data.whiteLabel}
-      title="Home"
-      subtitle="Everything for this project in one place"
+      title={data.portalName}
+      subtitle={homeSubtitle}
     >
       <div className="space-y-5">
+        {outstandingAmount > 0 && (
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary p-5 text-primary-foreground sm:p-7">
+            <div>
+              <p className="text-sm">
+                {openInvoices.length === 1 ? "Open invoice" : `${openInvoices.length} open invoices`}
+              </p>
+              <p className="figure text-3xl sm:text-4xl">{outstandingAmountLabel}</p>
+              {openInvoices.some((invoice) => invoice.status === "partially_paid") ? (
+                <p className="mt-1 text-sm">Part of this is already paid. The invoice shows what’s left.</p>
+              ) : null}
+            </div>
+            <Link
+              href={payLink ? `/i/${payLink}` : `/portal/${data.portalId}/invoices`}
+              className="inline-flex min-h-12 items-center rounded-full bg-primary-foreground px-6 text-sm font-semibold text-primary"
+            >
+              {openInvoices.length === 1 ? "See the invoice" : "See the invoices"}
+            </Link>
+          </section>
+        )}
+
         {showWelcome && (
           <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
             {welcomeEmbed?.kind === "iframe" && (
@@ -329,11 +314,8 @@ export function ClientPortalHome({ data }: { data: ClientPortalProps }) {
             )}
             <div className="space-y-3 p-4">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground">
-                  Welcome
-                </p>
-                <h2 className="mt-0.5 text-base font-semibold">
-                  {data.clientName ? `Hi ${data.clientName}` : "Welcome"} 👋
+                <h2 className="text-xl font-bold">
+                  {data.clientName ? `Hi ${data.clientName}` : "Welcome"}
                 </h2>
               </div>
               {data.welcomeMessage && (
@@ -382,10 +364,10 @@ export function ClientPortalHome({ data }: { data: ClientPortalProps }) {
             label="Payments"
             title={
               outstandingAmount > 0
-                ? `${outstandingAmountLabel} due`
+                ? `${outstandingAmountLabel} in open invoices`
                 : "All settled"
             }
-            meta={`${paidAmountLabel} paid to date`}
+            meta={`${paidAmountLabel} in paid invoices`}
             accent="emerald"
             href={`/portal/${data.portalId}/invoices`}
           />
@@ -436,9 +418,9 @@ export function ClientPortalHome({ data }: { data: ClientPortalProps }) {
         </section>
 
         {/* Latest update — links straight to the full Updates thread. */}
-        <section className="rounded-[1.35rem] border bg-card p-4 shadow-sm sm:p-5">
+        <section className="rounded-2xl border bg-card p-5 sm:p-6">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold">Latest update</h2>
+            <h2 className="text-lg font-bold">Latest update</h2>
             <Link
               href={`/portal/${data.portalId}/updates`}
               className="text-micro font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -488,9 +470,9 @@ function TimeByProject({
   const grandTotal = items.reduce((sum, p) => sum + p.totalSeconds, 0);
 
   return (
-    <section className="rounded-[1.35rem] border bg-card p-4 shadow-sm sm:p-5">
+    <section className="rounded-2xl border bg-card p-5 sm:p-6">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">Time tracked</h2>
+        <h2 className="text-lg font-bold">Time tracked</h2>
         <span className="text-micro font-medium text-muted-foreground">
           {formatHours(grandTotal)} total
           {items.length > 1 ? ` · ${items.length} projects` : ""}
@@ -604,8 +586,8 @@ export function ClientPortalInvoices({ data }: { data: ClientPortalProps }) {
           />
         </section>
 
-        <section className="rounded-[1.35rem] border bg-card p-4 shadow-sm">
-          <h2 className="text-sm font-semibold">Invoice documents</h2>
+        <section className="rounded-2xl border bg-card p-5 sm:p-6">
+          <h2 className="text-lg font-bold">Invoice documents</h2>
           {data.invoices.length === 0 ? (
             <EmptyBlock
               icon={Receipt}
@@ -667,8 +649,8 @@ export function ClientPortalProposals({ data }: { data: ClientPortalProps }) {
           />
         </section>
 
-        <section className="rounded-[1.35rem] border bg-card p-4 shadow-sm">
-          <h2 className="text-sm font-semibold">Proposal documents</h2>
+        <section className="rounded-2xl border bg-card p-5 sm:p-6">
+          <h2 className="text-lg font-bold">Proposal documents</h2>
           {data.proposals.length === 0 ? (
             <EmptyBlock
               icon={BookOpen}
@@ -733,8 +715,8 @@ export function ClientPortalFiles({ data }: { data: ClientPortalProps }) {
           data.invoices.length > 0 ||
           data.contracts.length > 0 ||
           data.welcomeDocuments.length > 0) && (
-          <section className="rounded-2xl border bg-card p-4 shadow-sm">
-            <h2 className="text-sm font-semibold">Project documents</h2>
+          <section className="rounded-2xl border bg-card p-5 sm:p-6">
+            <h2 className="text-lg font-bold">Project documents</h2>
             <div
               className={`mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 ${
                 data.proposals.length + data.invoices.length + data.contracts.length + data.welcomeDocuments.length > 6
@@ -810,10 +792,10 @@ export function ClientPortalFiles({ data }: { data: ClientPortalProps }) {
           </section>
         )}
 
-        <section className="rounded-2xl border bg-card p-4 shadow-sm">
+        <section className="rounded-2xl border bg-card p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold">Shared files</h2>
+              <h2 className="text-lg font-bold">Shared files</h2>
               <p className="text-xs text-muted-foreground">
                 Deliverables, assets, contracts, and meeting notes.
               </p>
@@ -920,7 +902,7 @@ export function ClientPortalChat({ data }: { data: ClientPortalProps }) {
       brandLogoUrl={data.brandLogoUrl}
       whiteLabel={data.whiteLabel}
       title="Chat"
-      subtitle={freelancerName ? `Messages with ${freelancerName}` : "Messages"}
+      subtitle={freelancerName(data) ? `Messages with ${freelancerName(data)}` : "Messages"}
     >
       <MessagesPanel
         portalId={data.portalId}
@@ -955,7 +937,7 @@ function StatusCard({
     blue: "bg-info-subtle text-info-strong",
     amber: "bg-warning-subtle text-warning-strong",
     rose: "bg-destructive-subtle text-destructive-strong",
-    slate: "bg-foreground text-muted-foreground",
+    slate: "bg-muted text-foreground",
   };
 
   const inner = (
@@ -973,7 +955,7 @@ function StatusCard({
     </>
   );
 
-  const base = `rounded-[1.15rem] border bg-card p-4 shadow-sm ${className ?? ""}`;
+  const base = `rounded-2xl border bg-card p-5 ${className ?? ""}`;
   if (href) {
     return (
       <Link href={href} className={`${base} block transition-colors hover:border-primary/40`}>
@@ -1034,8 +1016,8 @@ function RecentActivity({ activity }: { activity: ClientPortalProps["activity"] 
     .slice(0, 6);
 
   return (
-    <section className="rounded-2xl border bg-card p-4 shadow-sm">
-      <h2 className="text-sm font-semibold">Recent activity</h2>
+    <section className="rounded-2xl border bg-card p-5 sm:p-6">
+      <h2 className="text-lg font-bold">Recent activity</h2>
       {visible.length === 0 ? (
         <EmptyBlock
           icon={List}
@@ -1199,10 +1181,10 @@ function MessagesPanel({
   }
 
   return (
-    <section className="flex flex-col overflow-hidden rounded-[1.35rem] border bg-card shadow-sm">
+    <section className="flex flex-col overflow-hidden rounded-2xl border bg-card">
       <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold">Conversation</h2>
+          <h2 className="text-lg font-bold">Conversation</h2>
           <div className="flex h-4 items-center text-xs text-muted-foreground">
             {peerTyping ? (
               <span className="flex items-center gap-1.5 text-primary">

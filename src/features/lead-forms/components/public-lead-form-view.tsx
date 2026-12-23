@@ -2,8 +2,7 @@
 
 import * as React from "react";
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
-import { CheckCircle2, FileInput, Lock, Send } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,14 +18,28 @@ import {
   type LeadFormField,
 } from "../fields";
 import type { LeadFormRecord } from "../server";
+import { ClientShell } from "@/features/share/components/client-shell";
+import { StepBar } from "@/features/share/components/step-bar";
 
-export function PublicLeadFormView({ form, whiteLabel = false }: { form: LeadFormRecord; whiteLabel?: boolean }) {
-  const [state, action] = useActionState<
+export function PublicLeadFormView({
+  form,
+  senderName,
+  logoUrl,
+  whiteLabel = false,
+}: {
+  form: LeadFormRecord;
+  senderName: string;
+  logoUrl?: string | null;
+  whiteLabel?: boolean;
+}) {
+  const [state, action, pending] = useActionState<
     LeadFormActionResult<{ projectId: string }> | undefined,
     FormData
   >(submitPublicLeadAction, undefined);
   const [country, setCountry] = React.useState("IN");
   const [phone, setPhone] = React.useState("");
+  const [step, setStep] = React.useState(0);
+  const formRef = React.useRef<HTMLFormElement>(null);
 
   const fields = React.useMemo(
     () => normalizeLeadFields((form as { fields?: unknown }).fields),
@@ -34,97 +47,107 @@ export function PublicLeadFormView({ form, whiteLabel = false }: { form: LeadFor
   );
   const selectedCountry = countryForLeadForm(country);
   const fullPhone = normalizeLeadPhone(phone, country);
+  const last = step === fields.length - 1;
+
+  // A rejected answer may be on a question that is no longer showing.
+  const [seenState, setSeenState] = React.useState(state);
+  if (state !== seenState) {
+    setSeenState(state);
+    if (state && !state.ok) {
+      const bad = fields.findIndex((field) => state.fieldErrors?.[field.name]?.[0]);
+      if (bad >= 0) setStep(bad);
+    }
+  }
+
+  const control = (index: number) =>
+    formRef.current?.querySelector<HTMLInputElement>(
+      `[data-step="${index}"] :is(input, textarea, select)`,
+    );
+
+  const goTo = (index: number) => {
+    setStep(index);
+    requestAnimationFrame(() => control(index)?.focus());
+  };
+
+  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const input = control(step);
+    if (input && !input.reportValidity()) return;
+    if (!last) return goTo(step + 1);
+    const data = new FormData(event.currentTarget);
+    React.startTransition(() => action(data));
+  };
 
   return (
-    <main className="relative min-h-screen cursor-default select-none overflow-hidden doc-light-theme bg-muted/40 px-4 py-6 text-foreground sm:px-6 sm:py-10">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-80"
-        style={{
-          background: `radial-gradient(circle at top, ${form.brand_color}1f 0, transparent 68%)`,
-        }}
-      />
-      <div className="relative mx-auto flex min-h-[calc(100vh-3rem)] max-w-3xl flex-col">
-        <header className="mb-5 flex items-center justify-between gap-4">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg text-white shadow-sm" style={{ background: form.brand_color }}><FileInput className="h-4 w-4" /></span>
-            {form.name}
+    <ClientShell senderName={senderName} logoUrl={logoUrl} accent={form.brand_color} aside={form.name} narrow whiteLabel={whiteLabel}>
+      {state?.ok ? (
+        <div className="py-12">
+          <CheckCircle2 className="h-10 w-10 text-success-strong" />
+          <h1 className="page-title mt-5">Sent, thank you</h1>
+          <p className="mt-2 text-muted-foreground">Your details are with {senderName}, who can now reply to you.</p>
+        </div>
+      ) : (
+        <form ref={formRef} onSubmit={onSubmit} noValidate className="py-4">
+          <input type="hidden" name="formId" value={form.id} />
+          <input type="hidden" name="phone" value={fullPhone} />
+          <input type="hidden" name="currency" value={selectedCountry.currency} />
+          {/* Honeypot: hidden from humans, catches bots that fill every field. */}
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            className="absolute left-[-9999px] h-0 w-0 opacity-0"
+          />
+          {!fields.some((field) => field.name === "country") ? (
+            <input type="hidden" name="country" value={country} />
+          ) : null}
+
+          <h1 className="text-lg font-bold">{form.title}</h1>
+          {form.description ? (
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">{form.description}</p>
+          ) : null}
+          <div className="mb-8 mt-6">
+            <StepBar step={step + 1} of={fields.length} />
           </div>
-          <span className="text-xs text-muted-foreground">Project inquiry</span>
-        </header>
-        <section className="my-auto overflow-hidden rounded-2xl border border-border bg-card shadow-[0_18px_60px_-30px_rgba(15,23,42,0.35)]">
-          <div className="h-1.5 w-full" style={{ background: form.brand_color }} />
-          <div className="p-6 sm:p-10">
-          {state?.ok ? (
-            <div className="flex min-h-[28rem] flex-col items-center justify-center text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success-subtle">
-                <CheckCircle2 className="h-8 w-8 text-success-strong" />
-              </div>
-              <h2 className="mt-5 text-2xl font-bold tracking-tight">Inquiry sent</h2>
-              <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-                {whiteLabel
-                  ? "Thanks. Your details are with the freelancer, and they'll be in touch soon."
-                  : "Thanks. Your details are with the freelancer, and they can now respond from their Stackivo workspace."}
-              </p>
-            </div>
-          ) : (
-            <form action={action} className="mx-auto max-w-xl space-y-7">
-              <input type="hidden" name="formId" value={form.id} />
-              <input type="hidden" name="phone" value={fullPhone} />
-              <input type="hidden" name="currency" value={selectedCountry.currency} />
-              {/* Honeypot — hidden from humans, catches bots that fill every field. */}
-              <input
-                type="text"
-                name="website"
-                tabIndex={-1}
-                autoComplete="off"
-                aria-hidden="true"
-                className="absolute left-[-9999px] h-0 w-0 opacity-0"
+
+          {/* Every question stays in the form so its answer is sent; only one shows. */}
+          {fields.map((field, index) => (
+            <div key={field.name} data-step={index} hidden={index !== step}>
+              <FieldControl
+                field={field}
+                state={state}
+                country={country}
+                setCountry={setCountry}
+                phone={phone}
+                setPhone={setPhone}
+                currency={selectedCountry.currency}
+                phoneCode={selectedCountry.phoneCode}
               />
+            </div>
+          ))}
 
-              {!fields.some((field) => field.name === "country") ? <input type="hidden" name="country" value={country} /> : null}
+          {state && !state.ok ? (
+            <p role="alert" className="mt-4 rounded-lg bg-destructive-subtle px-4 py-3 text-sm text-destructive-strong">
+              {state.error}
+            </p>
+          ) : null}
 
-              <div className="border-b border-border pb-6">
-                <p className="text-xs font-semibold " style={{ color: form.brand_color }}>Project inquiry</p>
-                <h1 className="page-title">{form.title}</h1>
-                {form.description ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{form.description}</p> : null}
-                <p className="mt-3 text-xs text-muted-foreground"><span className="text-destructive">*</span> Required</p>
-              </div>
-
-              <div className="grid gap-5">
-                {fields.map((field) => (
-                  <FieldControl
-                    key={field.name}
-                    field={field}
-                    state={state}
-                    country={country}
-                    setCountry={setCountry}
-                    phone={phone}
-                    setPhone={setPhone}
-                    currency={selectedCountry.currency}
-                    phoneCode={selectedCountry.phoneCode}
-                  />
-                ))}
-              </div>
-
-              {state && !state.ok ? (
-                <p className="rounded-lg border border-destructive/25 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                  {state.error}
-                </p>
-              ) : null}
-
-              <SubmitButton brandColor={form.brand_color} />
-              <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
-                <Lock className="h-3 w-3" />
-                {whiteLabel ? "Your details stay private" : "Your details stay private · Powered by Stackivo"}
-              </p>
-            </form>
-          )}
+          <div className="mt-6 flex gap-3">
+            <Button type="submit" size="lg" disabled={pending}>
+              {pending ? "Sending…" : last ? `Send to ${senderName}` : "Next"}
+            </Button>
+            {step > 0 ? (
+              <Button type="button" size="lg" variant="outline" onClick={() => goTo(step - 1)}>
+                Back
+              </Button>
+            ) : null}
           </div>
-        </section>
-        <p className="mt-4 text-center text-xs text-muted-foreground">{whiteLabel ? "Your details are shared privately." : "Powered by Stackivo · Your details are shared privately."}</p>
-      </div>
-    </main>
+          <p className="mt-6 text-xs text-muted-foreground">Your details go only to {senderName}.</p>
+        </form>
+      )}
+    </ClientShell>
   );
 }
 
@@ -158,7 +181,7 @@ function FieldControl({
           name="country"
           value={country}
           onChange={(event) => setCountry(event.target.value)}
-          className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-12 w-full rounded-lg border border-input bg-card px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           required={field.required}
         >
           {LEAD_FORM_COUNTRIES.map((item) => (
@@ -167,7 +190,7 @@ function FieldControl({
             </option>
           ))}
         </select>
-        <span className="text-micro text-muted-foreground">
+        <span className="block text-sm text-muted-foreground">
           Currency: <span className="font-medium">{currency}</span>
         </span>
       </Field>
@@ -178,7 +201,7 @@ function FieldControl({
   if (field.name === "phone") {
     return (
       <Field label={field.label} required={field.required}>
-        <div className="flex h-10 rounded-lg border border-input bg-background shadow-sm transition-all focus-within:ring-2 focus-within:ring-ring">
+        <div className="flex h-12 rounded-lg border border-input bg-card focus-within:ring-2 focus-within:ring-ring">
           {phoneCode ? (
             <span className="inline-flex min-w-14 items-center justify-center border-r px-3 text-sm font-medium text-muted-foreground">
               {phoneCode}
@@ -204,7 +227,8 @@ function FieldControl({
       <Field label={field.label} required={field.required} error={error}>
         <Textarea
           name={inputName}
-          rows={field.name === "project" ? 7 : 4}
+          rows={field.name === "project" ? 6 : 4}
+          className="bg-card text-base"
           placeholder={
             field.name === "project"
               ? "Example: a website redesign, landing page, dashboard UI, or monthly support..."
@@ -224,7 +248,7 @@ function FieldControl({
         type={field.type === "email" ? "email" : "text"}
         autoComplete={autoCompleteFor(field.name)}
         required={field.required}
-        className="cursor-text select-text"
+        className="h-12 bg-card text-base"
       />
     </Field>
   );
@@ -234,38 +258,22 @@ function Field({
   label,
   required,
   error,
-  className,
   children,
 }: {
   label: string;
   required?: boolean;
   error?: string;
-  className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <label className={["space-y-1.5", className].filter(Boolean).join(" ")}>
-      <span className="text-xs font-semibold text-muted-foreground">
+    <label className="block space-y-4">
+      <span className="page-title block text-balance">
         {label}
-        {required ? <span className="ml-1 text-destructive">*</span> : null}
+        {required ? null : <span className="ml-2 text-base font-medium text-muted-foreground">Optional</span>}
       </span>
       {children}
-      {error ? <span className="block text-xs text-destructive">{error}</span> : null}
+      {error ? <span className="block text-sm text-destructive-strong">{error}</span> : null}
     </label>
-  );
-}
-
-function SubmitButton({ brandColor }: { brandColor: string }) {
-  const { pending } = useFormStatus();
-  return (
-    <Button
-      className="h-11 w-full rounded-lg text-base text-white hover:opacity-95"
-      disabled={pending}
-      style={{ background: brandColor }}
-    >
-      <Send className="h-4 w-4" />
-      {pending ? "Sending…" : "Send inquiry"}
-    </Button>
   );
 }
 

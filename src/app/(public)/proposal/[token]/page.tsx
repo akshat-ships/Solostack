@@ -6,7 +6,7 @@ import { ownerHasCustomBranding } from "@/features/billing/branding-check";
 import { getProposalPdfShareUrl } from "@/features/documents/urls";
 import { ProposalPublicView } from "@/features/proposals/components/proposal-public-view";
 import { getPublicProposal, recordProposalView } from "@/features/proposals/public";
-import { PublicDocumentFrame } from "@/features/share/components/public-document-frame";
+import { ClientShell } from "@/features/share/components/client-shell";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -42,21 +42,18 @@ export default async function PublicProposalPage({ params }: Props) {
     resolveWhiteLabel(data.proposal.user_id, (data.proposal as { organization_id?: string | null }).organization_id),
   ]);
 
+  const clientName = data.client?.business_name || data.client?.full_name;
+
   return (
-    <PublicDocumentFrame
-      eyebrow="Proposal"
-      title={data.proposal.title}
-      subtitle={`From ${sellerName}`}
+    <ClientShell
       senderName={sellerName}
       logoUrl={data.logoUrl}
       accent={data.seller?.brand_color}
-      whiteLabel={whiteLabel}
-      compactHeader
+      aside={clientName ? `For ${clientName}` : undefined}
+      whiteLabel={Boolean(whiteLabel)}
     >
-      <div className="space-y-6">
-        <ProposalPublicView data={data} pdfUrl={getProposalPdfShareUrl(token)} />
-        {!isBranded ? <StackivoGrowthCta kind="proposal" /> : null}
-      </div>
-    </PublicDocumentFrame>
+      <ProposalPublicView data={data} pdfUrl={getProposalPdfShareUrl(token)} />
+      {!isBranded ? <StackivoGrowthCta kind="proposal" /> : null}
+    </ClientShell>
   );
 }

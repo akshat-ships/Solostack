@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getMeetingByToken } from "@/features/meetings/server";
 import { computeOpenSlots } from "@/features/scheduling/server";
 import { MeetingConfirmView } from "@/features/meetings/components/meeting-confirm-view";
+import { getPublicSender } from "@/features/share/sender";
 import { resolveWhiteLabel } from "@/features/white-label/server";
 
 interface PageProps {
@@ -35,10 +36,14 @@ export default async function PublicMeetingPage({ params }: PageProps) {
     });
   }
 
+  const sender = await getPublicSender(result.ownerId);
+
   return (
     <MeetingConfirmView
       token={token}
       hostName={result.hostName}
+      accent={sender.accent}
+      logoUrl={sender.logoUrl}
       whiteLabel={await resolveWhiteLabel(result.ownerId)}
       meeting={{
         topic: result.meeting.topic,

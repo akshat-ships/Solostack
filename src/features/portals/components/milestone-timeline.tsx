@@ -60,8 +60,8 @@ export function MilestoneTimeline({
   if (ordered.length === 0) return null;
 
   return (
-    <section className="rounded-2xl border bg-card p-4 shadow-sm">
-      <h2 className="text-sm font-semibold">Project timeline</h2>
+    <section className="rounded-2xl border bg-card p-5 sm:p-6">
+      <h2 className="text-lg font-bold">Project timeline</h2>
       <ol className="mt-4 space-y-0">
         {ordered.map((u, i) => {
           const Icon = TYPE_ICON[u.update_type] ?? Circle;

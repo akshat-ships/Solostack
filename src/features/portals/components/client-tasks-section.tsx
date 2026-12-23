@@ -228,7 +228,7 @@ export function ClientTasksSection({ data, brandColor }: ClientTasksSectionProps
       {/* Summary header */}
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold">Tasks & Approvals</h2>
+          <h2 className="text-lg font-bold">Tasks & Approvals</h2>
           <p className="text-xs text-muted-foreground">
             {incompleteTasks.length} pending {incompleteTasks.length === 1 ? "item" : "items"}
             {completedTasks.length > 0 ? ` · ${completedTasks.length} done` : ""}

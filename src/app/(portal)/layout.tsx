@@ -11,6 +11,8 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { logoutAction } from "@/features/auth/actions";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { createSignedStorageUrl } from "@/features/profile/storage";
+import { clientThemeVars } from "@/features/share/client-theme";
+import { cn } from "@/lib/utils";
 import { resolveWhiteLabel } from "@/features/white-label/server";
 
 function portalIdFromPath(path: string): string | null {
@@ -100,16 +102,18 @@ export default async function PortalLayout({
   let topBarTitle = "Client portals";
   let topBarSubtitle: string | null = null;
   let topBarLogo: string | null = null;
+  let brandColor: string | null = null;
   if (activePortalId) {
     // RLS: only portals this user is a member of.
     const { data: portalRow } = await supabase
       .from("portals")
-      .select("name, owner_user_id, organization_id, clients(full_name, business_name)")
+      .select("name, brand_color, owner_user_id, organization_id, clients(full_name, business_name)")
       .eq("id", activePortalId)
       .maybeSingle();
     const portal = portalRow as
       | {
           name: string;
+          brand_color: string | null;
           owner_user_id: string;
           organization_id: string | null;
           clients:
@@ -127,6 +131,7 @@ export default async function PortalLayout({
       client?.full_name ??
       topBarTitle;
     if (portal) topBarSubtitle = "Client portal";
+    brandColor = portal?.brand_color ?? null;
     // Track 3: a Business workspace's portal carries the freelancer's own brand.
     if (portal && (await resolveWhiteLabel(portal.owner_user_id, portal.organization_id))) {
       const admin = getAdminSupabase();
@@ -144,17 +149,14 @@ export default async function PortalLayout({
 
   return (
     <div
-      className="flex min-h-svh flex-col text-foreground"
-      style={{
-        background:
-          "linear-gradient(180deg, hsl(var(--background)), hsl(var(--muted) / 0.32))",
-      }}
+      className={cn("flex min-h-svh flex-col bg-background text-foreground", brandColor && "client-theme")}
+      style={brandColor ? clientThemeVars(brandColor) : undefined}
     >
       <header
         className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur-md"
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
-        <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link
             href="/portal"
             className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight"
@@ -189,7 +191,7 @@ export default async function PortalLayout({
         </div>
       </header>
       <main
-        className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
         style={{
           paddingBottom: "max(env(safe-area-inset-bottom, 0px), 2rem)",
         }}

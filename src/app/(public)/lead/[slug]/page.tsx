@@ -1,3 +1,4 @@
+import { getPublicSender } from "@/features/share/sender";
 import { PublicLeadFormView } from "@/features/lead-forms/components/public-lead-form-view";
 import { getPublicLeadForm } from "@/features/lead-forms/server";
 import { resolveWhiteLabel } from "@/features/white-label/server";
@@ -26,5 +27,10 @@ export default async function PublicLeadFormPage({
   const { slug } = await params;
   const form = await getPublicLeadForm(slug);
 
-  return <PublicLeadFormView form={form} whiteLabel={await resolveWhiteLabel(form.user_id, (form as unknown as { organization_id?: string | null }).organization_id)} />;
+  const [sender, whiteLabel] = await Promise.all([
+    getPublicSender(form.user_id),
+    resolveWhiteLabel(form.user_id, (form as unknown as { organization_id?: string | null }).organization_id),
+  ]);
+
+  return <PublicLeadFormView form={form} senderName={sender.name} logoUrl={sender.logoUrl} whiteLabel={Boolean(whiteLabel)} />;
 }

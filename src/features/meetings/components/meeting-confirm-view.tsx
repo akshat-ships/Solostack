@@ -1,9 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { CalendarClock, Check, Clock, Video } from "lucide-react";
+import { Video } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+import { ClientCard, ClientShell } from "@/features/share/components/client-shell";
+import { cn } from "@/lib/utils";
 import { confirmMeetingSlotAction } from "../actions";
 
 interface PublicMeeting {
@@ -46,36 +49,28 @@ function fmtTime(iso: string): string {
   }).format(new Date(iso));
 }
 
-function initials(name: string): string {
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() ?? "")
-      .join("") || "S"
-  );
-}
-
 export function MeetingConfirmView({
   token,
   hostName,
+  accent,
+  logoUrl,
   meeting,
   whiteLabel = false,
 }: {
   token: string;
   hostName: string;
+  accent?: string | null;
+  logoUrl?: string | null;
   meeting: PublicMeeting;
   whiteLabel?: boolean;
 }) {
   const [confirmedAt, setConfirmedAt] = React.useState<string | null>(
     meeting.status === "confirmed" ? meeting.scheduledAt : null,
   );
-  const [meetLink, setMeetLink] = React.useState<string | null>(
-    meeting.meetLink,
-  );
+  const [meetLink, setMeetLink] = React.useState<string | null>(meeting.meetLink);
   const [busy, setBusy] = React.useState(false);
-  const [pendingSlot, setPendingSlot] = React.useState<string | null>(null);
+  const [day, setDay] = React.useState<string | null>(null);
+  const [slot, setSlot] = React.useState<string | null>(null);
   const [now, setNow] = React.useState(() => Date.now());
 
   React.useEffect(() => {
@@ -87,7 +82,10 @@ export function MeetingConfirmView({
   // wrong, so name the zone the times are actually rendered in.
   const viewerTimezone = React.useMemo(() => {
     try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const part = new Intl.DateTimeFormat("en", { timeZoneName: "long" })
+        .formatToParts(new Date())
+        .find((x) => x.type === "timeZoneName");
+      return part?.value ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
     } catch {
       return null;
     }
@@ -104,246 +102,178 @@ export function MeetingConfirmView({
     return Array.from(map.entries());
   }, [meeting.proposedSlots]);
 
-  const pick = async (slot: string) => {
+  const pick = async (chosen: string) => {
     setBusy(true);
-    setPendingSlot(slot);
-    const res = await confirmMeetingSlotAction({ token, slot });
+    const res = await confirmMeetingSlotAction({ token, slot: chosen });
     setBusy(false);
-    setPendingSlot(null);
     if (!res.ok) {
       toast.error(res.error);
       return;
     }
-    setConfirmedAt(slot);
+    setConfirmedAt(chosen);
     setMeetLink(res.data?.meetLink ?? null);
     toast.success(res.message ?? "Your time is confirmed.");
   };
 
-  const lightVars = {
-    "--background": "0 0% 100%",
-    "--foreground": "222 47% 11%",
-    "--card": "0 0% 100%",
-    "--muted": "210 40% 96%",
-    "--muted-foreground": "215 16% 47%",
-    "--primary": "224 76% 40%",
-    "--primary-foreground": "0 0% 100%",
-    "--border": "214 32% 91%",
-    colorScheme: "light",
-  } as React.CSSProperties;
-
   const startMs = confirmedAt ? new Date(confirmedAt).getTime() : null;
   const joinOpensMs = startMs !== null ? startMs - JOIN_OPEN_MIN * 60_000 : null;
   const joinClosesMs =
-    startMs !== null
-      ? startMs + meeting.durationMinutes * 60_000 + JOIN_GRACE_MIN * 60_000
-      : null;
-  const ended =
-    (joinClosesMs !== null && now > joinClosesMs) ||
-    meeting.status === "completed";
+    startMs !== null ? startMs + meeting.durationMinutes * 60_000 + JOIN_GRACE_MIN * 60_000 : null;
+  const ended = (joinClosesMs !== null && now > joinClosesMs) || meeting.status === "completed";
   const canJoin = joinOpensMs !== null && now >= joinOpensMs && !ended;
   const cancelled = meeting.status === "cancelled";
-  const minutesToStart =
-    startMs !== null ? Math.round((startMs - now) / 60_000) : null;
+  const minutesToStart = startMs !== null ? Math.round((startMs - now) / 60_000) : null;
+
+  const choosing = !cancelled && !confirmedAt && meeting.proposedSlots.length > 0;
+  const openDay = grouped.find(([key]) => key === day) ?? grouped[0];
 
   return (
-    <div
-      className="relative min-h-screen bg-slate-50 text-slate-900"
-      style={lightVars}
+    <ClientShell
+      senderName={hostName}
+      logoUrl={logoUrl}
+      accent={accent}
+      aside={meeting.topic}
+      whiteLabel={whiteLabel}
     >
-      {/* Soft brand wash at the top of the canvas */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-64"
-        style={{
-          background: "linear-gradient(to bottom, #2563EB14, transparent)",
-        }}
-      />
-
-      <main className="relative mx-auto max-w-xl px-4 py-8 sm:px-6 sm:py-12">
-        <header className="mb-6">
-          <div className="inline-flex items-center gap-2 rounded-full border bg-white px-3 py-1 text-xs font-semibold text-slate-500 shadow-sm">
-            <CalendarClock className="h-3.5 w-3.5 text-primary" />
-            Book a call
-          </div>
-          <div className="mt-4 flex items-center gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-              {initials(hostName)}
+      {choosing ? (
+        <>
+          <h1 className="page-title sm:text-4xl">Pick a time to talk</h1>
+          <p className="mt-2 text-muted-foreground">
+            {meeting.durationMinutes} minutes, on a video call. Times are in{" "}
+            {viewerTimezone ?? "your own time zone"}.
+          </p>
+          <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+            <div className="min-w-0 space-y-6">
+              <div role="group" aria-label="Day" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {grouped.map(([key, slots]) => (
+                  <Choice
+                    key={key}
+                    on={key === openDay?.[0]}
+                    onClick={() => {
+                      setDay(key);
+                      setSlot(null);
+                    }}
+                  >
+                    <span className="block font-semibold">{key}</span>
+                    <span className="block text-sm opacity-80">
+                      {slots.length} {slots.length === 1 ? "time" : "times"}
+                    </span>
+                  </Choice>
+                ))}
+              </div>
+              <div role="group" aria-label="Time" className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+                {openDay?.[1].map((iso) => (
+                  <Choice key={iso} on={iso === slot} onClick={() => setSlot(iso)}>
+                    <span className="font-semibold tabular-nums">{fmtTime(iso)}</span>
+                  </Choice>
+                ))}
+              </div>
             </div>
-            <div className="min-w-0">
-              <h1 className="page-title">
-                {meeting.topic}
-              </h1>
-              <p className="mt-1 flex items-center gap-2 text-sm text-slate-500">
-                <span>
-                  with{" "}
-                  <span className="font-medium text-slate-700">{hostName}</span>
-                </span>
-                <span className="text-slate-300">·</span>
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5" /> {meeting.durationMinutes} min
-                </span>
+            <ClientCard className="space-y-4 sm:p-6" aria-live="polite">
+              <h2 className="text-xl font-bold">{slot ? fmtFull(slot) : openDay?.[0]}</h2>
+              <p className="text-sm text-muted-foreground">
+                {slot ? `${meeting.topic}, with ${hostName}.` : "Choose a time to see the details."}
               </p>
-            </div>
-          </div>
-        </header>
-
-        <article className="overflow-hidden rounded-2xl border border-black/5 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05),0_12px_32px_-12px_rgba(15,23,42,0.12)]">
-          <div className="h-1.5 w-full bg-primary" />
-          <div className="p-6 sm:p-8">
-          {cancelled ? (
-            <p className="text-center text-sm text-slate-600">
-              This meeting has been cancelled. Please reach out to {hostName} to
-              reschedule.
-            </p>
-          ) : confirmedAt && ended ? (
-            <Centered
-              title="This meeting has ended"
-              body={whiteLabel ? "Thanks — you can safely close this tab." : "Thanks for using Stackivo — you can safely close this tab."}
-            />
-          ) : confirmedAt ? (
-            <div className="space-y-4 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                <Check className="h-6 w-6" />
-              </div>
-              <div>
-                <p className="text-lg font-semibold text-slate-900">
-                  You&apos;re booked
-                </p>
-                <p className="mt-1 text-sm text-slate-600">
-                  {fmtFull(confirmedAt)}
-                </p>
-              </div>
-
-              {viewerTimezone ? (
-                <p className="text-xs text-slate-400">{viewerTimezone}</p>
+              {meeting.notes ? (
+                <p className="whitespace-pre-wrap text-sm leading-6">{meeting.notes}</p>
               ) : null}
-
+              {slot ? (
+                <Button size="lg" className="w-full" disabled={busy} onClick={() => pick(slot)}>
+                  {busy ? "Booking…" : "Book this time"}
+                </Button>
+              ) : null}
+            </ClientCard>
+          </div>
+        </>
+      ) : (
+        <div className="max-w-xl space-y-4">
+          <h1 className="page-title sm:text-4xl">
+            {cancelled
+              ? "This call was cancelled"
+              : confirmedAt
+                ? ended
+                  ? "This call has ended"
+                  : "You’re booked"
+                : "No open times right now"}
+          </h1>
+          {cancelled || !confirmedAt ? (
+            <p className="text-muted-foreground">
+              {cancelled
+                ? `Reach out to ${hostName} to pick another time.`
+                : `Check back shortly, or reach out to ${hostName} directly.`}
+            </p>
+          ) : ended ? (
+            <p className="text-muted-foreground">You can close this page.</p>
+          ) : (
+            <ClientCard className="space-y-4 sm:p-6">
+              <div>
+                <p className="text-xl font-bold">{fmtFull(confirmedAt)}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {meeting.topic}, with {hostName}. {meeting.durationMinutes} minutes
+                  {viewerTimezone ? `, ${viewerTimezone}` : ""}.
+                </p>
+              </div>
               {canJoin ? (
                 meetLink ? (
-                  <a
-                    href={meetLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mx-auto inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
-                  >
-                    <Video className="h-4 w-4" /> Join on Google Meet
-                  </a>
+                  <Button asChild size="lg">
+                    <a href={meetLink} target="_blank" rel="noreferrer">
+                      <Video className="h-4 w-4" /> Join on Google Meet
+                    </a>
+                  </Button>
                 ) : (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm text-muted-foreground">
                     {hostName} will share the video link before the call.
                   </p>
                 )
               ) : (
-                <div className="space-y-2 rounded-lg bg-slate-50 px-4 py-3">
+                <p className="rounded-lg bg-muted p-4 text-sm leading-6">
                   {minutesToStart !== null && minutesToStart > 0 ? (
-                    <p className="text-sm font-semibold tabular-nums text-slate-700">
-                      Starts in{" "}
-                      {minutesToStart >= 1440
-                        ? `${Math.round(minutesToStart / 1440)} day${
-                            Math.round(minutesToStart / 1440) === 1 ? "" : "s"
-                          }`
-                        : minutesToStart >= 60
-                          ? `${Math.round(minutesToStart / 60)} hour${
-                              Math.round(minutesToStart / 60) === 1 ? "" : "s"
-                            }`
-                          : `${minutesToStart} minutes`}
-                    </p>
+                    <span className="block font-semibold tabular-nums">
+                      Starts in {startsIn(minutesToStart)}
+                    </span>
                   ) : null}
-                  <p className="text-xs text-slate-500">
-                    The Google Meet button appears {JOIN_OPEN_MIN} minutes
-                    before the start — this page updates on its own. A calendar
-                    invite is already in your inbox.
-                  </p>
-                </div>
+                  The Google Meet button appears {JOIN_OPEN_MIN} minutes before the start. This page
+                  updates on its own, and a calendar invite is already in your inbox.
+                </p>
               )}
-            </div>
-          ) : meeting.proposedSlots.length === 0 ? (
-            <div className="space-y-2 text-center">
-              <p className="text-sm font-medium text-slate-700">
-                No open times right now
-              </p>
-              <p className="text-sm text-slate-500">
-                Please check back shortly, or reach out to {hostName} directly.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              <p className="text-base font-semibold tracking-tight text-slate-900">
-                Pick a time that works for you
-              </p>
-              {grouped.map(([day, slots]) => (
-                <div key={day}>
-                  <p className="mb-2.5 text-xs font-semibold text-slate-400">
-                    {day}
-                  </p>
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                    {slots.map((slot) => (
-                      <button
-                        key={slot}
-                        type="button"
-                        onClick={() => pick(slot)}
-                        disabled={busy}
-                        className="rounded-lg border px-3 py-2.5 text-sm font-semibold tabular-nums text-slate-800 shadow-sm transition hover:border-primary hover:bg-primary/5 hover:text-primary disabled:opacity-50"
-                      >
-                        {pendingSlot === slot ? "Booking…" : fmtTime(slot)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-              <p className="text-xs text-slate-400">
-                Times shown in{" "}
-                {viewerTimezone ? (
-                  <span className="font-medium text-slate-500">
-                    {viewerTimezone}
-                  </span>
-                ) : (
-                  "your local timezone"
-                )}
-                .
-              </p>
-            </div>
+            </ClientCard>
           )}
-
-          {meeting.notes && !confirmedAt ? (
-            <div className="mt-5 border-t pt-4 text-sm leading-relaxed text-slate-600">
-              {meeting.notes}
-            </div>
-          ) : null}
-          </div>
-        </article>
-
-        <p className="mt-6 text-center text-xs text-slate-400">
-          {whiteLabel ? "This page is private to you." : "Powered by Stackivo · This page is private to you."}
-        </p>
-      </main>
-    </div>
+        </div>
+      )}
+    </ClientShell>
   );
 }
 
-function Centered({
-  title,
-  body,
-  tone,
+function startsIn(minutes: number): string {
+  const [n, unit] =
+    minutes >= 1440
+      ? [Math.round(minutes / 1440), "day"]
+      : minutes >= 60
+        ? [Math.round(minutes / 60), "hour"]
+        : [minutes, "minute"];
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
+}
+
+function Choice({
+  on,
+  onClick,
+  children,
 }: {
-  title: string;
-  body: string;
-  tone?: "emerald";
+  on: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-3 text-center">
-      <div
-        className={
-          "mx-auto flex h-12 w-12 items-center justify-center rounded-full " +
-          (tone === "emerald"
-            ? "bg-emerald-100 text-emerald-600"
-            : "bg-slate-100 text-slate-500")
-        }
-      >
-        <Check className="h-6 w-6" />
-      </div>
-      <p className="text-lg font-semibold text-slate-900">{title}</p>
-      <p className="mx-auto max-w-sm text-sm text-slate-500">{body}</p>
-    </div>
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        "min-h-12 rounded-2xl border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        on ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary",
+      )}
+    >
+      {children}
+    </button>
   );
 }

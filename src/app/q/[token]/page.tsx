@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { getQuestionnaireSendByToken } from "@/features/questionnaires/server";
 import { QuestionnaireFillView } from "@/features/questionnaires/components/questionnaire-fill-view";
+import { getPublicSender } from "@/features/share/sender";
 import { resolveWhiteLabel } from "@/features/white-label/server";
 
 interface PageProps {
@@ -22,10 +23,14 @@ export default async function PublicQuestionnairePage({ params }: PageProps) {
   const result = await getQuestionnaireSendByToken(token);
   if (!result) notFound();
 
+  const sender = await getPublicSender(result.ownerId);
+
   return (
     <QuestionnaireFillView
       token={token}
       hostName={result.hostName}
+      accent={sender.accent}
+      logoUrl={sender.logoUrl}
       whiteLabel={await resolveWhiteLabel(result.ownerId, result.organizationId)}
       send={{
         title: result.send.title,
