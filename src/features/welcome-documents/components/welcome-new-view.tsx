@@ -212,7 +212,7 @@ export function WelcomeNewView({
       />
 
       <div>
-        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h2 className="mb-3 text-xs font-semibold text-muted-foreground">
           Start fresh
         </h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -222,7 +222,7 @@ export function WelcomeNewView({
 
       {system.length > 0 && (
         <div>
-          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <h2 className="mb-3 text-xs font-semibold text-muted-foreground">
             Stackivo templates
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -235,7 +235,7 @@ export function WelcomeNewView({
 
       {personal.length > 0 && (
         <div>
-          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <h2 className="mb-3 text-xs font-semibold text-muted-foreground">
             Your saved templates
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

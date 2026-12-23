@@ -89,7 +89,7 @@ export function CreditNotesCard(props: Props) {
       <CardContent className="space-y-4 p-4 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               Credit notes
             </p>
             <p className="mt-1 text-sm text-muted-foreground">

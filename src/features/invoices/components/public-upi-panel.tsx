@@ -52,13 +52,13 @@ export function PublicUpiPanel({
   }
 
   return (
-    <div className="rounded-lg border bg-card p-5">
+    <div className="rounded-2xl border bg-card p-5">
       <div className="mb-4 space-y-1">
         <div className="flex items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg border bg-background">
             <IntegrationLogo id="upi" className="h-4 w-4" />
           </span>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             Pay invoice {invoiceNumber}
           </p>
         </div>
@@ -87,7 +87,7 @@ export function PublicUpiPanel({
       </div>
 
       <div className="mt-4 space-y-2">
-        <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           Or pay to this UPI ID
         </p>
         <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2">

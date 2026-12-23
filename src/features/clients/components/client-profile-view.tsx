@@ -176,19 +176,19 @@ export function ClientProfileView({
             </Avatar>
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-semibold tracking-tight">
+                <h1 className="page-title">
                   {display}
                 </h1>
                 {client.isForeign ? (
-                  <span className="rounded-full bg-info-subtle px-2 py-0.5 text-micro font-semibold uppercase tracking-wider text-info-strong">
+                  <span className="rounded-full bg-info-subtle px-2 py-0.5 text-xs font-semibold text-info-strong">
                     International
                   </span>
                 ) : client.gstRegistered ? (
-                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-micro font-semibold uppercase tracking-wider text-primary">
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                     GST registered
                   </span>
                 ) : (
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                     No GSTIN
                   </span>
                 )}
@@ -524,7 +524,7 @@ function InvoiceStatusBadge({ status }: { status: InvoiceRecord["status"] }) {
   const map: Partial<Record<InvoiceRecord["status"], { label: string; className: string }>> = {
     paid:          { label: "Paid",          className: "bg-success-subtle text-success-strong" },
     sent:          { label: "Sent",          className: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
-    viewed:        { label: "Viewed",        className: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
+    viewed:        { label: "Viewed",        className: "bg-blue-500/10 text-info-strong" },
     overdue:       { label: "Overdue",       className: "bg-destructive-subtle text-destructive-strong" },
     draft:         { label: "Draft",         className: "bg-muted text-muted-foreground" },
     partially_paid:{ label: "Partial",       className: "bg-warning-subtle text-warning-strong" },
@@ -556,7 +556,7 @@ function DetailRow({
           : "flex items-center justify-between gap-2"
       }
     >
-      <span className="text-xs uppercase tracking-wider text-muted-foreground">
+      <span className="text-xs text-muted-foreground">
         {label}
       </span>
       <span

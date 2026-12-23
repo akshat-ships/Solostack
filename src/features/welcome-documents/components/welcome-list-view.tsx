@@ -74,7 +74,7 @@ function EmptyWelcomeDesk() {
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="grid lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
         <div className="border-b border-border/60 bg-primary/[0.025] p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
-          <p className="text-micro font-semibold uppercase tracking-[0.16em] text-primary">
+          <p className="text-xs font-semibold text-primary">
             Client alignment
           </p>
           <h2 className="mt-3 max-w-md font-display text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -107,7 +107,7 @@ function EmptyWelcomeDesk() {
         <div className="p-6 sm:p-8 lg:p-10">
           <div className="mx-auto max-w-lg rounded-lg border border-border/70 bg-background p-5 sm:p-6">
             <div className="border-b border-border/60 pb-5">
-              <p className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Onboarding handoff
               </p>
               <p className="mt-2 text-base font-semibold">
@@ -501,7 +501,7 @@ function Stat({
 }) {
   return (
     <div className="min-w-0 space-y-1 p-4 sm:p-5">
-      <p className="truncate text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="truncate text-xs font-semibold text-muted-foreground">
         {label}
       </p>
       <p

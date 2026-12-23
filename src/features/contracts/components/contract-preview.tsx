@@ -59,7 +59,7 @@ export function ContractPreview({
       {/* Masthead */}
       <header className="mb-8 flex items-start justify-between gap-4 border-b pb-6">
         <div>
-          <p className="text-micro font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             {CONTRACT_KIND_LABEL[contract.kind]}
           </p>
           <h1
@@ -106,7 +106,7 @@ export function ContractPreview({
 
       {/* Signatures */}
       <footer className="mt-10 border-t pt-8">
-        <p className="mb-5 text-micro font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <p className="mb-5 text-xs font-semibold text-muted-foreground">
           Signatures
         </p>
         <div className="grid gap-6 sm:grid-cols-2">
@@ -152,7 +152,7 @@ function SignatureBlock({ signer }: { signer: ContractSigner }) {
     signer.role === "freelancer" && Boolean(profile?.signatureType);
   return (
     <div className="space-y-2">
-      <p className="text-micro font-medium uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-medium text-muted-foreground">
         {signer.role === "client" ? "Client" : "Freelancer"}
       </p>
       <div className="relative flex h-16 items-end border-b">

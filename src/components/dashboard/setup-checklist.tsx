@@ -187,7 +187,7 @@ function ChecklistFullCard({
 
       <div className="relative">
         <div className="flex items-center gap-3">
-          <span className="text-micro font-semibold uppercase tracking-widest text-muted-foreground">
+          <span className="text-xs font-semibold text-muted-foreground">
             Finish setting up
           </span>
           <span className="text-micro tabular-nums text-muted-foreground">

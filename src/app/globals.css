@@ -78,6 +78,7 @@
     --category-agreements: 171 85% 26%;
     --category-work: 221 83% 53%;
     --category-operations: 253 58% 56%;
+    --category-operations-tint: 254 100% 95%;
 
     /* The crew: tint behind a face, readable ink, solid mark. */
     --crew-ivo-tint: 222 100% 94.7%;
@@ -164,6 +165,7 @@
     --category-agreements: 167 58% 59%;
     --category-work: 220 100% 79%;
     --category-operations: 253 100% 83%;
+    --category-operations-tint: 253 32% 22%;
 
     --crew-ivo-tint: 222 50% 22%;
     --crew-ivo-ink: 220 100% 82%;
@@ -192,6 +194,7 @@
     --category-agreements: 167 58% 59%;
     --category-work: 220 100% 79%;
     --category-operations: 253 100% 83%;
+    --category-operations-tint: 253 32% 22%;
     --ring: 220 100% 79%;
   }
 
@@ -259,6 +262,7 @@
     --category-agreements: 171 85% 26%;
     --category-work: 221 83% 53%;
     --category-operations: 253 58% 56%;
+    --category-operations-tint: 254 100% 95%;
     --crew-ivo-tint: 222 100% 94.7%;
     --crew-ivo-ink: 224 76% 37%;
     --crew-ivo-solid: 223 87% 55%;

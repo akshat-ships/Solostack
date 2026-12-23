@@ -77,7 +77,7 @@ function JourneyRow({
         <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0">
-        <span className="block text-micro font-semibold uppercase tracking-[0.14em] text-primary">
+        <span className="block text-xs font-semibold text-primary">
           {String(index + 1).padStart(2, "0")} · {document.phase}
         </span>
         <span className="mt-1 block text-base font-semibold">
@@ -96,7 +96,7 @@ function ClientJourney() {
   return (
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="border-b border-border/60 bg-primary/[0.025] px-5 py-5 sm:px-6">
-        <p className="text-micro font-semibold uppercase tracking-[0.16em] text-primary">
+        <p className="text-xs font-semibold text-primary">
           Client delivery
         </p>
         <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">
@@ -127,7 +127,7 @@ function LeadCapture() {
         <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
           <ClipboardList className="h-5 w-5" />
         </span>
-        <p className="mt-6 text-micro font-semibold uppercase tracking-[0.16em] text-primary">
+        <p className="mt-6 text-xs font-semibold text-primary">
           Before the client
         </p>
         <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">

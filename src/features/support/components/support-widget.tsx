@@ -223,7 +223,7 @@ export function SupportWidget({ plan }: Props) {
             )}
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b bg-muted/30 px-4 py-3">
+            <div className="flex items-center justify-between border-b px-4 py-3">
               <div>
                 <p className="text-sm font-semibold">Stackivo Support</p>
                 <p className="text-micro text-muted-foreground">

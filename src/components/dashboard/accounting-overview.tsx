@@ -130,7 +130,7 @@ function Tile({ icon: Icon, label, value, sub, tone, featured }: TileProps) {
       )}
     >
       <div className="min-w-0 space-y-1">
-        <p className="break-words text-micro font-semibold uppercase tracking-widest text-muted-foreground/70">
+        <p className="break-words text-xs font-semibold text-muted-foreground/70">
           {label}
         </p>
         <p className="text-xl font-semibold tabular-nums tracking-tight sm:text-2xl">

@@ -46,7 +46,7 @@ export function SlackAlertSection({
   }
 
   return (
-    <section className="rounded-lg border bg-card p-4 space-y-3">
+    <section className="rounded-2xl border bg-card p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-sm font-semibold">Slack Ops Alerts</h2>

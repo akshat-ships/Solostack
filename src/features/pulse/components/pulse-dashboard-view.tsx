@@ -372,7 +372,7 @@ export function PulseDashboardView({
       <Card>
         <CardContent className="space-y-4 p-5">
           <div className="flex items-center justify-between">
-            <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               Top clients by paid revenue
             </p>
             <Link
@@ -535,13 +535,13 @@ function RevenueStudio({
   return (
     <Card className="overflow-hidden border-border/70 shadow-sm shadow-primary/[0.03]">
       <CardContent className="p-0">
-        <div className="flex flex-col gap-4 border-b bg-muted/20 p-5 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex flex-col gap-4 border-b p-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <div className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-cyan-500/10 text-primary ring-1 ring-primary/15">
                 <LineChart className="h-4 w-4" />
               </span>
-              <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Revenue studio
               </p>
             </div>
@@ -666,7 +666,7 @@ function PaymentHealthCard({ analytics }: { analytics: PulseAnalytics }) {
     <Card className="min-w-0">
       <CardContent className="flex min-w-0 flex-wrap items-center gap-x-7 gap-y-5 overflow-hidden p-5">
         <div className="min-w-[220px] flex-1 basis-[240px]">
-          <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             Payment health
           </p>
           <h3 className="mt-3 text-lg font-semibold tracking-tight">Collection quality</h3>
@@ -709,7 +709,7 @@ function PaymentHealthCard({ analytics }: { analytics: PulseAnalytics }) {
 function MetricRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 items-center justify-between gap-3 rounded-lg border bg-muted/15 px-3 py-2.5">
-      <span className="min-w-0 truncate text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+      <span className="min-w-0 truncate text-xs font-semibold text-muted-foreground">
         {label}
       </span>
       <span className="max-w-[55%] shrink-0 truncate text-right text-sm font-bold tabular-nums">{value}</span>
@@ -730,7 +730,7 @@ function ProposalPerformanceCard({
       <CardContent className="flex h-full min-h-[260px] flex-col p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               Proposal performance
             </p>
             <h3 className="mt-3 truncate text-lg font-semibold tracking-tight">Win momentum</h3>
@@ -777,7 +777,7 @@ function GlobalMixCard({
       <CardContent className="flex h-full min-h-[260px] flex-col overflow-hidden p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               Global revenue
             </p>
             <h3 className="mt-3 truncate text-lg font-semibold tracking-tight">Domestic vs international</h3>
@@ -832,7 +832,7 @@ function CashForecastCard({
       <CardContent className="flex h-full min-h-[260px] flex-col p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               Cash forecast
             </p>
             <h3 className="mt-3 truncate text-lg font-semibold tracking-tight">Next 30 days</h3>
@@ -893,7 +893,7 @@ function OperatingDetailsCard({
       <CardContent className="space-y-4 p-5">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               Operating details
             </p>
             <h3 className="mt-2 truncate text-lg font-semibold tracking-tight">Full business pulse</h3>
@@ -907,7 +907,7 @@ function OperatingDetailsCard({
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {items.map((item) => (
             <div key={item.label} className="min-w-0 rounded-lg border bg-muted/15 p-3">
-              <p className="truncate text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="truncate text-xs font-semibold text-muted-foreground">
                 {item.label}
               </p>
               <p className="mt-1 truncate text-base font-bold tabular-nums" title={item.value}>{item.value}</p>
@@ -932,7 +932,7 @@ function ClientMixCard({
     <Card className="min-w-0">
       <CardContent className="min-w-0 space-y-5 overflow-hidden p-5">
         <div className="min-w-0">
-          <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             Client mix
           </p>
           <h3 className="mt-3 truncate text-lg font-semibold tracking-tight">Revenue concentration</h3>
@@ -1036,7 +1036,7 @@ function AgingCard({
     <Card className="min-w-0">
       <CardContent className="space-y-4 p-5">
         <div className="flex items-center justify-between">
-          <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             Receivables aging
           </p>
           {receivables.overdueCount > 0 ? (
@@ -1091,7 +1091,7 @@ function FunnelCard({ funnel }: { funnel: PulseAnalytics["funnel"] }) {
   return (
     <Card className="min-w-0">
       <CardContent className="space-y-4 p-5">
-        <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           Invoice funnel (this range)
         </p>
         {funnel.issued === 0 ? (
@@ -1145,7 +1145,7 @@ function GstCard({ gst }: { gst: PulseAnalytics["gst"] }) {
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-indigo-500/10 text-primary ring-1 ring-primary/15">
               <Landmark className="h-4 w-4" />
             </span>
-            <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               GST summary (this range)
             </p>
           </div>
@@ -1168,7 +1168,7 @@ function GstCard({ gst }: { gst: PulseAnalytics["gst"] }) {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               {tiles.map((x) => (
                 <div key={x.label} className="rounded-lg border bg-muted/20 p-3">
-                  <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-xs font-semibold text-muted-foreground">
                     {x.label}
                   </p>
                   <p className="mt-0.5 text-sm font-bold tabular-nums">{formatINR(x.value)}</p>
@@ -1191,13 +1191,13 @@ function GstCard({ gst }: { gst: PulseAnalytics["gst"] }) {
 
             {/* By rate */}
             <div className="space-y-2">
-              <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 By rate
               </p>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[460px] text-sm">
                   <thead>
-                    <tr className="border-b text-micro uppercase tracking-wider text-muted-foreground">
+                    <tr className="border-b text-xs text-muted-foreground">
                       <th className="py-1.5 text-left font-semibold">Rate</th>
                       <th className="py-1.5 text-right font-semibold">Taxable</th>
                       <th className="py-1.5 text-right font-semibold">CGST</th>
@@ -1225,13 +1225,13 @@ function GstCard({ gst }: { gst: PulseAnalytics["gst"] }) {
             {/* By client / state */}
             {gst.byClient.length > 0 ? (
               <div className="space-y-2">
-                <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">
                   By client &amp; place of supply
                 </p>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[460px] text-sm">
                     <thead>
-                      <tr className="border-b text-micro uppercase tracking-wider text-muted-foreground">
+                      <tr className="border-b text-xs text-muted-foreground">
                         <th className="py-1.5 text-left font-semibold">Client</th>
                         <th className="py-1.5 text-left font-semibold">State</th>
                         <th className="py-1.5 text-left font-semibold">Type</th>
@@ -1284,7 +1284,7 @@ function ProjectRevenueCard({ byProject }: { byProject: PulseInsights["byProject
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-indigo-500/10 text-primary ring-1 ring-primary/15">
             <FolderKanban className="h-4 w-4" />
           </span>
-          <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             Revenue by project
           </p>
         </div>
@@ -1327,7 +1327,7 @@ function ProfitabilityCard({ p }: { p: PulseInsights["profitability"] }) {
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-indigo-500/10 text-primary ring-1 ring-primary/15">
             <Timer className="h-4 w-4" />
           </span>
-          <p className="text-micro font-bold uppercase tracking-widest text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             Time profitability
           </p>
         </div>
@@ -1385,7 +1385,7 @@ function ProfitabilityCard({ p }: { p: PulseInsights["profitability"] }) {
 function Mini({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-lg border bg-muted/20 p-3">
-      <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         {label}
       </p>
       <p className="mt-0.5 text-sm font-bold tabular-nums">{value}</p>
@@ -1497,7 +1497,7 @@ function Kpi({
   return (
     <div className={cn("min-w-0 space-y-2 p-4 sm:p-5", className)}>
         <div className="flex items-center justify-between gap-2">
-          <p className="min-w-0 break-words text-micro font-semibold uppercase tracking-widest text-muted-foreground">
+          <p className="min-w-0 break-words text-xs font-semibold text-muted-foreground">
             {label}
           </p>
           <span className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 sm:flex ${iconTone}`}>

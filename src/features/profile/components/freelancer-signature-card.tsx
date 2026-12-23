@@ -121,7 +121,7 @@ export function FreelancerSignatureCard({
 
           {showPreview ? (
             <div className="rounded-lg border bg-muted/30 p-4">
-              <p className="mb-3 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+              <p className="mb-3 text-xs font-medium text-muted-foreground">
                 Preview
               </p>
               <div className="flex min-h-20 items-end border-b border-dashed border-border pb-2">

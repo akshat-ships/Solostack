@@ -278,7 +278,7 @@ export function TemplateEditor({
             </Link>
           </Button>
           <div className="flex items-center gap-2">
-            <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">
+            <h1 className="page-title">
               {mode === "create" ? "New template" : "Edit template"}
             </h1>
             <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
@@ -498,8 +498,8 @@ export function TemplateEditor({
             "xl:sticky xl:top-24 xl:block xl:self-start",
           )}
         >
-          <div className="rounded-lg border bg-card p-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          <div className="rounded-2xl border bg-card p-4">
+            <p className="text-xs font-semibold text-muted-foreground">
               Merge fields
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -521,9 +521,9 @@ export function TemplateEditor({
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
-            <div className="flex items-center justify-between border-b bg-muted/30 px-4 py-2.5">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          <div className="overflow-hidden rounded-2xl border bg-card">
+            <div className="flex items-center justify-between border-b px-4 py-2.5">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Preview
               </p>
               <span className="text-micro text-muted-foreground">
@@ -603,7 +603,7 @@ function DocBlock({ heading, body }: { heading: string; body: string }) {
   if (!body?.trim()) return null;
   return (
     <div>
-      <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         <Tokenized text={heading} />
       </p>
       <p className="mt-1 whitespace-pre-line leading-relaxed text-foreground/90">

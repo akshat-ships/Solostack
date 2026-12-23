@@ -117,7 +117,7 @@ export function QuestionnaireFillView({ token, hostName, send, whiteLabel = fals
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(circle_at_top,#dbeafe_0,transparent_68%)]" />
     <main className="relative mx-auto flex min-h-screen max-w-3xl flex-col px-4 py-6 sm:px-6 sm:py-10">
       <header className="mb-5 flex items-center justify-between gap-4">
-        <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+        <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm"><ClipboardList className="h-4 w-4" /></span>
           {hostName}
         </div>
@@ -129,11 +129,11 @@ export function QuestionnaireFillView({ token, hostName, send, whiteLabel = fals
           <div className="p-6 sm:p-10">
             {done ? <div className="mx-auto max-w-md space-y-5 py-10 text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"><CheckCircle2 className="h-7 w-7" /></div>
-              <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Submission complete</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Thank you{respondentName.trim() ? `, ${respondentName.trim().split(/\s+/)[0]}` : ""}.</h1></div>
+              <div><p className="text-xs font-semibold text-emerald-700">Submission complete</p><h1 className="page-title">Thank you{respondentName.trim() ? `, ${respondentName.trim().split(/\s+/)[0]}` : ""}.</h1></div>
               <p className="text-sm leading-6 text-slate-600">Your response has been safely sent to {hostName}. You can close this page now.</p>
               <button type="button" onClick={reset} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50">Submit another response</button>
             </div> : send.layout === "classic" ? <ClassicForm send={send} questions={visibleQuestions} answers={answers} setAnswer={setAnswer} respondentName={respondentName} respondentEmail={respondentEmail} setRespondentName={setRespondentName} setRespondentEmail={setRespondentEmail} submitting={submitting} onSubmit={submit} /> : send.collectRespondentIdentity && !detailsComplete ? <RespondentDetails title={send.title} description={send.description} name={respondentName} email={respondentEmail} setName={setRespondentName} setEmail={setRespondentEmail} onContinue={continueFromDetails} /> : current ? <div className="mx-auto max-w-xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600">Question {step + 1}</p>
+              <p className="text-xs font-semibold text-blue-600">Question {step + 1}</p>
               <h2 className="mt-2 text-balance text-xl font-semibold leading-snug text-slate-950 sm:text-2xl">{current.label}{current.required ? <span className="ml-1 text-red-500">*</span> : null}</h2>
               {current.help ? <p className="mt-2 text-sm leading-6 text-slate-500">{current.help}</p> : null}
               <div className="mt-6"><QuestionField question={current} answers={answers} setAnswer={setAnswer} /></div>
@@ -141,7 +141,7 @@ export function QuestionnaireFillView({ token, hostName, send, whiteLabel = fals
                 {send.collectRespondentIdentity || step > 0 ? <button type="button" onClick={() => step === 0 ? setDetailsComplete(false) : setStep((value) => value - 1)} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /> Back</button> : <span />}
                 {step === visibleQuestions.length - 1 ? <button type="button" onClick={submit} disabled={submitting} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60">{submitting ? "Submitting…" : "Submit response"} <Check className="h-4 w-4" /></button> : <button type="button" onClick={next} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">Continue <ArrowRight className="h-4 w-4" /></button>}
               </div>
-            </div> : <div className="py-10 text-center"><h1 className="text-xl font-semibold">This questionnaire has no questions yet.</h1></div>}
+            </div> : <div className="py-10 text-center"><h1 className="page-title">This questionnaire has no questions yet.</h1></div>}
           </div>
         </div>
       </section>
@@ -176,12 +176,12 @@ function ClassicForm({
   return (
     <div className="mx-auto max-w-xl">
       <div className="border-b border-slate-100 pb-6">
-        <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">{send.title}</h1>
+        <h1 className="page-title">{send.title}</h1>
         {send.description ? <p className="mt-2 text-sm leading-6 text-slate-600">{send.description}</p> : null}
         <p className="mt-3 text-xs text-slate-500"><span className="text-red-500">*</span> Required</p>
       </div>
       {send.collectRespondentIdentity ? <div className="border-b border-slate-100 py-7">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600">Your details</p>
+        <p className="text-xs font-semibold text-blue-600">Your details</p>
         <div className="mt-4">
           <IdentityFields
             name={respondentName}
@@ -194,7 +194,7 @@ function ClassicForm({
       <div className="divide-y divide-slate-100">
         {questions.map((question, index) => (
           <div id={`question-${question.id}`} key={question.id} className="scroll-mt-6 py-7 first:pt-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600">Question {index + 1}</p>
+            <p className="text-xs font-semibold text-blue-600">Question {index + 1}</p>
             <h2 className="mt-2 text-base font-semibold leading-6 text-slate-950 sm:text-lg">
               {question.label}{question.required ? <span className="ml-1 text-red-500">*</span> : null}
             </h2>
@@ -232,10 +232,10 @@ function RespondentDetails({
   return (
     <div className="mx-auto max-w-xl">
       <div className="mb-7 border-b border-slate-100 pb-6">
-        <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        <h1 className="page-title">{title}</h1>
         {description ? <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p> : null}
       </div>
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600">Before you begin</p>
+      <p className="text-xs font-semibold text-blue-600">Before you begin</p>
       <h2 className="mt-2 text-xl font-semibold tracking-tight text-slate-950">Tell us who you are</h2>
       <p className="mt-2 text-sm leading-6 text-slate-500">Your details keep this response identifiable and are shared only with the questionnaire owner.</p>
       <div className="mt-6">

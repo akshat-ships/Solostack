@@ -69,7 +69,7 @@ export function UpgradeWall({
         <div className="w-full max-w-md">
           {/* Plan badge */}
           <div className="mb-5 flex justify-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-gradient-to-r from-primary/10 to-violet-500/8 px-3.5 py-1 text-micro font-semibold uppercase tracking-widest text-primary">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-gradient-to-r from-primary/10 to-violet-500/8 px-3.5 py-1 text-xs font-semibold text-primary">
               <Sparkles className="h-3 w-3" />
               {requiredPlan} feature
             </span>

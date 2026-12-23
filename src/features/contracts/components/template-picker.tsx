@@ -95,7 +95,7 @@ export function TemplatePicker({
                   <p className="flex items-center gap-2 text-sm font-semibold">
                     {t.name}
                   </p>
-                  <p className="text-micro font-medium uppercase tracking-wider text-muted-foreground">
+                  <p className="text-xs font-medium text-muted-foreground">
                     {TEMPLATE_KIND_LABEL[t.kind]}
                   </p>
                   <p className="line-clamp-2 pt-1 text-xs text-muted-foreground">

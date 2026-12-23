@@ -108,19 +108,19 @@ export function RecentInvoices({ items }: { items: InvoiceFeedItem[] }) {
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-6 text-micro font-semibold uppercase tracking-wider">
+                    <TableHead className="pl-6 text-xs font-semibold ">
                       Invoice
                     </TableHead>
-                    <TableHead className="text-micro font-semibold uppercase tracking-wider">
+                    <TableHead className="text-xs font-semibold ">
                       Client
                     </TableHead>
-                    <TableHead className="text-right text-micro font-semibold uppercase tracking-wider">
+                    <TableHead className="text-right text-xs font-semibold ">
                       Amount
                     </TableHead>
-                    <TableHead className="text-micro font-semibold uppercase tracking-wider">
+                    <TableHead className="text-xs font-semibold ">
                       Status
                     </TableHead>
-                    <TableHead className="pr-6 text-micro font-semibold uppercase tracking-wider">
+                    <TableHead className="pr-6 text-xs font-semibold ">
                       Date
                     </TableHead>
                   </TableRow>

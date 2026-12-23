@@ -2650,7 +2650,7 @@ function ActivitySection({ activity }: { activity: ViewProps["activity"] }) {
             </ol>
             {older.length > 0 && (
               <div className="mt-3 border-t pt-3">
-                <p className="mb-2 text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="mb-2 text-xs font-semibold text-muted-foreground">
                   Older activity
                 </p>
                 <div className="max-h-56 overflow-y-auto pr-1 scrollbar-thin">

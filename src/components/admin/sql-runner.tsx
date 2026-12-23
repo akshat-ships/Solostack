@@ -104,7 +104,7 @@ export function SqlRunner() {
       <div className="flex flex-col gap-2 lg:flex-row lg:items-start">
         <div className="flex-1 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="text-xs font-semibold text-muted-foreground">
               Query
             </span>
             <span className="text-micro text-muted-foreground">
@@ -153,7 +153,7 @@ export function SqlRunner() {
         </div>
 
         <aside className="w-full shrink-0 space-y-1.5 lg:w-64">
-          <span className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs font-semibold text-muted-foreground">
             Saved queries
           </span>
           <ul className="space-y-1 rounded-lg border bg-card shadow-sm shadow-black/[0.03] p-1.5">
@@ -213,7 +213,7 @@ function ResultPanel({ result }: { result: SqlResult }) {
       </div>
       <div className="overflow-x-auto rounded-lg border bg-card shadow-sm shadow-black/[0.03]">
         <table className="min-w-full text-xs">
-          <thead className="bg-muted/40 text-left text-micro uppercase tracking-wider text-muted-foreground">
+          <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
             <tr>
               {result.columns.map((c) => (
                 <th key={c} className="whitespace-nowrap px-2.5 py-1.5 font-medium">

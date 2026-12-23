@@ -135,7 +135,7 @@ function Field({
 }) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+      <label className="text-xs font-semibold text-muted-foreground">
         {label}
       </label>
       {children}

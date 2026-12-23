@@ -66,7 +66,7 @@ export function ProposalPublicView({
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-stretch">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-micro font-semibold uppercase tracking-[0.16em] text-muted-foreground shadow-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground shadow-sm">
                 <FileText className="h-3.5 w-3.5 text-primary" />
                 Proposal
               </span>
@@ -105,7 +105,7 @@ export function ProposalPublicView({
 
           <aside className="flex flex-col justify-between rounded-2xl bg-foreground p-6 text-background shadow-lg shadow-slate-900/10">
             <div>
-              <p className="text-micro font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Total proposal value
               </p>
               <p className="mt-3 text-4xl font-bold tracking-tight tabular-nums">
@@ -150,7 +150,7 @@ export function ProposalPublicView({
         </div>
       </header>
 
-      <section className="grid gap-4 border-b bg-muted/20 px-5 py-5 sm:grid-cols-2 sm:px-8 lg:px-10">
+      <section className="grid gap-4 border-b px-5 py-5 sm:grid-cols-2 sm:px-8 lg:px-10">
         <PartyBlock icon={Landmark} heading="From" name={sellerName} email={sellerEmail}>
           {seller?.business_phone || seller?.phone ? (
             <p>{seller.business_phone || seller.phone}</p>
@@ -233,8 +233,8 @@ function GlanceItem({
   value: string;
 }) {
   return (
-    <div className="rounded-lg border bg-card p-4 shadow-sm">
-      <div className="flex items-center gap-2 text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+    <div className="rounded-2xl border bg-card p-4">
+      <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
         <Icon className="h-3.5 w-3.5 text-primary" />
         {label}
       </div>
@@ -257,12 +257,12 @@ function PartyBlock({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex gap-3 rounded-lg border bg-card p-4 shadow-sm">
+    <div className="flex gap-3 rounded-2xl border bg-card p-4">
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
         <Icon className="h-4 w-4" />
       </div>
       <div className="min-w-0">
-        <p className="text-micro font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           {heading}
         </p>
         <p className="mt-1 truncate text-sm font-semibold">{name}</p>
@@ -298,7 +298,7 @@ function SectionPanel({
           <Icon className="h-4 w-4" />
         </div>
         <div>
-          <p className="text-micro font-semibold uppercase tracking-[0.16em] text-primary">
+          <p className="text-xs font-semibold text-primary">
             {eyebrow}
           </p>
           <h3 className="mt-1 text-lg font-semibold tracking-tight">{title}</h3>
@@ -338,7 +338,7 @@ function PricingTable({
 }) {
   return (
     <div className="overflow-hidden rounded-lg border">
-      <div className="hidden grid-cols-[minmax(0,1fr)_80px_120px_130px] gap-3 border-b bg-muted/50 px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground md:grid">
+      <div className="hidden grid-cols-[minmax(0,1fr)_80px_120px_130px] gap-3 border-b bg-muted/50 px-5 py-3 text-xs font-semibold text-muted-foreground md:grid">
         <span>Description</span>
         <span className="text-right">Qty</span>
         <span className="text-right">Rate</span>

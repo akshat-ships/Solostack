@@ -4,6 +4,7 @@ import { TopNav } from "./top-nav";
 import { MobileNav } from "./mobile-nav";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { PullToRefresh } from "./pull-to-refresh";
+import { ProductFrame } from "@/features/products/product-frame";
 import { AccountShortcuts } from "@/features/products/preferences";
 import { loadShortcuts, saveShortcuts } from "@/features/products/shortcut-server";
 import { DashboardShellProviders } from "./dashboard-shell-providers";
@@ -68,7 +69,7 @@ export async function DashboardShell({
                 GPU-only (transform + opacity). Collapsed to instant under
                 prefers-reduced-motion via the global CSS rule. */}
               <div className="mx-auto w-full max-w-[90rem] px-4 py-5 md:px-8 md:pb-24 md:pt-4 motion-safe:animate-page-enter">
-                {children}
+                <ProductFrame accountant={accountant}>{children}</ProductFrame>
               </div>
             </main>
           </div>

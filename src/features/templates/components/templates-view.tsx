@@ -64,10 +64,10 @@ export function TemplatesView({
   return (
     <div className="space-y-6">
       <header className="border-b pb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+        <p className="text-xs font-semibold text-primary">
           Document system
         </p>
-        <h1 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">Templates</h1>
+        <h1 className="page-title">Templates</h1>
         <p className="mt-1 max-w-2xl text-muted-foreground">
           Build reusable proposal, contract, and welcome document structures so
           repeat work starts with your best version.
@@ -75,7 +75,7 @@ export function TemplatesView({
       </header>
 
       {/* Create — compact full-width band; pick a type to open the builder */}
-      <section className="rounded-lg border bg-card p-5 shadow-sm">
+      <section className="rounded-2xl border bg-card p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold">Create a template</h2>
@@ -99,7 +99,7 @@ export function TemplatesView({
       </section>
 
       {/* Library — full width, cards flow into a responsive grid as it grows */}
-      <section className="rounded-lg border bg-card p-5 shadow-sm">
+      <section className="rounded-2xl border bg-card p-5">
         <h2 className="text-sm font-semibold">Your template library</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Saved templates appear in the matching proposal, contract, and welcome
@@ -120,7 +120,7 @@ export function TemplatesView({
               .filter((group) => group.templates.length > 0)
               .map((group) => (
                 <div key={group.value}>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  <p className="mb-2 text-xs font-semibold text-muted-foreground">
                     {group.label}
                   </p>
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -135,10 +135,10 @@ export function TemplatesView({
       </section>
 
       {builtins.length > 0 ? (
-        <section className="rounded-lg border bg-card p-5 shadow-sm">
+        <section className="rounded-2xl border bg-card p-5">
           <div className="flex flex-col gap-4 border-b pb-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+              <p className="text-xs font-semibold text-primary">
                 Proven starting points
               </p>
               <h2 className="mt-1 text-xl font-semibold tracking-tight">Starter library</h2>
@@ -317,7 +317,7 @@ function TemplatePreview({
       <div className="mt-2 space-y-2 border-t pt-2">
         {blocks.map((b, i) => (
           <div key={i}>
-            <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               {b.heading}
             </p>
             <p className="mt-0.5 line-clamp-4 whitespace-pre-line text-xs leading-relaxed text-foreground/80">

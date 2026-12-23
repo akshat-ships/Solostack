@@ -545,7 +545,7 @@ export function ProposalBuilderView({
               <ArrowLeft className="h-4 w-4" /> Proposals
             </Link>
           </Button>
-          <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">Proposal builder</h1>
+          <h1 className="page-title">Proposal builder</h1>
           <p className="mt-1 text-muted-foreground">
             Shape a lightweight offer, save drafts freely, then send the proposal by email or WhatsApp when it is ready.
           </p>
@@ -780,7 +780,7 @@ export function ProposalBuilderView({
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,380px)] lg:items-stretch">
                 <div className="rounded-lg border bg-primary/5 p-4 text-sm">
                   <div className="mb-1 flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border bg-background px-2 py-0.5 text-micro font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    <span className="rounded-full border bg-background px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                       {guidance.badge}
                     </span>
                     <span className="font-semibold">{guidance.modeLabel}</span>
@@ -849,11 +849,11 @@ export function ProposalBuilderView({
         </div>
 
         <aside className="min-w-0 xl:sticky xl:top-24 xl:self-start">
-          <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
-            <div className="border-b bg-muted/30 p-4">
+          <div className="overflow-hidden rounded-2xl border bg-card">
+            <div className="border-b p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                  <p className="text-xs font-semibold text-muted-foreground">
                     Live preview
                   </p>
                   <h2 className="mt-1 truncate text-lg font-semibold">{proposal.title}</h2>
@@ -928,7 +928,7 @@ function Field({
   return (
     <label className={cn("space-y-1.5", className)}>
       <span className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <span className="text-xs font-semibold text-muted-foreground">
           {label}
         </span>
         {action}

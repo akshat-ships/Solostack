@@ -66,7 +66,7 @@ export function MfaEnrollFlow({ status }: Props) {
 
       {verified.length > 0 ? (
         <section className="space-y-2">
-          <h2 className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+          <h2 className="text-xs font-semibold text-muted-foreground">
             Existing verified factors
           </h2>
           <FactorList factors={verified} onChange={() => router.refresh()} />
@@ -103,7 +103,7 @@ function AalSatisfied({
         </p>
       </div>
       <section className="space-y-2">
-        <h2 className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+        <h2 className="text-xs font-semibold text-muted-foreground">
           Verified factors
         </h2>
         <FactorList factors={verified} onChange={onChange} />
@@ -299,7 +299,7 @@ function FactorList({
   const confirm = useConfirm();
   if (factors.length === 0) return null;
   return (
-    <ul className="overflow-hidden rounded-lg border bg-card shadow-sm shadow-black/[0.03] text-xs">
+    <ul className="overflow-hidden rounded-2xl border bg-card shadow-black/[0.03] text-xs">
       {factors.map((f) => (
         <li
           key={f.id}

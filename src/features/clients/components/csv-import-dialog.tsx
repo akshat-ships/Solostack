@@ -253,7 +253,7 @@ export function CsvImportDialog({ open, onOpenChange }: CsvImportDialogProps) {
             )}
 
             <div className="rounded-lg border bg-muted/30 p-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="mb-2 text-xs font-semibold text-muted-foreground">
                 Expected format
               </p>
               <pre className="overflow-x-auto whitespace-pre text-xs text-foreground/80">{`name,email,phone,company\nPriya Menon,priya@example.com,9876543210,DesignCo`}</pre>

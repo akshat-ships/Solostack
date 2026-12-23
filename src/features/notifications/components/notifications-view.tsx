@@ -166,7 +166,7 @@ export function NotificationsView({ initial }: NotificationsViewProps) {
         <div className="space-y-6">
           {grouped.map((group) => (
             <section key={group.label} className="space-y-2">
-              <h2 className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+              <h2 className="text-xs font-semibold text-muted-foreground">
                 {group.label}
               </h2>
               <Card>

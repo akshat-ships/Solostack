@@ -201,7 +201,7 @@ function MeetingCard({
 
   return (
     <li
-      className={`overflow-hidden rounded-lg border bg-card transition-opacity ${isDimmed ? "opacity-55" : ""}`}
+      className={`overflow-hidden rounded-2xl border bg-card transition-opacity ${isDimmed ? "opacity-55": ""}`}
     >
       {/* Coloured top stripe for confirmed meetings */}
       {isConfirmed && (

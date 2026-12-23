@@ -231,7 +231,7 @@ function ConnectedMethods({
       {connections.map((connection) => {
         const provider = getProvider(connection.provider);
         return (
-          <div key={connection.id} className="rounded-lg border bg-card p-4">
+          <div key={connection.id} className="rounded-2xl border bg-card p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 gap-3">
                 <IntegrationLogoTile id={connection.provider} />

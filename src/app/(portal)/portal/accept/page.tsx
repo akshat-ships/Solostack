@@ -100,7 +100,7 @@ function InviteAccessBox({
             <Workflow className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <p className="text-micro font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               Stackivo Portal
             </p>
             <h1 className="mt-1 text-xl font-semibold tracking-tight">

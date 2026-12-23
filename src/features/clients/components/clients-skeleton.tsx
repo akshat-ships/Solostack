@@ -16,7 +16,7 @@ export function ClientsListSkeleton() {
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-3">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="rounded-lg border bg-card p-4">
+          <div key={i} className="rounded-2xl border bg-card p-4">
             <Skeleton className="h-3 w-24" />
             <Skeleton className="mt-3 h-7 w-12" />
           </div>
@@ -59,7 +59,7 @@ export function ClientProfileSkeleton() {
     <div className="space-y-6">
       <Skeleton className="h-8 w-24" />
 
-      <div className="rounded-lg border bg-card p-6">
+      <div className="rounded-2xl border bg-card p-6">
         <div className="flex items-start gap-4">
           <Skeleton className="h-14 w-14 rounded-full" />
           <div className="flex-1 space-y-2">
@@ -72,7 +72,7 @@ export function ClientProfileSkeleton() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="rounded-lg border bg-card p-4">
+          <div key={i} className="rounded-2xl border bg-card p-4">
             <Skeleton className="h-3 w-20" />
             <Skeleton className="mt-3 h-6 w-24" />
           </div>
@@ -80,7 +80,7 @@ export function ClientProfileSkeleton() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-lg border bg-card p-6 lg:col-span-2">
+        <div className="rounded-2xl border bg-card p-6 lg:col-span-2">
           <Skeleton className="h-5 w-24" />
           <div className="mt-6 space-y-4">
             {Array.from({ length: 5 }).map((_, i) => (
@@ -94,7 +94,7 @@ export function ClientProfileSkeleton() {
             ))}
           </div>
         </div>
-        <div className="rounded-lg border bg-card p-6">
+        <div className="rounded-2xl border bg-card p-6">
           <Skeleton className="h-5 w-32" />
           <div className="mt-6 space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (

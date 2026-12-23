@@ -235,7 +235,7 @@ function EmptyProjectsWorkspace({ onCreate }: { onCreate: () => void }) {
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="grid lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
         <div className="border-b border-border/60 bg-primary/[0.025] p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
-          <p className="text-micro font-semibold uppercase tracking-[0.16em] text-primary">
+          <p className="text-xs font-semibold text-primary">
             Project workspace
           </p>
           <h2 className="mt-3 max-w-md font-display text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -402,7 +402,7 @@ function KanbanBoard({
             <div key={status} className="flex w-72 shrink-0 flex-col gap-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     {PROJECT_STATUS_LABEL[status]}
                   </span>
                   <span className="rounded-full bg-muted px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground">

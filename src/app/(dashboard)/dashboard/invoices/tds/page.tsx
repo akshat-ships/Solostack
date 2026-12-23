@@ -89,7 +89,7 @@ export default async function TdsLedgerPage({
         <>
           <Card>
             <CardContent className="p-0">
-              <div className="border-b px-4 py-3 text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="border-b px-4 py-3 text-xs font-semibold text-muted-foreground">
                 By client
               </div>
               <div className="divide-y">
@@ -115,7 +115,7 @@ export default async function TdsLedgerPage({
 
           <Card>
             <CardContent className="p-0">
-              <div className="border-b px-4 py-3 text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="border-b px-4 py-3 text-xs font-semibold text-muted-foreground">
                 Invoices
               </div>
               <div className="divide-y">
@@ -156,7 +156,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   return (
     <Card>
       <CardContent className="p-4">
-        <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+        <p className="text-xs font-semibold text-muted-foreground">{label}</p>
         <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
         {hint ? <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p> : null}
       </CardContent>

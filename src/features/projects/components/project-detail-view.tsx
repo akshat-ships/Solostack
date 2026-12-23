@@ -320,7 +320,7 @@ export function ProjectDetailView({
                   status={project.status}
                 />
               </div>
-              <h1 className="text-2xl font-semibold tracking-tight">
+              <h1 className="page-title">
                 {project.name}
               </h1>
               {project.description && (

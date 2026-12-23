@@ -104,7 +104,7 @@ export function BusinessCommandCenter({
         <div className="border-b border-border/60 bg-primary/[0.025] p-4 sm:p-7 lg:border-b-0 lg:border-r">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Business pulse
               </p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -306,7 +306,7 @@ function Metric({ icon: Icon, label, value, note, tone }: MetricProps) {
     <div className="py-3 sm:py-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             {label}
           </p>
           <p className="mt-1 font-mono text-lg font-semibold tabular-nums tracking-tight">

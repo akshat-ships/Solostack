@@ -181,7 +181,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
         <Link href={path + "?view=import"} aria-current={importing ? "page" : undefined}>Import CSV</Link>
       </Button>
     </nav>}
-    {hold && <section className="space-y-3 rounded-lg border bg-card p-4 text-sm">
+    {hold && <section className="space-y-3 rounded-2xl border bg-card p-4 text-sm">
       <h2 className="font-semibold">Delivery review</h2>
       {hold === "unavailable" ? <p role="alert">Delivery status unavailable. Check the original submission before contacting the payer.</p> : <>
         <p>{hold.accepted ? "Provider accepted the email" : "Submission unconfirmed"} · {hold.day}</p>
@@ -192,7 +192,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
         </form> : <p>{hold.mine ? "Review the original provider record with your administrator." : "Ask the original sender to verify delivery."}</p>}
       </>}
     </section>}
-    {showMailbox && <section className="space-y-3 rounded-lg border bg-card p-4 text-sm">
+    {showMailbox && <section className="space-y-3 rounded-2xl border bg-card p-4 text-sm">
       <h2 className="font-semibold">Gmail thread review</h2>
       {gmail === "failed" && <p role="alert">Gmail request unconfirmed. Check the connection and case before retrying.</p>}
       {gmail === "checked" && current && <p role="status">Thread checked. Review any pending messages below.</p>}

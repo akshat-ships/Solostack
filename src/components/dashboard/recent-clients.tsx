@@ -62,7 +62,7 @@ export function RecentClients({ items }: { items: ClientFeedItem[] }) {
                   </div>
                   {c.lifetimeValue > 0 && (
                     <div className="text-right">
-                      <p className="text-micro font-semibold uppercase tracking-widest text-muted-foreground">
+                      <p className="text-xs font-semibold text-muted-foreground">
                         LTV
                       </p>
                       <p className="text-xs font-bold tabular-nums">

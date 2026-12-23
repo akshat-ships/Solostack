@@ -96,7 +96,7 @@ function Section({
 }) {
   return (
     <div>
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="mb-2 text-xs font-semibold text-muted-foreground">
         {label}
       </p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
@@ -126,7 +126,7 @@ function StartCard({
       <input type="hidden" name="currency" value="INR" />
       <button
         type="submit"
-        className="group flex h-full w-full flex-col rounded-lg border bg-card p-5 text-left transition hover:border-primary/40 hover:shadow-sm"
+        className="group flex h-full w-full flex-col rounded-2xl border bg-card p-5 text-left transition hover:border-primary/40 hover:shadow-sm"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg border bg-background text-primary">

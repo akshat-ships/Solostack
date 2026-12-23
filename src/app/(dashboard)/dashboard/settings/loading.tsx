@@ -15,7 +15,7 @@ export default function SettingsLoading() {
       </div>
 
       {/* First card — e.g. profile / company info */}
-      <div className="rounded-lg border bg-card p-6 space-y-5">
+      <div className="rounded-2xl border bg-card p-6 space-y-5">
         <div className="space-y-1.5">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-3.5 w-56" />
@@ -45,7 +45,7 @@ export default function SettingsLoading() {
       </div>
 
       {/* Second card — e.g. secondary section */}
-      <div className="rounded-lg border bg-card p-6 space-y-5">
+      <div className="rounded-2xl border bg-card p-6 space-y-5">
         <div className="space-y-1.5">
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-3.5 w-48" />

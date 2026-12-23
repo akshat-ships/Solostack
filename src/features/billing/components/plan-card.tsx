@@ -50,7 +50,7 @@ export function PlanCard({ subscription }: Props) {
       <CardContent className="space-y-5 p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               Current plan
             </p>
             <div className="mt-1 flex items-center gap-2.5">
@@ -192,7 +192,7 @@ function Stat({
 }) {
   return (
     <div>
-      <dt className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+      <dt className="text-xs font-semibold text-muted-foreground">
         {label}
       </dt>
       <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium tabular-nums">
@@ -221,7 +221,7 @@ function Banner({
         "flex items-start gap-3 rounded-lg border p-3 text-sm",
         tone === "danger" && "border-destructive/30 bg-destructive/5 text-destructive",
         tone === "warning" && "border-warning/30 bg-warning/5 text-warning",
-        tone === "muted" && "border-border bg-muted/40 text-foreground",
+        tone === "muted" && "border-border text-foreground",
       )}
     >
       <span className="mt-0.5 shrink-0">{icon}</span>

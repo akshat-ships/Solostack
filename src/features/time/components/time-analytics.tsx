@@ -79,7 +79,7 @@ export function TimeAnalyticsView({
       <Card>
         <CardContent className="space-y-3 p-5">
           <div className="flex items-center justify-between">
-            <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               Daily hours
             </p>
             <div className="flex items-center gap-3 text-micro text-muted-foreground">
@@ -172,7 +172,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   return (
     <Card>
       <CardContent className="p-4">
-        <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           {label}
         </p>
         <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
@@ -192,7 +192,7 @@ function BreakdownCard({
   return (
     <Card>
       <CardContent className="space-y-4 p-5">
-        <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           {title}
         </p>
         {rows.length === 0 ? (

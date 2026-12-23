@@ -94,7 +94,7 @@ export default async function AdminJobsPage() {
 
       {/* Recent runs */}
       <section className="space-y-2">
-        <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h2 className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
           <Clock className="h-3.5 w-3.5" /> Recent runs
         </h2>
         {runs.length === 0 ? (
@@ -102,7 +102,7 @@ export default async function AdminJobsPage() {
             Jobs register here on their next execution.
           </EmptyState>
         ) : (
-          <ul className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/60 bg-card">
+          <ul className="divide-y divide-border/50 overflow-hidden rounded-2xl border border-border/60 bg-card">
             {runs.map((r) => (
               <li key={r.id} className="flex items-center gap-3 p-2.5 text-xs">
                 <span

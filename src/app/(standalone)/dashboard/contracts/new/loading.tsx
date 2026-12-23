@@ -10,7 +10,7 @@ export default function Loading() {
       </div>
 
       {/* Builder form card */}
-      <div className="rounded-lg border bg-card p-4 sm:p-6 space-y-6">
+      <div className="rounded-2xl border bg-card p-4 sm:p-6 space-y-6">
         {/* Client + project row */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">

@@ -68,7 +68,7 @@ function EmptyContractDesk() {
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="grid lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
         <div className="border-b border-border/60 bg-primary/[0.025] p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
-          <p className="text-micro font-semibold uppercase tracking-[0.16em] text-primary">
+          <p className="text-xs font-semibold text-primary">
             Contract desk
           </p>
           <h2 className="mt-3 max-w-md font-display text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -97,7 +97,7 @@ function EmptyContractDesk() {
         <div className="p-6 sm:p-8 lg:p-10">
           <div className="mx-auto max-w-lg rounded-lg border border-border/70 bg-background p-5 sm:p-6">
             <div className="border-b border-border/60 pb-5">
-              <p className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Signature journey
               </p>
               <p className="mt-2 text-base font-semibold">
@@ -350,7 +350,7 @@ export function ContractsListView({
           {/* Tablet+: dense table-style row list */}
           <Card className="hidden overflow-hidden md:block">
             <CardContent className="p-0">
-              <div className="grid grid-cols-[minmax(180px,1fr)_110px_110px_110px_32px] items-center gap-3 border-b bg-muted/20 px-5 py-2.5 text-xs font-medium text-muted-foreground">
+              <div className="grid grid-cols-[minmax(180px,1fr)_110px_110px_110px_32px] items-center gap-3 border-b px-5 py-2.5 text-xs font-medium text-muted-foreground">
                 <span>Agreement</span>
                 <span>Status</span>
                 <span>Created</span>
@@ -482,7 +482,7 @@ function Stat({
 }) {
   return (
       <div className="min-h-24 space-y-1 p-4 sm:p-5">
-        <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           {label}
         </p>
         <p

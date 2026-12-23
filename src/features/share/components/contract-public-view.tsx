@@ -22,7 +22,7 @@ export function ContractPublicView({ data }: Props) {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 text-micro font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 text-xs font-semibold text-muted-foreground">
                 <FileText className="h-3.5 w-3.5" />
                 {label}
               </span>
@@ -170,7 +170,7 @@ function StatusPill({ signed, status }: { signed: boolean; status: string }) {
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border bg-background px-3 py-2.5">
-      <p className="text-micro font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         {label}
       </p>
       <p className="mt-1 text-sm font-medium tabular-nums">{value}</p>
@@ -189,7 +189,7 @@ function Party({
 }) {
   return (
     <div className="rounded-lg border bg-background p-4">
-      <p className="text-micro font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         {heading}
       </p>
       <p className="mt-2 text-sm font-semibold">{name}</p>
@@ -219,7 +219,7 @@ function SignatureBlock({
 
   return (
     <div className="rounded-lg border bg-background p-4 shadow-sm">
-      <p className="text-micro font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         {label}
       </p>
       <div className="mt-4 flex h-20 items-end border-b border-dashed pb-2">

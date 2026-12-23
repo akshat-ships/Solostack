@@ -177,7 +177,7 @@ export default async function InvoiceDetailPage({
           </Button>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <h1 className="whitespace-nowrap text-xl font-semibold tracking-tight sm:text-2xl">
+              <h1 className="page-title">
                 {invoice.invoiceNumber}
               </h1>
               <InvoiceStatusBadge status={invoice.status} />
@@ -321,7 +321,7 @@ export default async function InvoiceDetailPage({
         <CardContent className="space-y-6 p-4 sm:p-6">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
             <div className="min-w-0">
-              <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Bill to
               </p>
               <p className="mt-2 truncate text-sm font-medium">
@@ -337,7 +337,7 @@ export default async function InvoiceDetailPage({
               )}
             </div>
             <div className="min-w-0 sm:text-right">
-              <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Total
               </p>
               <p className="mt-2 text-2xl font-semibold tabular-nums sm:text-3xl">
@@ -411,7 +411,7 @@ export default async function InvoiceDetailPage({
             <div className="w-full overflow-x-auto overscroll-x-contain scrollbar-thin">
               <table className="w-full min-w-[560px] text-sm">
                 <thead className="bg-muted/40">
-                  <tr className="text-left text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+                  <tr className="text-left text-xs font-semibold text-muted-foreground">
                     <th className="px-4 py-2">Description</th>
                     <th className="px-4 py-2 text-right">Qty</th>
                     <th className="px-4 py-2 text-right">Rate</th>
@@ -456,7 +456,7 @@ export default async function InvoiceDetailPage({
             <div className="space-y-1 text-xs text-muted-foreground">
               {invoice.notes && (
                 <>
-                  <p className="text-micro font-semibold uppercase tracking-wider">
+                  <p className="text-xs font-semibold ">
                     Notes
                   </p>
                   <p className="whitespace-pre-line">{invoice.notes}</p>
@@ -466,7 +466,7 @@ export default async function InvoiceDetailPage({
             <div className="space-y-1 text-xs text-muted-foreground">
               {invoice.terms && (
                 <>
-                  <p className="text-micro font-semibold uppercase tracking-wider">
+                  <p className="text-xs font-semibold ">
                     Terms
                   </p>
                   <p className="whitespace-pre-line">{invoice.terms}</p>
@@ -552,7 +552,7 @@ export default async function InvoiceDetailPage({
       {complianceIssues.length > 0 && (
         <Card className={complianceErrors.length ? "border-warning-subtle" : undefined}>
           <CardContent className="space-y-2 p-4 sm:p-6">
-            <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               GST check · {complianceErrors.length} problem{complianceErrors.length === 1 ? "" : "s"},{" "}
               {complianceIssues.length - complianceErrors.length} warning
               {complianceIssues.length - complianceErrors.length === 1 ? "" : "s"}
@@ -635,7 +635,7 @@ export default async function InvoiceDetailPage({
       {activities.length > 0 && (
         <Card>
           <CardContent className="p-4 sm:p-6">
-            <p className="mb-4 text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="mb-4 text-xs font-semibold text-muted-foreground">
               Activity
             </p>
             <ol className="relative space-y-0 border-l border-border pl-5">
@@ -661,7 +661,7 @@ function Row({
 }) {
   return (
     <>
-      <dt className="text-xs uppercase tracking-wider text-muted-foreground">
+      <dt className="text-xs text-muted-foreground">
         {label}
       </dt>
       <dd
@@ -688,7 +688,7 @@ function PaymentLedgerCard({
       <CardContent className="p-4 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               Payments
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -711,7 +711,7 @@ function PaymentLedgerCard({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium capitalize">{payment.method}</p>
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-micro uppercase tracking-wide text-muted-foreground">
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                       {payment.source}
                     </span>
                   </div>

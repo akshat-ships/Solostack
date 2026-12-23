@@ -30,7 +30,7 @@ export function PaymentsConnectForm({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border bg-card p-5">
+      <div className="rounded-2xl border bg-card p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
             <p className="text-sm font-semibold">Razorpay account</p>
@@ -56,7 +56,7 @@ export function PaymentsConnectForm({
         </div>
       </div>
 
-      <form action={action} className="space-y-4 rounded-lg border bg-card p-5">
+      <form action={action} className="space-y-4 rounded-2xl border bg-card p-5">
         <div className="space-y-1">
           <p className="text-sm font-semibold">
             {isConnected ? "Update credentials" : "Connect Razorpay"}

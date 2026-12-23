@@ -136,7 +136,7 @@ export function MeetingNewView({
 
   const availabilityModeSection = availabilityEnabled ? (
     <div className="space-y-2">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         How should the client pick a time?
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -206,7 +206,7 @@ export function MeetingNewView({
 
   const slotsSection = mode === "slots" ? (
     <div className="space-y-2">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         Proposed times
       </p>
       {slots.map((slot, index) => (
@@ -327,7 +327,7 @@ function Field({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <span className="text-xs font-semibold text-muted-foreground">
         {label}
       </span>
       {children}

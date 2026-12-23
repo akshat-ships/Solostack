@@ -72,7 +72,7 @@ function ActiveBanner({ summary }: { summary: PaymentMethodSummary }) {
     : summary.upiVpaMasked;
 
   return (
-    <div className="flex items-center justify-between rounded-lg border bg-card px-4 py-3">
+    <div className="flex items-center justify-between rounded-2xl border bg-card px-4 py-3">
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success-subtle">
           {retired ? (

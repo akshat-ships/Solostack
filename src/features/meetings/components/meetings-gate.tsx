@@ -101,7 +101,7 @@ function GateCard({
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="grid lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
         <div className="border-b border-border/60 bg-primary/[0.025] p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
-          <p className="text-micro font-semibold uppercase tracking-[0.16em] text-primary">
+          <p className="text-xs font-semibold text-primary">
             {eyebrow}
           </p>
           <h2 className="mt-3 max-w-md font-display text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -125,7 +125,7 @@ function GateCard({
                 <CalendarCheck className="h-5 w-5" />
               </span>
               <div>
-                <p className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">
                   Once connected
                 </p>
                 <p className="mt-1 text-sm font-semibold">

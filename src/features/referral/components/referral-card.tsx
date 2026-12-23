@@ -67,7 +67,7 @@ export function ReferralCard({ status }: ReferralCardProps) {
 
       {/* Referral link */}
       <div className="space-y-3 p-5">
-        <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <label className="text-xs font-semibold text-muted-foreground">
           Your referral link
         </label>
         <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2.5">
@@ -177,7 +177,7 @@ export function ReferralNudge({ code }: { code: string }) {
   return (
     <button
       onClick={copy}
-      className="group flex w-full items-center gap-3 rounded-lg border bg-card p-4 text-left transition-all hover:border-violet-500/30 hover:bg-violet-500/5"
+      className="group flex w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left transition-all hover:border-violet-500/30 hover:bg-violet-500/5"
     >
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-500">
         <Users className="h-4 w-4" />

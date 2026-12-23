@@ -138,7 +138,7 @@ export default async function AdminSupportPage({ searchParams }: Props) {
         tickets.length === 0 ? (
           <EmptyState message="No tickets here yet." />
         ) : (
-          <ul className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/60 bg-card">
+          <ul className="divide-y divide-border/50 overflow-hidden rounded-2xl border border-border/60 bg-card">
             {tickets.map((t) => {
               const breached =
                 !t.first_response_at &&
@@ -153,7 +153,7 @@ export default async function AdminSupportPage({ searchParams }: Props) {
                       <div className="flex flex-wrap items-center gap-2">
                         <TicketStatusBadge status={t.status} audience="admin" />
                         <span className={cn(
-                          "rounded px-1.5 py-0.5 text-micro font-medium uppercase tracking-wider",
+                          "rounded px-1.5 py-0.5 text-xs font-medium ",
                           t.plan_at_creation === "business"
                             ? "bg-violet-500/10 text-violet-700 dark:text-violet-300"
                             : t.plan_at_creation === "pro"
@@ -164,14 +164,14 @@ export default async function AdminSupportPage({ searchParams }: Props) {
                         </span>
                         {(t.priority === "high" || t.priority === "urgent") && (
                           <span className={cn(
-                            "rounded px-1.5 py-0.5 text-micro font-medium uppercase tracking-wider",
+                            "rounded px-1.5 py-0.5 text-xs font-medium ",
                             t.priority === "urgent" ? "bg-destructive-subtle text-destructive-strong" : "bg-orange-500/10 text-orange-700 dark:text-orange-300",
                           )}>
                             {t.priority}
                           </span>
                         )}
                         {breached && (
-                          <span className="rounded bg-destructive-subtle px-1.5 py-0.5 text-micro font-medium uppercase tracking-wider text-destructive-strong">
+                          <span className="rounded bg-destructive-subtle px-1.5 py-0.5 text-xs font-medium text-destructive-strong">
                             SLA
                           </span>
                         )}
@@ -195,7 +195,7 @@ export default async function AdminSupportPage({ searchParams }: Props) {
       ) : failures.length === 0 ? (
         <EmptyState message="No delivery failures. 🎉" />
       ) : (
-        <ul className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/60 bg-card">
+        <ul className="divide-y divide-border/50 overflow-hidden rounded-2xl border border-border/60 bg-card">
           {failures.map((f) => (
             <li key={f.id} className="flex items-start gap-3 p-3.5">
               <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-destructive-subtle">
@@ -203,7 +203,7 @@ export default async function AdminSupportPage({ searchParams }: Props) {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-destructive-subtle px-1.5 py-0.5 text-micro font-medium uppercase tracking-wider text-destructive-strong">
+                  <span className="rounded bg-destructive-subtle px-1.5 py-0.5 text-xs font-medium text-destructive-strong">
                     {f.status}
                   </span>
                   <span className="truncate text-xs font-medium">{f.subject ?? f.kind}</span>
@@ -239,7 +239,7 @@ function MetricCard({
       tone === "alert" && "border-destructive-subtle",
       tone === "warn" && "border-warning-subtle",
     )}>
-      <div className="flex items-center gap-2 text-micro font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
         {icon}
         {label}
       </div>
@@ -250,7 +250,7 @@ function MetricCard({
 
 function EmptyState({ message }: { message: string }) {
   return (
-    <div className="rounded-lg border border-dashed border-border/60 bg-card p-8 text-center text-sm text-muted-foreground">
+    <div className="rounded-2xl border border-dashed border-border/60 bg-card p-8 text-center text-sm text-muted-foreground">
       {message}
     </div>
   );

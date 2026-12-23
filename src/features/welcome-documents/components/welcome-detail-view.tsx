@@ -263,7 +263,7 @@ function StatPill({
           <Icon className="h-4 w-4" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             {label}
           </p>
           <p className="truncate text-sm font-medium">{value}</p>

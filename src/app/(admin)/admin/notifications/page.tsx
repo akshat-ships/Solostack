@@ -95,8 +95,8 @@ export default async function AdminNotificationsPage() {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(360px,0.7fr)]">
         <BroadcastForm />
 
-        <section className="overflow-hidden rounded-lg border bg-card shadow-sm">
-          <div className="border-b bg-muted/30 px-4 py-3">
+        <section className="overflow-hidden rounded-2xl border bg-card">
+          <div className="border-b px-4 py-3">
             <h2 className="text-sm font-semibold">Recent Broadcasts</h2>
             <p className="text-micro text-muted-foreground">
               Multi-recipient sends grouped by title and minute.
@@ -147,10 +147,10 @@ function SummaryCard({
   hint: string;
 }) {
   return (
-    <div className="rounded-lg border bg-card p-4 shadow-sm">
+    <div className="rounded-2xl border bg-card p-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-micro font-medium uppercase tracking-wider text-muted-foreground">
+          <div className="text-xs font-medium text-muted-foreground">
             {label}
           </div>
           <div className="mt-1 text-xl font-semibold tabular-nums">{value}</div>

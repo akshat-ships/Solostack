@@ -196,7 +196,7 @@ function Detail({
 }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         {label}
       </p>
       <p

@@ -635,7 +635,7 @@ export default function PublicProfileSettingsPage() {
             ) : (
               <ul id="portfolio-list" className="space-y-3">
                 {(profile?.portfolio ?? []).map((item, index) => (
-                  <li key={item.id} className="rounded-lg border bg-card p-4 flex items-start justify-between gap-4">
+                  <li key={item.id} className="rounded-2xl border bg-card p-4 flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         <span className="font-medium">{item.title}</span>

@@ -79,7 +79,7 @@ function EmptyProposalDesk() {
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="grid lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
         <div className="border-b border-border/60 bg-primary/[0.025] p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
-          <p className="text-micro font-semibold uppercase tracking-[0.16em] text-primary">
+          <p className="text-xs font-semibold text-primary">
             Proposal desk
           </p>
           <h2 className="mt-3 max-w-md font-display text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -108,7 +108,7 @@ function EmptyProposalDesk() {
         <div className="p-6 sm:p-8 lg:p-10">
           <div className="mx-auto max-w-lg rounded-lg border border-border/70 bg-background p-5 sm:p-6">
             <div className="border-b border-border/60 pb-5">
-              <p className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Client decision
               </p>
               <p className="mt-2 text-base font-semibold">
@@ -308,7 +308,7 @@ export function ProposalsListView({
           ) : (
             <Card className="overflow-hidden">
               <CardContent className="p-0">
-              <div className="hidden grid-cols-[minmax(220px,1fr)_110px_130px_120px_32px] items-center gap-3 border-b bg-muted/20 px-5 py-2.5 text-xs font-medium text-muted-foreground md:grid">
+              <div className="hidden grid-cols-[minmax(220px,1fr)_110px_130px_120px_32px] items-center gap-3 border-b px-5 py-2.5 text-xs font-medium text-muted-foreground md:grid">
                 <span>Proposal</span>
                 <span>Status</span>
                 <span>Valid until</span>
@@ -409,13 +409,13 @@ function ProposalStatusBadge({ status }: { status: ProposalStatusRow }) {
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "blue" | "green" }) {
   return (
       <div className="min-h-24 p-4 sm:p-5">
-        <div className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <div className="text-xs font-semibold text-muted-foreground">
           {label}
         </div>
         <div
           className={cn(
             "mt-2 text-2xl font-bold",
-            tone === "blue" && "text-blue-600 dark:text-blue-300",
+            tone === "blue" && "text-info-strong",
             tone === "green" && "text-success-strong",
           )}
         >

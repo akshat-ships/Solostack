@@ -33,7 +33,7 @@ export function AdminPageHeader({
       )}
     >
       <div className="min-w-0 space-y-1">
-        <h1 className="truncate text-xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="page-title">{title}</h1>
         {subtitle ? (
           <div className="text-xs leading-relaxed text-muted-foreground">{subtitle}</div>
         ) : null}

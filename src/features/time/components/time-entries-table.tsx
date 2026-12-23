@@ -93,7 +93,7 @@ export function TimeEntriesTable({
   return (
     <Card className={className}>
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
           <span className="text-xs font-semibold">{selected.size} selected</span>
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
             <Button size="sm" variant="outline" className="h-7" disabled={bulkPending} onClick={() => runBulk("billable")}>
@@ -120,8 +120,8 @@ export function TimeEntriesTable({
             );
             return (
               <li key={group.date}>
-                <div className="flex items-center justify-between border-b bg-muted/30 px-5 py-2">
-                  <span className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="flex items-center justify-between border-b px-5 py-2">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     {formatDateHeader(group.date)}
                   </span>
                   <span className="text-micro font-medium tabular-nums text-muted-foreground">

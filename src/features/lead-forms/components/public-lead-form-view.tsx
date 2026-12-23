@@ -46,7 +46,7 @@ export function PublicLeadFormView({ form, whiteLabel = false }: { form: LeadFor
       />
       <div className="relative mx-auto flex min-h-[calc(100vh-3rem)] max-w-3xl flex-col">
         <header className="mb-5 flex items-center justify-between gap-4">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg text-white shadow-sm" style={{ background: form.brand_color }}><FileInput className="h-4 w-4" /></span>
             {form.name}
           </div>
@@ -85,8 +85,8 @@ export function PublicLeadFormView({ form, whiteLabel = false }: { form: LeadFor
               {!fields.some((field) => field.name === "country") ? <input type="hidden" name="country" value={country} /> : null}
 
               <div className="border-b border-border pb-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: form.brand_color }}>Project inquiry</p>
-                <h1 className="mt-2 text-balance text-2xl font-semibold tracking-tight sm:text-3xl">{form.title}</h1>
+                <p className="text-xs font-semibold " style={{ color: form.brand_color }}>Project inquiry</p>
+                <h1 className="page-title">{form.title}</h1>
                 {form.description ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{form.description}</p> : null}
                 <p className="mt-3 text-xs text-muted-foreground"><span className="text-destructive">*</span> Required</p>
               </div>

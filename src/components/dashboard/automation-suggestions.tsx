@@ -38,7 +38,7 @@ export function AutomationSuggestions({
 
   return (
     <Card className="overflow-hidden border-border/70">
-      <CardHeader className="flex flex-col gap-3 border-b bg-muted/20 sm:flex-row sm:items-start sm:justify-between">
+      <CardHeader className="flex flex-col gap-3 border-b sm:flex-row sm:items-start sm:justify-between">
         <div>
           <CardTitle className="flex items-center gap-2 text-base font-bold tracking-tight">
             <Wand2 className="h-4 w-4 text-primary" />

@@ -23,7 +23,7 @@ export default function Loading() {
       </div>
 
       {/* Detail card */}
-      <div className="rounded-lg border bg-card p-4 sm:p-6 space-y-6">
+      <div className="rounded-2xl border bg-card p-4 sm:p-6 space-y-6">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div className="space-y-2">
             <Skeleton className="h-3 w-16" />

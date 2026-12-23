@@ -64,7 +64,7 @@ export function MoneyBriefCard({
     <section className={cn("rounded-lg border bg-card", compact ? "p-3" : "p-5")}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-micro font-semibold uppercase tracking-[0.18em] text-muted-foreground">Today&apos;s money brief</p>
+          <p className="text-xs font-semibold text-muted-foreground">Today&apos;s money brief</p>
           <p className={cn("mt-1 font-semibold", compact ? "text-sm" : "text-base")}>{brief.headline}</p>
         </div>
         {!compact ? (

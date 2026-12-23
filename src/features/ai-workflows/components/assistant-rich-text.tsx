@@ -42,7 +42,7 @@ function DataTableCards({ headers, rows }: { headers: string[]; rows: string[][]
               const isLast = cellIndex === headers.length - 2;
               return (
                 <div key={`${header}-${cellIndex}`} className={cn("min-w-0", isLast && "sm:col-span-2")}>
-                  <dt className="text-micro font-semibold uppercase tracking-wide text-muted-foreground">{header}</dt>
+                  <dt className="text-xs font-semibold text-muted-foreground">{header}</dt>
                   <dd className="mt-0.5 text-xs leading-relaxed text-foreground/85">{inlineContent(value)}</dd>
                 </div>
               );

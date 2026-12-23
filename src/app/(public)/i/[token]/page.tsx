@@ -237,11 +237,11 @@ export default async function PublicInvoicePage({ params }: Props) {
               <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <p className="text-xs font-semibold text-muted-foreground">
                       {docLabel}
                     </p>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-micro font-bold uppercase tracking-wide ${statusChip}`}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${statusChip}`}
                     >
                       {isPaid && <Check className="h-3 w-3" />}
                       {statusLabel}
@@ -264,7 +264,7 @@ export default async function PublicInvoicePage({ params }: Props) {
                   )}
                 </div>
                 <div className="shrink-0 sm:text-right">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-xs font-semibold text-muted-foreground">
                     {isPaid ? "Amount Paid" : "Amount Due"}
                   </p>
                   <p className="mt-1 text-3xl font-bold tabular-nums text-foreground">
@@ -287,7 +287,7 @@ export default async function PublicInvoicePage({ params }: Props) {
               <div className="mb-8 grid gap-6 border-y border-border py-6 sm:grid-cols-3">
                 {/* From */}
                 <div>
-                  <p className="mb-1.5 text-micro font-bold uppercase tracking-wider text-muted-foreground">
+                  <p className="mb-1.5 text-xs font-semibold text-muted-foreground">
                     From
                   </p>
                   <p className="text-sm font-semibold text-foreground">{senderName}</p>
@@ -307,7 +307,7 @@ export default async function PublicInvoicePage({ params }: Props) {
 
                 {/* Billed to */}
                 <div>
-                  <p className="mb-1.5 text-micro font-bold uppercase tracking-wider text-muted-foreground">
+                  <p className="mb-1.5 text-xs font-semibold text-muted-foreground">
                     Billed To
                   </p>
                   <p className="text-sm font-semibold text-foreground">{viewModel.client.name}</p>
@@ -327,7 +327,7 @@ export default async function PublicInvoicePage({ params }: Props) {
 
                 {/* Dates */}
                 <div className="sm:text-right">
-                  <p className="mb-1.5 text-micro font-bold uppercase tracking-wider text-muted-foreground">
+                  <p className="mb-1.5 text-xs font-semibold text-muted-foreground">
                     Details
                   </p>
                   <dl className="space-y-1">
@@ -362,7 +362,7 @@ export default async function PublicInvoicePage({ params }: Props) {
               <div className="mb-6 overflow-x-auto">
                 <table className="w-full min-w-[400px] text-sm">
                   <thead>
-                    <tr className="border-b border-border text-micro font-bold uppercase tracking-wider text-muted-foreground">
+                    <tr className="border-b border-border text-xs font-semibold text-muted-foreground">
                       <th className="pb-2.5 text-left">Description</th>
                       <th className="pb-2.5 w-12 text-right">Qty</th>
                       <th className="pb-2.5 w-32 pr-6 text-right">Rate</th>
@@ -519,7 +519,7 @@ export default async function PublicInvoicePage({ params }: Props) {
                 <div className="mt-6 grid gap-4 border-t border-border pt-6 sm:grid-cols-2">
                   {viewModel.notes && (
                     <div>
-                      <p className="mb-1 text-micro font-bold uppercase tracking-wider text-muted-foreground">
+                      <p className="mb-1 text-xs font-semibold text-muted-foreground">
                         Notes
                       </p>
                       <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
@@ -529,7 +529,7 @@ export default async function PublicInvoicePage({ params }: Props) {
                   )}
                   {viewModel.terms && (
                     <div>
-                      <p className="mb-1 text-micro font-bold uppercase tracking-wider text-muted-foreground">
+                      <p className="mb-1 text-xs font-semibold text-muted-foreground">
                         Terms
                       </p>
                       <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
@@ -542,7 +542,7 @@ export default async function PublicInvoicePage({ params }: Props) {
 
               {viewModel.seller.signature && (
                 <div className="mt-8 border-t border-border pt-6">
-                  <p className="mb-3 text-micro font-bold uppercase tracking-wider text-muted-foreground">
+                  <p className="mb-3 text-xs font-semibold text-muted-foreground">
                     Authorised signature
                   </p>
                   <div className="w-full max-w-[280px]">

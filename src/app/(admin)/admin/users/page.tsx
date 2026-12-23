@@ -134,17 +134,17 @@ export default async function AdminUsersPage({ searchParams }: Props) {
             </div>
             <div className="mt-2 grid grid-cols-3 gap-2 text-micro text-muted-foreground tabular-nums">
               <div>
-                <div className="text-micro uppercase tracking-wider">plan</div>
+                <div className="text-xs ">plan</div>
                 <div className="text-foreground">{u.plan ?? "free"}</div>
               </div>
               <div>
-                <div className="text-micro uppercase tracking-wider">paid</div>
+                <div className="text-xs ">paid</div>
                 <div className="text-foreground">
                   {formatPaiseInr(u.total_revenue_paise)}
                 </div>
               </div>
               <div>
-                <div className="text-micro uppercase tracking-wider">inv</div>
+                <div className="text-xs ">inv</div>
                 <div className="text-foreground">{u.invoice_count}</div>
               </div>
             </div>
@@ -337,7 +337,7 @@ function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-block rounded px-1.5 py-0.5 text-micro font-medium uppercase tracking-wider",
+        "inline-block rounded px-1.5 py-0.5 text-xs font-medium ",
         tone,
       )}
     >
@@ -355,7 +355,7 @@ function AccountTypeBadge({
   return (
     <span
       className={cn(
-        "inline-block rounded px-1.5 py-0.5 text-micro font-medium uppercase tracking-wider",
+        "inline-block rounded px-1.5 py-0.5 text-xs font-medium ",
         isClient
           ? "bg-info-subtle text-info-strong"
           : "bg-success-subtle text-success-strong",

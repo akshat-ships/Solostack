@@ -112,6 +112,7 @@ const config: Config = {
           agreements: "hsl(var(--category-agreements))",
           work: "hsl(var(--category-work))",
           operations: "hsl(var(--category-operations))",
+          "operations-tint": "hsl(var(--category-operations-tint))",
         },
         crew: {
           "ivo-tint": "hsl(var(--crew-ivo-tint))",

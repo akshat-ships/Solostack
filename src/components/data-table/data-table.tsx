@@ -125,7 +125,7 @@ export function DataTable<TData, TValue>({
               </React.Fragment>
             ))
           ) : (
-            <div className="flex min-h-[12rem] items-center justify-center rounded-lg border bg-card p-6">
+            <div className="flex min-h-[12rem] items-center justify-center rounded-2xl border bg-card p-6">
               {emptyState ?? (
                 <span className="text-sm text-muted-foreground">No results.</span>
               )}
@@ -136,7 +136,7 @@ export function DataTable<TData, TValue>({
 
       <div
         className={cn(
-          "overflow-hidden rounded-lg border bg-card",
+          "overflow-hidden rounded-2xl border bg-card",
           mobileCard && "hidden md:block",
         )}
       >
@@ -145,7 +145,7 @@ export function DataTable<TData, TValue>({
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className="hover:bg-transparent">
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} className="bg-muted/30">
+                  <TableHead key={header.id}>
                     {header.isPlaceholder
                       ? null
                       : flexRender(

@@ -243,7 +243,7 @@ export function StatCard({
   const body = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-micro font-medium uppercase tracking-wider text-muted-foreground">
+        <span className="text-xs font-medium text-muted-foreground">
           {label}
         </span>
         {Icon ? (
@@ -442,7 +442,7 @@ export function AdminTableShell({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-lg border bg-card/95 shadow-sm shadow-black/[0.035] dark:bg-card dark:shadow-black/25",
+        "overflow-hidden rounded-2xl border bg-card/95 shadow-black/[0.035] dark:bg-card dark:shadow-black/25",
         className,
       )}
     >
@@ -463,7 +463,7 @@ export function AdminTable({
 
 export function AdminThead({ children }: { children: ReactNode }) {
   return (
-    <thead className="bg-muted/45 text-left text-micro uppercase tracking-wider text-muted-foreground">
+    <thead className="bg-muted/45 text-left text-xs text-muted-foreground">
       {children}
     </thead>
   );

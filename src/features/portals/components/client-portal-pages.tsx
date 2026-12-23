@@ -329,7 +329,7 @@ export function ClientPortalHome({ data }: { data: ClientPortalProps }) {
             )}
             <div className="space-y-3 p-4">
               <div>
-                <p className="text-micro font-semibold uppercase tracking-widest text-muted-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">
                   Welcome
                 </p>
                 <h2 className="mt-0.5 text-base font-semibold">
@@ -451,7 +451,7 @@ export function ClientPortalHome({ data }: { data: ClientPortalProps }) {
               href={`/portal/${data.portalId}/updates`}
               className="block rounded-lg border bg-background p-3 transition-colors hover:border-primary/40"
             >
-              <p className="text-micro font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 {updateTypeLabel(latestUpdate.update_type)} · {relativeTime(latestUpdate.created_at)}
               </p>
               <p className="mt-1 text-sm font-semibold leading-snug">{latestUpdate.title}</p>
@@ -1013,7 +1013,7 @@ function PortalActionCard({
         <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-micro font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+        <span className="block text-xs font-semibold text-muted-foreground">
           {label}
         </span>
         <span className="mt-0.5 block truncate text-sm font-semibold">

@@ -66,8 +66,8 @@ export default async function NewInvoicePage({
       : await invoiceClients(clients, valid ? raw.toLowerCase() : null, getClient);
   if (!choice) {
     return (
-      <section className="max-w-lg space-y-3 rounded-lg border bg-card p-6">
-        <h1 className="font-display text-xl font-semibold">Check the invoice recipient</h1>
+      <section className="max-w-lg space-y-3 rounded-2xl border bg-card p-6">
+        <h1 className="page-title">Check the invoice recipient</h1>
         <p className="text-sm text-muted-foreground">
           We couldn’t confirm one client for this invoice in your current workspace. Choose a client
           again before entering billing details.

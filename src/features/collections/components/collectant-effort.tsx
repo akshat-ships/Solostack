@@ -27,7 +27,7 @@ export function EffortForm({ initial, action }: {
     } catch { setStatus("Save unconfirmed. Reload to check the latest totals before retrying."); }
     finally { setBusy(false); }
   }
-  return <form className="rounded-lg border bg-card p-4 text-sm sm:p-6" onSubmit={save} onChange={() => setStatus("")}>
+  return <form className="rounded-2xl border bg-card p-4 text-sm sm:p-6" onSubmit={save} onChange={() => setStatus("")}>
     <fieldset disabled={busy} className="space-y-4">
       <legend className="text-lg font-semibold">Collection effort</legend>
       <p>{report.start} through {report.end} IST · First delivery through day 14</p>

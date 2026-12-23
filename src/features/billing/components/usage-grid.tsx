@@ -62,8 +62,8 @@ function UsageTile({
       : "ok";
 
   return (
-    <div className="rounded-lg border bg-card p-4">
-      <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+    <div className="rounded-2xl border bg-card p-4">
+      <p className="text-xs font-semibold text-muted-foreground">
         {label}
       </p>
       <p className="mt-2 text-xl font-semibold tabular-nums tracking-tight">

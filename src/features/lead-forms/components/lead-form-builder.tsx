@@ -251,7 +251,7 @@ export function LeadFormBuilder({
                         <span className="block truncate text-sm font-medium">
                           {initialByName.get(f.name)?.label ?? f.label}
                         </span>
-                        <span className="text-micro uppercase tracking-wider text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {f.type}
                           {isCore ? " · always on" : ""}
                         </span>
@@ -379,10 +379,10 @@ export function LeadFormBuilder({
 
         {/* Preview + share */}
         <aside className="min-w-0 xl:sticky xl:top-24 xl:self-start">
-          <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
+          <div className="overflow-hidden rounded-2xl border bg-card">
             <div className="border-b p-4">
               <div className="mb-3 h-1 w-12 rounded-full" style={{ background: brandColor }} />
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Live preview
               </p>
               <h2 className="mt-1 text-lg font-semibold">{title || "Untitled form"}</h2>
@@ -416,8 +416,8 @@ export function LeadFormBuilder({
             </div>
           </div>
 
-          <div className="mt-4 rounded-lg border bg-card p-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="mt-4 rounded-2xl border bg-card p-4">
+            <p className="text-xs font-semibold text-muted-foreground">
               Public link
             </p>
             <p className="mt-2 truncate rounded-lg bg-muted px-2.5 py-1.5 font-mono text-micro text-muted-foreground">
@@ -468,7 +468,7 @@ function Field({
 }) {
   return (
     <label className={cn("space-y-1.5", className)}>
-      <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <span className="text-xs font-semibold text-muted-foreground">
         {label}
       </span>
       {children}

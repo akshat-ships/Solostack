@@ -31,7 +31,7 @@ export function TableSkeleton({ rows = 6 }: { rows?: number }) {
 
 export function CardSkeleton() {
   return (
-    <div className="rounded-lg border bg-card p-6">
+    <div className="rounded-2xl border bg-card p-6">
       <Skeleton className="h-4 w-24" />
       <Skeleton className="mt-4 h-8 w-32" />
       <Skeleton className="mt-3 h-3 w-40" />

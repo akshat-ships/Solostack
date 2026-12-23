@@ -84,7 +84,7 @@ export function DeleteOrgPage({ initialData, orgId }: DeleteOrgPageProps) {
   return (
     <div className="mx-auto max-w-md space-y-6">
       <div className="space-y-1">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">Delete workspace</h1>
+        <h1 className="page-title">Delete workspace</h1>
         <p className="text-sm text-muted-foreground">
           This action is permanent and cannot be undone.
         </p>

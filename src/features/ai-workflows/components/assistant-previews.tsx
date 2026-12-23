@@ -718,7 +718,7 @@ export function PreparedEmailBlock({
   onCopy: () => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-primary/20 bg-card">
+    <div className="overflow-hidden rounded-2xl border border-primary/20 bg-card">
       <div className="border-b bg-primary/[0.04] px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-semibold text-foreground">Email ready for review</p>

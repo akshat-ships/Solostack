@@ -63,7 +63,7 @@ export function AdminNotesPanel({
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between">
-        <h2 className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+        <h2 className="text-xs font-semibold text-muted-foreground">
           Admin notes
           {notes.length > 0 ? (
             <span className="ml-2 rounded bg-muted px-1.5 text-micro tabular-nums">

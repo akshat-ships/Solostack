@@ -144,13 +144,13 @@ export function PortalIndexView({
                   },
                 ]}
               />
-              <div className="grid grid-cols-3 overflow-hidden rounded-lg border bg-card">
+              <div className="grid grid-cols-3 overflow-hidden rounded-2xl border bg-card">
                 <PortalStat label="Portals" value={String(ownedPortals.length)} />
                 <PortalStat label="Active" value={String(activePortals)} divided />
                 <PortalStat label="Clients" value={String(activeClientIds.length)} divided />
               </div>
 
-              <div className="divide-y overflow-hidden rounded-lg border bg-card">
+              <div className="divide-y overflow-hidden rounded-2xl border bg-card">
                 {ownedPortals.map((portal) => {
                   const client = portal.client_id
                     ? clientMap.get(portal.client_id)
@@ -238,7 +238,7 @@ function PortalStat({
 }) {
   return (
     <div className={cn("min-w-0 p-4", divided && "border-l")}>
-      <p className="truncate text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="truncate text-xs font-semibold text-muted-foreground">
         {label}
       </p>
       <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>

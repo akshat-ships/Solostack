@@ -37,7 +37,7 @@ function QuestionnaireStartDesk() {
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="grid lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
         <div className="border-b border-border/60 bg-primary/[0.025] p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
-          <p className="text-micro font-semibold uppercase tracking-[0.16em] text-primary">
+          <p className="text-xs font-semibold text-primary">
             Brief desk
           </p>
           <h2 className="mt-3 max-w-md font-display text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -65,7 +65,7 @@ function QuestionnaireStartDesk() {
         <div className="p-6 sm:p-8 lg:p-10">
           <div className="mx-auto max-w-lg rounded-lg border border-border/70 bg-background p-5 sm:p-6">
             <div className="border-b border-border/60 pb-5">
-              <p className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Before kickoff
               </p>
               <p className="mt-2 text-base font-semibold">
@@ -121,9 +121,9 @@ function QuestionnaireStartDesk() {
 
 function StarterLibrary() {
   return (
-    <section className="overflow-hidden rounded-lg border border-border/70 bg-card">
+    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="border-b border-border/60 px-5 py-4 sm:px-6">
-        <p className="text-micro font-semibold uppercase tracking-[0.14em] text-primary">
+        <p className="text-xs font-semibold text-primary">
           Starting briefs
         </p>
         <h2 className="mt-1 text-base font-semibold">
@@ -167,9 +167,9 @@ function StarterLibrary() {
 function SavedTemplateLibrary({ templates }: { templates: QuestionnaireTemplate[] }) {
   if (templates.length === 0) return null;
   return (
-    <section className="overflow-hidden rounded-lg border border-border/70 bg-card">
+    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="border-b border-border/60 px-5 py-4 sm:px-6">
-        <p className="text-micro font-semibold uppercase tracking-[0.14em] text-primary">Your templates</p>
+        <p className="text-xs font-semibold text-primary">Your templates</p>
         <h2 className="mt-1 text-base font-semibold">Reusable questionnaires saved by you</h2>
       </div>
       <div className="divide-y divide-border/60">
@@ -229,7 +229,7 @@ export function QuestionnairesView({
 
       {questionnaires.length > 0 ? (
         <section className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <h2 className="text-xs font-semibold text-muted-foreground">
             Your questionnaires
           </h2>
           <Card>

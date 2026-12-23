@@ -71,12 +71,12 @@ export default async function PortalDetailPage({
     <div className="space-y-5">
       {/* ── Brand header — client name, status, money + view-as-client ─────── */}
       <section
-        className="overflow-hidden rounded-lg border bg-card shadow-sm"
+        className="overflow-hidden rounded-2xl border bg-card"
         style={{ borderTop: `4px solid ${portal.brand_color ?? BRAND_PRIMARY}` }}
       >
         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="text-micro font-semibold uppercase tracking-widest text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               Client portal
             </p>
             <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight">
@@ -234,10 +234,10 @@ function PortalMetric({
   };
 
   return (
-    <div className="rounded-lg border bg-card p-3 shadow-sm sm:p-4">
+    <div className="rounded-2xl border bg-card p-3 sm:p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-micro font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             {label}
           </p>
           <p className="mt-1.5 truncate text-base font-bold tracking-tight sm:mt-2 sm:text-xl">{value}</p>

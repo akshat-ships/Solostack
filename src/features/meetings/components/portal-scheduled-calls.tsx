@@ -80,7 +80,7 @@ function PortalCallCard({ meeting }: { meeting: PortalMeeting }) {
   };
 
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div className="rounded-2xl border bg-card p-4">
       <p className="text-sm font-semibold">{meeting.topic}</p>
       <p className="text-xs text-muted-foreground">
         {meeting.durationMinutes} min

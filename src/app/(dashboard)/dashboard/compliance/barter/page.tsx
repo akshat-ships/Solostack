@@ -114,7 +114,7 @@ export default async function BarterPage({
       {summary.brands.length > 0 && (
         <Card>
           <CardContent className="p-0">
-            <div className="border-b px-4 py-3 text-micro font-semibold uppercase tracking-wider text-muted-foreground">By brand</div>
+            <div className="border-b px-4 py-3 text-xs font-semibold text-muted-foreground">By brand</div>
             <ul className="divide-y">
               {summary.brands.map((b) => (
                 <li key={b.key} className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[1fr_9rem_14rem] sm:items-center">
@@ -137,7 +137,7 @@ export default async function BarterPage({
 
       <Card>
         <CardContent className="p-0">
-          <div className="border-b px-4 py-3 text-micro font-semibold uppercase tracking-wider text-muted-foreground">Deals</div>
+          <div className="border-b px-4 py-3 text-xs font-semibold text-muted-foreground">Deals</div>
           {entries.length === 0 ? (
             <p className="px-4 py-6 text-center text-sm text-muted-foreground">Nothing logged for FY {fy}.</p>
           ) : (
@@ -208,7 +208,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint: stri
   return (
     <Card>
       <CardContent className="p-4">
-        <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+        <p className="text-xs font-semibold text-muted-foreground">{label}</p>
         <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
       </CardContent>

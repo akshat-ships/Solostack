@@ -243,7 +243,7 @@ export function MeetingDetailView({
                 </div>
               ) : meeting.status === "proposed" ? (
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-xs font-semibold text-muted-foreground">
                     {meeting.mode === "availability"
                       ? "Booking from your live availability"
                       : "Proposed times"}

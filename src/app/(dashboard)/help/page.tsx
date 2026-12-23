@@ -189,7 +189,7 @@ export default async function HelpPage() {
     <div className="mx-auto max-w-4xl space-y-10 py-4">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Help &amp; support</h1>
+          <h1 className="page-title">Help &amp; support</h1>
           <p className="text-sm text-muted-foreground">
             Answers on GST invoicing, payments, and your freelance workflow — or
             reach the founder directly.
@@ -269,7 +269,7 @@ export default async function HelpPage() {
       ) : null}
 
       {/* Contact form — opens a tracked ticket */}
-      <section className="space-y-3 rounded-lg border bg-card p-4">
+      <section className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 className="text-sm font-semibold">Send a detailed message</h2>
         <p className="text-xs text-muted-foreground">
           Best for bugs, feature requests, or anything that needs context. You&rsquo;ll get a

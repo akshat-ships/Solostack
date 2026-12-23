@@ -103,7 +103,7 @@ export function LogoUploader({
 
   return (
     <div className={cn("space-y-2", className)}>
-      <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         {label}
       </p>
 

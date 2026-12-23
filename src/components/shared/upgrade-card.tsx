@@ -50,7 +50,7 @@ export function UpgradeCard({
             <Icon className="h-[18px] w-[18px]" />
           </div>
           <div className="min-w-0">
-            <span className="mb-1.5 inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/8 px-2 py-0.5 text-micro font-semibold uppercase tracking-wider text-primary">
+            <span className="mb-1.5 inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/8 px-2 py-0.5 text-xs font-semibold text-primary">
               <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
               {requiredPlan}
             </span>

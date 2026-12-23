@@ -92,7 +92,7 @@ export function TransferOrgPage({ initialData, members, orgId }: TransferOrgPage
   return (
     <div className="mx-auto max-w-md space-y-6">
       <div className="space-y-1">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl sm:tracking-[-0.02em]">Transfer ownership</h1>
+        <h1 className="page-title">Transfer ownership</h1>
         <p className="text-sm text-muted-foreground">
           Make another member the organization owner. You will become an admin.
         </p>

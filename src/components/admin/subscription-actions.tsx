@@ -54,7 +54,7 @@ export function SubscriptionActions({ subscription, payments }: Props) {
 
   return (
     <section className="space-y-3">
-      <h2 className="flex items-center gap-2 text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+      <h2 className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
         Actions
       </h2>
 

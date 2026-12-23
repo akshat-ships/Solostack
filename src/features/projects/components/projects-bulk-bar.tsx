@@ -100,7 +100,7 @@ export function ProjectsBulkBar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="center" side="top" className="w-64">
-            <DropdownMenuLabel className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+            <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground">
               Move all to&hellip;
             </DropdownMenuLabel>
             <DropdownMenuSeparator />

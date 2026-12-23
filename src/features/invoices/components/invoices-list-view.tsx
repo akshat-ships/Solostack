@@ -61,7 +61,7 @@ function EmptyInvoiceDesk({ nextInvoiceNumber }: { nextInvoiceNumber: string }) 
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="grid lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
         <div className="border-b border-border/60 bg-primary/[0.025] p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
-          <p className="text-micro font-semibold uppercase tracking-[0.16em] text-primary">
+          <p className="text-xs font-semibold text-primary">
             Invoice desk
           </p>
           <h2 className="mt-3 max-w-md font-display text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -99,7 +99,7 @@ function EmptyInvoiceDesk({ nextInvoiceNumber }: { nextInvoiceNumber: string }) 
           <div className="mx-auto max-w-lg rounded-lg border border-border/70 bg-background p-5 sm:p-6">
             <div className="flex items-start justify-between gap-4 border-b border-border/60 pb-5">
               <div>
-                <p className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">
                   Next invoice
                 </p>
                 <p className="mt-2 font-mono text-lg font-semibold tabular-nums">{nextInvoiceNumber}</p>
@@ -312,7 +312,7 @@ export function InvoicesListView({
       )}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Invoices</h1>
+          <h1 className="page-title">Invoices</h1>
           <p className="text-sm text-muted-foreground">
             Send clear bills and know exactly what has been paid.
           </p>

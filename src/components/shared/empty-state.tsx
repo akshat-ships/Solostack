@@ -2,6 +2,7 @@ import * as React from "react";
 import { type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Crew, type CrewPose } from "@/features/crew/crew";
 
 export interface EmptyStateProps {
   icon?: LucideIcon;
@@ -24,6 +25,8 @@ export interface EmptyStateProps {
    * inside a card.
    */
   compact?: boolean;
+  /** Which character shows it. Ivo unless one of the agents owns the page. */
+  pose?: CrewPose;
 }
 
 export function EmptyState({
@@ -34,68 +37,45 @@ export function EmptyState({
   secondaryAction,
   className,
   compact = false,
+  pose = "ivo-think",
 }: EmptyStateProps) {
   return (
     <div
       className={cn(
-        "relative flex flex-col items-center justify-center overflow-hidden text-center",
-        compact
-          ? "px-4 py-8"
-          : "min-h-[220px] rounded-2xl border border-dashed bg-card/50 p-8 sm:min-h-[300px] sm:p-10",
+        "flex flex-col items-center justify-center text-center",
+        compact ? "px-4 py-8" : "min-h-[220px] rounded-2xl border bg-card p-8 sm:min-h-[300px] sm:p-10",
         className,
       )}
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,hsl(var(--primary)/0.08),transparent_70%)]"
-      />
-      {Icon ? (
-        <div className="relative mb-5">
-          <span
-            aria-hidden
-            className="absolute inset-0 -m-1 rounded-2xl bg-primary/10 blur-xl"
-          />
-          <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 to-indigo-500/15 text-primary ring-1 ring-primary/20">
-            <Icon className="h-6 w-6" />
-          </div>
-        </div>
-      ) : null}
-      <h3 className="text-lg font-bold tracking-tight">{title}</h3>
+      {compact ? (
+        Icon && <Icon aria-hidden className="mb-3 size-6 text-muted-foreground" />
+      ) : (
+        <Crew pose={pose} className="mb-4 h-28 w-36" />
+      )}
+      <h3 className="font-display text-xl font-bold tracking-tight">{title}</h3>
       {description ? (
-        <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted-foreground">
-          {description}
-        </p>
+        <p className="mt-1.5 max-w-md text-pretty text-muted-foreground">{description}</p>
       ) : null}
       {action || secondaryAction ? (
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           {secondaryAction ? (
             secondaryAction.href ? (
-              <Button asChild size="sm" variant="outline">
+              <Button asChild variant="outline">
                 <a href={secondaryAction.href}>{secondaryAction.label}</a>
               </Button>
             ) : (
-              <Button size="sm" variant="outline" onClick={secondaryAction.onClick}>
+              <Button variant="outline" onClick={secondaryAction.onClick}>
                 {secondaryAction.label}
               </Button>
             )
           ) : null}
           {action ? (
             action.href ? (
-              <Button
-                asChild
-                size="sm"
-                className="font-semibold shadow-md shadow-primary/15 transition-shadow hover:shadow-lg hover:shadow-primary/25"
-              >
+              <Button asChild>
                 <a href={action.href}>{action.label}</a>
               </Button>
             ) : (
-              <Button
-                size="sm"
-                onClick={action.onClick}
-                className="font-semibold shadow-md shadow-primary/15 transition-shadow hover:shadow-lg hover:shadow-primary/25"
-              >
-                {action.label}
-              </Button>
+              <Button onClick={action.onClick}>{action.label}</Button>
             )
           ) : null}
         </div>

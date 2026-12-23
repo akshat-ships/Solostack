@@ -10,7 +10,7 @@ export default function Loading() {
       </div>
 
       {/* Profile hero card */}
-      <div className="rounded-lg border bg-card p-4 sm:p-6">
+      <div className="rounded-2xl border bg-card p-4 sm:p-6">
         <div className="flex items-start gap-4">
           <Skeleton className="h-16 w-16 rounded-full shrink-0" />
           <div className="space-y-2 flex-1">
@@ -25,7 +25,7 @@ export default function Loading() {
       </div>
 
       {/* Plan card */}
-      <div className="rounded-lg border bg-card p-4 sm:p-6 space-y-4">
+      <div className="rounded-2xl border bg-card p-4 sm:p-6 space-y-4">
         <div className="flex items-center justify-between">
           <Skeleton className="h-5 w-28" />
           <Skeleton className="h-8 w-24 rounded-lg" />
@@ -42,7 +42,7 @@ export default function Loading() {
       </div>
 
       {/* Account details card */}
-      <div className="rounded-lg border bg-card p-4 sm:p-6 space-y-4">
+      <div className="rounded-2xl border bg-card p-4 sm:p-6 space-y-4">
         <Skeleton className="h-5 w-36" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (

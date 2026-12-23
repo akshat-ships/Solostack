@@ -452,7 +452,7 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
       <CardContent className="p-5 text-center space-y-2">
         <div className="flex justify-center text-primary">{icon}</div>
         <p className="text-2xl font-bold">{value}</p>
-        <p className="text-xs text-muted-foreground uppercase tracking-wide">{label}</p>
+        <p className="text-xs text-muted-foreground ">{label}</p>
       </CardContent>
     </Card>
   );

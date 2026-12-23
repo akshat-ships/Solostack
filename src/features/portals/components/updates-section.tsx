@@ -264,7 +264,7 @@ function UpdateCard({
   const borderClass = UPDATE_TYPE_BORDER[update.update_type] ?? "border-l-border";
 
   return (
-    <li className={`rounded-lg border border-l-4 bg-card p-4 space-y-3 ${borderClass}`}>
+    <li className={`rounded-2xl border border-l-4 bg-card p-4 space-y-3 ${borderClass}`}>
       {/* Header row: badges + timestamp + delete */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">

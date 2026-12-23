@@ -69,7 +69,7 @@ export function ReportPaymentForm({
   }
 
   return (
-    <form action={submit} className="space-y-3 rounded-lg border bg-card p-4">
+    <form action={submit} className="space-y-3 rounded-2xl border bg-card p-4">
       <p className="text-sm font-semibold">Tell {senderName} you&apos;ve paid</p>
       {/* Honeypot */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />

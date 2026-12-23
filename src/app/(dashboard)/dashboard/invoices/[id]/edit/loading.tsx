@@ -13,7 +13,7 @@ export default function Loading() {
       </div>
 
       {/* Form card */}
-      <div className="rounded-lg border bg-card p-4 sm:p-6 space-y-6">
+      <div className="rounded-2xl border bg-card p-4 sm:p-6 space-y-6">
         {/* Client + Project row */}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">

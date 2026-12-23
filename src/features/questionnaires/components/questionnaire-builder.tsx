@@ -624,7 +624,7 @@ function OptionsEditor({
 
   return (
     <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         Options
       </p>
       {options.map((option, i) => (

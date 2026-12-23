@@ -4323,7 +4323,7 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
                 automationSuggestions.length > 0 ||
                 suggestions.length > 0 ? (
                   <div className="mb-2 mt-5 flex items-center justify-between gap-2">
-                    <p className="text-micro font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                    <p className="text-xs font-semibold text-muted-foreground">
                       For you today
                     </p>
                     <span className="text-micro text-muted-foreground">
@@ -4373,7 +4373,7 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
                             </button>
                             {expanded ? (
                               <div className="border-t bg-muted/20 px-3 pb-3 pt-2.5">
-                                <p className="text-micro font-semibold uppercase tracking-wide text-muted-foreground">
+                                <p className="text-xs font-semibold text-muted-foreground">
                                   To {action.recipientName || "recipient"}
                                   {action.recipientEmail ? ` · ${action.recipientEmail}` : " · no email on file"}
                                 </p>
@@ -4711,7 +4711,7 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
                       onClick={() => selectMention(resource)}
                       className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-muted"
                     >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-semibold uppercase text-primary">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-semibold text-primary">
                         {resource.type === "welcome_document" ? "WD" : resource.type.slice(0, 1)}
                       </span>
                       <span className="min-w-0 flex-1">

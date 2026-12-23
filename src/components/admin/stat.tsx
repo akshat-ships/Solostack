@@ -45,14 +45,14 @@ export function Stat({
   return (
     <div
       className={cn(
-        "rounded-lg border bg-card shadow-sm shadow-black/[0.03] px-4 py-3 border-l-4",
+        "rounded-2xl border bg-card shadow-black/[0.03] px-4 py-3 border-l-4",
         TONE_CLASSES[tone],
         className,
       )}
     >
       <div
         className={cn(
-          "text-micro font-medium uppercase tracking-wider",
+          "text-xs font-medium ",
           LABEL_TONE[tone],
         )}
       >

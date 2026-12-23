@@ -439,7 +439,7 @@ export function RecurringInvoiceForm({
             {/* Line items */}
             <SectionCard label="Line items">
               <div className="-mx-4 overflow-hidden border-y sm:-mx-6">
-                <div className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-2 px-4 py-2 text-micro font-semibold uppercase tracking-wider text-muted-foreground border-b">
+                <div className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-2 px-4 py-2 text-xs font-semibold text-muted-foreground border-b">
                   <span>Description</span>
                   <span className="text-right">Qty</span>
                   <span className="text-right">Rate</span>
@@ -595,7 +595,7 @@ function SectionCard({
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-6">
         <div className="flex items-center justify-between gap-3">
-          <Label className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">{label}</Label>
+          <Label className="text-xs font-semibold text-muted-foreground">{label}</Label>
           {error && <p className="text-right text-xs font-medium text-destructive">{error}</p>}
         </div>
         {children}
@@ -617,7 +617,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">{label}</Label>
+      <Label className="text-xs font-semibold text-muted-foreground">{label}</Label>
       {children}
       {error ? <p className="text-micro text-destructive">{error}</p> : hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>

@@ -1070,7 +1070,7 @@ function SectionCard({
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-6">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             {label}
           </p>
           <span className="flex items-center gap-2">
@@ -1101,7 +1101,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+      <label className="text-xs font-semibold text-muted-foreground">
         {label}
       </label>
       {children}

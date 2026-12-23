@@ -183,11 +183,11 @@ export function CheckoutFlow({
           <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
             <section className="overflow-hidden rounded-2xl border bg-background shadow-sm">
               <div className="border-b bg-gradient-to-br from-primary/[0.08] via-background to-background px-6 py-7">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
+                <div className="flex items-center gap-2 text-xs font-semibold text-primary">
                   <Sparkles className="h-4 w-4" />
                   Stackivo checkout
                 </div>
-                <h1 className="mt-3 text-3xl font-semibold tracking-tight">
+                <h1 className="page-title">
                   Upgrade to {planDef.name}
                 </h1>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -347,8 +347,8 @@ function InfoBlock({
   detail: string;
 }) {
   return (
-    <div className="rounded-lg border bg-card/50 p-4">
-      <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+    <div className="rounded-2xl border bg-card/50 p-4">
+      <p className="text-xs font-semibold text-muted-foreground">
         {title}
       </p>
       <p className="mt-2 font-semibold">{value}</p>

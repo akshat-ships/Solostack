@@ -242,7 +242,7 @@ function TopBar({
           </span>
           <span className="min-w-0 leading-tight">
             <span className="block truncate text-sm">Stackivo Command</span>
-            <span className="hidden text-micro font-medium uppercase tracking-wider text-muted-foreground sm:block">
+            <span className="hidden text-xs font-medium text-muted-foreground sm:block">
               founder console
             </span>
           </span>
@@ -302,7 +302,7 @@ function Sidebar({
           <div key={group.heading} className="flex flex-col gap-1">
             <div
               className={cn(
-                "px-1 pb-1 text-micro font-semibold uppercase tracking-wider text-muted-foreground/60",
+                "px-1 pb-1 text-xs font-semibold text-muted-foreground/60",
                 collapsed && "sr-only",
               )}
             >

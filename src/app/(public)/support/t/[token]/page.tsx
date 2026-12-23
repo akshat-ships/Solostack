@@ -35,7 +35,7 @@ export default async function GuestSupportPage({ params }: Props) {
         </Link>
         <span className="text-xs text-muted-foreground">Support</span>
       </div>
-      <div className="rounded-lg border bg-card p-4 sm:p-6">
+      <div className="rounded-2xl border bg-card p-4 sm:p-6">
         <TicketThread ticket={thread.ticket} messages={thread.messages} mode="guest" />
       </div>
       <p className="mt-4 text-center text-xs text-muted-foreground">

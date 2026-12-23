@@ -63,7 +63,7 @@ export default async function AdminTicketPage({ params }: Props) {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_280px]">
         {/* Conversation */}
         <div className="space-y-3">
-          <div className="space-y-3 rounded-lg border bg-card p-4 shadow-sm shadow-black/[0.03]">
+          <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-black/[0.03]">
             {messages.length === 0 ? (
               <p className="text-sm text-muted-foreground">No messages.</p>
             ) : (
@@ -71,7 +71,7 @@ export default async function AdminTicketPage({ params }: Props) {
                 if (m.is_internal_note) {
                   return (
                     <div key={m.id} className="rounded-lg border border-warning-subtle bg-warning-subtle p-3">
-                      <div className="mb-0.5 text-micro font-semibold uppercase tracking-wide text-warning-strong">
+                      <div className="mb-0.5 text-xs font-semibold text-warning-strong">
                         Internal note - {formatIstStamp(m.created_at)}
                       </div>
                       <div className="whitespace-pre-wrap break-words text-sm">{m.body}</div>
@@ -85,7 +85,7 @@ export default async function AdminTicketPage({ params }: Props) {
                       "max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm",
                       fromCustomer ? "bg-muted text-foreground" : "bg-primary/10 text-foreground",
                     )}>
-                      <div className="mb-0.5 text-micro font-medium uppercase tracking-wide text-muted-foreground">
+                      <div className="mb-0.5 text-xs font-medium text-muted-foreground">
                         {fromCustomer ? "Customer" : m.author_type === "agent" ? "You" : m.author_type} - {formatIstStamp(m.created_at)}
                       </div>
                       <div className="whitespace-pre-wrap break-words">{m.body}</div>

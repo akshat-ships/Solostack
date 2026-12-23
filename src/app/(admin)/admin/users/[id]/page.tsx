@@ -121,7 +121,7 @@ export default async function AdminUserDetailPage({ params }: Props) {
             <span className="font-mono text-xs">{shortenId(overview.id)}</span>
             <AccountTypeBadge accountType={overview.account_type} />
             {isBanned ? (
-              <span className="ml-2 rounded bg-destructive-subtle px-1.5 py-0.5 text-micro uppercase tracking-wider text-destructive-strong">
+              <span className="ml-2 rounded bg-destructive-subtle px-1.5 py-0.5 text-xs text-destructive-strong">
                 Suspended
               </span>
             ) : null}
@@ -353,7 +353,7 @@ function AccountTypeBadge({
   return (
     <span
       className={cn(
-        "ml-2 rounded px-1.5 py-0.5 text-micro uppercase tracking-wider",
+        "ml-2 rounded px-1.5 py-0.5 text-xs ",
         isClient
           ? "bg-info-subtle text-info-strong"
           : "bg-success-subtle text-success-strong",
@@ -393,7 +393,7 @@ function Field({
 }) {
   return (
     <div className="min-w-0 space-y-0.5">
-      <dt className="text-micro font-medium uppercase tracking-wider text-muted-foreground">
+      <dt className="text-xs font-medium text-muted-foreground">
         {label}
       </dt>
       <dd className="truncate text-sm text-foreground tabular-nums">

@@ -92,7 +92,7 @@ function SummaryCard({
 }) {
   return (
     <div className={cn("min-w-0 space-y-2 p-4 sm:p-5", className)}>
-        <p className="truncate text-micro font-semibold uppercase tracking-widest text-muted-foreground">
+        <p className="truncate text-xs font-semibold text-muted-foreground">
           {label}
         </p>
         <p className={cn("text-2xl font-bold tabular-nums tracking-tight", valueClassName)}>

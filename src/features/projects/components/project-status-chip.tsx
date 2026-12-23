@@ -135,7 +135,7 @@ export function ProjectStatusChip({
           e.stopPropagation();
         }}
       >
-        <DropdownMenuLabel className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+        <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground">
           Change status
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

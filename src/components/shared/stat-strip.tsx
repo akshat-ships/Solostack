@@ -34,12 +34,10 @@ export function StatStrip({ items, className }: { items: StatItem[]; className?:
               i > 0 && "sm:border-l",
             )}
           >
-            <dt className="text-micro font-semibold uppercase tracking-widest text-muted-foreground">
-              {item.label}
-            </dt>
+            <dt className="text-sm text-muted-foreground">{item.label}</dt>
             <dd
               className={cn(
-                "truncate text-2xl font-semibold tabular-nums tracking-tight",
+                "figure truncate text-xl sm:text-2xl",
                 item.tone === "success" && "text-success-strong",
                 item.tone === "danger" && "text-destructive",
                 item.tone === "muted" && "text-muted-foreground",
@@ -47,9 +45,7 @@ export function StatStrip({ items, className }: { items: StatItem[]; className?:
             >
               {item.value}
             </dd>
-            {item.helper ? (
-              <dd className="text-xs leading-5 text-muted-foreground">{item.helper}</dd>
-            ) : null}
+            {item.helper ? <dd className="text-sm text-muted-foreground">{item.helper}</dd> : null}
           </div>
         ))}
       </dl>

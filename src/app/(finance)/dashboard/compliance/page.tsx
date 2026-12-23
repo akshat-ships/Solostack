@@ -323,7 +323,7 @@ export default async function CompliancePage({
       {/* Invoices to fix */}
       <Card>
         <CardContent className="p-0">
-          <div className="border-b px-4 py-3 text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="border-b px-4 py-3 text-xs font-semibold text-muted-foreground">
             Invoices with GST problems
           </div>
           {h.invoicesWithErrors.length === 0 ? (
@@ -384,7 +384,7 @@ function Stat({
     <Card className={href ? "transition-colors hover:bg-muted/40" : undefined}>
       <CardContent className="p-4">
         <div className="flex items-center justify-between">
-          <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+          <p className="text-xs font-semibold text-muted-foreground">{label}</p>
           <Icon className={"h-4 w-4 " + (tone === "success" ? "text-success" : "text-warning-strong")} />
         </div>
         <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>

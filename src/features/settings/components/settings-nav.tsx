@@ -28,7 +28,7 @@ export function SettingsNavDesktop() {
     >
       {SETTINGS_NAV_GROUPS.map((group) => (
         <div key={group.label}>
-          <p className="mb-2 px-3 text-micro font-bold uppercase tracking-widest text-muted-foreground">
+          <p className="mb-2 px-3 text-xs font-semibold text-muted-foreground">
             {group.label}
           </p>
           <div className="flex flex-col gap-0.5">
@@ -92,7 +92,7 @@ export function SettingsNavMobile() {
         <SelectContent>
           {SETTINGS_NAV_GROUPS.map((group) => (
             <React.Fragment key={group.label}>
-              <div className="px-2 py-1.5 text-micro font-bold uppercase tracking-widest text-muted-foreground">
+              <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
                 {group.label}
               </div>
               {group.items.map((item) => (

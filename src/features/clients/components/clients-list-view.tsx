@@ -90,7 +90,7 @@ export function ClientsListView({ clients, autoCreate }: ClientsListViewProps) {
     <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Clients</h1>
+          <h1 className="page-title">Clients</h1>
           <p className="text-sm text-muted-foreground">
             The people and businesses behind your work and revenue.
           </p>
@@ -206,7 +206,7 @@ function ClientStat({
 }) {
   return (
     <div className={`p-4 sm:p-5 ${className}`}>
-      <p className="text-micro font-medium uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-medium text-muted-foreground">
         {label}
       </p>
       <p className="mt-2 font-mono text-2xl font-semibold tabular-nums tracking-tight">
@@ -228,7 +228,7 @@ function EmptyClientBook({ onAdd }: { onAdd: () => void }) {
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="grid lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
         <div className="border-b border-border/60 bg-primary/[0.025] p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
-          <p className="text-micro font-semibold uppercase tracking-[0.16em] text-primary">
+          <p className="text-xs font-semibold text-primary">
             Your client book
           </p>
           <h2 className="mt-3 max-w-md font-display text-2xl font-semibold tracking-tight sm:text-3xl">

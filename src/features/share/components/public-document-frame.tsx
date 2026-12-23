@@ -116,11 +116,11 @@ export function PublicDocumentFrame({
         <header className="sticky top-0 z-20 -mx-3 mb-5 border-b bg-background/95 px-3 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:static sm:mx-0 sm:mb-6 sm:rounded-lg sm:border sm:px-5 sm:py-4 sm:shadow-sm">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                 {eyebrow}
                 {statusBadge}
               </div>
-              <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight">
+              <h1 className="page-title">
                 {title}
               </h1>
               {subtitle && (

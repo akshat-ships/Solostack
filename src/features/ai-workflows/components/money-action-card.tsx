@@ -44,7 +44,7 @@ export function MoneyActionCardBlock({
   };
 
   return (
-    <div className="space-y-3 rounded-lg border bg-card p-4 text-sm">
+    <div className="space-y-3 rounded-2xl border bg-card p-4 text-sm">
       <div className="flex items-start gap-2">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0 space-y-1">

@@ -299,7 +299,7 @@ export function WelcomeEditor(props: Props) {
         {sections.map((section, idx) => (
           <Card key={section.id}>
             <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <CardTitle className="text-xs font-semibold text-muted-foreground">
                 Section {idx + 1}
               </CardTitle>
               <div className="flex items-center gap-1">

@@ -19,7 +19,7 @@ export default function Loading() {
       </div>
 
       {/* Content card */}
-      <div className="rounded-lg border bg-card p-4 sm:p-6 space-y-4">
+      <div className="rounded-2xl border bg-card p-4 sm:p-6 space-y-4">
         <Skeleton className="h-5 w-40" />
         <div className="space-y-3">
           {Array.from({ length: 6 }).map((_, i) => (

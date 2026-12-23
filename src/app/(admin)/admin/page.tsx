@@ -220,7 +220,7 @@ export default async function AdminNowPage() {
         <Panel tone={commandTone} className="flex flex-col justify-between">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                 <ToneDot tone={commandTone} />
                 Today
               </div>
@@ -238,7 +238,7 @@ export default async function AdminNowPage() {
               </p>
             </div>
             <div className="rounded-lg border bg-background/70 px-4 py-3 text-right">
-              <div className="text-micro font-medium uppercase tracking-wider text-muted-foreground">
+              <div className="text-xs font-medium text-muted-foreground">
                 Captured 24h
               </div>
               <div className="mt-1 text-2xl font-semibold tabular-nums sm:text-3xl">
@@ -523,7 +523,7 @@ function MiniMetric({
 }) {
   return (
     <div className="rounded-lg border bg-background/65 px-3 py-2.5">
-      <div className="text-micro font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="text-xs font-medium text-muted-foreground">
         {label}
       </div>
       <div

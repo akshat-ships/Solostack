@@ -82,7 +82,7 @@ export default async function AdminRazorpayPage() {
           <span className="flex items-center gap-2">
             <span>Razorpay - Last 30 days</span>
             {isTestMode && (
-              <span className="rounded bg-warning-subtle px-1.5 py-0.5 text-micro font-semibold uppercase text-warning-strong">
+              <span className="rounded bg-warning-subtle px-1.5 py-0.5 text-xs font-semibold text-warning-strong">
                 Test Mode
               </span>
             )}
@@ -202,7 +202,7 @@ export default async function AdminRazorpayPage() {
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b bg-muted/40 text-left text-micro font-semibold uppercase tracking-wide text-muted-foreground">
+                <tr className="border-b text-left text-xs font-semibold text-muted-foreground">
                   <th className="px-3 py-2">ID</th>
                   <th className="px-3 py-2">Amount</th>
                   <th className="px-3 py-2">Status</th>
@@ -302,7 +302,7 @@ function PaymentStatusBadge({ status }: { status: RazorpayPayment["status"] }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-1.5 py-0.5 text-micro font-semibold uppercase",
+        "inline-flex items-center rounded-full px-1.5 py-0.5 text-xs font-semibold ",
         cls,
       )}
     >

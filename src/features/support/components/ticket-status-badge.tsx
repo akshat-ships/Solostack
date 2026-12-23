@@ -2,8 +2,8 @@ import { cn } from "@/lib/utils";
 import type { TicketStatus } from "../ticket-types";
 
 const STATUS_STYLES: Record<TicketStatus, string> = {
-  new: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-  open: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+  new: "bg-blue-500/10 text-info-strong",
+  open: "bg-blue-500/10 text-info-strong",
   waiting_on_us: "bg-warning-subtle text-warning-strong",
   waiting_on_customer: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
   resolved: "bg-success-subtle text-success-strong",

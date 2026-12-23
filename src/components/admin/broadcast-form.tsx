@@ -57,9 +57,9 @@ export function BroadcastForm() {
           toast.error(res.error);
         }
       }}
-      className="overflow-hidden rounded-lg border bg-card text-xs shadow-sm"
+      className="overflow-hidden rounded-2xl border bg-card text-xs"
     >
-      <div className="border-b bg-muted/30 px-4 py-3">
+      <div className="border-b px-4 py-3">
         <div className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/15">
             <Megaphone className="h-4 w-4" />
@@ -76,7 +76,7 @@ export function BroadcastForm() {
       <div className="space-y-4 p-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1">
-            <span className="text-micro uppercase tracking-wider text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               Type
             </span>
             <select
@@ -100,7 +100,7 @@ export function BroadcastForm() {
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="flex items-center gap-1 text-micro uppercase tracking-wider text-muted-foreground">
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <Users className="h-3 w-3" />
               Audience
             </span>
@@ -121,7 +121,7 @@ export function BroadcastForm() {
         </div>
 
         <label className="flex flex-col gap-1">
-          <span className="text-micro uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Title <span className="text-muted-foreground/60">(3-140 chars)</span>
           </span>
           <input
@@ -135,7 +135,7 @@ export function BroadcastForm() {
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-micro uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Message{" "}
             <span className="text-muted-foreground/60">
               (optional - 2000 max)

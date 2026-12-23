@@ -14,7 +14,7 @@ export function CreateInvoiceSkeleton() {
       <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:p-8">
         <div className="space-y-6">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="rounded-lg border bg-card p-6">
+            <div key={i} className="rounded-2xl border bg-card p-6">
               <Skeleton className="h-3 w-20" />
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <Skeleton className="h-9 w-full" />
@@ -26,7 +26,7 @@ export function CreateInvoiceSkeleton() {
           ))}
         </div>
         <div className="space-y-4">
-          <div className="rounded-lg border bg-card p-5">
+          <div className="rounded-2xl border bg-card p-5">
             <Skeleton className="h-3 w-24" />
             <Skeleton className="mt-3 h-8 w-40" />
             <div className="mt-5 space-y-2">

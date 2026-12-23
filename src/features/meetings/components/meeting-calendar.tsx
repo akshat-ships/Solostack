@@ -146,7 +146,7 @@ export function MeetingCalendar({
         {WEEKDAYS.map((day) => (
           <div
             key={day}
-            className="pb-1 text-micro font-semibold uppercase tracking-wider text-muted-foreground"
+            className="pb-1 text-xs font-semibold text-muted-foreground"
           >
             {day.slice(0, 1)}
           </div>

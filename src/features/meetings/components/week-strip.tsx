@@ -147,7 +147,7 @@ export function WeekStrip({
                 count === 1 ? "" : "s"
               }`}
             >
-              <span className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-xs font-semibold text-muted-foreground">
                 {new Intl.DateTimeFormat(undefined, { weekday: "short" })
                   .format(day)
                   .slice(0, 2)}

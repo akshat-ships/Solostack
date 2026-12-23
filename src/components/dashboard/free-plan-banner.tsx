@@ -74,7 +74,7 @@ function FreePlanBannerInner({
       className={
         isBlocked
           ? "flex min-h-14 items-center justify-between gap-3 rounded-lg border border-destructive/20 bg-destructive/[0.04] px-4 py-3 text-sm"
-          : "flex min-h-14 items-center justify-between gap-3 rounded-lg border border-border/70 bg-card px-4 py-3 text-sm"
+          : "flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 text-sm"
       }
     >
       <div className="flex items-center gap-2.5">

@@ -84,7 +84,7 @@ export function PortalHeaderActions({
 function PortalMoneyStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-[7rem] shrink-0 rounded-lg border bg-background/70 px-3 py-2">
-      <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         {label}
       </p>
       <p className="mt-0.5 truncate font-mono text-sm font-semibold tabular-nums">

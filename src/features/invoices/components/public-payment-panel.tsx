@@ -159,9 +159,9 @@ export function PublicPaymentPanel({
         onReady={() => setScriptReady(true)}
         onLoad={() => setScriptReady(true)}
       />
-      <div className="rounded-lg border bg-card p-5">
+      <div className="rounded-2xl border bg-card p-5">
         <div className="mb-3 space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             Pay invoice {invoiceNumber}
           </p>
           <p className="text-2xl font-semibold tracking-tight">

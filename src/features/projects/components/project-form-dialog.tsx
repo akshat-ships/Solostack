@@ -226,7 +226,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+      <Label className="text-xs font-semibold text-muted-foreground">
         {label}
         {required && <span className="text-destructive"> *</span>}
       </Label>

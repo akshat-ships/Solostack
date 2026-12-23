@@ -120,7 +120,7 @@ export function IvoPreparedActions() {
 
   return (
     <Card className="overflow-hidden border-border/70">
-      <CardHeader className="border-b bg-muted/20">
+      <CardHeader className="border-b">
         <CardTitle className="flex items-center gap-2 text-base font-bold tracking-tight">
           <Sparkles className="h-4 w-4 text-primary" />
           Ready for your approval

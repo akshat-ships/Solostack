@@ -24,7 +24,7 @@ export default function Loading() {
       {/* Two-column layout */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
         {/* Content card */}
-        <div className="rounded-lg border bg-card p-5 sm:p-8 space-y-6">
+        <div className="rounded-2xl border bg-card p-5 sm:p-8 space-y-6">
           <div className="border-b pb-6 space-y-2">
             <Skeleton className="h-3 w-20" />
             <Skeleton className="h-8 w-3/4" />
@@ -43,7 +43,7 @@ export default function Loading() {
         </div>
 
         {/* Sidebar card */}
-        <div className="rounded-lg border bg-card p-5 space-y-4">
+        <div className="rounded-2xl border bg-card p-5 space-y-4">
           <div className="flex justify-between">
             <div className="space-y-2">
               <Skeleton className="h-3 w-12" />

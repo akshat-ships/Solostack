@@ -82,15 +82,15 @@ export default async function CollectionsPage() {
       />
 
       {!readOnly && canAccessPilot(orgId, role, process.env.STACKIVO_COLLECTANT_SERVER_ORG_IDS) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
           <div><p className="font-medium">Collectant cases</p><p className="text-sm text-muted-foreground">Shared test cases saved to this workspace. Fictional records only.</p></div>
           <Button asChild size="lg" variant="outline"><Link href="/dashboard/collections/cases">Open cases <ArrowRight /></Link></Button>
         </div>
       )}
 
-      {!readOnly && canAccessCollectantPreview(orgId, role, process.env.STACKIVO_COLLECTANT_PREVIEW_ORG_IDS) && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4"><div><p className="font-medium">Collectant workflow preview</p><p className="text-sm text-muted-foreground">Explore three payment resolution paths with synthetic cases only.</p></div><Button asChild size="lg" variant="outline"><Link href="/dashboard/collections/collectant">Try Collectant <ArrowRight /></Link></Button></div>}
+      {!readOnly && canAccessCollectantPreview(orgId, role, process.env.STACKIVO_COLLECTANT_PREVIEW_ORG_IDS) && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4"><div><p className="font-medium">Collectant workflow preview</p><p className="text-sm text-muted-foreground">Explore three payment resolution paths with synthetic cases only.</p></div><Button asChild size="lg" variant="outline"><Link href="/dashboard/collections/collectant">Try Collectant <ArrowRight /></Link></Button></div>}
 
-      {!readOnly && pilotOrg && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"><div><p className="font-medium">Supervised collection pilot</p><p className="text-sm text-muted-foreground">Track payment blockers, evidence and manual reviews.</p></div><Button asChild size="lg" variant="outline"><Link href="/dashboard/collections/pilot">Open pilot</Link></Button></div>}
+      {!readOnly && pilotOrg && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4"><div><p className="font-medium">Supervised collection pilot</p><p className="text-sm text-muted-foreground">Track payment blockers, evidence and manual reviews.</p></div><Button asChild size="lg" variant="outline"><Link href="/dashboard/collections/pilot">Open pilot</Link></Button></div>}
 
       {open.length > 0 && !readOnly ? (
         <IvoContextActions

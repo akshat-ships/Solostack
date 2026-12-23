@@ -39,7 +39,7 @@ export function IvoEmptyState({
             <StackivoMark className="h-8 w-8" />
           </span>
         </span>
-        <p className="text-micro font-semibold uppercase tracking-[0.22em] text-primary/70">
+        <p className="text-xs font-semibold text-primary/70">
           {ASSISTANT_NAME} · Stackivo AI
         </p>
         <h2 className="mt-1.5 text-xl font-semibold tracking-tight">

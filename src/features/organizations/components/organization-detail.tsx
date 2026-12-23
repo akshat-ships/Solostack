@@ -777,7 +777,7 @@ export function OrganizationDetail({ initialData, orgId, initialSubscription }: 
             </CardHeader>
             <CardContent className="space-y-6">
               {/* Current Plan */}
-              <div className="rounded-lg border border-border/50 bg-muted/30 p-6">
+              <div className="rounded-lg border border-border/50 p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-4">
                     <div className={`flex h-12 w-12 items-center justify-center rounded-lg ${getPlanBadgeStyles(subscription?.plan)}`}>

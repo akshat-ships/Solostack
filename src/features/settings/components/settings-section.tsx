@@ -132,7 +132,7 @@ export function SettingsField({
     <div className={cn("space-y-1.5", className)}>
       <label
         htmlFor={htmlFor}
-        className="text-micro font-semibold uppercase tracking-wider text-muted-foreground"
+        className="text-xs font-semibold text-muted-foreground"
       >
         {label}
       </label>

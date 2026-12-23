@@ -103,7 +103,7 @@ export function QuestionnaireSendView({
 
       {sends.length > 0 ? (
         <section className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <h2 className="text-xs font-semibold text-muted-foreground">
             Sent
           </h2>
           {sends.map((s) => (

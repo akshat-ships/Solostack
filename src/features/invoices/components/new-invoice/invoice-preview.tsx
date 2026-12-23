@@ -72,7 +72,7 @@ export function InvoicePreview({
   ].filter((v): v is string => Boolean(v && v.trim()));
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-card text-card-foreground shadow-xl shadow-black/5 ring-1 ring-border/70">
+    <div className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-xl shadow-black/5 ring-1 ring-border/70">
       {/* Top accent rule */}
       <div className="h-1 w-full" style={{ backgroundColor: accent }} />
 
@@ -104,7 +104,7 @@ export function InvoicePreview({
             <p className="text-lg font-semibold tracking-tight">
               {values.invoiceNumber || "INV-—"}
             </p>
-            <p className="text-micro uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Tax Invoice
             </p>
           </div>
@@ -113,7 +113,7 @@ export function InvoicePreview({
         {/* From / Bill to / Dates — 3 columns */}
         <div className="mb-8 grid grid-cols-3 gap-4 text-micro">
           <div>
-            <p className="mb-1 text-micro font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="mb-1 text-xs font-semibold text-muted-foreground">
               From
             </p>
             <p className="text-sm font-semibold text-card-foreground">{businessName}</p>
@@ -129,7 +129,7 @@ export function InvoicePreview({
             )}
           </div>
           <div>
-            <p className="mb-1 text-micro font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="mb-1 text-xs font-semibold text-muted-foreground">
               Bill To
             </p>
             <p className="text-sm font-semibold text-card-foreground">
@@ -143,7 +143,7 @@ export function InvoicePreview({
             )}
           </div>
           <div className="text-right">
-            <p className="mb-1 text-micro font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="mb-1 text-xs font-semibold text-muted-foreground">
               Dates
             </p>
             <p className="text-micro text-muted-foreground">
@@ -159,7 +159,7 @@ export function InvoicePreview({
         <div className="mb-8">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border text-micro font-bold uppercase tracking-wider text-muted-foreground">
+              <tr className="border-b border-border text-xs font-semibold text-muted-foreground">
                 <th className="pb-2 text-left">Description</th>
                 <th className="pb-2 w-10 text-right">Qty</th>
                 <th className="pb-2 w-28 text-right pr-4">Rate</th>
@@ -217,7 +217,7 @@ export function InvoicePreview({
 
         {/* Signature — single authorised block, full width */}
         <div className="border-t border-border pt-6">
-          <p className="mb-2 text-micro font-bold uppercase tracking-wider text-muted-foreground">
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">
             Authorised Signature
           </p>
           <div className="flex min-h-16 w-60 items-end border-b border-border pb-2">
@@ -261,7 +261,7 @@ export function InvoicePreview({
           <div className="mt-6 grid grid-cols-2 gap-6 border-t border-border pt-6 text-micro">
             {values.notes && (
               <div>
-                <p className="mb-1 text-micro font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="mb-1 text-xs font-semibold text-muted-foreground">
                   Notes
                 </p>
                 <p className="whitespace-pre-line leading-relaxed text-muted-foreground">
@@ -271,7 +271,7 @@ export function InvoicePreview({
             )}
             {values.terms && (
               <div>
-                <p className="mb-1 text-micro font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="mb-1 text-xs font-semibold text-muted-foreground">
                   Terms
                 </p>
                 <p className="whitespace-pre-line leading-relaxed text-muted-foreground">

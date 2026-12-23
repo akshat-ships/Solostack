@@ -105,14 +105,14 @@ export function ClientMobileCard({
           {client.isForeign ? (
             <Badge
               variant="secondary"
-              className="h-4 shrink-0 bg-info-subtle px-1.5 text-micro font-semibold uppercase tracking-wider text-info-strong"
+              className="h-4 shrink-0 bg-info-subtle px-1.5 text-xs font-semibold text-info-strong"
             >
               Intl
             </Badge>
           ) : client.gstRegistered ? (
             <Badge
               variant="secondary"
-              className="h-4 shrink-0 px-1.5 text-micro font-semibold uppercase tracking-wider"
+              className="h-4 shrink-0 px-1.5 text-xs font-semibold "
             >
               GST
             </Badge>

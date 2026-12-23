@@ -149,7 +149,7 @@ export default async function AdminSentryPage({ searchParams }: Props) {
           No issues in this category.
         </div>
       ) : (
-        <ul className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/60 bg-card">
+        <ul className="divide-y divide-border/50 overflow-hidden rounded-2xl border border-border/60 bg-card">
           {issues.map((issue) => (
             <li key={issue.id} className="group p-3.5">
               <div className="flex items-start gap-3">
@@ -191,7 +191,7 @@ export default async function AdminSentryPage({ searchParams }: Props) {
 
                   <div className="mt-1.5 flex flex-wrap items-center gap-3 text-micro text-muted-foreground">
                     <span className={cn(
-                      "rounded px-1.5 py-0.5 text-micro font-medium uppercase tracking-wider",
+                      "rounded px-1.5 py-0.5 text-xs font-medium ",
                       issue.level === "fatal"
                         ? "bg-destructive-subtle text-destructive-strong"
                         : issue.level === "error"
@@ -201,7 +201,7 @@ export default async function AdminSentryPage({ searchParams }: Props) {
                       {issue.level}
                     </span>
                     {issue.isUnhandled && (
-                      <span className="rounded bg-destructive-subtle px-1.5 py-0.5 text-micro font-medium uppercase tracking-wider text-destructive-strong">
+                      <span className="rounded bg-destructive-subtle px-1.5 py-0.5 text-xs font-medium text-destructive-strong">
                         unhandled
                       </span>
                     )}

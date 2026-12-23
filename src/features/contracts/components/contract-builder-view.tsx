@@ -486,7 +486,7 @@ export function ContractBuilderView({
             </Link>
           </Button>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
+            <h1 className="page-title">
               New contract
             </h1>
             <p className="text-sm text-muted-foreground">
@@ -496,7 +496,7 @@ export function ContractBuilderView({
         </div>
 
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">
             Start fresh
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -512,7 +512,7 @@ export function ContractBuilderView({
 
         {pickerTemplates.length > 0 ? (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="mb-2 text-xs font-semibold text-muted-foreground">
               Starter templates
             </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -628,7 +628,7 @@ export function ContractBuilderView({
         >
           <Card>
             <CardContent className="space-y-4 p-5">
-              <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Details
               </p>
               <Field label="Title">
@@ -740,7 +740,7 @@ export function ContractBuilderView({
           <Card>
             <CardContent className="space-y-4 p-5">
               <div className="flex items-center justify-between">
-                <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">
                   Sections
                 </p>
                 <Button variant="ghost" size="sm" onClick={addSection}>
@@ -885,7 +885,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+      <label className="text-xs font-semibold text-muted-foreground">
         {label}
       </label>
       {children}
@@ -920,7 +920,7 @@ function ContractStartCard({
     <button
       type="button"
       onClick={onClick}
-      className="group flex h-full w-full flex-col rounded-lg border bg-card p-5 text-left transition hover:border-primary/40 hover:shadow-sm"
+      className="group flex h-full w-full flex-col rounded-2xl border bg-card p-5 text-left transition hover:border-primary/40 hover:shadow-sm"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg border bg-background text-primary">

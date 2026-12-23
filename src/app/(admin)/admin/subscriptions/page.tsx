@@ -273,7 +273,7 @@ function PlanTag({ plan }: { plan: string }) {
   return (
     <span
       className={cn(
-        "inline-block rounded px-1.5 py-0.5 text-micro font-medium uppercase tracking-wider",
+        "inline-block rounded px-1.5 py-0.5 text-xs font-medium ",
         tone,
       )}
     >
@@ -292,7 +292,7 @@ function StatusBadge({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "inline-block rounded px-1.5 py-0.5 text-micro font-medium uppercase tracking-wider",
+        "inline-block rounded px-1.5 py-0.5 text-xs font-medium ",
         tone,
       )}
     >

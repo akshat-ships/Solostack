@@ -47,7 +47,7 @@ export function PaymentClaimsCard({
     <Card className={pending.length ? "border-warning-subtle" : undefined}>
       <CardContent className="space-y-4 p-4 sm:p-6">
         <div className="flex items-center justify-between">
-          <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             Reported by client{pending.length ? ` · ${pending.length} to check` : ""}
           </p>
           <HandCoins className="h-5 w-5 text-muted-foreground" />

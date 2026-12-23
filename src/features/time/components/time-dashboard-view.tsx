@@ -304,7 +304,7 @@ export function TimeDashboardView({
           <Card>
             <CardContent className="space-y-4 p-5">
               <div className="flex items-center justify-between">
-                <p className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">
                   This week by project
                 </p>
                 <span className="text-micro text-muted-foreground">7d</span>

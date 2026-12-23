@@ -202,7 +202,7 @@ export function TableSkeleton({
   className?: string;
 }) {
   return (
-    <div className={cn("overflow-hidden rounded-lg border bg-card/95 shadow-sm shadow-black/[0.035] dark:bg-card dark:shadow-black/25", className)}>
+    <div className={cn("overflow-hidden rounded-2xl border bg-card/95 shadow-black/[0.035] dark:bg-card dark:shadow-black/25", className)}>
       {withToolbar ? (
         <div className="flex items-center justify-between gap-3 border-b border-border/50 px-3 py-2.5">
           <Skeleton className="h-4 w-28" />
