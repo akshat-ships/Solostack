@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function CreateInvoiceSkeleton() {
   return (
-    <div className="-mx-4 md:-mx-7 lg:-mx-10 -mt-6 md:-mt-8 lg:-mt-10">
+    <div className="-mx-4 md:-mx-8">
       <div className="flex items-center justify-between border-b px-4 py-3 sm:px-6 lg:px-8">
         <Skeleton className="h-6 w-40" />
         <div className="flex gap-2">

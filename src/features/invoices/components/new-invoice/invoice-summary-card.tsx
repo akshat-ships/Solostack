@@ -42,7 +42,7 @@ export function InvoiceSummaryCard({
     <Card>
       <CardContent className="space-y-5 p-5">
         <div>
-          <p className="text-xs font-semibold text-muted-foreground">
+          <p className="section-title">
             Invoice summary
           </p>
           <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight">

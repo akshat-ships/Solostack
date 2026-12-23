@@ -17,8 +17,8 @@ export default async function RecurringInvoicesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Recurring invoices"
-        description="Automate retainer and subscription billing. Invoices generate on schedule."
+        title="Retainers that bill themselves"
+        description="Each one makes a new invoice on its day, with the next number in your series."
         actions={
           <Button asChild size="sm">
             <Link href="/dashboard/invoices/recurring/new">

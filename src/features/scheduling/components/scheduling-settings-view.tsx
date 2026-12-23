@@ -159,7 +159,7 @@ export function SchedulingSettingsView({
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Calendar & availability"
+        title="When clients can book you"
         description="Your Google Calendar decides what clients can book. These hours decide when."
         actions={
           <Button asChild variant="outline" size="sm">

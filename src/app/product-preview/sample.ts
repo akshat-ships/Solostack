@@ -312,3 +312,9 @@ export const late = [
   remindersPaused: i === 2,
   clientRemindersPaused: i === 4,
 }));
+
+export const terms = JSON.stringify([
+  { heading: "The two sides", body: "This agreement is between Riya Studio and Aster House." },
+  { heading: "The work", body: "Edit eight podcast episodes a month, with two rounds of changes each." },
+  { heading: "Payment", body: "₹35,000 a month, due within 15 days of each invoice." },
+]);

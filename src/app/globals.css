@@ -367,6 +367,12 @@
     letter-spacing: -0.035em;
     @apply text-2xl sm:text-3xl;
   }
+  .section-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    @apply text-lg text-foreground;
+  }
 }
 
 @media (min-width: 768px) {

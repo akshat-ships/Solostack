@@ -24,6 +24,23 @@ import { LateBoard } from "@/features/collections/late-board";
 import { GstGauge } from "@/features/compliance/gst-gauge";
 import { PageHeader } from "@/components/shared/page-header";
 import { moneyByClient } from "@/features/clients/money";
+import { CreateInvoiceView } from "@/features/invoices/components/new-invoice/create-invoice-view";
+import { RecurringInvoiceForm } from "@/features/invoices/components/recurring/recurring-invoice-form";
+import { ContractBuilderView } from "@/features/contracts/components/contract-builder-view";
+import { ContractDetailView } from "@/features/contracts/components/contract-detail-view";
+import { ProposalTemplateStartView } from "@/features/proposals/components/proposal-template-start-view";
+import { ClientProfileView } from "@/features/clients/components/client-profile-view";
+import { ProjectDetailView } from "@/features/projects/components/project-detail-view";
+import { TemplateEditor } from "@/features/templates/components/template-editor";
+import { SchedulingSettingsView } from "@/features/scheduling/components/scheduling-settings-view";
+import { MeetingNewView } from "@/features/meetings/components/meeting-new-view";
+import { MeetingDetailView } from "@/features/meetings/components/meeting-detail-view";
+import { QuestionnaireBuilder } from "@/features/questionnaires/components/questionnaire-builder";
+import { WelcomeNewView } from "@/features/welcome-documents/components/welcome-new-view";
+import { WelcomeDetailView } from "@/features/welcome-documents/components/welcome-detail-view";
+import { LeadFormBuilder } from "@/features/lead-forms/components/lead-form-builder";
+import { StatementImport } from "@/features/collections/components/statement-import";
+import { CreateOrgForm } from "@/features/organizations/components/create-org-form";
 import * as s from "./sample";
 
 export const metadata = { title: "Product preview", robots: { index: false } };
@@ -124,6 +141,90 @@ const views: Record<string, (empty: boolean) => React.ReactNode> = {
       defaultHourlyRate={2000}
     />
   ),
+  "invoices/new": () => (
+    <CreateInvoiceView clients={s.clients} projects={[]} nextInvoiceNumber="RS-039" />
+  ),
+  "invoices/recurring/new": () => (
+    <RecurringInvoiceForm clients={s.clients} projects={[]} profile={null as any} />
+  ),
+  "contracts/new": () => <ContractBuilderView clients={s.clients} projects={[]} templates={[]} />,
+  "contracts/one": () => (
+    <ContractDetailView
+      contract={{ ...s.contracts[0], content: s.terms } as any}
+      client={s.clients[0]}
+      clientName="Aster House"
+    />
+  ),
+  "proposals/new": () => (
+    <ProposalTemplateStartView
+      templates={BUILTIN_TEMPLATES.filter((t) => t.templateType === "proposal")}
+      clients={s.names}
+      projects={[]}
+    />
+  ),
+  "clients/one": () => (
+    <ClientProfileView
+      client={s.clients[2]}
+      canOpenDeals
+      metrics={{
+        invoiceCount: 1,
+        paidTotal: 0,
+        outstandingTotal: 24800,
+        overdueTotal: 24800,
+        overdueCount: 1,
+      }}
+      recentInvoices={s.invoices.slice(0, 1) as any}
+    />
+  ),
+  "projects/one": () => (
+    <ProjectDetailView
+      project={s.projects(PROJECT_KANBAN_STATUSES)[0] as any}
+      client={s.clients[0]}
+      invoices={[]}
+      proposals={[]}
+      contracts={[]}
+      welcomeDocs={[]}
+      clients={s.names}
+      statusHistory={[]}
+      costs={[]}
+      profitability={null}
+    />
+  ),
+  "templates/new": () => <TemplateEditor mode="create" templateType="proposal" />,
+  "meetings/availability": () => (
+    <SchedulingSettingsView
+      googleConfigured
+      connection={{ connected: true, email: "riya@example.com" }}
+      settings={
+        {
+          timezone: "Asia/Kolkata",
+          workingHours: { mon: [{ start: "10:00", end: "17:00" }] },
+          bufferMinutes: 15,
+          minNoticeHours: 12,
+          slotIntervalMinutes: 30,
+        } as any
+      }
+    />
+  ),
+  "meetings/new": () => <MeetingNewView clients={s.names} availabilityEnabled prefill={{} as any} />,
+  "meetings/one": () => <MeetingDetailView meeting={s.meetings[0] as any} clientName="Bay Press" />,
+  "questionnaires/new": () => <QuestionnaireBuilder mode="create" />,
+  "welcome/new": () => (
+    <WelcomeNewView
+      templates={[]}
+      preset={null}
+      defaultBrandColor={null}
+      prefillClientId={null}
+      prefillProjectId={null}
+      clients={s.names}
+    />
+  ),
+  "welcome/one": () => <WelcomeDetailView doc={s.welcome[0] as any} clients={s.names} />,
+  "lead-forms/one": () => (
+    <LeadFormBuilder form={s.forms[0] as any} publicBaseUrl="https://example.com" />
+  ),
+  "collections/import": () => <StatementImport />,
+  "organizations/new": () => <CreateOrgForm />,
 };
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

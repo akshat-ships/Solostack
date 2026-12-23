@@ -853,7 +853,7 @@ export function ProposalBuilderView({
             <div className="border-b p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground">
+                  <p className="section-title">
                     Live preview
                   </p>
                   <h2 className="mt-1 truncate text-lg font-semibold">{proposal.title}</h2>

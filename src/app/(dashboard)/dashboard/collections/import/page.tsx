@@ -11,7 +11,7 @@ export default async function StatementImportPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Match bank statement"
+        title="Match your bank to your invoices"
         description="Upload your statement and Stackivo matches the money that came in to your open invoices. Review, then record them all in one go."
       />
       <StatementImport />

@@ -471,7 +471,7 @@ export function CreateInvoiceView({
 
   return (
     <FormProvider {...form}>
-      <div className="-mx-4 md:-mx-7 lg:-mx-10 -mt-6 md:-mt-8 lg:-mt-10 flex min-h-[calc(100vh-4rem)] flex-col">
+      <div className="-mx-4 md:-mx-8 flex min-h-[calc(100vh-4rem)] flex-col">
         {/* Top action bar — sticks under TopNav. Pushes the long CTA into a
             fixed bottom action bar on mobile so the primary action is always
             reachable above the bottom-nav + iOS home indicator. */}
@@ -498,7 +498,7 @@ export function CreateInvoiceView({
                 Invoices
               </Link>
               <span className="hidden text-muted-foreground/50 sm:inline">/</span>
-              <h1 className="truncate text-sm font-medium">New invoice</h1>
+              <h1 className="truncate font-display text-lg font-bold">New invoice</h1>
             </div>
           </div>
 
@@ -1070,9 +1070,7 @@ function SectionCard({
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-6">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs font-semibold text-muted-foreground">
-            {label}
-          </p>
+          <h2 className="section-title">{label}</h2>
           <span className="flex items-center gap-2">
             {error && (
               <p className="text-right text-xs font-medium text-destructive">

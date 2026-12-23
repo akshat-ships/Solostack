@@ -487,7 +487,7 @@ export function ContractBuilderView({
           </Button>
           <div>
             <h1 className="page-title">
-              New contract
+              Start with something fair
             </h1>
             <p className="text-sm text-muted-foreground">
               Start from a polished template or a blank document.
@@ -496,7 +496,7 @@ export function ContractBuilderView({
         </div>
 
         <div>
-          <p className="mb-2 text-xs font-semibold text-muted-foreground">
+          <p className="mb-2 section-title">
             Start fresh
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -512,7 +512,7 @@ export function ContractBuilderView({
 
         {pickerTemplates.length > 0 ? (
           <div>
-            <p className="mb-2 text-xs font-semibold text-muted-foreground">
+            <p className="mb-2 section-title">
               Starter templates
             </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -541,7 +541,7 @@ export function ContractBuilderView({
         <InternationalComplianceNote variant="contract" />
       ) : null}
       {/* Sticky action bar */}
-      <div className="sticky top-14 z-10 -mx-4 flex flex-wrap items-center gap-2 border-b bg-background/80 px-4 py-3 backdrop-blur-md md:-mx-7 md:px-7 lg:-mx-10 lg:px-10">
+      <div className="sticky top-14 z-10 -mx-4 flex flex-wrap items-center gap-2 border-b bg-background/80 px-4 py-3 backdrop-blur-md md:-mx-8 md:px-8">
         <Button
           variant="ghost"
           size="sm"
@@ -628,7 +628,7 @@ export function ContractBuilderView({
         >
           <Card>
             <CardContent className="space-y-4 p-5">
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="section-title">
                 Details
               </p>
               <Field label="Title">
@@ -740,7 +740,7 @@ export function ContractBuilderView({
           <Card>
             <CardContent className="space-y-4 p-5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-muted-foreground">
+                <p className="section-title">
                   Sections
                 </p>
                 <Button variant="ghost" size="sm" onClick={addSection}>

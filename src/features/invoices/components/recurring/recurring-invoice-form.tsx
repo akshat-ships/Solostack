@@ -210,7 +210,7 @@ export function RecurringInvoiceForm({
 
   return (
     <FormProvider {...form}>
-      <div className="-mx-4 md:-mx-7 lg:-mx-10 -mt-6 md:-mt-8 lg:-mt-10 flex min-h-[calc(100vh-4rem)] flex-col">
+      <div className="-mx-4 md:-mx-8 flex min-h-[calc(100vh-4rem)] flex-col">
         <div className="sticky z-20 flex items-center justify-between gap-2 border-b bg-background/80 px-3 py-2.5 backdrop-blur sm:px-6 sm:py-3 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Button asChild variant="ghost" size="icon" className="h-8 w-8 shrink-0">
@@ -223,7 +223,7 @@ export function RecurringInvoiceForm({
                 Recurring invoices
               </Link>
               <span className="hidden text-muted-foreground/50 sm:inline">/</span>
-              <span className="truncate font-medium">{isEditing ? "Edit template" : "New template"}</span>
+              <span className="truncate font-display text-lg font-bold">{isEditing ? "Edit template" : "New template"}</span>
             </div>
           </div>
           <Button type="button" size="sm" variant="outline" onClick={onSubmit} disabled={isSubmitting}>
@@ -595,7 +595,7 @@ function SectionCard({
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-6">
         <div className="flex items-center justify-between gap-3">
-          <Label className="text-xs font-semibold text-muted-foreground">{label}</Label>
+          <h2 className="section-title">{label}</h2>
           {error && <p className="text-right text-xs font-medium text-destructive">{error}</p>}
         </div>
         {children}

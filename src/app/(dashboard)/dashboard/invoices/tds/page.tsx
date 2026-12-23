@@ -49,7 +49,7 @@ export default async function TdsLedgerPage({
           </Link>
         </Button>
         <PageHeader
-          title="TDS ledger"
+          title="Tax your clients already paid for you"
           description={`TDS your clients deducted on invoices issued in FY ${fy}. Match it against Form 26AS / AIS before you file.`}
           actions={
             <Button asChild variant="outline" size="sm">
@@ -89,7 +89,7 @@ export default async function TdsLedgerPage({
         <>
           <Card>
             <CardContent className="p-0">
-              <div className="border-b px-4 py-3 text-xs font-semibold text-muted-foreground">
+              <div className="border-b px-4 py-3 section-title">
                 By client
               </div>
               <div className="divide-y">
@@ -115,7 +115,7 @@ export default async function TdsLedgerPage({
 
           <Card>
             <CardContent className="p-0">
-              <div className="border-b px-4 py-3 text-xs font-semibold text-muted-foreground">
+              <div className="border-b px-4 py-3 section-title">
                 Invoices
               </div>
               <div className="divide-y">

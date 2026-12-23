@@ -652,7 +652,7 @@ export function ContractDetailView({
             {contract.kind === "contract" && (
               <section className="border-t pt-6">
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <p className="text-xs font-semibold text-muted-foreground">
+                  <p className="section-title">
                     Signature record
                   </p>
                   {contract.status === "signed" && (

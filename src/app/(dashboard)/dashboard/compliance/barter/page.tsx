@@ -74,7 +74,7 @@ export default async function BarterPage({
           </Link>
         </Button>
         <PageHeader
-          title="Barter log"
+          title="Products, trips and vouchers count too"
           description={`Things you were paid in kind in FY ${fy}. Kept items are income; brands giving you over ₹20,000 a year must take care of 10% TDS.`}
           actions={
             <div className="flex gap-2">
@@ -114,7 +114,7 @@ export default async function BarterPage({
       {summary.brands.length > 0 && (
         <Card>
           <CardContent className="p-0">
-            <div className="border-b px-4 py-3 text-xs font-semibold text-muted-foreground">By brand</div>
+            <div className="border-b px-4 py-3 section-title">By brand</div>
             <ul className="divide-y">
               {summary.brands.map((b) => (
                 <li key={b.key} className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[1fr_9rem_14rem] sm:items-center">
@@ -137,7 +137,7 @@ export default async function BarterPage({
 
       <Card>
         <CardContent className="p-0">
-          <div className="border-b px-4 py-3 text-xs font-semibold text-muted-foreground">Deals</div>
+          <div className="border-b px-4 py-3 section-title">Deals</div>
           {entries.length === 0 ? (
             <p className="px-4 py-6 text-center text-sm text-muted-foreground">Nothing logged for FY {fy}.</p>
           ) : (

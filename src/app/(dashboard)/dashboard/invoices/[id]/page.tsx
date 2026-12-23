@@ -2,7 +2,20 @@ import { isCurrentUserPaymentReady } from "@/features/billing/payment-ready";
 import * as React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Download, Pencil, FileText, Send, Eye, CheckCircle2, Clock, Plus, CreditCard, Sparkles, MailWarning } from "lucide-react";
+import {
+  ArrowLeft,
+  Download,
+  Pencil,
+  FileText,
+  Send,
+  Eye,
+  CheckCircle2,
+  Clock,
+  Plus,
+  CreditCard,
+  Sparkles,
+  MailWarning,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,11 +44,11 @@ import { DuplicateInvoiceButton } from "@/features/invoices/components/duplicate
 import { CancelInvoiceButton } from "@/features/invoices/components/cancel-invoice-button";
 import { listActivity, type ActivityRecord } from "@/features/activity/server";
 import { friendlyEmailError } from "@/features/email/friendly-error";
-import { IvoContextActions, type IvoContextAction } from "@/features/ai-workflows/components/ivo-context-actions";
 import {
-  getClientBehaviorInsights,
-  type ClientInsightTone,
-} from "@/features/clients/insights";
+  IvoContextActions,
+  type IvoContextAction,
+} from "@/features/ai-workflows/components/ivo-context-actions";
+import { getClientBehaviorInsights, type ClientInsightTone } from "@/features/clients/insights";
 
 /** Tone → chip styling for the ambient client-behaviour insights. */
 const INSIGHT_TONE_STYLES: Record<ClientInsightTone, string> = {
@@ -47,11 +60,7 @@ const INSIGHT_TONE_STYLES: Record<ClientInsightTone, string> = {
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const result = await getInvoice(id);
   return { title: result ? `Invoice ${result.invoice.invoiceNumber}` : "Invoice" };
@@ -59,11 +68,7 @@ export async function generateMetadata({
 
 import { InternationalComplianceNote } from "@/features/invoices/components/international-compliance-note";
 
-export default async function InvoiceDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const result = await getInvoice(id);
   if (!result) notFound();
@@ -77,9 +82,7 @@ export default async function InvoiceDetailPage({
     invoice.clientId ? getClient(invoice.clientId) : Promise.resolve(null),
     listActivity({ entityType: "invoice", entityId: id, limit: 20 }),
     listInvoicePayments(id),
-    invoice.clientId
-      ? getClientBehaviorInsights(invoice.clientId).catch(() => [])
-      : Promise.resolve([]),
+    invoice.clientId ? getClientBehaviorInsights(invoice.clientId).catch(() => []) : Promise.resolve([]),
   ]);
   // Settlement from the ledger: cash + TDS the client deducted (Track 1.2).
   const settlement = computeSettlement({
@@ -102,13 +105,21 @@ export default async function InvoiceDetailPage({
   const complianceErrors = complianceIssues.filter((i) => i.severity === "error");
   // Status says "sent" even when the email bounced off the provider (issuing
   // and emailing are separate). Surface the last email failure plainly.
-  const lastDelivery = activities.find((a) => a.kind === "invoice_sent" || a.kind === "invoice_delivery_failed");
+  const lastDelivery = activities.find(
+    (a) => a.kind === "invoice_sent" || a.kind === "invoice_delivery_failed",
+  );
   const emailFailed = lastDelivery?.kind === "invoice_delivery_failed" && invoice.status !== "paid";
   const paymentReady = invoice.status === "draft" ? await isCurrentUserPaymentReady() : true;
   const reminderView = await getReminderView({
     invoice,
     client: client
-      ? { id: client.id, email: client.email, phone: client.phone, remindersPaused: client.remindersPaused, name: client.fullName }
+      ? {
+          id: client.id,
+          email: client.email,
+          phone: client.phone,
+          remindersPaused: client.remindersPaused,
+          name: client.fullName,
+        }
       : null,
     payableNow: settlement.payableNow,
     paymentReported: claims.some((c) => c.status === "pending"),
@@ -127,12 +138,28 @@ export default async function InvoiceDetailPage({
 
   // Track 4.4: Ivo on this page — prompts carry the record's context, and
   // approval-card actions are offered only to roles that can change things.
-  const ivoRes = [{ type: "invoice" as const, id: invoice.id, label: invoice.invoiceNumber, subtitle: client ? getClientDisplayName(client) : "No client" }];
+  const ivoRes = [
+    {
+      type: "invoice" as const,
+      id: invoice.id,
+      label: invoice.invoiceNumber,
+      subtitle: client ? getClientDisplayName(client) : "No client",
+    },
+  ];
   const pendingClaim = claims.find((c) => c.status === "pending");
   const isOpenInvoice = ["sent", "viewed", "overdue", "partially_paid"].includes(invoice.status);
   const ivoActions: IvoContextAction[] = [
     ...(!readOnly && pendingClaim
-      ? [{ label: "Confirm reported payment", moneyAction: { action: "payment_claim.confirm" as const, entityId: pendingClaim.id, params: {} } }]
+      ? [
+          {
+            label: "Confirm reported payment",
+            moneyAction: {
+              action: "payment_claim.confirm" as const,
+              entityId: pendingClaim.id,
+              params: {},
+            },
+          },
+        ]
       : []),
     // No "WhatsApp reminder" here: the Reminders card below has it, with the
     // same message. One WhatsApp button per page.
@@ -149,19 +176,34 @@ export default async function InvoiceDetailPage({
     ...(!readOnly && isOpenInvoice
       ? [
           invoice.remindersPaused
-            ? { label: "Resume reminders", moneyAction: { action: "invoice.reminders_resume" as const, entityId: invoice.id, params: {} } }
-            : { label: "Pause reminders", moneyAction: { action: "invoice.reminders_pause" as const, entityId: invoice.id, params: {} } },
+            ? {
+                label: "Resume reminders",
+                moneyAction: {
+                  action: "invoice.reminders_resume" as const,
+                  entityId: invoice.id,
+                  params: {},
+                },
+              }
+            : {
+                label: "Pause reminders",
+                moneyAction: {
+                  action: "invoice.reminders_pause" as const,
+                  entityId: invoice.id,
+                  params: {},
+                },
+              },
         ]
       : []),
     ...(!readOnly && invoice.status !== "draft" && invoice.status !== "cancelled"
-      ? [{
-          label: "Credit note",
-          prompt: `I want to issue a credit note against invoice ${invoice.invoiceNumber}. Ask me the reason and whether it's full or partial (and the amount before GST), then prepare it for my approval.`,
-          resources: ivoRes,
-        }]
+      ? [
+          {
+            label: "Credit note",
+            prompt: `I want to issue a credit note against invoice ${invoice.invoiceNumber}. Ask me the reason and whether it's full or partial (and the amount before GST), then prepare it for my approval.`,
+            resources: ivoRes,
+          },
+        ]
       : []),
   ];
-
 
   return (
     <div className="space-y-6">
@@ -177,16 +219,12 @@ export default async function InvoiceDetailPage({
           </Button>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <h1 className="page-title">
-                {invoice.invoiceNumber}
-              </h1>
+              <h1 className="page-title">{invoice.invoiceNumber}</h1>
               <InvoiceStatusBadge status={invoice.status} />
             </div>
             <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
               Issued {fmtDate(invoice.issueDate)} · Due {fmtDate(invoice.dueDate)}
-              {invoice.status === "paid" && invoice.paidAt
-                ? ` · Paid ${fmtDate(invoice.paidAt)}`
-                : ""}
+              {invoice.status === "paid" && invoice.paidAt ? ` · Paid ${fmtDate(invoice.paidAt)}` : ""}
             </p>
           </div>
         </div>
@@ -205,12 +243,7 @@ export default async function InvoiceDetailPage({
           {/* Draft → Edit. Once sent, the invoice is locked for credibility +
               legal integrity; corrections go through "Duplicate to edit". */}
           {readOnly ? null : invoice.status === "draft" ? (
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="flex-1 sm:flex-none"
-            >
+            <Button asChild variant="outline" size="sm" className="flex-1 sm:flex-none">
               <Link href={`/dashboard/invoices/${invoice.id}/edit`}>
                 <Pencil className="h-4 w-4" />
                 <span className="hidden sm:inline">Edit</span>
@@ -261,13 +294,10 @@ export default async function InvoiceDetailPage({
           )}
           {!readOnly &&
             (invoice.status === "sent" ||
-            invoice.status === "viewed" ||
-            invoice.status === "overdue") && (
-            <CancelInvoiceButton
-              invoiceId={invoice.id}
-              invoiceNumber={invoice.invoiceNumber}
-            />
-          )}
+              invoice.status === "viewed" ||
+              invoice.status === "overdue") && (
+              <CancelInvoiceButton invoiceId={invoice.id} invoiceNumber={invoice.invoiceNumber} />
+            )}
           {!readOnly && invoice.status !== "cancelled" && (
             <MarkPaidManuallyDialog
               invoiceId={invoice.id}
@@ -284,13 +314,16 @@ export default async function InvoiceDetailPage({
       </div>
 
       {emailFailed ? (
-        <div role="alert" className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4"
+        >
           <MailWarning className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden />
           <div className="min-w-0 space-y-1 text-sm">
             <p className="font-semibold">Your client hasn&apos;t received this invoice by email</p>
             <p className="text-muted-foreground">
-              {friendlyEmailError(String(lastDelivery?.metadata?.error ?? ""))} Use <strong>Copy link</strong> or{" "}
-              <strong>WhatsApp</strong> above to send it now, or try{" "}
+              {friendlyEmailError(String(lastDelivery?.metadata?.error ?? ""))} Use{" "}
+              <strong>Copy link</strong> or <strong>WhatsApp</strong> above to send it now, or try{" "}
               <strong>Email reminder now</strong> below once email is working.
             </p>
           </div>
@@ -317,359 +350,332 @@ export default async function InvoiceDetailPage({
         </div>
       ) : null}
 
-      <Card>
-        <CardContent className="space-y-6 p-4 sm:p-6">
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-muted-foreground">
-                Bill to
-              </p>
-              <p className="mt-2 truncate text-sm font-medium">
-                {client ? getClientDisplayName(client) : "—"}
-              </p>
-              {client?.email && (
-                <p className="truncate text-xs text-muted-foreground">{client.email}</p>
-              )}
-              {client?.gstin && (
-                <p className="truncate text-xs text-muted-foreground tabular-nums">
-                  GSTIN {client.gstin}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <Card>
+          <CardContent className="space-y-6 p-4 sm:p-6">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-muted-foreground">Bill to</p>
+                <p className="mt-2 truncate text-sm font-medium">
+                  {client ? getClientDisplayName(client) : "—"}
                 </p>
-              )}
+                {client?.email && (
+                  <p className="truncate text-xs text-muted-foreground">{client.email}</p>
+                )}
+                {client?.gstin && (
+                  <p className="truncate text-xs text-muted-foreground tabular-nums">
+                    GSTIN {client.gstin}
+                  </p>
+                )}
+              </div>
+              <div className="min-w-0 sm:text-right">
+                <p className="text-xs font-semibold text-muted-foreground">Total</p>
+                <p className="mt-2 text-2xl font-semibold tabular-nums sm:text-3xl">
+                  {formatMoney(invoice.totalAmount, cur)}
+                </p>
+                {invoice.taxTotal > 0 && (
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    incl. {formatMoney(invoice.taxTotal, cur)} GST
+                  </p>
+                )}
+                {invoice.status === "paid" && (
+                  <p className="mt-2 text-xs text-success">Paid {fmtDate(invoice.paidAt)}</p>
+                )}
+                {paidAmount + tdsDeducted > 0 && invoice.status !== "paid" && (
+                  <p className="mt-2 text-xs text-warning-strong">
+                    {formatMoney(paidAmount, cur)} received
+                    {tdsDeducted > 0 ? ` + ${formatMoney(tdsDeducted, cur)} TDS` : ""} ·{" "}
+                    {formatMoney(balanceDue, cur)} due
+                  </p>
+                )}
+              </div>
             </div>
-            <div className="min-w-0 sm:text-right">
-              <p className="text-xs font-semibold text-muted-foreground">
-                Total
-              </p>
-              <p className="mt-2 text-2xl font-semibold tabular-nums sm:text-3xl">
-                {formatMoney(invoice.totalAmount, cur)}
-              </p>
-              {invoice.taxTotal > 0 && (
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  incl. {formatMoney(invoice.taxTotal, cur)} GST
-                </p>
-              )}
-              {invoice.status === "paid" && (
-                <p className="mt-2 text-xs text-success">
-                  Paid {fmtDate(invoice.paidAt)}
-                </p>
-              )}
-              {paidAmount + tdsDeducted > 0 && invoice.status !== "paid" && (
-                <p className="mt-2 text-xs text-warning-strong">
-                  {formatMoney(paidAmount, cur)} received
-                  {tdsDeducted > 0 ? ` + ${formatMoney(tdsDeducted, cur)} TDS` : ""} ·{" "}
-                  {formatMoney(balanceDue, cur)} due
-                </p>
-              )}
-            </div>
-          </div>
 
-          {/* Mobile: stacked line-item cards. Desktop: classic table.
+            {/* Mobile: stacked line-item cards. Desktop: classic table.
               We render both and toggle with md: utilities — the
               underlying data is the same. */}
-          <div className="md:hidden">
-            {items.length === 0 ? (
-              <div className="rounded-lg border bg-muted/20 px-4 py-6 text-center text-xs text-muted-foreground">
-                No line items
-              </div>
-            ) : (
-              <ul className="space-y-2">
-                {items.map((item) => (
-                  <li
-                    key={item.id}
-                    className="rounded-lg border bg-card p-3 text-sm"
-                  >
-                    <p className="break-words font-medium leading-snug">
-                      {item.description}
-                    </p>
-                    <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                      <dt>Qty</dt>
-                      <dd className="text-right tabular-nums text-foreground">
-                        {item.quantity}
-                      </dd>
-                      <dt>Rate</dt>
-                      <dd className="text-right tabular-nums text-foreground">
-                        {formatMoney(item.unitPrice, cur)}
-                      </dd>
-                      <dt>GST</dt>
-                      <dd className="text-right tabular-nums text-foreground">
-                        {invoice.taxMode === "non_gst"
-                          ? "N/A"
-                          : `${item.gstRate}%`}
-                      </dd>
-                      <dt className="font-medium text-foreground">Amount</dt>
-                      <dd className="text-right text-sm font-semibold tabular-nums">
-                        {formatMoney(item.amount, cur)}
-                      </dd>
-                    </dl>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="hidden overflow-hidden rounded-lg border md:block">
-            <div className="w-full overflow-x-auto overscroll-x-contain scrollbar-thin">
-              <table className="w-full min-w-[560px] text-sm">
-                <thead className="bg-muted/40">
-                  <tr className="text-left text-xs font-semibold text-muted-foreground">
-                    <th className="px-4 py-2">Description</th>
-                    <th className="px-4 py-2 text-right">Qty</th>
-                    <th className="px-4 py-2 text-right">Rate</th>
-                    <th className="px-4 py-2 text-right">GST</th>
-                    <th className="px-4 py-2 text-right">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="px-4 py-6 text-center text-xs text-muted-foreground"
-                      >
-                        No line items
-                      </td>
-                    </tr>
-                  )}
+            <div className="md:hidden">
+              {items.length === 0 ? (
+                <div className="rounded-lg border bg-muted/20 px-4 py-6 text-center text-xs text-muted-foreground">
+                  No line items
+                </div>
+              ) : (
+                <ul className="space-y-2">
                   {items.map((item) => (
-                    <tr key={item.id} className="border-t">
-                      <td className="px-4 py-3">{item.description}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        {item.quantity}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        {formatMoney(item.unitPrice, cur)}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        {invoice.taxMode === "non_gst" ? "N/A" : `${item.gstRate}%`}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        {formatMoney(item.amount, cur)}
-                      </td>
-                    </tr>
+                    <li key={item.id} className="rounded-lg border bg-card p-3 text-sm">
+                      <p className="break-words font-medium leading-snug">{item.description}</p>
+                      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                        <dt>Qty</dt>
+                        <dd className="text-right tabular-nums text-foreground">{item.quantity}</dd>
+                        <dt>Rate</dt>
+                        <dd className="text-right tabular-nums text-foreground">
+                          {formatMoney(item.unitPrice, cur)}
+                        </dd>
+                        <dt>GST</dt>
+                        <dd className="text-right tabular-nums text-foreground">
+                          {invoice.taxMode === "non_gst" ? "N/A" : `${item.gstRate}%`}
+                        </dd>
+                        <dt className="font-medium text-foreground">Amount</dt>
+                        <dd className="text-right text-sm font-semibold tabular-nums">
+                          {formatMoney(item.amount, cur)}
+                        </dd>
+                      </dl>
+                    </li>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1 text-xs text-muted-foreground">
-              {invoice.notes && (
-                <>
-                  <p className="text-xs font-semibold ">
-                    Notes
-                  </p>
-                  <p className="whitespace-pre-line">{invoice.notes}</p>
-                </>
+                </ul>
               )}
             </div>
-            <div className="space-y-1 text-xs text-muted-foreground">
-              {invoice.terms && (
-                <>
-                  <p className="text-xs font-semibold ">
-                    Terms
-                  </p>
-                  <p className="whitespace-pre-line">{invoice.terms}</p>
-                </>
-              )}
+
+            <div className="hidden overflow-hidden rounded-lg border md:block">
+              <div className="w-full overflow-x-auto overscroll-x-contain scrollbar-thin">
+                <table className="w-full min-w-[560px] text-sm">
+                  <thead className="bg-muted/40">
+                    <tr className="text-left text-xs font-semibold text-muted-foreground">
+                      <th className="px-4 py-2">Description</th>
+                      <th className="px-4 py-2 text-right">Qty</th>
+                      <th className="px-4 py-2 text-right">Rate</th>
+                      <th className="px-4 py-2 text-right">GST</th>
+                      <th className="px-4 py-2 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-6 text-center text-xs text-muted-foreground">
+                          No line items
+                        </td>
+                      </tr>
+                    )}
+                    {items.map((item) => (
+                      <tr key={item.id} className="border-t">
+                        <td className="px-4 py-3">{item.description}</td>
+                        <td className="px-4 py-3 text-right tabular-nums">{item.quantity}</td>
+                        <td className="px-4 py-3 text-right tabular-nums">
+                          {formatMoney(item.unitPrice, cur)}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums">
+                          {invoice.taxMode === "non_gst" ? "N/A" : `${item.gstRate}%`}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums">
+                          {formatMoney(item.amount, cur)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
 
-          <dl className="ml-auto grid w-full max-w-sm grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-t pt-4 sm:w-auto">
-            <Row label="Subtotal" value={formatMoney(invoice.subtotal, cur)} />
-            {invoice.discount > 0 && (
-              <Row label="Discount" value={`-${formatMoney(invoice.discount, cur)}`} />
-            )}
-            {invoice.cgstAmount > 0 && (
-              <Row label="CGST" value={formatMoney(invoice.cgstAmount, cur)} />
-            )}
-            {invoice.sgstAmount > 0 && (
-              <Row label="SGST" value={formatMoney(invoice.sgstAmount, cur)} />
-            )}
-            {invoice.igstAmount > 0 && (
-              <Row label="IGST" value={formatMoney(invoice.igstAmount, cur)} />
-            )}
-            <Row label="Total" value={formatMoney(invoice.totalAmount, cur)} bold />
-            {settlement.credited > 0 && (
-              <Row label="Credit notes" value={`-${formatMoney(settlement.credited, cur)}`} />
-            )}
-            {paidAmount > 0 && (
-              <Row label="Received" value={`-${formatMoney(paidAmount, cur)}`} />
-            )}
-            {settlement.refundDue > 0 && (
-              <Row label="Refund due to client" value={formatMoney(settlement.refundDue, cur)} bold />
-            )}
-            {tdsDeducted > 0 && (
-              <Row label="TDS deducted" value={`-${formatMoney(tdsDeducted, cur)}`} />
-            )}
-            {settlement.tdsOutstanding > 0 && (
-              <Row
-                label="TDS to be deducted (est.)"
-                value={`-${formatMoney(settlement.tdsOutstanding, cur)}`}
-              />
-            )}
-            {(paidAmount > 0 || hasTds) && !settlement.settled && (
-              <Row label="Net payable" value={formatMoney(settlement.payableNow, cur)} bold />
-            )}
-          </dl>
-        </CardContent>
-      </Card>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1 text-xs text-muted-foreground">
+                {invoice.notes && (
+                  <>
+                    <p className="text-xs font-semibold ">Notes</p>
+                    <p className="whitespace-pre-line">{invoice.notes}</p>
+                  </>
+                )}
+              </div>
+              <div className="space-y-1 text-xs text-muted-foreground">
+                {invoice.terms && (
+                  <>
+                    <p className="text-xs font-semibold ">Terms</p>
+                    <p className="whitespace-pre-line">{invoice.terms}</p>
+                  </>
+                )}
+              </div>
+            </div>
 
-      {reminderView.open && (
-        <InvoiceRemindersCard
-          invoiceId={invoice.id}
-          paused={invoice.remindersPaused}
-          clientPaused={reminderView.clientPaused}
-          sellerOff={reminderView.sellerOff}
-          paymentReported={claims.some((c) => c.status === "pending")}
-          nextReminder={reminderView.nextReminder}
-          history={reminderView.history}
-          canPrepareWhatsapp={reminderView.canPrepareWhatsapp}
-          clientNeedsReview={Boolean(client?.needsReview || (invoice.clientId && !client))}
-          hasClientEmail={Boolean(client?.email)}
-          readOnly={readOnly}
-        />
-      )}
-
-      <PaymentClaimsCard
-        readOnly={readOnly}
-        tdsOutstanding={settlement.tdsOutstanding}
-        claims={claims.map((c) => ({
-          id: c.id,
-          amount: Number(c.amount),
-          currency: c.currency,
-          paidOn: c.paid_on,
-          method: c.method,
-          reference: c.reference,
-          payerName: c.payer_name,
-          note: c.note,
-          status: c.status,
-          rejectReason: c.reject_reason,
-          createdAt: c.created_at,
-        }))}
-      />
-
-      {complianceIssues.length > 0 && (
-        <Card className={complianceErrors.length ? "border-warning-subtle" : undefined}>
-          <CardContent className="space-y-2 p-4 sm:p-6">
-            <p className="text-xs font-semibold text-muted-foreground">
-              GST check · {complianceErrors.length} problem{complianceErrors.length === 1 ? "" : "s"},{" "}
-              {complianceIssues.length - complianceErrors.length} warning
-              {complianceIssues.length - complianceErrors.length === 1 ? "" : "s"}
-            </p>
-            <ul className="space-y-1.5">
-              {complianceIssues.map((i) => (
-                <li key={i.code} className={"text-sm " + (i.severity === "error" ? "text-destructive" : "text-muted-foreground")}>
-                  {i.message}{" "}
-                  <Link
-                    className="underline"
-                    href={
-                      i.fix === "profile"
-                        ? "/dashboard/settings/company"
-                        : i.fix === "client" && invoice.clientId
-                          ? `/dashboard/clients/${invoice.clientId}`
-                          : invoice.status === "draft"
-                            ? `/dashboard/invoices/${invoice.id}/edit`
-                            : "#credit-notes"
-                    }
-                  >
-                    {i.fix === "profile" ? "Fix in settings" : i.fix === "client" ? "Fix client" : invoice.status === "draft" ? "Edit invoice" : "Use a credit note"}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <dl className="ml-auto grid w-full max-w-sm grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-t pt-4 sm:w-auto">
+              <Row label="Subtotal" value={formatMoney(invoice.subtotal, cur)} />
+              {invoice.discount > 0 && (
+                <Row label="Discount" value={`-${formatMoney(invoice.discount, cur)}`} />
+              )}
+              {invoice.cgstAmount > 0 && (
+                <Row label="CGST" value={formatMoney(invoice.cgstAmount, cur)} />
+              )}
+              {invoice.sgstAmount > 0 && (
+                <Row label="SGST" value={formatMoney(invoice.sgstAmount, cur)} />
+              )}
+              {invoice.igstAmount > 0 && (
+                <Row label="IGST" value={formatMoney(invoice.igstAmount, cur)} />
+              )}
+              <Row label="Total" value={formatMoney(invoice.totalAmount, cur)} bold />
+              {settlement.credited > 0 && (
+                <Row label="Credit notes" value={`-${formatMoney(settlement.credited, cur)}`} />
+              )}
+              {paidAmount > 0 && <Row label="Received" value={`-${formatMoney(paidAmount, cur)}`} />}
+              {settlement.refundDue > 0 && (
+                <Row label="Refund due to client" value={formatMoney(settlement.refundDue, cur)} bold />
+              )}
+              {tdsDeducted > 0 && (
+                <Row label="TDS deducted" value={`-${formatMoney(tdsDeducted, cur)}`} />
+              )}
+              {settlement.tdsOutstanding > 0 && (
+                <Row
+                  label="TDS to be deducted (est.)"
+                  value={`-${formatMoney(settlement.tdsOutstanding, cur)}`}
+                />
+              )}
+              {(paidAmount > 0 || hasTds) && !settlement.settled && (
+                <Row label="Net payable" value={formatMoney(settlement.payableNow, cur)} bold />
+              )}
+            </dl>
           </CardContent>
         </Card>
-      )}
 
-      <CreditNotesCard
-        invoiceId={invoice.id}
-        invoiceNumber={invoice.invoiceNumber}
-        currency={cur}
-        invoice={{
-          issueDate: invoice.issueDate,
-          taxableValue: Math.max(0, Number(invoice.subtotal) - Number(invoice.discount ?? 0)),
-          cgst: Number(invoice.cgstAmount) || 0,
-          sgst: Number(invoice.sgstAmount) || 0,
-          igst: Number(invoice.igstAmount) || 0,
-          total: Number(invoice.totalAmount) || 0,
-          credited: invoice.creditedAmount,
-        }}
-        creditNotes={creditNotes}
-        received={paidAmount + tdsDeducted}
-        canIssue={!readOnly && invoice.status !== "draft" && invoice.status !== "cancelled"}
-        readOnly={readOnly}
-        today={istDateOf()}
-      />
+        {reminderView.open && (
+          <InvoiceRemindersCard
+            invoiceId={invoice.id}
+            paused={invoice.remindersPaused}
+            clientPaused={reminderView.clientPaused}
+            sellerOff={reminderView.sellerOff}
+            paymentReported={claims.some((c) => c.status === "pending")}
+            nextReminder={reminderView.nextReminder}
+            history={reminderView.history}
+            canPrepareWhatsapp={reminderView.canPrepareWhatsapp}
+            clientNeedsReview={Boolean(client?.needsReview || (invoice.clientId && !client))}
+            hasClientEmail={Boolean(client?.email)}
+            readOnly={readOnly}
+          />
+        )}
+        <div className="min-w-0 space-y-5 empty:hidden">
+          <PaymentClaimsCard
+            readOnly={readOnly}
+            tdsOutstanding={settlement.tdsOutstanding}
+            claims={claims.map((c) => ({
+              id: c.id,
+              amount: Number(c.amount),
+              currency: c.currency,
+              paidOn: c.paid_on,
+              method: c.method,
+              reference: c.reference,
+              payerName: c.payer_name,
+              note: c.note,
+              status: c.status,
+              rejectReason: c.reject_reason,
+              createdAt: c.created_at,
+            }))}
+          />
 
-      {msme && invoice.msmeUdyamNumber && (
-        <MsmeClaimCard
-          invoiceId={invoice.id}
-          invoiceNumber={invoice.invoiceNumber}
-          currency={cur}
-          udyamNumber={invoice.msmeUdyamNumber}
-          claim={msme.claim}
-          notice={msme.notice}
-          clientEmail={msme.clientEmail}
-        />
-      )}
+          {complianceIssues.length > 0 && (
+            <Card className={complianceErrors.length ? "border-warning-subtle" : undefined}>
+              <CardContent className="space-y-2 p-4 sm:p-6">
+                <p className="section-title">
+                  GST check · {complianceErrors.length} problem{complianceErrors.length === 1 ? "" : "s"}
+                  , {complianceIssues.length - complianceErrors.length} warning
+                  {complianceIssues.length - complianceErrors.length === 1 ? "" : "s"}
+                </p>
+                <ul className="space-y-1.5">
+                  {complianceIssues.map((i) => (
+                    <li
+                      key={i.code}
+                      className={
+                        "text-sm " +
+                        (i.severity === "error" ? "text-destructive" : "text-muted-foreground")
+                      }
+                    >
+                      {i.message}{" "}
+                      <Link
+                        className="underline"
+                        href={
+                          i.fix === "profile"
+                            ? "/dashboard/settings/company"
+                            : i.fix === "client" && invoice.clientId
+                              ? `/dashboard/clients/${invoice.clientId}`
+                              : invoice.status === "draft"
+                                ? `/dashboard/invoices/${invoice.id}/edit`
+                                : "#credit-notes"
+                        }
+                      >
+                        {i.fix === "profile"
+                          ? "Fix in settings"
+                          : i.fix === "client"
+                            ? "Fix client"
+                            : invoice.status === "draft"
+                              ? "Edit invoice"
+                              : "Use a credit note"}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
 
-      {hasTds && (
-        <TdsCertificateCard
-          invoiceId={invoice.id}
-          currency={cur}
-          section={invoice.tdsSection}
-          ratePct={invoice.tdsRatePct}
-          expected={invoice.tdsExpectedAmount}
-          deducted={tdsDeducted}
-          status={invoice.tdsCertificateStatus}
-          certificateRef={invoice.tdsCertificateRef}
-          receivedAt={invoice.tdsCertificateReceivedAt}
-          readOnly={readOnly}
-        />
-      )}
+          <CreditNotesCard
+            invoiceId={invoice.id}
+            invoiceNumber={invoice.invoiceNumber}
+            currency={cur}
+            invoice={{
+              issueDate: invoice.issueDate,
+              taxableValue: Math.max(0, Number(invoice.subtotal) - Number(invoice.discount ?? 0)),
+              cgst: Number(invoice.cgstAmount) || 0,
+              sgst: Number(invoice.sgstAmount) || 0,
+              igst: Number(invoice.igstAmount) || 0,
+              total: Number(invoice.totalAmount) || 0,
+              credited: invoice.creditedAmount,
+            }}
+            creditNotes={creditNotes}
+            received={paidAmount + tdsDeducted}
+            canIssue={!readOnly && invoice.status !== "draft" && invoice.status !== "cancelled"}
+            readOnly={readOnly}
+            today={istDateOf()}
+          />
 
-      <PaymentLedgerCard payments={payments} invoiceCurrency={cur} />
+          {msme && invoice.msmeUdyamNumber && (
+            <MsmeClaimCard
+              invoiceId={invoice.id}
+              invoiceNumber={invoice.invoiceNumber}
+              currency={cur}
+              udyamNumber={invoice.msmeUdyamNumber}
+              claim={msme.claim}
+              notice={msme.notice}
+              clientEmail={msme.clientEmail}
+            />
+          )}
 
-      {/* Activity timeline */}
-      {activities.length > 0 && (
-        <Card>
-          <CardContent className="p-4 sm:p-6">
-            <p className="mb-4 text-xs font-semibold text-muted-foreground">
-              Activity
-            </p>
-            <ol className="relative space-y-0 border-l border-border pl-5">
-              {activities.map((event) => (
-                <ActivityItem key={event.id} event={event} />
-              ))}
-            </ol>
-          </CardContent>
-        </Card>
-      )}
+          {hasTds && (
+            <TdsCertificateCard
+              invoiceId={invoice.id}
+              currency={cur}
+              section={invoice.tdsSection}
+              ratePct={invoice.tdsRatePct}
+              expected={invoice.tdsExpectedAmount}
+              deducted={tdsDeducted}
+              status={invoice.tdsCertificateStatus}
+              certificateRef={invoice.tdsCertificateRef}
+              receivedAt={invoice.tdsCertificateReceivedAt}
+              readOnly={readOnly}
+            />
+          )}
+
+          <PaymentLedgerCard payments={payments} invoiceCurrency={cur} />
+        </div>
+        <div className="min-w-0 space-y-5">
+          {/* Activity timeline */}
+          {activities.length > 0 && (
+            <Card>
+              <CardContent className="p-4 sm:p-6">
+                <p className="mb-4 section-title">Activity</p>
+                <ol className="relative space-y-0 border-l border-border pl-5">
+                  {activities.map((event) => (
+                    <ActivityItem key={event.id} event={event} />
+                  ))}
+                </ol>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
-function Row({
-  label,
-  value,
-  bold,
-}: {
-  label: string;
-  value: string;
-  bold?: boolean;
-}) {
+function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
     <>
-      <dt className="text-xs text-muted-foreground">
-        {label}
-      </dt>
-      <dd
-        className={
-          "text-right tabular-nums " +
-          (bold ? "text-sm font-semibold" : "text-sm")
-        }
-      >
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={"text-right tabular-nums " + (bold ? "text-sm font-semibold" : "text-sm")}>
         {value}
       </dd>
     </>
@@ -688,9 +694,7 @@ function PaymentLedgerCard({
       <CardContent className="p-4 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-muted-foreground">
-              Payments
-            </p>
+            <p className="section-title">Payments</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Offline and gateway payments recorded against this invoice.
             </p>
@@ -721,9 +725,8 @@ function PaymentLedgerCard({
                   </p>
                   {payment.receivedCurrency !== invoiceCurrency && (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Actual receipt:{" "}
-                      {formatMoney(payment.receivedAmount, payment.receivedCurrency)} · FX{" "}
-                      {payment.fxRateToInvoice.toFixed(4)}
+                      Actual receipt: {formatMoney(payment.receivedAmount, payment.receivedCurrency)} ·
+                      FX {payment.fxRateToInvoice.toFixed(4)}
                     </p>
                   )}
                   {payment.proofUrl ? (
@@ -792,9 +795,7 @@ function ActivityItem({ event }: { event: ActivityRecord }) {
       </span>
       <div className="ml-1">
         <p className="text-sm font-medium leading-snug">{event.title}</p>
-        {event.message && (
-          <p className="mt-0.5 text-xs text-muted-foreground">{event.message}</p>
-        )}
+        {event.message && <p className="mt-0.5 text-xs text-muted-foreground">{event.message}</p>}
         <p className="mt-1 text-micro text-muted-foreground/70">
           {new Date(event.createdAt).toLocaleDateString("en-IN", {
             day: "2-digit",

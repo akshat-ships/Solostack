@@ -499,7 +499,7 @@ export function TemplateEditor({
           )}
         >
           <div className="rounded-2xl border bg-card p-4">
-            <p className="text-xs font-semibold text-muted-foreground">
+            <p className="section-title">
               Merge fields
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -523,7 +523,7 @@ export function TemplateEditor({
 
           <div className="overflow-hidden rounded-2xl border bg-card">
             <div className="flex items-center justify-between border-b px-4 py-2.5">
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="section-title">
                 Preview
               </p>
               <span className="text-micro text-muted-foreground">
