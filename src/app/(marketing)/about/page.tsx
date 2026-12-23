@@ -10,8 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
   openGraph: {
     title: "About Stackivo",
-    description:
-      "Tools for finding work, agreeing it, doing it and being paid.",
+    description: "Tools for finding work, agreeing it, doing it and being paid.",
     url: `${siteConfig.url}/about`,
   },
 };
@@ -22,7 +21,10 @@ const beliefs = [
   ["India first", "Rupees, UPI, GST and the way work is agreed here, from the start."],
   ["You decide", "Agents prepare. You approve. Nothing reaches your client without you."],
   ["Your money is yours", "Clients pay your bank directly. We never hold it."],
-  ["Your data is yours", "Each workspace is kept apart, and you can close your account whenever you like."],
+  [
+    "Your data is yours",
+    "Each workspace is kept apart, and you can close your account whenever you like.",
+  ],
   ["Say what we can’t do", "Some clients won’t pay. We’d rather tell you early."],
 ];
 
@@ -44,9 +46,9 @@ export default function AboutPage() {
         <h2 className={siteHeading}>Why we changed direction</h2>
         <div className="max-w-[680px] space-y-4 text-lg">
           <p>
-            Stackivo began as one big workspace for freelancers. Then we asked people what hurt most. They
-            didn’t say invoices or project boards. They said clients who pay late, or not at all, and the
-            hours spent chasing them.
+            Stackivo began as one big workspace for freelancers. Then we asked people what hurt most.
+            They didn’t say invoices or project boards. They said clients who pay late, or not at all,
+            and the hours spent chasing them.
           </p>
           <p>
             So we started again from that problem. Collectant came first. The other products grew around

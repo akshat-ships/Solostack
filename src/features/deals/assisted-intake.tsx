@@ -27,10 +27,10 @@ export function AssistedIntake({ unpaid, demo }: { unpaid: boolean; demo: boolea
   const [result, setResult] = useState("");
   const { suggestions, warnings } = inspectIntake(text, unpaid);
   const panel = useRef<HTMLDetailsElement>(null);
-  // A visitor may arrive with the words they typed on the website.
+  // A visitor may arrive with the words they already typed.
   useEffect(() => {
-    if (!unpaid || demo) return;
-    const carried = readPaste();
+    if (demo) return;
+    const carried = readPaste(unpaid ? "unpaid" : "offer");
     if (!carried) return;
     setText(carried);
     if (panel.current) panel.current.open = true;
@@ -42,7 +42,7 @@ export function AssistedIntake({ unpaid, demo }: { unpaid: boolean; demo: boolea
         onToggle={(e) => {
           if (e.currentTarget.open) return;
           setText("");
-          if (!demo) keepPaste("");
+          if (!demo) keepPaste("", unpaid ? "unpaid" : "offer");
         }}
         className="rounded-lg border bg-background px-4"
       >

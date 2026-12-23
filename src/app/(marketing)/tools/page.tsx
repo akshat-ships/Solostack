@@ -12,8 +12,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/tools" },
   openGraph: {
     title: "Free freelancer tools by Stackivo",
-    description:
-      "Free calculators for Indian freelancers: hourly rate, GST, late-payment interest.",
+    description: "Free calculators for Indian freelancers: hourly rate, GST, late-payment interest.",
     url: `${siteConfig.url}/tools`,
   },
 };

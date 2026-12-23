@@ -17,12 +17,7 @@ import { cookies, headers } from "next/headers";
 import { env } from "@/config/env";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import {
-  authLimit,
-  getClientIp,
-  passwordResetLimit,
-  signupLimit,
-} from "@/lib/rate-limit";
+import { authLimit, getClientIp, passwordResetLimit, signupLimit } from "@/lib/rate-limit";
 import { recordSecurityEvent } from "@/lib/security-events/server";
 import { recordConsentIfNeeded } from "@/features/legal/consent";
 import { hashedEmail } from "@/lib/logger/redact";
@@ -37,11 +32,7 @@ import {
   portalCodeVerifySchema,
   resetPasswordSchema,
 } from "./schemas";
-import {
-  AUTH_DEFAULT_REDIRECT,
-  AUTH_LOGIN_ROUTE,
-  isClientPortalPath,
-} from "./routes";
+import { AUTH_DEFAULT_REDIRECT, AUTH_LOGIN_ROUTE, isClientPortalPath } from "./routes";
 import {
   activatePortalAccessForUser,
   getPortalEmailAccessContext,
@@ -119,11 +110,7 @@ function isAuthServiceUnavailable(err: unknown): boolean {
   if (name.includes("retryablefetch") || name.includes("fetcherror")) return true;
 
   const message =
-    err instanceof Error
-      ? err.message.toLowerCase()
-      : typeof err === "string"
-        ? err.toLowerCase()
-        : "";
+    err instanceof Error ? err.message.toLowerCase() : typeof err === "string" ? err.toLowerCase() : "";
   return (
     message.includes("fetch failed") ||
     message.includes("network request failed") ||
@@ -227,7 +214,7 @@ export async function resendVerificationAction(
         ip,
       );
       if (!challenge.ok) return challenge.error;
-      const recipient = await signupLimit("resend:email:" + await hashedEmail(email.toLowerCase()));
+      const recipient = await signupLimit("resend:email:" + (await hashedEmail(email.toLowerCase())));
       if (!recipient.ok) return "Please wait before requesting another link.";
     },
     async send(email) {
@@ -246,6 +233,7 @@ export async function signupAction(
     fullName: formData.get("fullName"),
     email: formData.get("email"),
     password: formData.get("password"),
+    isAdult: formData.get("isAdult"),
     acceptTerms: formData.get("acceptTerms"),
   });
 
@@ -271,10 +259,7 @@ export async function signupAction(
       return { ok: false, error: gate.message };
     }
 
-    const challenge = await verifyTurnstileToken(
-      formData.get("cf-turnstile-response")?.toString(),
-      ip,
-    );
+    const challenge = await verifyTurnstileToken(formData.get("cf-turnstile-response")?.toString(), ip);
     if (!challenge.ok) {
       await recordSecurityEvent({
         kind: "auth_signup_failed",
@@ -347,8 +332,7 @@ export async function signupAction(
     // "already registered" message that nudges the user to the login page
     // without leaking which email exists.
     const identities = (signUpData.user?.identities ?? []) as unknown[];
-    const looksLikeExistingAccount =
-      !!signUpData.user && identities.length === 0;
+    const looksLikeExistingAccount = !!signUpData.user && identities.length === 0;
     if (looksLikeExistingAccount) {
       await recordSecurityEvent({
         kind: "auth_signup_duplicate",
@@ -383,10 +367,9 @@ export async function signupAction(
 
     return {
       ok: true,
-      message:
-        isClientPortalPath(next)
-          ? "Check your inbox to verify your email. If it is not there, check Spam or Promotions too. Clicking the link signs you in and opens your client portal."
-          : "Check your inbox to verify your email. If it is not there, check Spam or Promotions too. Open the link to finish setting up your account.",
+      message: isClientPortalPath(next)
+        ? "Check your inbox to verify your email. If it is not there, check Spam or Promotions too. Clicking the link signs you in and opens your client portal."
+        : "Check your inbox to verify your email. If it is not there, check Spam or Promotions too. Open the link to finish setting up your account.",
     };
   } catch (err) {
     const message = userSafeErrorMessage(err);
@@ -504,8 +487,7 @@ export async function loginAction(
   // entirely. An admin who explicitly came from a deep `next=` link still
   // honours that destination so internal links keep working.
   const rawNext = formData.get("next")?.toString() ?? null;
-  const role = (signInData.user?.app_metadata as { role?: unknown } | null)
-    ?.role;
+  const role = (signInData.user?.app_metadata as { role?: unknown } | null)?.role;
   if (role === "admin" && !rawNext) {
     redirect("/admin");
   }
@@ -537,8 +519,7 @@ export async function requestPortalCodeAction(
   const gate = await authLimit(`portal-code:${ip}:${email}`);
   if (!gate.ok) return { ok: false, error: gate.message };
 
-  const genericMessage =
-    "If this email has portal access, we've sent a one-time code.";
+  const genericMessage = "If this email has portal access, we've sent a one-time code.";
 
   const accessContext = await getPortalEmailAccessContext(email);
   if (!accessContext) {
@@ -659,9 +640,7 @@ export async function verifyPortalCodeAction(
     await supabase.auth.signOut();
     return {
       ok: false,
-      error:
-        activated.error ??
-        "No active client portal was found for this email.",
+      error: activated.error ?? "No active client portal was found for this email.",
     };
   }
 
@@ -697,9 +676,7 @@ export async function forgotPasswordAction(
 
   // Per-IP+email rate-limit on reset-mail to prevent inbox flooding.
   const ip = await getClientIp();
-  const gate = await passwordResetLimit(
-    `pwreset:${ip}:${parsed.data.email.toLowerCase()}`,
-  );
+  const gate = await passwordResetLimit(`pwreset:${ip}:${parsed.data.email.toLowerCase()}`);
   // Note: we still return success below to avoid leaking account existence,
   // but the actual mail is suppressed when the limiter trips.
   const limited = !gate.ok;
@@ -707,9 +684,7 @@ export async function forgotPasswordAction(
   // Audit log covers both the legitimate request AND the ratelimit
   // trip. A spike in either is a signal worth investigating.
   await recordSecurityEvent({
-    kind: limited
-      ? "auth_ratelimit_tripped"
-      : "auth_password_reset_requested",
+    kind: limited ? "auth_ratelimit_tripped" : "auth_password_reset_requested",
     severity: limited ? "warn" : "info",
     metadata: {
       flow: "password_reset",
@@ -723,19 +698,13 @@ export async function forgotPasswordAction(
   if (limited) {
     return {
       ok: true,
-      message:
-        "If an account exists for that email, we've sent password reset instructions.",
+      message: "If an account exists for that email, we've sent password reset instructions.",
     };
   }
 
-  const { error } = await supabase.auth.resetPasswordForEmail(
-    parsed.data.email,
-    {
-      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(
-        "/reset-password",
-      )}`,
-    },
-  );
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${origin}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
+  });
 
   // Return success even if the email doesn't exist — do not leak account
   // presence via this endpoint.
@@ -745,8 +714,7 @@ export async function forgotPasswordAction(
 
   return {
     ok: true,
-    message:
-      "If an account exists for that email, we've sent password reset instructions.",
+    message: "If an account exists for that email, we've sent password reset instructions.",
   };
 }
 

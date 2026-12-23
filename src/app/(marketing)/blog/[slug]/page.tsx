@@ -16,11 +16,7 @@ export function generateStaticParams(): RouteParams[] {
   return POSTS.map((p) => ({ slug: p.slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<RouteParams>;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<RouteParams> }): Promise<Metadata> {
   const { slug } = await params;
   const post = getPostBySlug(slug);
   if (!post) return { title: "Post not found" };
@@ -41,19 +37,13 @@ export async function generateMetadata({
 
 export const dynamic = "force-static";
 
-export default async function BlogPostPage({
-  params,
-}: {
-  params: Promise<RouteParams>;
-}) {
+export default async function BlogPostPage({ params }: { params: Promise<RouteParams> }) {
   const { slug } = await params;
   const post = getPostBySlug(slug);
   if (!post) notFound();
 
   // Compute "next post" link for end-of-post nav.
-  const sorted = [...POSTS].sort((a, b) =>
-    b.publishedAt.localeCompare(a.publishedAt),
-  );
+  const sorted = [...POSTS].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const idx = sorted.findIndex((p) => p.slug === post.slug);
   const next = idx >= 0 && idx < sorted.length - 1 ? sorted[idx + 1] : null;
 
@@ -82,32 +72,37 @@ export default async function BlogPostPage({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@graph": [
-              {
-              "@type": "BreadcrumbList",
-              itemListElement: [
-                { "@type": "ListItem", position: 1, name: "Home", item: siteConfig.url },
-                { "@type": "ListItem", position: 2, name: "Blog", item: `${siteConfig.url}/blog` },
-                { "@type": "ListItem", position: 3, name: post.title, item: `${siteConfig.url}/blog/${post.slug}` },
-              ],
-              },
-              {
-              "@type": "Article",
-              headline: post.title,
-              description: post.description,
-              author: {
-                "@type": "Organization",
-                name: siteConfig.name,
-                url: siteConfig.url,
-              },
-              publisher: {
-                "@type": "Organization",
-                name: siteConfig.name,
-                url: siteConfig.url,
-              },
-              datePublished: post.publishedAt,
-              dateModified: post.updatedAt ?? post.publishedAt,
-              mainEntityOfPage: `${siteConfig.url}/blog/${post.slug}`,
-              },
+                {
+                  "@type": "BreadcrumbList",
+                  itemListElement: [
+                    { "@type": "ListItem", position: 1, name: "Home", item: siteConfig.url },
+                    { "@type": "ListItem", position: 2, name: "Blog", item: `${siteConfig.url}/blog` },
+                    {
+                      "@type": "ListItem",
+                      position: 3,
+                      name: post.title,
+                      item: `${siteConfig.url}/blog/${post.slug}`,
+                    },
+                  ],
+                },
+                {
+                  "@type": "Article",
+                  headline: post.title,
+                  description: post.description,
+                  author: {
+                    "@type": "Organization",
+                    name: siteConfig.name,
+                    url: siteConfig.url,
+                  },
+                  publisher: {
+                    "@type": "Organization",
+                    name: siteConfig.name,
+                    url: siteConfig.url,
+                  },
+                  datePublished: post.publishedAt,
+                  dateModified: post.updatedAt ?? post.publishedAt,
+                  mainEntityOfPage: `${siteConfig.url}/blog/${post.slug}`,
+                },
               ],
             }),
           }}

@@ -10,8 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
   openGraph: {
     title: "Contact Stackivo",
-    description:
-      "Live chat, email, or send a detailed message. Replies within a few hours (IST).",
+    description: "Live chat, email, or send a detailed message. Replies within a few hours (IST).",
     url: `${siteConfig.url}/contact`,
   },
 };

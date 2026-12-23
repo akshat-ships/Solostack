@@ -35,12 +35,7 @@ interface Result {
   total: number;
 }
 
-function compute(
-  amount: number,
-  rate: Slab,
-  mode: Mode,
-  supply: Supply,
-): Result {
+function compute(amount: number, rate: Slab, mode: Mode, supply: Supply): Result {
   const r = rate / 100;
   const base = mode === "exclusive" ? amount : amount / (1 + r);
   const tax = mode === "exclusive" ? amount * r : amount - base;
@@ -65,10 +60,7 @@ export function GstCalculator() {
   const [mode, setMode] = React.useState<Mode>("exclusive");
   const [supply, setSupply] = React.useState<Supply>("intra");
 
-  const r = React.useMemo(
-    () => compute(amount, rate, mode, supply),
-    [amount, rate, mode, supply],
-  );
+  const r = React.useMemo(() => compute(amount, rate, mode, supply), [amount, rate, mode, supply]);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
@@ -169,10 +161,8 @@ export function GstCalculator() {
         <div className="mt-4 rounded-lg border border-input bg-background/60 p-4 text-sm leading-relaxed text-muted-foreground">
           <p className="font-medium text-foreground">Heads up</p>
           <p className="mt-1.5">
-            GST applies once you cross{" "}
-            <strong>₹20L turnover</strong> (₹10L in special-category states).
-            If you&rsquo;re below threshold and unregistered, charge a
-            non-GST invoice instead.
+            GST applies once you cross <strong>₹20L turnover</strong> (₹10L in special-category states).
+            If you&rsquo;re below threshold and unregistered, charge a non-GST invoice instead.
           </p>
         </div>
       </div>
@@ -180,23 +170,11 @@ export function GstCalculator() {
   );
 }
 
-function Row({
-  label,
-  value,
-  bold,
-}: {
-  label: string;
-  value: number;
-  bold: boolean;
-}) {
+function Row({ label, value, bold }: { label: string; value: number; bold: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
-      <dt className={bold ? "font-semibold" : "text-muted-foreground"}>
-        {label}
-      </dt>
-      <dd
-        className={`tabular-nums ${bold ? "text-lg font-bold" : "font-medium"}`}
-      >
+      <dt className={bold ? "font-semibold" : "text-muted-foreground"}>{label}</dt>
+      <dd className={`tabular-nums ${bold ? "text-lg font-bold" : "font-medium"}`}>
         ₹{value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
       </dd>
     </div>

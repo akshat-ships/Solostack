@@ -13,6 +13,7 @@ import { FieldError } from "@/features/auth/components/field-error";
 import { getStateName, isValidStateCode } from "@/features/gst/state-codes";
 import { saveQuickSetup, type ActionResult } from "../actions";
 import type { BusinessProfile, Persona } from "../types";
+import type { SetupDraft } from "./invoice-preview";
 import { StateSelect } from "./state-select";
 
 /**
@@ -30,9 +31,12 @@ import { StateSelect } from "./state-select";
 export function QuickSetupForm({
   profile,
   destination,
+  onDraft,
 }: {
   profile: BusinessProfile;
   destination?: string;
+  /** Feeds the invoice preview beside the form. */
+  onDraft?: (draft: SetupDraft) => void;
 }) {
   const target = productChoice(destination);
   const [state, formAction] = useActionState<ActionResult | undefined, FormData>(
@@ -44,11 +48,25 @@ export function QuickSetupForm({
   const [gst, setGst] = React.useState<boolean>(profile.gstRegistered);
   const [gstin, setGstin] = React.useState<string>(profile.gstin ?? "");
 
-  const gstinState =
-    gstin.length >= 2 && isValidStateCode(gstin.slice(0, 2)) ? gstin.slice(0, 2) : null;
+  const gstinState = gstin.length >= 2 && isValidStateCode(gstin.slice(0, 2)) ? gstin.slice(0, 2) : null;
+
+  const form = React.useRef<HTMLFormElement>(null);
+  const preview = React.useCallback(() => {
+    if (!form.current) return;
+    const data = new FormData(form.current);
+    const read = (key: string) => String(data.get(key) ?? "").trim();
+    onDraft?.({
+      name: read("businessName") || read("legalName"),
+      city: read("city"),
+      gst,
+      gstin: read("gstin"),
+    });
+  }, [gst, onDraft]);
+  // GST answers change which fields exist, so read again once they have.
+  React.useEffect(preview, [preview]);
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form ref={form} action={formAction} onInput={preview} className="space-y-6">
       {target && <input type="hidden" name="next" value={target.href} />}
       <AuthFormError message={state && !state.ok ? state.error : null} />
 
@@ -56,7 +74,7 @@ export function QuickSetupForm({
         <legend className="text-sm font-medium">
           What kind of work do you do? <span className="text-destructive">*</span>
         </legend>
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" role="radiogroup">
+        <div className="grid grid-cols-2 gap-2.5" role="radiogroup">
           {PERSONAS.map((p) => {
             const on = persona === p.value;
             return (
@@ -68,13 +86,11 @@ export function QuickSetupForm({
                 onClick={() => setPersona(p.value)}
                 className={cn(
                   "min-h-[76px] rounded-lg border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  on ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:border-primary/40",
+                  on ? "border-primary bg-info-subtle" : "hover:border-primary/40",
                 )}
               >
                 <span className="block text-sm font-semibold">{p.title}</span>
-                <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
-                  {p.hint}
-                </span>
+                <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{p.hint}</span>
               </button>
             );
           })}
@@ -146,11 +162,11 @@ export function QuickSetupForm({
                 onClick={() => setGst(opt.value)}
                 className={cn(
                   "min-h-[64px] rounded-lg border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  on ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:border-primary/40",
+                  on ? "border-primary bg-info-subtle" : "hover:border-primary/40",
                 )}
               >
                 <span className="block text-sm font-semibold">{opt.title}</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">{opt.hint}</span>
+                <span className="mt-0.5 block text-sm text-muted-foreground">{opt.hint}</span>
               </button>
             );
           })}
@@ -176,9 +192,9 @@ export function QuickSetupForm({
               className="font-mono uppercase tracking-wide"
             />
             <FieldError errors={errs} name="gstin" />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {gstinState
-                ? `Registered in ${getStateName(gstinState)} — we'll use that as your state, and your PAN from the GSTIN.`
+                ? `Registered in ${getStateName(gstinState)}, so we'll use that as your state, and your PAN from the GSTIN.`
                 : "Your state and PAN are read from it, so you don't type them twice."}
             </p>
           </div>
@@ -217,7 +233,7 @@ export function QuickSetupForm({
                 maxLength={6}
               />
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               GST invoices must show your registered address.
             </p>
           </div>
@@ -235,25 +251,20 @@ export function QuickSetupForm({
             placeholder="Select state"
           />
           <FieldError errors={errs} name="stateCode" />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Your invoices will say &ldquo;GST not applicable&rdquo;. You can switch this on later in
             Settings.
           </p>
         </div>
       )}
 
-      <div className="flex flex-col-reverse items-stretch gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-muted-foreground">
-          Everything here can be changed later in Settings.
-        </p>
-        <SubmitButton name={target?.name} />
-      </div>
+      <SubmitButton name={target?.name} />
     </form>
   );
 }
 
 const PERSONAS: Array<{ value: Persona; title: string; hint: string }> = [
-  { value: "freelancer", title: "Freelancer", hint: "Design, code, writing, consulting — on my own" },
+  { value: "freelancer", title: "Freelancer", hint: "Design, code, writing or consulting, on my own" },
   { value: "agency", title: "Agency or studio", hint: "A team doing client work together" },
   { value: "creator", title: "Creator", hint: "Brand deals, sponsorships, collabs" },
   { value: "services", title: "Other services", hint: "Tutor, coach, photographer, CA…" },
@@ -263,7 +274,7 @@ function SubmitButton({ name }: { name?: string }) {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending} className="min-h-11 sm:min-w-[200px]">
-      {pending ? "Setting up…" : name ? "Open " + name : "Open my dashboard"}
+      {pending ? "Setting up…" : name ? "Open " + name : "Go to my home"}
     </Button>
   );
 }

@@ -1,36 +1,30 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { StackivoLogo } from "@/components/brand/stackivo-logo";
+import { AuthGuide } from "@/features/auth/components/auth-guide";
+
+const help = [
+  ["Products", "/products"],
+  ["Privacy", "/privacy"],
+  ["Terms", "/terms"],
+  ["Get help", "/contact"],
+];
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div data-surface="marketing" className="min-h-dvh bg-background text-foreground">
-      <header className="mx-auto flex min-h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
-        <Link href="/" aria-label="Stackivo home" className="flex min-h-11 items-center">
-          <StackivoLogo />
-        </Link>
-        <Link
-          href="/products"
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Products
-        </Link>
-      </header>
-      <main className="mx-auto w-full max-w-lg px-4 pb-10 pt-2 sm:px-6 sm:pt-8">
-        <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-[0_16px_48px_-32px_hsl(var(--foreground)/0.25)] sm:p-8">
+    <div
+      data-surface="workspace"
+      className="min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-[minmax(320px,1fr)_minmax(0,1.6fr)]"
+    >
+      <AuthGuide />
+      <main className="flex min-w-0 flex-col items-center justify-center px-4 py-8 sm:px-8 lg:py-12">
+        <div className="w-full min-w-0 max-w-[580px] rounded-2xl border bg-card p-5 sm:p-8">
           {children}
         </div>
-        <footer className="mt-4 flex flex-wrap justify-center gap-5 text-sm text-muted-foreground">
-          <Link className="inline-flex min-h-11 items-center hover:underline" href="/privacy">
-            Privacy
-          </Link>
-          <Link className="inline-flex min-h-11 items-center hover:underline" href="/terms">
-            Terms
-          </Link>
-          <Link className="inline-flex min-h-11 items-center hover:underline" href="/contact">
-            Get help
-          </Link>
+        <footer className="mt-4 flex flex-wrap justify-center gap-x-5 text-sm text-muted-foreground">
+          {help.map(([label, href]) => (
+            <Link key={href} className="inline-flex min-h-11 items-center hover:underline" href={href}>
+              {label}
+            </Link>
+          ))}
         </footer>
       </main>
     </div>

@@ -139,9 +139,7 @@ function Row({ label, value, bold = false }: { label: string; value: string; bol
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
       <dt className={bold ? "font-semibold" : "text-muted-foreground"}>{label}</dt>
-      <dd
-        className={`min-w-0 break-words tabular-nums ${bold ? "text-base font-bold" : "font-medium"}`}
-      >
+      <dd className={`min-w-0 break-words tabular-nums ${bold ? "text-base font-bold" : "font-medium"}`}>
         {value}
       </dd>
     </div>

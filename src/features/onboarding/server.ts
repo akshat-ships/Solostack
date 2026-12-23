@@ -41,7 +41,13 @@ export async function requireOnboarded(): Promise<BusinessProfile & { currentOrg
       const request = await headers();
       const path = request.get("x-pathname");
       const client = request.get("x-invoice-client");
-      redirect(businessSetupTarget(path === "/dashboard/invoices/new" && client ? invoiceForClient(client) : path));
+      // Home needs no business details yet, so ask what would help first.
+      if (path === "/dashboard") redirect(ONBOARDING_BASE);
+      redirect(
+        businessSetupTarget(
+          path === "/dashboard/invoices/new" && client ? invoiceForClient(client) : path,
+        ),
+      );
     }
     redirect(pathForStep(profile.onboardingStep));
   }
@@ -86,9 +92,7 @@ async function resolveWorkspace(profile: BusinessProfile) {
  * onboarded we send them to the dashboard. Otherwise we make sure their URL
  * matches the persisted current step (resume capability).
  */
-export async function requireMidOnboarding(
-  currentPathname: string,
-): Promise<BusinessProfile> {
+export async function requireMidOnboarding(currentPathname: string): Promise<BusinessProfile> {
   const cookieStore = await cookies();
   const portalReturnTo = cookieStore.get("stackivo_portal_return_to")?.value;
   if (portalReturnTo?.startsWith("/portal")) {
@@ -102,10 +106,7 @@ export async function requireMidOnboarding(
   const expected = pathForStep(profile.onboardingStep);
   // Allow the index `/onboarding` page to redirect itself; otherwise force
   // the user back to the step they're actually on.
-  if (
-    currentPathname === ONBOARDING_BASE ||
-    currentPathname.startsWith(`${ONBOARDING_BASE}/`)
-  ) {
+  if (currentPathname === ONBOARDING_BASE || currentPathname.startsWith(`${ONBOARDING_BASE}/`)) {
     if (currentPathname !== expected && currentPathname !== ONBOARDING_BASE) {
       redirect(expected);
     }

@@ -76,11 +76,12 @@ export function SupportTicketForm({ initialEmail, showContactFields, channel }: 
       setTurnstileReset((value) => value + 1);
       return;
     }
-    const href = res.publicToken && showContactFields
-      ? `/support/t/${res.publicToken}`
-      : res.ticketId
-        ? `/help/tickets/${res.ticketId}`
-        : "/help";
+    const href =
+      res.publicToken && showContactFields
+        ? `/support/t/${res.publicToken}`
+        : res.ticketId
+          ? `/help/tickets/${res.ticketId}`
+          : "/help";
     setSubject("");
     setMessage("");
     setTurnstileToken("");
@@ -90,12 +91,10 @@ export function SupportTicketForm({ initialEmail, showContactFields, channel }: 
   if (success) {
     return (
       <div className="rounded-lg border border-success-subtle bg-success-subtle p-4 text-sm">
-        <h3 className="font-semibold text-success-strong">
-          Got it - your ticket is in
-        </h3>
+        <h3 className="font-semibold text-success-strong">Got it - your ticket is in</h3>
         <p className="mt-1 text-muted-foreground">
-          We&rsquo;ve sent a confirmation to your email. You can track the conversation
-          and add anything you missed here.
+          We&rsquo;ve sent a confirmation to your email. You can track the conversation and add anything
+          you missed here.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <Link
@@ -119,9 +118,7 @@ export function SupportTicketForm({ initialEmail, showContactFields, channel }: 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <fieldset className="space-y-2">
-        <legend className="text-sm font-semibold">
-          What&apos;s this about?
-        </legend>
+        <legend className="text-sm font-semibold">What&apos;s this about?</legend>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {CATEGORY_OPTIONS.map((opt) => (
             <label
@@ -215,10 +212,7 @@ export function SupportTicketForm({ initialEmail, showContactFields, channel }: 
         </div>
       </div>
 
-      <TurnstileWidget
-        onTokenChange={setTurnstileToken}
-        resetSignal={turnstileReset}
-      />
+      <TurnstileWidget onTokenChange={setTurnstileToken} resetSignal={turnstileReset} />
 
       <button
         type="submit"

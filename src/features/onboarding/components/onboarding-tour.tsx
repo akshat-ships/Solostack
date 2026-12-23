@@ -3,23 +3,8 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Activity,
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  Check,
-  Clock,
-  FileSignature,
-  FileText,
-  FolderKanban,
-  LayoutDashboard,
-  Settings,
-  Sparkles,
-  Users,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Crew, type CrewPose } from "@/features/crew/crew";
 import { markOnboardingTourDoneAction } from "@/features/onboarding/actions";
 
 /**
@@ -46,51 +31,51 @@ const SESSION_KEY = "stackivo:onboarding-tour:shown";
 interface TourStep {
   /** CSS selector of the element to spotlight. Omit for a centered step. */
   target?: string;
-  icon: LucideIcon;
+  pose: CrewPose;
   title: string;
   body: string;
 }
 
 const STEPS: TourStep[] = [
   {
-    icon: Sparkles,
-    title: "Welcome to Stackivo \u{1F44B}",
-    body: "This is your command center — clients, invoices, contracts, time and payments, all in one place. Here's a quick 60-second tour of where everything lives.",
+    pose: "ivo-wave",
+    title: "A quick look around",
+    body: "A few stops, and you can leave whenever you like.",
   },
   {
     target: '[data-tour="/dashboard"]',
-    icon: LayoutDashboard,
-    title: "Your dashboard",
-    body: "Every time you log in you land here: cash collected, what's outstanding or overdue, active work and your revenue trend — the health of your business at a glance.",
+    pose: "ivo-point",
+    title: "Home shows what needs you",
+    body: "What you’re owed, what’s moving and what to do next. Start here each day.",
   },
   {
-    target: '[data-tour="/dashboard/clients"]',
-    icon: Users,
-    title: "Add your clients",
-    body: "Start here. Add the people you work with — Indian or international. Each client has their own currency, so foreign clients get correct, export-ready invoices automatically.",
+    target: '[data-tour="/dashboard/collectant"]',
+    pose: "collectant-work",
+    title: "Collectant gets you paid",
+    body: "Bring one client who hasn’t paid. You approve every message before it goes out.",
   },
   {
     target: '[data-tour="/dashboard/invoices"]',
-    icon: FileText,
-    title: "Invoice and get paid",
-    body: "Create GST-ready invoices, or zero-rated export invoices for overseas clients, and share a clean pay link. Due-soon and overdue reminders go out automatically.",
+    pose: "ivo-paper",
+    title: "Send an invoice",
+    body: "With GST or without, and in another currency for clients abroad.",
   },
   {
     target: '[data-tour="/dashboard/settings"]',
-    icon: Settings,
-    title: "Connect how you get paid",
-    body: "In Settings, add your UPI for Indian clients and connect Wise, PayPal, Payoneer or a bank account for international ones. These show on your invoices — Stackivo never holds the money.",
+    pose: "ivo-point",
+    title: "Say where clients pay you",
+    body: "Add your UPI or bank details in Settings. The money goes straight to you, never through us.",
   },
   {
     target: '[data-tour="ai-assistant"]',
-    icon: Sparkles,
-    title: "Meet Ivo, your AI assistant",
-    body: "Tap Ask Ivo and describe what you need in plain English — “Invoice Acme $1,200 for a landing page, due in 15 days” — and Ivo drafts the invoice, contract or welcome doc for you.",
+    pose: "ivo-think",
+    title: "Ask me anything",
+    body: "Tell me what you need in your own words and I’ll prepare a draft for you to check.",
   },
   {
-    icon: Check,
-    title: "You're all set \u{1F389}",
-    body: "Your dashboard's first-payment checklist shows the next step. You can replay this tour anytime from Help & support.",
+    pose: "ivo-cheer",
+    title: "That’s it",
+    body: "You can see this tour again from Help.",
   },
 ];
 
@@ -206,7 +191,6 @@ export function OnboardingTour({ done = false }: { done?: boolean }) {
 
   const isLast = step === STEPS.length - 1;
   const pad = 6;
-  const Icon = current.icon;
 
   // Tooltip placement: beside the target when there's room, else below, else
   // above, else centered. Clamped to the viewport (correct because we portal to
@@ -251,7 +235,7 @@ export function OnboardingTour({ done = false }: { done?: boolean }) {
       className="fixed inset-0 z-[10000] animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
-      aria-label="Product tour"
+      aria-label="A quick look around"
       onClick={(e) => {
         if (e.target === e.currentTarget) goNext();
       }}
@@ -277,86 +261,35 @@ export function OnboardingTour({ done = false }: { done?: boolean }) {
         style={tipStyle}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Icon className="h-[18px] w-[18px]" />
-          </span>
-          <button
-            type="button"
-            onClick={finish}
-            className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            aria-label="Skip tour"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <h3 className="mt-3 font-display text-base font-semibold tracking-tight text-foreground">
-          {current.title}
-        </h3>
-        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-          {current.body}
-        </p>
-
-        <div className="mt-4 flex items-center gap-1.5" aria-hidden>
-          {STEPS.map((_, i) => (
-            <span
-              key={i}
-              className={
-                i === step
-                  ? "h-1.5 w-5 rounded-full bg-primary transition-all"
-                  : "h-1.5 w-1.5 rounded-full bg-muted-foreground/25 transition-all"
-              }
-            />
-          ))}
-        </div>
-
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <span className="text-micro font-medium text-muted-foreground">
-            {step + 1} of {STEPS.length}
-          </span>
-          <div className="flex items-center gap-2">
-            {step > 0 && (
-              <button
-                type="button"
-                onClick={goBack}
-                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" /> Back
-              </button>
-            )}
-            {!isLast ? (
-              <button
-                type="button"
-                onClick={goNext}
-                className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                Next <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  finish();
-                  router.push("/dashboard/clients?create=1");
-                }}
-                className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                <Check className="h-3.5 w-3.5" /> Add a client
-              </button>
-            )}
+        <div className="flex gap-3.5">
+          <Crew
+            key={current.pose}
+            pose={current.pose}
+            className="size-16 motion-safe:animate-crew-pop"
+          />
+          <div className="min-w-0" aria-live="polite">
+            <h3 className="font-sans text-lg font-semibold tracking-normal">{current.title}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">{current.body}</p>
           </div>
         </div>
-
-        {!isLast && (
-          <button
-            type="button"
-            onClick={finish}
-            className="mt-2 w-full text-center text-xs text-muted-foreground/80 transition-colors hover:text-foreground"
-          >
-            Skip tour
-          </button>
-        )}
+        <div className="mt-4 flex items-center gap-1.5">
+          <span className="mr-auto text-sm text-muted-foreground">
+            {step + 1} of {STEPS.length}
+          </span>
+          {step > 0 && (
+            <Button type="button" variant="ghost" className="px-3" onClick={goBack}>
+              Back
+            </Button>
+          )}
+          {!isLast && (
+            <Button type="button" variant="ghost" className="px-3" onClick={finish}>
+              Skip
+            </Button>
+          )}
+          <Button type="button" onClick={isLast ? finish : goNext}>
+            {isLast ? "Done" : "Next"}
+          </Button>
+        </div>
       </div>
     </div>
   );

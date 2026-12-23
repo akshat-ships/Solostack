@@ -59,10 +59,7 @@ const stages: Record<
     text: "The part payment counts, and the rest stays open. Next, ask who approves the balance.",
     received: 20000,
     pose: "collectant-work",
-    choices: [
-      { label: "The rest arrives", to: "paid", note: "You confirmed the last ₹15,000" },
-      again,
-    ],
+    choices: [{ label: "The rest arrives", to: "paid", note: "You confirmed the last ₹15,000" }, again],
   },
   paid: {
     title: "Paid in full",

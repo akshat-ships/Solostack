@@ -38,7 +38,7 @@ export default async function SignupPage({ searchParams }: PageProps) {
           ? "Create portal access"
           : choice
             ? "Start with " + choice.name
-            : "Create your workspace"
+            : "Create your account"
       }
       description={
         next && isClientPortalPath(next)

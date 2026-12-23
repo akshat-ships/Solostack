@@ -45,9 +45,7 @@ export function Section({
         className,
       )}
     >
-      <div className={cn("mx-auto w-full", SIZE_CLASSES[size], HORIZONTAL_PADDING)}>
-        {children}
-      </div>
+      <div className={cn("mx-auto w-full", SIZE_CLASSES[size], HORIZONTAL_PADDING)}>{children}</div>
     </section>
   );
 }
@@ -67,10 +65,14 @@ export function SectionBand({
   size?: keyof typeof SIZE_CLASSES;
 }) {
   return (
-    <section id={id} className={cn("relative w-full scroll-mt-24 bg-foreground py-16 text-background sm:py-20", className)}>
-      <div className={cn("mx-auto w-full", SIZE_CLASSES[size], HORIZONTAL_PADDING)}>
-        {children}
-      </div>
+    <section
+      id={id}
+      className={cn(
+        "relative w-full scroll-mt-24 bg-foreground py-16 text-background sm:py-20",
+        className,
+      )}
+    >
+      <div className={cn("mx-auto w-full", SIZE_CLASSES[size], HORIZONTAL_PADDING)}>{children}</div>
     </section>
   );
 }
@@ -120,7 +122,9 @@ export function SectionHeading({
     <div
       className={cn(
         "flex flex-col",
-        align === "center" ? "mx-auto max-w-3xl items-center text-center" : "max-w-2xl items-start text-left",
+        align === "center"
+          ? "mx-auto max-w-3xl items-center text-center"
+          : "max-w-2xl items-start text-left",
         className,
       )}
     >
@@ -233,7 +237,9 @@ export function Paper({
           className="pointer-events-none absolute inset-0 translate-x-3 translate-y-3 rounded-2xl bg-accent/55"
         />
       ) : null}
-      <div className={cn("relative rounded-2xl border border-border bg-card", className)}>{children}</div>
+      <div className={cn("relative rounded-2xl border border-border bg-card", className)}>
+        {children}
+      </div>
     </div>
   );
 }

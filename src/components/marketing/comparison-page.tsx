@@ -4,15 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import { demoSteps } from "@/features/deals/demo";
 import { ComparisonWorksheet } from "./comparison-worksheet";
 import { CurrentTool } from "./current-tool";
-import {
-  CrewBand,
-  pill,
-  RuledSection,
-  SiteHeader,
-  SitePage,
-  siteHeading,
-  siteLink,
-} from "./site";
+import { CrewBand, pill, RuledSection, SiteHeader, SitePage, siteHeading, siteLink } from "./site";
 
 export const alternatives = {
   bonsai: { name: "Bonsai", url: "https://www.hellobonsai.com" },
@@ -54,8 +46,7 @@ export function ComparisonPage({ id }: { id?: Alternative }) {
   const checks = [
     {
       title: "Start from an agency email",
-      detail:
-        "Two reels are live. Enter the payer, work, fee and source without issuing a new invoice.",
+      detail: "Two reels are live. Enter the payer, work, fee and source without issuing a new invoice.",
       open: start.open,
       received: start.received,
     },
@@ -120,8 +111,8 @@ export function ComparisonPage({ id }: { id?: Alternative }) {
           <div>
             <h2 className={siteHeading}>Put your tool to the test</h2>
             <p className="mt-2.5 max-w-[660px] text-muted-foreground">
-              A client owes you ₹35,000. They pay part of it, promise the rest and miss the date. Check what
-              your tool does at each step.
+              A client owes you ₹35,000. They pay part of it, promise the rest and miss the date. Check
+              what your tool does at each step.
             </p>
             <nav aria-label="Compare another tool" className="mt-5 flex flex-wrap gap-2">
               {Object.entries(alternatives).map(([key, tool]) => (

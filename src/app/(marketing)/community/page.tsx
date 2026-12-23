@@ -6,7 +6,8 @@ import { CrewBand, RuledSection, SiteHeader, SitePage } from "@/components/marke
 
 export const metadata: Metadata = {
   title: "Join the Stackivo Early Community",
-  description: "Join Stackivo early access as a freelancer or small agency and help shape the workspace around real client work.",
+  description:
+    "Join Stackivo early access as a freelancer or small agency and help shape the workspace around real client work.",
   alternates: { canonical: "/community" },
 };
 

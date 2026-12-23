@@ -23,10 +23,7 @@ export const metadata: Metadata = {
 export default function GstCalculatorPage() {
   return (
     <>
-      <ToolHero
-        title={meta.title}
-        tagline={meta.tagline}
-      />
+      <ToolHero title={meta.title} tagline={meta.tagline} />
       <Section size="default" className="pb-14 pt-8 sm:pt-8 sm:pb-16">
         <Reveal>
           <GstCalculator />

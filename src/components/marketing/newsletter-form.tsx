@@ -132,11 +132,7 @@ export function NewsletterForm({
           </>
         )}
       </button>
-      {error ? (
-        <p className="basis-full text-xs text-destructive-strong">
-          {error}
-        </p>
-      ) : null}
+      {error ? <p className="basis-full text-xs text-destructive-strong">{error}</p> : null}
     </form>
   );
 }

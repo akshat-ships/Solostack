@@ -79,8 +79,8 @@ export function ComparisonWorksheet({ name, checks }: { name: string; checks: Ch
         </p>
         {reviewed.length > 0 && (
           <p>
-            Built in · {reviewed.length - manual.length - missing.length} &nbsp; Manual ·{" "}
-            {manual.length} &nbsp; Unavailable · {missing.length}
+            Built in · {reviewed.length - manual.length - missing.length} &nbsp; Manual · {manual.length}{" "}
+            &nbsp; Unavailable · {missing.length}
           </p>
         )}
         {(missing[0] ?? manual[0]) && (

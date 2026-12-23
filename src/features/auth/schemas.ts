@@ -10,11 +10,7 @@ import { z } from "zod";
 
 // --- Primitives -------------------------------------------------------------
 
-const emailSchema = z
-  .string()
-  .trim()
-  .min(1, "Email is required")
-  .email("Enter a valid email");
+const emailSchema = z.string().trim().min(1, "Email is required").email("Enter a valid email");
 
 const passwordSchema = z
   .string()
@@ -24,24 +20,25 @@ const passwordSchema = z
 // --- Forms ------------------------------------------------------------------
 
 export const signupSchema = z.object({
-  fullName: z
-    .string()
-    .trim()
-    .min(1, "Your name is required")
-    .max(120, "Name is too long"),
+  fullName: z.string().trim().min(1, "Your name is required").max(120, "Name is too long"),
   email: emailSchema,
   password: passwordSchema,
+  isAdult: z.preprocess(
+    (v) => v === "on" || v === "true" || v === true,
+    z.literal(true, {
+      errorMap: () => ({ message: "Stackivo is for people aged 18 and over." }),
+    }),
+  ),
   // DPDP Act: consent must be explicit. The checkbox posts "on" when ticked;
   // anything else fails, so an account cannot be created without acceptance.
-  acceptTerms: z
-    .preprocess(
-      (v) => v === "on" || v === "true" || v === true,
-      z.literal(true, {
-        errorMap: () => ({
-          message: "You must accept the Terms and Privacy Policy to continue.",
-        }),
+  acceptTerms: z.preprocess(
+    (v) => v === "on" || v === "true" || v === true,
+    z.literal(true, {
+      errorMap: () => ({
+        message: "You must accept the Terms and Privacy Policy to continue.",
       }),
-    ),
+    }),
+  ),
 });
 
 export const loginSchema = z.object({

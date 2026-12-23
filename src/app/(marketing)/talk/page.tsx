@@ -44,8 +44,8 @@ export default function TalkPage() {
       ) : (
         <div className="flex flex-col items-start gap-4 rounded-2xl bg-muted p-5">
           <p>
-            <strong className="font-semibold">Online booking isn’t open yet.</strong> Send us a message with
-            two times that suit you and we’ll reply by email.
+            <strong className="font-semibold">Online booking isn’t open yet.</strong> Send us a message
+            with two times that suit you and we’ll reply by email.
           </p>
           <Button asChild size="lg">
             <Link href="/contact">Send a message</Link>

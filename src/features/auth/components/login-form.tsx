@@ -8,24 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { loginAction, type ActionResult } from "../actions";
-import {
-  AuthFormError,
-  AuthOrSeparator,
-} from "./auth-form-shell";
+import { AuthFormError, AuthOrSeparator } from "./auth-form-shell";
 import { FieldError } from "./field-error";
 import { GoogleOAuthButton } from "./google-oauth-button";
 
-export function LoginForm({
-  next,
-  oauthError,
-}: {
-  next?: string;
-  oauthError?: string | null;
-}) {
-  const [state, formAction] = useActionState<ActionResult | undefined, FormData>(
-    loginAction,
-    undefined,
-  );
+export function LoginForm({ next, oauthError }: { next?: string; oauthError?: string | null }) {
+  const [state, formAction] = useActionState<ActionResult | undefined, FormData>(loginAction, undefined);
 
   return (
     <div className="space-y-6">
@@ -38,11 +26,7 @@ export function LoginForm({
 
           <AuthFormError
             message={
-              state && !state.ok
-                ? state.error
-                : oauthError
-                  ? resolveOAuthError(oauthError)
-                  : null
+              state && !state.ok ? state.error : oauthError ? resolveOAuthError(oauthError) : null
             }
           />
 
@@ -59,10 +43,7 @@ export function LoginForm({
               required
               className="h-11"
             />
-            <FieldError
-              errors={state && !state.ok ? state.fieldErrors : undefined}
-              name="email"
-            />
+            <FieldError errors={state && !state.ok ? state.fieldErrors : undefined} name="email" />
           </div>
 
           <div className="space-y-2">
@@ -86,10 +67,7 @@ export function LoginForm({
               required
               className="h-11"
             />
-            <FieldError
-              errors={state && !state.ok ? state.fieldErrors : undefined}
-              name="password"
-            />
+            <FieldError errors={state && !state.ok ? state.fieldErrors : undefined} name="password" />
           </div>
 
           <SubmitButton />
@@ -102,11 +80,7 @@ export function LoginForm({
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
-    <Button
-      type="submit"
-      className="h-11 w-full text-sm font-semibold shadow-lg shadow-primary/20 transition-shadow hover:shadow-xl hover:shadow-primary/25"
-      disabled={pending}
-    >
+    <Button type="submit" className="h-11 w-full text-sm font-semibold" disabled={pending}>
       {pending ? "Logging in…" : "Log in"}
     </Button>
   );

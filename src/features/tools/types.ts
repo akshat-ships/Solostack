@@ -27,32 +27,26 @@ export const TOOLS: readonly ToolMeta[] = [
   {
     slug: "freelance-rate-calculator",
     title: "What should I charge an hour?",
-    tagline:
-      "Change any number. No sign up, nothing saved.",
+    tagline: "Change any number. No sign up, nothing saved.",
     eyebrow: "Pricing",
     icon: "Calculator",
-    helps:
-      "From what you want to take home, your costs and the hours you can really bill.",
+    helps: "From what you want to take home, your costs and the hours you can really bill.",
   },
   {
     slug: "gst-calculator",
     title: "How much GST do I add?",
-    tagline:
-      "Type a price and pick a rate.",
+    tagline: "Type a price and pick a rate.",
     eyebrow: "Tax",
     icon: "FileText",
-    helps:
-      "Add it to a price or take it out of one, and see how it splits.",
+    helps: "Add it to a price or take it out of one, and see how it splits.",
   },
   {
     slug: "late-payment-interest-calculator",
     title: "What is late payment costing me?",
-    tagline:
-      "Use the late fee in your own agreement.",
+    tagline: "Use the late fee in your own agreement.",
     eyebrow: "Recovery",
     icon: "Clock",
-    helps:
-      "Turn days late into rupees, using the rate in your own agreement.",
+    helps: "Turn days late into rupees, using the rate in your own agreement.",
   },
 ] as const;
 

@@ -11,8 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/security" },
   openGraph: {
     title: "Stackivo security",
-    description:
-      "Workspace isolation, TLS encryption, daily backups, DPDP Act compliance.",
+    description: "Workspace isolation, TLS encryption, daily backups, DPDP Act compliance.",
     url: `${siteConfig.url}/security`,
   },
 };
@@ -35,53 +34,49 @@ export default function SecurityPage() {
       <h2>Where your data lives</h2>
       <ul>
         <li>
-          <strong>Database + file storage:</strong> Supabase (Frankfurt, EU).
-          ISO 27001 + SOC 2 Type II certified.
+          <strong>Database + file storage:</strong> Supabase (Frankfurt, EU). ISO 27001 + SOC 2 Type II
+          certified.
         </li>
         <li>
           <strong>Email delivery:</strong> Brevo (EU).
         </li>
         <li>
-          <strong>Payments:</strong> Razorpay (India). PCI DSS Level 1
-          certified.
+          <strong>Payments:</strong> Razorpay (India). PCI DSS Level 1 certified.
         </li>
         <li>
-          <strong>Error tracking:</strong> Sentry (EU). Personal identifiers
-          are scrubbed before being sent.
+          <strong>Error tracking:</strong> Sentry (EU). Personal identifiers are scrubbed before being
+          sent.
         </li>
         <li>
-          <strong>Analytics:</strong> PostHog (EU). Respects DNT, no PII in
-          events.
+          <strong>Analytics:</strong> PostHog (EU). Respects DNT, no PII in events.
         </li>
         <li>
-          <strong>Customer support:</strong> handled first-party within
-          Stackivo; we only see what you choose to send us.
+          <strong>Customer support:</strong> handled first-party within Stackivo; we only see what you
+          choose to send us.
         </li>
       </ul>
 
       <h2>Encryption</h2>
       <ul>
         <li>
-          <strong>In transit:</strong> TLS 1.2 or higher on every connection.
-          HTTP &rarr; HTTPS redirects + HSTS.
+          <strong>In transit:</strong> TLS 1.2 or higher on every connection. HTTP &rarr; HTTPS redirects
+          + HSTS.
         </li>
         <li>
-          <strong>At rest:</strong> AES-256 encryption on the database and
-          object storage layer (Supabase platform default).
+          <strong>At rest:</strong> AES-256 encryption on the database and object storage layer (Supabase
+          platform default).
         </li>
         <li>
-          <strong>Passwords:</strong> bcrypt-hashed by Supabase Auth. We
-          never see the plaintext.
+          <strong>Passwords:</strong> bcrypt-hashed by Supabase Auth. We never see the plaintext.
         </li>
       </ul>
 
       <h2>Workspace isolation</h2>
       <p>
-        Every row in our database carries a <code>user_id</code>. Postgres
-        row-level security policies enforce that no authenticated user can
-        ever read or write rows that don&rsquo;t belong to their workspace.
-        This is checked at the database layer, not in application code, so
-        even a serious application-level bug cannot leak cross-tenant data.
+        Every row in our database carries a <code>user_id</code>. Postgres row-level security policies
+        enforce that no authenticated user can ever read or write rows that don&rsquo;t belong to their
+        workspace. This is checked at the database layer, not in application code, so even a serious
+        application-level bug cannot leak cross-tenant data.
       </p>
 
       <h2>Backups &amp; durability</h2>
@@ -103,66 +98,56 @@ export default function SecurityPage() {
       <h2>Compliance</h2>
       <ul>
         <li>
-          <strong>India DPDP Act 2023:</strong> we operate as your data
-          fiduciary, with documented retention, export, and deletion rights.
-          See <Link href="/privacy">privacy policy</Link>.
+          <strong>India DPDP Act 2023:</strong> we operate as your data fiduciary, with documented
+          retention, export, and deletion rights. See <Link href="/privacy">privacy policy</Link>.
         </li>
         <li>
-          <strong>GST records retention:</strong> tax-related records (e.g.
-          GST invoices) are retained for 8 years per Indian law, even after
-          account deletion, in anonymised form.
+          <strong>GST records retention:</strong> tax-related records (e.g. GST invoices) are retained
+          for 8 years per Indian law, even after account deletion, in anonymised form.
         </li>
         <li>
-          <strong>Subprocessor list:</strong> the providers above are our
-          only data processors. Material changes are notified at least 14
-          days in advance.
+          <strong>Subprocessor list:</strong> the providers above are our only data processors. Material
+          changes are notified at least 14 days in advance.
         </li>
       </ul>
 
       <h2>Your rights</h2>
       <ul>
         <li>
-          <strong>Export:</strong> one-click JSON export of every record you
-          own, anytime.
+          <strong>Export:</strong> one-click JSON export of every record you own, anytime.
         </li>
         <li>
-          <strong>Delete:</strong> account closure soft-deletes immediately,
-          permanent deletion after a 30-day recovery window.
+          <strong>Delete:</strong> account closure soft-deletes immediately, permanent deletion after a
+          30-day recovery window.
         </li>
         <li>
-          <strong>Correct:</strong> inline editing of any record. For
-          identity / login data, email{" "}
+          <strong>Correct:</strong> inline editing of any record. For identity / login data, email{" "}
           <a href="mailto:support@stackivo.me">support@stackivo.me</a>.
         </li>
         <li>
-          <strong>Object:</strong> opt out of analytics any time via the
-          account settings.
+          <strong>Object:</strong> opt out of analytics any time via the account settings.
         </li>
       </ul>
 
       <h2>Incident response</h2>
       <p>
-        If we ever experience a security incident affecting your data,
-        we&rsquo;ll notify you by email within 72 hours, with a clear
-        description of what happened, what data was involved, and what
+        If we ever experience a security incident affecting your data, we&rsquo;ll notify you by email
+        within 72 hours, with a clear description of what happened, what data was involved, and what
         we&rsquo;re doing about it.
       </p>
 
       <h2>Reporting a vulnerability</h2>
       <p>
         Found a bug or potential vulnerability? Email{" "}
-        <a href="mailto:support@stackivo.me">support@stackivo.me</a>. We
-        respond within 48 hours and credit responsible disclosures (with your
-        permission) on this page.
+        <a href="mailto:support@stackivo.me">support@stackivo.me</a>. We respond within 48 hours and
+        credit responsible disclosures (with your permission) on this page.
       </p>
 
       <h2>Questions?</h2>
       <p>
-        Anything else &mdash; reach us at{" "}
-        <a href="mailto:support@stackivo.me">support@stackivo.me</a> or via
-        the <Link href="/contact">contact page</Link>. We&rsquo;ll happily
-        provide a DPA, share infrastructure diagrams, or walk through our
-        controls in detail.
+        Anything else &mdash; reach us at <a href="mailto:support@stackivo.me">support@stackivo.me</a> or
+        via the <Link href="/contact">contact page</Link>. We&rsquo;ll happily provide a DPA, share
+        infrastructure diagrams, or walk through our controls in detail.
       </p>
     </ProsePage>
   );

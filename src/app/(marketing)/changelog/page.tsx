@@ -56,9 +56,7 @@ const ENTRIES: Entry[] = [
   },
   {
     date: "2026-04-25",
-    items: [
-      { tag: "shipped", text: "Pulse: revenue, top clients and time" },
-    ],
+    items: [{ tag: "shipped", text: "Pulse: revenue, top clients and time" }],
   },
 ];
 

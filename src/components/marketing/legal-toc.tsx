@@ -29,9 +29,7 @@ function slugify(text: string) {
  * following the scroll instead of pinning in place.
  */
 export function LegalToc({ contentId }: { contentId: string }) {
-  const [items, setItems] = React.useState<{ id: string; label: string }[]>(
-    [],
-  );
+  const [items, setItems] = React.useState<{ id: string; label: string }[]>([]);
   const [activeId, setActiveId] = React.useState<string>("");
 
   React.useEffect(() => {
@@ -66,9 +64,7 @@ export function LegalToc({ contentId }: { contentId: string }) {
     <aside className="hidden lg:block print:hidden">
       <div className="sticky top-24 flex max-h-[calc(100vh-7rem)] flex-col gap-3">
         <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-          <p className="mb-2 font-semibold">
-            On this page
-          </p>
+          <p className="mb-2 font-semibold">On this page</p>
           <nav className="flex flex-col text-sm">
             {items.map((item) => (
               <a

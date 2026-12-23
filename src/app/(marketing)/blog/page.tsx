@@ -19,8 +19,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Stackivo blog",
-    description:
-      "India-specific freelancer writing: pricing, GST, contracts, taxes, cashflow.",
+    description: "India-specific freelancer writing: pricing, GST, contracts, taxes, cashflow.",
     url: `${siteConfig.url}/blog`,
   },
 };
@@ -28,9 +27,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-static";
 
 export default function BlogIndexPage() {
-  const posts = [...POSTS].sort((a, b) =>
-    b.publishedAt.localeCompare(a.publishedAt),
-  );
+  const posts = [...POSTS].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const [featured, ...rest] = posts;
 
   return (
@@ -83,11 +80,7 @@ export default function BlogIndexPage() {
             </Link>
           </p>
         </div>
-        <NewsletterForm
-          source="blog_index"
-          ctaLabel="Subscribe"
-          successLabel="Subscribed. Talk soon."
-        />
+        <NewsletterForm source="blog_index" ctaLabel="Subscribe" successLabel="Subscribed. Talk soon." />
       </section>
     </SitePage>
   );

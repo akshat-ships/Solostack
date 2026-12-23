@@ -3,10 +3,11 @@
 import * as React from "react";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
-import { Mail, ExternalLink, RefreshCw } from "lucide-react";
+import { ExternalLink, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Crew } from "@/features/crew/crew";
 import { TurnstileWidget } from "@/components/security/turnstile-widget";
 import { resendVerificationAction, signupAction, type ActionResult } from "../actions";
 import { AuthFormError, AuthOrSeparator } from "./auth-form-shell";
@@ -34,9 +35,10 @@ export function SignupForm({ oauthError, next }: { oauthError?: string | null; n
   return (
     <div className="space-y-4">
       {oauthErrorMessage && !state ? <AuthFormError message={oauthErrorMessage} /> : null}
+      <DataNotice />
       <GoogleOAuthButton from="signup" next={next} />
-      <p className="text-center text-xs leading-relaxed text-muted-foreground">
-        By continuing with Google you agree to our{" "}
+      <p className="text-center text-sm text-muted-foreground">
+        By continuing with Google you confirm you’re 18 or older and agree to our{" "}
         <a
           href="/terms"
           target="_blank"
@@ -71,35 +73,37 @@ export function SignupForm({ oauthError, next }: { oauthError?: string | null; n
         {next && <input type="hidden" name="next" value={next} />}
         <AuthFormError message={state && !state.ok ? state.error : null} />
 
-        <div className="space-y-2">
-          <Label htmlFor="fullName" className="text-sm font-medium">
-            Full name
-          </Label>
-          <Input
-            id="fullName"
-            name="fullName"
-            autoComplete="name"
-            placeholder="Jane Doe"
-            required
-            className="h-11"
-          />
-          <FieldError errors={state && !state.ok ? state.fieldErrors : undefined} name="fullName" />
-        </div>
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="fullName" className="text-sm font-medium">
+              Your name
+            </Label>
+            <Input
+              id="fullName"
+              name="fullName"
+              autoComplete="name"
+              placeholder="As your clients know you"
+              required
+              className="h-11"
+            />
+            <FieldError errors={state && !state.ok ? state.fieldErrors : undefined} name="fullName" />
+          </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="email" className="text-sm font-medium">
-            Email
-          </Label>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            required
-            className="h-11"
-          />
-          <FieldError errors={state && !state.ok ? state.fieldErrors : undefined} name="email" />
+          <div className="space-y-2">
+            <Label htmlFor="email" className="text-sm font-medium">
+              Email
+            </Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              required
+              className="h-11"
+            />
+            <FieldError errors={state && !state.ok ? state.fieldErrors : undefined} name="email" />
+          </div>
         </div>
 
         <div className="space-y-2">
@@ -118,32 +122,30 @@ export function SignupForm({ oauthError, next }: { oauthError?: string | null; n
           <FieldError errors={state && !state.ok ? state.fieldErrors : undefined} name="password" />
         </div>
 
-        {/* Informed-consent disclosure shown at the point of acceptance, so
-            consent is specific + informed (DPDP Act), not just a link. */}
-        <div className="rounded-lg border border-border bg-muted/30 p-2.5 text-xs leading-relaxed text-muted-foreground">
-          <p className="font-medium text-foreground">What we collect &amp; why</p>
-          <p className="mt-1">
-            To run your account we store your name and email (sign-in), and the business data you create
-            — clients, invoices, contracts, time entries. We use trusted processors for payments, email,
-            file storage and error monitoring. We never sell your data. You can export or delete your
-            account anytime from Settings.
-          </p>
-        </div>
-
         {/* Explicit consent — required by India’s DPDP Act, 2023. The
             checkbox is `required`, so the browser blocks submission until
             the user actively ticks it. The value also reaches the server
             action as acceptTerms="on", and is validated + recorded server-side. */}
-        <label
-          htmlFor="acceptTerms"
-          className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-muted-foreground"
-        >
+        <div>
+          <label htmlFor="isAdult" className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+            <input
+              id="isAdult"
+              name="isAdult"
+              type="checkbox"
+              required
+              className="size-5 shrink-0 cursor-pointer accent-[hsl(var(--primary))]"
+            />
+            I’m 18 or older.
+          </label>
+          <FieldError errors={state && !state.ok ? state.fieldErrors : undefined} name="isAdult" />
+        </div>
+        <label htmlFor="acceptTerms" className="flex cursor-pointer items-start gap-3 text-sm">
           <input
             id="acceptTerms"
             name="acceptTerms"
             type="checkbox"
             required
-            className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[hsl(var(--primary))]"
+            className="size-5 shrink-0 cursor-pointer accent-[hsl(var(--primary))]"
           />
           <span>
             I agree to the{" "}
@@ -167,6 +169,7 @@ export function SignupForm({ oauthError, next }: { oauthError?: string | null; n
             , and consent to the processing of my personal data as described there.
           </span>
         </label>
+        <FieldError errors={state && !state.ok ? state.fieldErrors : undefined} name="acceptTerms" />
 
         <TurnstileWidget resetSignal={state && !state.ok ? state.error : undefined} />
         <SubmitButton />
@@ -175,14 +178,45 @@ export function SignupForm({ oauthError, next }: { oauthError?: string | null; n
   );
 }
 
+const collected = [
+  ["Your name and email", "To log you in and write to you about your account"],
+  ["Your business and tax details", "To put on your invoices. Asked later, only if you bill here"],
+  ["Your clients, invoices and agreements", "To run the products you use"],
+  ["Device and login records", "To keep your account safe and fix problems"],
+];
+
+/** Shown before anything is asked, so consent is specific and informed (DPDP Act). */
+function DataNotice() {
+  return (
+    <section aria-labelledby="data-notice" className="rounded-lg border bg-background p-4">
+      <h2 id="data-notice" className="font-sans text-base font-semibold tracking-normal">
+        What we collect, and why
+      </h2>
+      <dl className="mt-2 text-sm">
+        {collected.map(([what, why]) => (
+          <div key={what} className="grid gap-x-4 border-t py-2 sm:grid-cols-[1fr_1.4fr]">
+            <dt className="font-semibold">{what}</dt>
+            <dd className="text-muted-foreground">{why}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="border-t pt-2 text-sm text-muted-foreground">
+        We never sell it. Trusted companies handle payments, email, file storage and error reports for
+        us. You can correct your details or delete your account in Settings, or{" "}
+        <a href="/contact" className="font-medium text-info-strong underline underline-offset-2">
+          write to us
+        </a>{" "}
+        to withdraw consent or complain. If we don’t fix it, you can go to the Data Protection Board of
+        India.
+      </p>
+    </section>
+  );
+}
+
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
-    <Button
-      type="submit"
-      className="h-11 w-full text-sm font-semibold shadow-lg shadow-primary/20 transition-shadow hover:shadow-xl hover:shadow-primary/25"
-      disabled={pending}
-    >
+    <Button type="submit" className="h-11 w-full text-sm font-semibold" disabled={pending}>
       {pending ? "Creating account…" : "Create account"}
     </Button>
   );
@@ -208,14 +242,11 @@ function VerifyEmailPanel({ email, next }: { email: string; next?: string }) {
 
   return (
     <div className="flex flex-col items-center gap-5 py-2 text-center">
-      {/* Icon */}
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-        <Mail className="h-8 w-8 text-primary" />
-      </div>
+      <Crew pose="ivo-paper" className="size-28 motion-safe:animate-crew-pop" />
 
       {/* Heading */}
       <div className="space-y-1.5">
-        <h2 className="text-lg font-semibold tracking-tight">Check your inbox</h2>
+        <h2 className="font-display text-2xl font-bold tracking-tight">Check your email</h2>
         <p className="text-sm text-muted-foreground">We sent a verification link to</p>
         {email && (
           <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{email}</p>

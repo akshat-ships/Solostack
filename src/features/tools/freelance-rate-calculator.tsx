@@ -46,14 +46,10 @@ const DEFAULTS: Inputs = {
 };
 
 function computeRate(input: Inputs) {
-  const billableHours = Math.max(
-    1,
-    input.workingWeeks * input.hoursPerWeek * (input.billablePct / 100),
-  );
+  const billableHours = Math.max(1, input.workingWeeks * input.hoursPerWeek * (input.billablePct / 100));
   // Gross required = take-home / (1 - tax) + expenses
   const taxFactor = 1 - Math.min(0.5, Math.max(0, input.taxRatePct / 100));
-  const grossRequired =
-    input.targetIncome / Math.max(0.001, taxFactor) + input.annualExpenses;
+  const grossRequired = input.targetIncome / Math.max(0.001, taxFactor) + input.annualExpenses;
   const hourly = grossRequired / billableHours;
   return {
     billableHours,
@@ -164,9 +160,7 @@ export function FreelanceRateCalculator() {
         <div className="mt-6">
           <div className="font-display text-5xl font-extrabold tabular-nums">
             ₹{formatINR(Math.ceil(result.hourly / 50) * 50)}
-            <span className="ml-1.5 text-base font-medium text-muted-foreground">
-              / hour
-            </span>
+            <span className="ml-1.5 text-base font-medium text-muted-foreground">/ hour</span>
           </div>
           <p className="mt-2 text-sm text-muted-foreground">
             Rounded up to the nearest ₹50 for negotiation comfort.
@@ -174,18 +168,9 @@ export function FreelanceRateCalculator() {
         </div>
 
         <dl className="mt-7 grid grid-cols-2 gap-3 text-sm">
-          <ResultRow
-            label="Per 8-hr day"
-            value={`₹${formatINR(Math.round(result.daily))}`}
-          />
-          <ResultRow
-            label="Per month gross"
-            value={`₹${formatINR(Math.round(result.monthly))}`}
-          />
-          <ResultRow
-            label="Billable hrs / year"
-            value={`${Math.round(result.billableHours)} hrs`}
-          />
+          <ResultRow label="Per 8-hr day" value={`₹${formatINR(Math.round(result.daily))}`} />
+          <ResultRow label="Per month gross" value={`₹${formatINR(Math.round(result.monthly))}`} />
+          <ResultRow label="Billable hrs / year" value={`${Math.round(result.billableHours)} hrs`} />
           <ResultRow
             label="Gross income needed"
             value={`₹${formatINR(Math.round(result.grossRequired))}`}
@@ -201,10 +186,9 @@ export function FreelanceRateCalculator() {
         <div className="mt-4 rounded-lg border border-input bg-background/60 p-4 text-sm leading-relaxed text-muted-foreground">
           <p className="font-medium text-foreground">Reality check</p>
           <p className="mt-1.5">
-            This is the <strong>floor</strong>, not the ceiling. Charge more
-            for: senior expertise · rush work · scope risk · clients who pay
-            slowly · projects you don&rsquo;t love. Tip: never quote the same
-            rate to two different client tiers.
+            This is the <strong>floor</strong>, not the ceiling. Charge more for: senior expertise · rush
+            work · scope risk · clients who pay slowly · projects you don&rsquo;t love. Tip: never quote
+            the same rate to two different client tiers.
           </p>
         </div>
       </div>
@@ -233,9 +217,7 @@ function Field({
     <label className="block">
       <span className="text-base font-semibold">{label}</span>
       <div className="mt-1.5 flex items-center gap-2">
-        {unit ? (
-          <span className="text-sm text-muted-foreground">{unit}</span>
-        ) : null}
+        {unit ? <span className="text-sm text-muted-foreground">{unit}</span> : null}
         <input
           type="number"
           inputMode="numeric"
@@ -246,9 +228,7 @@ function Field({
           className="h-12 w-full rounded-lg border border-input bg-background px-4 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40"
         />
       </div>
-      {hint ? (
-        <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
-      ) : null}
+      {hint ? <p className="mt-1 text-sm text-muted-foreground">{hint}</p> : null}
     </label>
   );
 }
@@ -289,9 +269,7 @@ function SliderField({
         onChange={(e) => onChange(Number(e.target.value))}
         className="mt-2 w-full accent-primary"
       />
-      {hint ? (
-        <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
-      ) : null}
+      {hint ? <p className="mt-1 text-sm text-muted-foreground">{hint}</p> : null}
     </label>
   );
 }
@@ -299,9 +277,7 @@ function SliderField({
 function ResultRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-input bg-background/60 px-3 py-2">
-      <dt className="text-micro uppercase tracking-wider text-muted-foreground">
-        {label}
-      </dt>
+      <dt className="text-micro uppercase tracking-wider text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 font-semibold tabular-nums">{value}</dd>
     </div>
   );

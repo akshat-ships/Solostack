@@ -44,14 +44,8 @@ export function ProsePage({
     <div>
       {eyebrow ? <div className="mb-4">{eyebrow}</div> : null}
       {badge ? <div className="mb-4">{badge}</div> : null}
-      <h1 className={siteTitle}>
-        {title}
-      </h1>
-      {lead ? (
-        <p className="mt-4 text-pretty text-lg text-muted-foreground">
-          {lead}
-        </p>
-      ) : null}
+      <h1 className={siteTitle}>{title}</h1>
+      {lead ? <p className="mt-4 text-pretty text-lg text-muted-foreground">{lead}</p> : null}
       <div
         id={contentId}
         className="prose-stackivo mt-10 space-y-5 text-base leading-7 text-foreground [&_h2]:scroll-mt-24 [&_h2]:mb-3 [&_h2]:mt-10 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:tracking-tight [&_h2:first-child]:mt-0 [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:font-sans [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:tracking-normal [&_p]:text-muted-foreground [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:text-muted-foreground [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:text-muted-foreground [&_li]:my-1 [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:opacity-80"
@@ -64,12 +58,7 @@ export function ProsePage({
   const nav = tabs && (
     <nav aria-label="Related pages" className="mb-8 flex flex-wrap gap-2">
       {tabs.map((t) => (
-        <Link
-          key={t.href}
-          href={t.href}
-          aria-current={t.current ? "page" : undefined}
-          className={pill}
-        >
+        <Link key={t.href} href={t.href} aria-current={t.current ? "page" : undefined} className={pill}>
           {t.label}
         </Link>
       ))}

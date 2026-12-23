@@ -23,17 +23,15 @@ export function AuthFormShell({
   className?: string;
 }) {
   return (
-    <div className={cn("space-y-7", className)}>
+    <div className={cn("space-y-5", className)}>
       <div className="space-y-2 text-left">
-        <h1 className="font-display text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">
+        <h1 className="font-display text-3xl font-extrabold tracking-tight [overflow-wrap:anywhere]">
           {title}
         </h1>
-        {description ? (
-          <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
-        ) : null}
+        {description ? <p className="text-muted-foreground">{description}</p> : null}
       </div>
       {children}
-      {footer ? <div className="text-left text-sm text-muted-foreground">{footer}</div> : null}
+      {footer ? <div className="text-center text-sm text-muted-foreground">{footer}</div> : null}
     </div>
   );
 }
@@ -50,7 +48,7 @@ export function AuthFormFooterLink({
   return (
     <>
       {prefix}{" "}
-      <Link href={href} className="font-medium text-foreground hover:underline">
+      <Link href={href} className="font-semibold text-info-strong hover:underline">
         {label}
       </Link>
     </>
@@ -145,8 +143,8 @@ export function AuthOrSeparator() {
       <div className="absolute inset-0 flex items-center">
         <span className="w-full border-t" />
       </div>
-      <div className="relative flex justify-center text-micro uppercase tracking-wider">
-        <span className="bg-card px-2 text-muted-foreground">or continue with email</span>
+      <div className="relative flex justify-center text-sm">
+        <span className="bg-card px-3 text-muted-foreground">or use your email</span>
       </div>
     </div>
   );
