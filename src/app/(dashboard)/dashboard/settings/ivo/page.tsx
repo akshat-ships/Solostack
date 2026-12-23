@@ -1,14 +1,17 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { ShieldCheck, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
   SettingsPageHeader,
   SettingsSection,
+  SettingsToggleRow,
 } from "@/features/settings/components/settings-section";
 import {
   deleteIvoMemoryAction,
@@ -91,12 +94,32 @@ export default function IvoSettingsPage() {
   return (
     <>
       <SettingsPageHeader
-        title="Ivo"
-        description="Control what your assistant watches for and remembers between conversations."
+        pose="crew"
+        title="What the crew may do"
+        description="You’re in charge. These are the limits we work inside."
       />
 
+      <SettingsSection title="Before anything goes to a client">
+        <div>
+          <SettingsToggleRow
+            label="Show me every message first"
+            description="Ivo and the agents write drafts. You decide what gets sent."
+          >
+            <Badge variant="success">Always on</Badge>
+          </SettingsToggleRow>
+          <SettingsToggleRow
+            label="Scheduled invoice reminders"
+            description="If these are on, they go out on your schedule without asking each time."
+          >
+            <Button asChild variant="outline" size="sm">
+              <Link href="/dashboard/settings/invoice">Change</Link>
+            </Button>
+          </SettingsToggleRow>
+        </div>
+      </SettingsSection>
+
       <SettingsSection
-        title="Automation"
+        title="What Ivo watches for"
         description="Choose which workspace moments Ivo should watch for. Ivo prepares the next step, but contacting a client or changing financial records still requires your approval."
       >
         {recipes === null ? (
@@ -145,7 +168,7 @@ export default function IvoSettingsPage() {
       </SettingsSection>
 
       <SettingsSection
-        title="Remembered preferences"
+        title="What Ivo remembers"
         description="Ivo saves small, lasting preferences you state in chat — like your standard rate or payment terms — and applies them automatically. Delete anything here and Ivo forgets it immediately."
       >
         {memories === null ? (

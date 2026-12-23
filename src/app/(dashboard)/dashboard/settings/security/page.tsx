@@ -74,7 +74,8 @@ export default function SecuritySettingsPage() {
   return (
     <>
       <SettingsPageHeader
-        title="Security"
+        pose="ivo-point"
+        title="Keep your account yours"
         description="Protect your account and manage active sessions."
       />
 

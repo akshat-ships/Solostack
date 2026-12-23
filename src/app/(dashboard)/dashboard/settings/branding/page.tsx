@@ -141,7 +141,8 @@ export default function BrandingSettingsPage() {
   return (
     <>
       <SettingsPageHeader
-        title="Branding"
+        pose="ivo-think"
+        title="Your look, not ours"
         description="Your logo and color scheme appear on invoices, emails, and the client portal."
       />
 

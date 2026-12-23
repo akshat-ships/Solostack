@@ -154,7 +154,8 @@ export function NotificationSettingsPage() {
   return (
     <>
       <SettingsPageHeader
-        title="Notifications"
+        pose="ivo-think"
+        title="When should we interrupt you?"
         description="Control the real notification events Stackivo stores and sends."
       />
 

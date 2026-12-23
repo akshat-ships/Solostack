@@ -12,6 +12,7 @@ const ALLOWED_PREFIXES = [
   "/dashboard/collections",
   "/dashboard/settings/profile",
   "/dashboard/settings/security",
+  "/dashboard/settings/data",
   "/dashboard/settings/appearance",
   "/dashboard/settings/notifications",
   "/dashboard/organizations",

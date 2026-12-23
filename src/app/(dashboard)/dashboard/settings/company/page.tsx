@@ -157,7 +157,8 @@ export default function CompanySettingsPage() {
   return (
     <>
       <SettingsPageHeader
-        title="Company"
+        pose="ivo-paper"
+        title="Your business details"
         description="Business details shown on your invoices, receipts, and contracts."
       />
 

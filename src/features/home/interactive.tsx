@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { NavPersona } from "@/constants/navigation";
 import { CrewFace } from "../crew/crew";
 import { ProductMark } from "../products/mark";
@@ -11,11 +12,20 @@ import { useProductMenu } from "../products/workspace-menu";
 import { openIvo, openIvoMoneyAction } from "../ai-workflows/components/ivo-entry-point";
 import type { BriefAction } from "../ai-workflows/money-brief";
 
-export function AskIvo() {
+export function AskIvo({
+  placeholder = "Ask Ivo or hand something over",
+  className,
+}: {
+  placeholder?: string;
+  className?: string;
+}) {
   const [text, setText] = useState("");
   return (
     <form
-      className="flex w-full items-center gap-3 rounded-full border bg-card p-1.5 focus-within:ring-2 focus-within:ring-ring sm:max-w-sm"
+      className={cn(
+        "flex w-full items-center gap-3 rounded-full border bg-card p-1.5 focus-within:ring-2 focus-within:ring-ring sm:max-w-sm",
+        className,
+      )}
       onSubmit={(event) => {
         event.preventDefault();
         openIvo(text.trim() || undefined);
@@ -30,13 +40,31 @@ export function AskIvo() {
         id="home-ivo"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Ask Ivo or hand something over"
+        placeholder={placeholder}
         className="min-h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
       />
       <Button size="icon" type="submit" aria-label="Ask Ivo">
         <ArrowUp />
       </Button>
     </form>
+  );
+}
+
+/** Ready-made questions. Pressing one opens Ivo with the words filled in. */
+export function IvoPrompts({ prompts }: { prompts: string[] }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {prompts.map((p) => (
+        <Button
+          key={p}
+          variant="outline"
+          className="h-auto min-h-10 whitespace-normal py-2 text-left"
+          onClick={() => openIvo(p)}
+        >
+          {p}
+        </Button>
+      ))}
+    </div>
   );
 }
 

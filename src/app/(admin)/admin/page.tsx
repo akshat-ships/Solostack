@@ -11,8 +11,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
-  ArrowRight,
-  Bell,
   Bug,
   CheckCircle2,
   CreditCard,
@@ -25,13 +23,9 @@ import {
   Clock,
   Activity,
   TrendingUp,
-  Inbox,
   MessageSquare,
 } from "lucide-react";
-import {
-  getRecentAlerts,
-  getRecentAdminActivity,
-} from "@/features/admin/queries";
+import { getRecentAlerts, getRecentAdminActivity } from "@/features/admin/queries";
 import { getAdminNowData } from "@/features/admin/metrics-cache";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import {
@@ -46,13 +40,7 @@ import {
   PanelLink,
   type Tone,
 } from "@/components/admin/kit";
-import {
-  formatIstStamp,
-  formatPaiseInr,
-  formatRelative,
-  shortenId,
-} from "@/features/admin/format";
-import { cn } from "@/lib/utils";
+import { formatIstStamp, formatPaiseInr, formatRelative, shortenId } from "@/features/admin/format";
 import { isBrevoConfigured } from "@/lib/brevo-api";
 import { isRazorpayConfigured } from "@/lib/razorpay-api";
 import { isSentryConfigured, getSentryStats24h, getSentryIssues } from "@/lib/sentry-api";
@@ -72,10 +60,7 @@ export default async function AdminNowPage() {
   // Reliability signals: inline Sentry + support SLA breaches.
   const sentryConfigured = isSentryConfigured();
   const [sentryStats, sentryIssues] = sentryConfigured
-    ? await Promise.all([
-        getSentryStats24h(),
-        getSentryIssues({ query: "is:unresolved", limit: 100 }),
-      ])
+    ? await Promise.all([getSentryStats24h(), getSentryIssues({ query: "is:unresolved", limit: 100 })])
     : [null, [] as Awaited<ReturnType<typeof getSentryIssues>>];
   const sentryEvents = sentryStats?.total ?? 0;
   const sentryUnresolved = sentryIssues.length;
@@ -84,21 +69,7 @@ export default async function AdminNowPage() {
   const cronHealth = await getCronHealthSummary();
   const cronProblems = cronHealth.stale + cronHealth.failing;
 
-  const emailFailureCount =
-    comms.emailFailuresLast24h + comms.suppressionsAddedLast24h;
-  const operationalLoad =
-    support.total_open +
-    revenue.pastDueLast7d +
-    comms.securityAlertsLast24h +
-    comms.emailFailuresLast24h +
-    pipeline.trialingEndingSoon;
-  const commandTone: Tone =
-    comms.securityAlertsLast24h > 0 || comms.emailFailuresLast24h >= 5
-      ? "alert"
-      : operationalLoad > 0
-        ? "warn"
-        : "ok";
-
+  const emailFailureCount = comms.emailFailuresLast24h + comms.suppressionsAddedLast24h;
   const queueItems: QueueItem[] = [
     {
       href: "/admin/support",
@@ -109,8 +80,7 @@ export default async function AdminNowPage() {
           ? `${support.total_open} open thread${support.total_open === 1 ? "" : "s"}`
           : "Inbox is clean",
       value: support.total_open,
-      tone:
-        support.total_open >= 10 ? "alert" : support.total_open > 0 ? "warn" : "ok",
+      tone: support.total_open >= 10 ? "alert" : support.total_open > 0 ? "warn" : "ok",
     },
     {
       href: "/admin/security?severity=alert",
@@ -132,12 +102,7 @@ export default async function AdminNowPage() {
           ? `${comms.emailFailuresLast24h} failures, ${comms.suppressionsAddedLast24h} new suppressions`
           : "No delivery issues found",
       value: emailFailureCount,
-      tone:
-        comms.emailFailuresLast24h >= 5
-          ? "alert"
-          : emailFailureCount > 0
-            ? "warn"
-            : "ok",
+      tone: comms.emailFailuresLast24h >= 5 ? "alert" : emailFailureCount > 0 ? "warn" : "ok",
     },
     {
       href: "/admin/subscriptions?status=past_due",
@@ -161,7 +126,25 @@ export default async function AdminNowPage() {
       value: pipeline.trialingEndingSoon,
       tone: pipeline.trialingEndingSoon > 0 ? "warn" : "ok",
     },
+    {
+      href: "/admin/jobs",
+      icon: Clock,
+      title: "Scheduled jobs",
+      detail: `${cronHealth.failing} failing, ${cronHealth.stale} not running on time`,
+      value: cronProblems,
+      tone: cronHealth.failing > 0 ? "alert" : "warn",
+    },
+    {
+      href: "/admin/sentry",
+      icon: Bug,
+      title: "App errors",
+      detail: "Errors nobody has marked as fixed",
+      value: sentryUnresolved,
+      tone: "warn",
+    },
   ];
+
+  const waiting = queueItems.filter((item) => item.value > 0);
 
   const integrations: IntegrationItem[] = [
     {
@@ -193,7 +176,11 @@ export default async function AdminNowPage() {
   return (
     <AdminSection>
       <AdminPageHeader
-        title="Command Center"
+        title={
+          waiting.length === 0
+            ? "Nothing needs you right now"
+            : `${waiting.length} ${waiting.length === 1 ? "thing" : "things"} to look at`
+        }
         subtitle={
           <span className="tabular-nums">
             {formatIstStamp(new Date().toISOString())} IST - operational view
@@ -215,76 +202,23 @@ export default async function AdminNowPage() {
         }
       />
 
-      {/* Status hero + integration health */}
-      <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <Panel tone={commandTone} className="flex flex-col justify-between">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <ToneDot tone={commandTone} />
-                Today
-              </div>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-2xl">
-                {commandTone === "alert"
-                  ? "Needs attention"
-                  : commandTone === "warn"
-                    ? "Watchlist active"
-                    : "Systems steady"}
-              </h2>
-              <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-                {operationalLoad > 0
-                  ? `${operationalLoad.toLocaleString("en-IN")} item${operationalLoad === 1 ? "" : "s"} worth a founder pass right now.`
-                  : "No urgent support, billing, email, or security items are flagged."}
-              </p>
-            </div>
-            <div className="rounded-lg border bg-background/70 px-4 py-3 text-right">
-              <div className="text-xs font-medium text-muted-foreground">
-                Captured 24h
-              </div>
-              <div className="mt-1 text-2xl font-semibold tabular-nums sm:text-3xl">
-                {formatPaiseInr(revenue.capturedTodayPaise)}
-              </div>
-              <div className="text-micro text-muted-foreground tabular-nums">
-                {formatPaiseInr(revenue.capturedWeekPaise)} this week
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <MiniMetric
-              label="Open support"
-              value={support.total_open}
-              tone={support.total_open > 0 ? "warn" : "ok"}
-            />
-            <MiniMetric
-              label="Email failures"
-              value={comms.emailFailuresLast24h}
-              tone={comms.emailFailuresLast24h > 0 ? "alert" : "ok"}
-            />
-            <MiniMetric
-              label="Security alerts"
-              value={comms.securityAlertsLast24h}
-              tone={comms.securityAlertsLast24h > 0 ? "alert" : "ok"}
-            />
-            <MiniMetric
-              label="Past due"
-              value={revenue.pastDueLast7d}
-              tone={revenue.pastDueLast7d > 0 ? "warn" : "ok"}
-            />
-          </div>
-        </Panel>
-
-        <Panel
-          title="Integration Health"
-          icon={Activity}
-          action={<PanelLink href="/admin/settings">configure</PanelLink>}
-          bodyClassName="space-y-2.5"
-        >
-          {integrations.map((item) => (
-            <IntegrationRow key={item.label} item={item} />
-          ))}
-        </Panel>
-      </section>
+      <Panel
+        title="Waiting for you"
+        action={<PanelLink href="/admin/support">support</PanelLink>}
+        bodyClassName="p-0"
+      >
+        {waiting.length === 0 ? (
+          <EmptyState icon={CheckCircle2} title="Nothing is waiting">
+            No support, security, email, billing, job or error items are flagged.
+          </EmptyState>
+        ) : (
+          <ul className="divide-y">
+            {waiting.map((item) => (
+              <QueueRow key={item.title} item={item} />
+            ))}
+          </ul>
+        )}
+      </Panel>
 
       {/* Reliability KPIs */}
       <KpiGrid cols={sentryConfigured ? 5 : 3}>
@@ -333,19 +267,7 @@ export default async function AdminNowPage() {
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <Panel
-            title="Work Queue"
-            icon={Inbox}
-            subtitle="Ordered by operational risk, not route order."
-            action={<PanelLink href="/admin/support">triage</PanelLink>}
-            bodyClassName="grid gap-2.5 md:grid-cols-2"
-          >
-            {queueItems.map((item) => (
-              <QueueCard key={item.title} item={item} />
-            ))}
-          </Panel>
-
-          <Panel
-            title="Operating Metrics"
+            title="Today in numbers"
             icon={TrendingUp}
             subtitle="Revenue, pipeline, support, and communications."
             bodyClassName="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
@@ -393,7 +315,7 @@ export default async function AdminNowPage() {
           </Panel>
 
           <Panel
-            title="What Broke"
+            title="Security alerts"
             icon={AlertTriangle}
             tone={alerts.length > 0 ? "alert" : "neutral"}
             subtitle="Recent alert-level security events."
@@ -406,10 +328,7 @@ export default async function AdminNowPage() {
             ) : (
               <ul className="divide-y divide-border/50 overflow-hidden rounded-lg border bg-background/50">
                 {alerts.map((alert) => (
-                  <li
-                    key={alert.id}
-                    className="flex items-center justify-between gap-3 p-3 text-xs"
-                  >
+                  <li key={alert.id} className="flex items-center justify-between gap-3 p-3 text-xs">
                     <div className="min-w-0">
                       <div className="truncate font-medium">{alert.kind}</div>
                       <div className="mt-0.5 text-micro text-muted-foreground">
@@ -427,16 +346,19 @@ export default async function AdminNowPage() {
         </div>
 
         <aside className="space-y-4">
-          <Panel title="Quick Jumps" icon={Gauge} subtitle="High-frequency controls." bodyClassName="grid gap-2">
-            <QuickLink href="/admin/users" icon={Users} label="Find user" />
-            <QuickLink href="/admin/subscriptions" icon={CreditCard} label="Manage subscription" />
-            <QuickLink href="/admin/emails" icon={Mail} label="Inspect email delivery" />
-            <QuickLink href="/admin/notifications" icon={Bell} label="Broadcast notification" />
-            <QuickLink href="/admin/sentry" icon={Bug} label="Review errors" />
+          <Panel
+            title="System"
+            icon={Activity}
+            action={<PanelLink href="/admin/settings">configure</PanelLink>}
+            bodyClassName="space-y-2.5"
+          >
+            {integrations.map((item) => (
+              <IntegrationRow key={item.label} item={item} />
+            ))}
           </Panel>
 
           <Panel
-            title="Recent Admin Activity"
+            title="Last admin actions"
             icon={MessageSquare}
             subtitle="Last 10 audited operations."
             action={<PanelLink href="/admin/audit">audit</PanelLink>}
@@ -446,15 +368,10 @@ export default async function AdminNowPage() {
             ) : (
               <ul className="space-y-2">
                 {recent.map((row) => (
-                  <li
-                    key={row.id}
-                    className="rounded-lg border bg-background/50 p-2.5 text-xs"
-                  >
+                  <li key={row.id} className="rounded-lg border bg-background/50 p-2.5 text-xs">
                     <div className="flex items-center gap-2">
                       <ToneDot tone={row.success ? "ok" : "alert"} />
-                      <span className="min-w-0 flex-1 truncate font-medium">
-                        {row.kind}
-                      </span>
+                      <span className="min-w-0 flex-1 truncate font-medium">{row.kind}</span>
                       <span className="font-mono text-micro text-muted-foreground">
                         {row.duration_ms}ms
                       </span>
@@ -512,70 +429,23 @@ function HeaderLink({
   );
 }
 
-function MiniMetric({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number;
-  tone: Tone;
-}) {
-  return (
-    <div className="rounded-lg border bg-background/65 px-3 py-2.5">
-      <div className="text-xs font-medium text-muted-foreground">
-        {label}
-      </div>
-      <div
-        className={cn(
-          "mt-1 text-xl font-semibold tabular-nums",
-          tone === "alert" && "text-destructive-strong",
-          tone === "warn" && "text-warning-strong",
-          tone === "ok" && "text-success-strong",
-        )}
-      >
-        {value.toLocaleString("en-IN")}
-      </div>
-    </div>
-  );
-}
-
-function QueueCard({ item }: { item: QueueItem }) {
+function QueueRow({ item }: { item: QueueItem }) {
   const Icon = item.icon;
   return (
-    <Link
-      href={item.href}
-      className={cn(
-        "group flex items-start gap-3 rounded-lg border bg-background/60 p-3.5 transition-colors hover:bg-accent/60",
-        item.tone === "alert" && "border-destructive-subtle",
-        item.tone === "warn" && "border-warning-subtle",
-        item.tone === "ok" && "border-success-subtle",
-      )}
-    >
-      <span
-        className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
-          item.tone === "alert" && "bg-destructive-subtle text-destructive-strong",
-          item.tone === "warn" && "bg-warning-subtle text-warning-strong",
-          item.tone === "ok" && "bg-success-subtle text-success-strong",
-          item.tone === "neutral" && "bg-muted text-muted-foreground",
-        )}
+    <li>
+      <Link
+        href={item.href}
+        className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-muted"
       >
-        <Icon className="h-4 w-4" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center justify-between gap-3">
-          <span className="font-medium">{item.title}</span>
-          <span className="text-lg font-semibold tabular-nums">
-            {item.value.toLocaleString("en-IN")}
-          </span>
+        <Icon className="size-4 shrink-0 text-muted-foreground" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{item.title}</span>
+          <span className="block text-muted-foreground">{item.detail}</span>
         </span>
-        <span className="mt-0.5 block text-xs text-muted-foreground">
-          {item.detail}
-        </span>
-      </span>
-      <ArrowRight className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-transform group-hover:translate-x-0.5 group-hover:text-muted-foreground" />
-    </Link>
+        <Badge tone={item.tone}>{item.value.toLocaleString("en-IN")}</Badge>
+        <span className="hidden text-sm font-semibold text-primary sm:block">Review</span>
+      </Link>
+    </li>
   );
 }
 
@@ -587,36 +457,9 @@ function IntegrationRow({ item }: { item: IntegrationItem }) {
     >
       <span className="min-w-0">
         <span className="block font-medium">{item.label}</span>
-        <span className="block truncate text-micro text-muted-foreground">
-          {item.description}
-        </span>
+        <span className="block truncate text-micro text-muted-foreground">{item.description}</span>
       </span>
-      <Badge tone={item.configured ? "ok" : "warn"}>
-        {item.configured ? "live" : "setup"}
-      </Badge>
-    </Link>
-  );
-}
-
-function QuickLink({
-  href,
-  icon: Icon,
-  label,
-}: {
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="group flex items-center justify-between rounded-lg border bg-background/50 px-3 py-2.5 text-sm transition-colors hover:bg-accent/60"
-    >
-      <span className="flex items-center gap-2">
-        <Icon className="h-4 w-4 text-muted-foreground" />
-        {label}
-      </span>
-      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/40 transition-transform group-hover:translate-x-0.5 group-hover:text-muted-foreground" />
+      <Badge tone={item.configured ? "ok" : "warn"}>{item.configured ? "live" : "setup"}</Badge>
     </Link>
   );
 }

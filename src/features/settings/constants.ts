@@ -12,6 +12,7 @@ import {
   Gift,
   Sparkles,
   Plug,
+  Scale,
 } from "lucide-react";
 import { EARLY_ACCESS_MODE } from "@/config/product-mode";
 
@@ -100,17 +101,28 @@ const SETTINGS_NAV_GROUPS_WITH_BILLING: SettingsNavGroup[] = [
         description: "Theme & density",
         icon: Monitor,
       },
+    ],
+  },
+  {
+    label: "Stackivo",
+    items: [
       {
         href: "/dashboard/settings/ivo",
-        label: "Ivo",
-        description: "What your assistant remembers",
+        label: "Ivo and crew",
+        description: "What the crew may do",
         icon: Sparkles,
       },
       {
         href: "/dashboard/settings/referral",
-        label: "Refer & earn",
+        label: "Refer and earn",
         description: "Share Stackivo, get Pro free",
         icon: Gift,
+      },
+      {
+        href: "/dashboard/settings/data",
+        label: "Your data and consent",
+        description: "What you agreed to and your rights",
+        icon: Scale,
       },
     ],
   },

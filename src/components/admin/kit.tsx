@@ -48,10 +48,10 @@ const TONE_CHIP: Record<Tone, string> = {
 
 const TONE_SURFACE: Record<Tone, string> = {
   neutral: "",
-  ok: "border-success-subtle bg-success/[0.045]",
-  warn: "border-warning-subtle bg-warning/[0.045]",
-  alert: "border-destructive-subtle bg-destructive/[0.045]",
-  info: "border-info-subtle bg-info/[0.045]",
+  ok: "border-success-subtle",
+  warn: "border-warning-subtle",
+  alert: "border-destructive-subtle",
+  info: "border-info-subtle",
 };
 
 const TONE_DOT: Record<Tone, string> = {
@@ -64,7 +64,7 @@ const TONE_DOT: Record<Tone, string> = {
 
 // Shared elevation for resting surfaces.
 const SURFACE =
-  "rounded-lg border bg-card/95 shadow-sm shadow-black/[0.035] dark:bg-card dark:shadow-black/25";
+  "rounded-2xl border bg-card";
 
 // ---------------------------------------------------------------------------
 // Layout
@@ -155,7 +155,7 @@ export function Panel({
             ) : null}
             <div className="min-w-0 space-y-0.5">
               {title ? (
-                <h2 className="truncate text-sm font-semibold tracking-tight sm:text-sm">
+                <h2 className="truncate font-display text-lg font-bold tracking-tight">
                   {title}
                 </h2>
               ) : null}

@@ -3,13 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { SETTINGS_NAV_GROUPS, ALL_SETTINGS_ITEMS } from "../constants";
 import { useRouter } from "next/navigation";
@@ -24,43 +18,24 @@ export function SettingsNavDesktop() {
   return (
     <nav
       aria-label="Settings"
-      className="sticky top-20 hidden w-60 shrink-0 space-y-8 lg:block"
+      className="sticky top-20 hidden w-60 shrink-0 space-y-4 rounded-2xl border bg-card p-3 lg:block"
     >
       {SETTINGS_NAV_GROUPS.map((group) => (
         <div key={group.label}>
-          <p className="mb-2 px-3 text-xs font-semibold text-muted-foreground">
-            {group.label}
-          </p>
-          <div className="flex flex-col gap-0.5">
+          <p className="mb-1 px-3 pt-1 text-sm font-medium text-muted-foreground">{group.label}</p>
+          <div className="flex flex-col">
             {group.items.map((item) => {
               const active = pathname === item.href;
-              const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-all",
-                    active
-                      ? "bg-accent font-semibold text-foreground shadow-sm"
-                      : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                    "flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold transition-colors",
+                    active ? "bg-info-subtle text-info-strong" : "hover:bg-muted",
                   )}
                 >
-                  {active && (
-                    <span
-                      aria-hidden
-                      className="absolute inset-y-2 left-0 w-0.5 rounded-r-full bg-gradient-to-b from-primary to-indigo-500"
-                    />
-                  )}
-                  <Icon
-                    className={cn(
-                      "h-4 w-4 shrink-0 transition-colors",
-                      active
-                        ? "text-primary"
-                        : "text-muted-foreground/70 group-hover:text-foreground",
-                    )}
-                  />
                   {item.label}
                 </Link>
               );
@@ -80,8 +55,7 @@ export function SettingsNavMobile() {
   const pathname = usePathname();
   const router = useRouter();
   const current =
-    ALL_SETTINGS_ITEMS.find((i) => i.href === pathname)?.href ??
-    ALL_SETTINGS_ITEMS[0].href;
+    ALL_SETTINGS_ITEMS.find((i) => i.href === pathname)?.href ?? ALL_SETTINGS_ITEMS[0].href;
 
   return (
     <div className="lg:hidden">

@@ -49,10 +49,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
-import {
-  CommandPalette,
-  useCommandPaletteShortcut,
-} from "./command-palette";
+import { CommandPalette, useCommandPaletteShortcut } from "./command-palette";
 
 interface AdminShellProps {
   children: React.ReactNode;
@@ -75,36 +72,41 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    heading: "Operate",
+    heading: "Today",
     items: [
-      { href: "/admin", label: "Now", icon: Gauge },
-      { href: "/admin/users", label: "Users", icon: Users },
-      { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
-      { href: "/admin/coupons", label: "Coupons", icon: TicketPercent },
-      { href: "/admin/emails", label: "Emails", icon: Mail },
-      { href: "/admin/razorpay", label: "Payments", icon: DollarSign },
+      { href: "/admin", label: "Overview", icon: Gauge },
       { href: "/admin/support", label: "Support", icon: LifeBuoy },
-      { href: "/admin/notifications", label: "Notifications", icon: Bell },
+      { href: "/admin/users", label: "Users", icon: Users },
+      { href: "/admin/analytics", label: "Analytics", icon: LineChart },
     ],
   },
   {
-    heading: "Inspect",
+    heading: "Records",
     items: [
       { href: "/admin/invoices", label: "Invoices", icon: FileText },
       { href: "/admin/contracts", label: "Contracts", icon: ShieldCheck },
       { href: "/admin/files", label: "Files", icon: Files },
-      { href: "/admin/sentry", label: "Sentry", icon: Bug },
-      { href: "/admin/jobs", label: "Jobs", icon: Clock },
-      { href: "/admin/security", label: "Security", icon: Shield },
-      { href: "/admin/audit", label: "Audit", icon: ClipboardList },
-      { href: "/admin/query", label: "SQL", icon: Terminal },
+      { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
+      { href: "/admin/coupons", label: "Coupons", icon: TicketPercent },
     ],
   },
   {
-    heading: "Meta",
+    heading: "Sending",
     items: [
-      { href: "/admin/analytics", label: "Analytics", icon: LineChart },
-      { href: "/admin/flags", label: "Flags", icon: Flag },
+      { href: "/admin/emails", label: "Emails", icon: Mail },
+      { href: "/admin/notifications", label: "Notifications", icon: Bell },
+      { href: "/admin/razorpay", label: "Payments", icon: DollarSign },
+    ],
+  },
+  {
+    heading: "System",
+    items: [
+      { href: "/admin/jobs", label: "Jobs", icon: Clock },
+      { href: "/admin/sentry", label: "Errors", icon: Bug },
+      { href: "/admin/flags", label: "Feature flags", icon: Flag },
+      { href: "/admin/security", label: "Security", icon: Shield },
+      { href: "/admin/audit", label: "Audit log", icon: ClipboardList },
+      { href: "/admin/query", label: "SQL", icon: Terminal },
       { href: "/admin/settings", label: "Settings", icon: Settings },
     ],
   },
@@ -126,10 +128,7 @@ export function AdminShell({ children, adminEmail, viewingAs }: AdminShellProps)
   const toggleSidebarCollapsed = React.useCallback(() => {
     setSidebarCollapsed((value) => {
       const next = !value;
-      window.localStorage.setItem(
-        "stackivo:admin-sidebar",
-        next ? "collapsed" : "expanded",
-      );
+      window.localStorage.setItem("stackivo:admin-sidebar", next ? "collapsed" : "expanded");
       return next;
     });
   }, []);
@@ -153,12 +152,8 @@ export function AdminShell({ children, adminEmail, viewingAs }: AdminShellProps)
         onOpenPalette={() => setPaletteOpen(true)}
       />
 
-      <div className="flex flex-1 bg-muted/25 dark:bg-background">
-        <Sidebar
-          pathname={pathname}
-          mobileOpen={sidebarOpen}
-          collapsed={sidebarCollapsed}
-        />
+      <div className="flex flex-1 bg-background">
+        <Sidebar pathname={pathname} mobileOpen={sidebarOpen} collapsed={sidebarCollapsed} />
 
         {/* Mobile backdrop */}
         {sidebarOpen ? (
@@ -233,18 +228,12 @@ function TopBar({
           )}
         </Button>
 
-        <Link
-          href="/admin"
-          className="flex min-w-0 items-center gap-2.5 font-semibold tracking-tight"
-        >
+        <Link href="/admin" className="flex min-w-0 items-center gap-2.5 font-semibold tracking-tight">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary shadow-sm shadow-primary/10">
             <Shield className="h-4 w-4" />
           </span>
           <span className="min-w-0 leading-tight">
-            <span className="block truncate text-sm">Stackivo Command</span>
-            <span className="hidden text-xs font-medium text-muted-foreground sm:block">
-              founder console
-            </span>
+            <span className="block truncate text-sm">Stackivo admin</span>
           </span>
         </Link>
 
@@ -254,7 +243,7 @@ function TopBar({
           onClick={onOpenPalette}
         >
           <Search className="h-3.5 w-3.5" />
-          <span>Search users / jump anywhere...</span>
+          <span>Find a person or record</span>
           <span className="ml-auto rounded-lg border bg-background/80 px-1.5 py-0.5 text-micro font-medium tracking-wider text-muted-foreground">
             Ctrl K
           </span>
@@ -292,7 +281,7 @@ function Sidebar({
   return (
     <aside
       className={cn(
-        "fixed inset-y-0 left-0 z-40 mt-16 shrink-0 transform border-r border-border/70 bg-sidebar/95 shadow-xl shadow-black/5 backdrop-blur transition-[width,transform] md:sticky md:top-16 md:z-20 md:mt-0 md:h-[calc(100vh-4rem)] md:translate-x-0 md:shadow-none",
+        "fixed inset-y-0 left-0 z-40 mt-16 shrink-0 transform overflow-hidden border-r bg-card transition-[width,transform] md:sticky md:top-20 md:z-20 md:mb-4 md:ml-4 md:mt-4 md:h-[calc(100dvh-6rem)] md:translate-x-0 md:rounded-2xl md:border",
         collapsed ? "w-[4.25rem]" : "w-72 md:w-64",
         mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
       )}
@@ -302,7 +291,7 @@ function Sidebar({
           <div key={group.heading} className="flex flex-col gap-1">
             <div
               className={cn(
-                "px-1 pb-1 text-xs font-semibold text-muted-foreground/60",
+                "px-3 pb-1 text-sm font-medium text-muted-foreground",
                 collapsed && "sr-only",
               )}
             >
@@ -310,80 +299,42 @@ function Sidebar({
             </div>
             {group.items.map((item) => {
               const active =
-                item.href === "/admin"
-                  ? pathname === "/admin"
-                  : pathname.startsWith(item.href);
+                item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
               const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "group relative flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm transition-colors",
-                    active
-                      ? "bg-primary/10 text-primary font-medium ring-1 ring-primary/15"
-                      : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+                    "flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-semibold transition-colors",
+                    active ? "bg-info-subtle text-info-strong" : "hover:bg-muted",
                     collapsed && "justify-center px-0",
                   )}
                   title={collapsed ? item.label : undefined}
                 >
-                  <span
-                    className={cn(
-                      "absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-primary opacity-0 transition-opacity",
-                      active && "opacity-100",
-                      collapsed && "left-1",
-                    )}
-                  />
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className={cn(collapsed && "sr-only")}>
-                    {item.label}
-                  </span>
+                  <Icon className="size-4 shrink-0" />
+                  <span className={cn(collapsed && "sr-only")}>{item.label}</span>
                 </Link>
               );
             })}
           </div>
         ))}
-        <div className="mt-auto" />
-        <div
-          className={cn(
-            "rounded-lg border border-border/70 bg-background/55 px-3 py-2 text-xs leading-relaxed text-muted-foreground",
-            collapsed && "hidden",
-          )}
-        >
-          Command shell for support, billing, growth, and incidents.
-        </div>
       </nav>
-      <div
-        className={cn(
-          "border-t border-border/60 px-3 py-3 text-xs text-muted-foreground",
-          collapsed && "hidden",
-        )}
-      >
-        Ctrl K to search
-      </div>
     </aside>
   );
 }
 
 // ---------------------------------------------------------------------------
 
-function ViewAsBanner({
-  viewingAs,
-}: {
-  viewingAs: { id: string; name: string; email: string };
-}) {
+function ViewAsBanner({ viewingAs }: { viewingAs: { id: string; name: string; email: string } }) {
   return (
     <div className="sticky top-0 z-50 border-b border-warning-subtle bg-warning-subtle text-warning-strong backdrop-blur">
       <div className="mx-auto flex w-full max-w-screen-xl items-center justify-between gap-3 px-4 py-2 text-xs sm:px-6 md:px-8">
         <span>
-          Review mode for <strong>{viewingAs.name}</strong> ({viewingAs.email}).
-          Admin writes are disabled.
+          Review mode for <strong>{viewingAs.name}</strong> ({viewingAs.email}). Admin writes are
+          disabled.
         </span>
-        <form
-          action="/api/admin/view-as/stop"
-          method="post"
-          className="inline"
-        >
+        <form action="/api/admin/view-as/stop" method="post" className="inline">
           <button
             type="submit"
             className="rounded-lg border border-warning-subtle bg-background/40 px-2 py-1 font-medium hover:bg-warning-subtle"

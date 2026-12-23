@@ -28,7 +28,7 @@ export function AdminPageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-end sm:justify-between",
+        "flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between",
         className,
       )}
     >

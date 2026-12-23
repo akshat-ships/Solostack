@@ -45,7 +45,8 @@ export default async function PaymentsSettingsPage() {
   return (
     <>
       <SettingsPageHeader
-        title="Payments"
+        pose="ivo-paper"
+        title="Where clients pay you"
         description="Set up how clients pay you. Indian invoices use UPI; export invoices use your international payment methods."
       />
 

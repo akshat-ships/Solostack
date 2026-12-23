@@ -70,7 +70,8 @@ export default function InvoiceSettingsPage() {
   return (
     <>
       <SettingsPageHeader
-        title="Invoice defaults"
+        pose="ivo-paper"
+        title="Start every invoice right"
         description="Preset values used whenever you create a new invoice."
       />
 

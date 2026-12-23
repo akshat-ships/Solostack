@@ -116,7 +116,8 @@ export default function AppearanceSettingsPage() {
   return (
     <>
       <SettingsPageHeader
-        title="Appearance"
+        pose="ivo-think"
+        title="Make it comfortable"
         description="Customize how Stackivo looks and feels on your devices."
       />
 

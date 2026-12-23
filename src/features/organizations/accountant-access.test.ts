@@ -4,7 +4,7 @@ import { accountantCanOpen } from "./accountant-access";
 
 describe("accountant routes", () => {
   it("allows the money side and personal settings", () => {
-    for (const p of ["/dashboard/compliance", "/dashboard/invoices", "/dashboard/invoices/abc", "/dashboard/invoices/tds", "/dashboard/collections", "/dashboard/settings/profile", "/dashboard/organizations"]) {
+    for (const p of ["/dashboard/compliance", "/dashboard/invoices", "/dashboard/invoices/abc", "/dashboard/invoices/tds", "/dashboard/collections", "/dashboard/settings/profile", "/dashboard/settings/data", "/dashboard/organizations"]) {
       assert.equal(accountantCanOpen(p), true, p);
     }
   });

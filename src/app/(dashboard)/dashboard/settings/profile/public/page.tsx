@@ -191,7 +191,8 @@ export default function PublicProfileSettingsPage() {
   return (
     <>
       <SettingsPageHeader
-        title="Public Profile"
+        pose="ivo-cheer"
+        title="Your public page"
         description="Your public-facing profile at stackivo.me/p/yourslug — showcase reviews, portfolio, and win new clients."
       />
 

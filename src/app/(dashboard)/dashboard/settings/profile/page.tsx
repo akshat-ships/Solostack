@@ -29,7 +29,7 @@ import {
   updateSignature,
 } from "@/features/profile/actions";
 import { FreelancerSignatureCard } from "@/features/profile/components/freelancer-signature-card";
-import { AccountSecurityCard } from "@/features/settings/components/account-security-card";
+import { PasswordCard } from "@/features/settings/components/account-security-card";
 import type {
   LocalizationInput,
   PersonalProfileInput,
@@ -131,7 +131,8 @@ export default function ProfileSettingsPage() {
   return (
     <>
       <SettingsPageHeader
-        title="Profile"
+        pose="ivo-wave"
+        title="How you appear"
         description="Manage how you appear across Stackivo."
       />
 
@@ -278,7 +279,7 @@ export default function ProfileSettingsPage() {
         </SettingsSection>
       </div>
 
-      <AccountSecurityCard />
+      <PasswordCard />
 
       {/* Reputation analytics */}
       <ReputationAnalyticsCard profile={profile} />

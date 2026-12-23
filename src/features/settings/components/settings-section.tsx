@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { Crew, type CrewPose } from "@/features/crew/crew";
 
 interface SettingsSectionProps {
   title: string;
@@ -56,11 +57,11 @@ export function SettingsSection({
         className,
       )}
     >
-      <header className="flex items-start justify-between gap-4 border-b px-6 py-5">
+      <header className="flex items-start justify-between gap-4 px-6 pt-5">
         <div className="min-w-0">
           <h3
             className={cn(
-              "text-base font-semibold tracking-tight",
+              "font-display text-lg font-bold tracking-tight",
               tone === "danger" && "text-destructive",
             )}
           >
@@ -71,36 +72,21 @@ export function SettingsSection({
               </Badge>
             )}
           </h3>
-          {description && (
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {description}
-            </p>
-          )}
+          {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
         </div>
         {headerAction && <div className="shrink-0">{headerAction}</div>}
       </header>
 
-      <div className="space-y-5 px-6 py-6">{children}</div>
+      <div className="space-y-5 px-6 pb-6 pt-4">{children}</div>
 
       {onSave && (
         <footer className="flex items-center justify-end gap-2 border-t bg-muted/30 px-6 py-3">
           {onCancel && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onCancel}
-              disabled={isSubmitting}
-            >
+            <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={isSubmitting}>
               Cancel
             </Button>
           )}
-          <Button
-            type="button"
-            size="sm"
-            onClick={onSave}
-            disabled={isSubmitting || isDirty === false}
-          >
+          <Button type="button" size="sm" onClick={onSave} disabled={isSubmitting || isDirty === false}>
             {isSubmitting ? "Saving…" : saveLabel}
           </Button>
         </footer>
@@ -130,10 +116,7 @@ export function SettingsField({
 }) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label
-        htmlFor={htmlFor}
-        className="text-xs font-semibold text-muted-foreground"
-      >
+      <label htmlFor={htmlFor} className="text-xs font-semibold text-muted-foreground">
         {label}
       </label>
       {children}
@@ -170,9 +153,7 @@ export function SettingsToggleRow({
     >
       <div className="min-w-0 space-y-0.5">
         <p className="text-sm font-medium">{label}</p>
-        {description && (
-          <p className="text-xs text-muted-foreground">{description}</p>
-        )}
+        {description && <p className="text-xs text-muted-foreground">{description}</p>}
       </div>
       <div className="mt-0.5 shrink-0">{children}</div>
     </div>
@@ -187,21 +168,25 @@ export function useStubSaveHandler(entity: string) {
 }
 
 /**
- * Standard page header used at the top of every Settings page. Provides a
- * consistent title + description pair separated from the cards below by a
- * subtle divider.
+ * The card at the top of every Settings page: what the page is for, with a
+ * character beside it.
  */
 export function SettingsPageHeader({
   title,
   description,
+  pose = "ivo-paper",
 }: {
   title: string;
   description: string;
+  pose?: CrewPose;
 }) {
   return (
-    <div className="space-y-1 border-b pb-6">
-      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-      <p className="text-sm text-muted-foreground">{description}</p>
+    <div className="flex items-center justify-between gap-6 rounded-2xl border bg-card px-6 py-5 sm:px-8">
+      <div className="min-w-0 space-y-1.5">
+        <h1 className="page-title text-balance">{title}</h1>
+        <p className="max-w-lg text-pretty text-muted-foreground">{description}</p>
+      </div>
+      <Crew pose={pose} className={cn("hidden h-28 sm:block", pose === "crew" ? "w-52" : "w-32")} />
     </div>
   );
 }
