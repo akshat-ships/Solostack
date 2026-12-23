@@ -245,6 +245,30 @@
     --info-strong: 224 75% 37%;
     --destructive-subtle: 352 100% 96%;
     --destructive-strong: 353 56% 50%;
+
+    /* Everything else the dark theme changes, back to its light value. */
+    --sidebar: 230 56% 16%;
+    --sidebar-border: 229 42% 28.6%;
+    --sidebar-accent: 229 42% 28.6%;
+    --sidebar-hover: 229 48% 22%;
+    --category-money: 17 88% 40%;
+    --category-agreements: 171 85% 26%;
+    --category-work: 221 83% 53%;
+    --category-operations: 253 58% 56%;
+    --crew-ivo-tint: 222 100% 94.7%;
+    --crew-ivo-ink: 224 76% 37%;
+    --crew-ivo-solid: 223 87% 55%;
+    --crew-collectant-tint: 20 100% 92.7%;
+    --crew-collectant-ink: 17 91% 33.5%;
+    --crew-collectant-panel: 22 100% 98.4%;
+    --crew-negotiator-tint: 44 100% 89%;
+    --crew-negotiator-ink: 40 100% 21.8%;
+    --crew-reviewer-tint: 165 52% 89.4%;
+    --crew-reviewer-ink: 169 82% 21.4%;
+    --crew-reviewer-solid: 170 83% 35%;
+    --owed-decide: 224 76% 37%;
+    --owed-working: 222 86% 73%;
+    --owed-promised: 223 100% 89%;
   }
 }
 

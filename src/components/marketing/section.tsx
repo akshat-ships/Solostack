@@ -136,15 +136,15 @@ export function SectionHeading({
 
       <h2
         className={cn(
-          "text-balance font-display font-semibold tracking-[-0.045em] text-foreground",
-          size === "large" ? "text-4xl sm:text-5xl lg:text-6xl" : "text-3xl sm:text-4xl lg:text-5xl",
+          "text-balance font-display font-extrabold tracking-tight text-foreground",
+          size === "large" ? "text-4xl sm:text-5xl" : "text-2xl sm:text-3xl",
         )}
       >
         {title}
       </h2>
 
       {subtitle ? (
-        <p className="mt-5 max-w-[60ch] text-pretty text-base leading-[1.7] text-muted-foreground sm:text-lg">
+        <p className="mb-8 mt-2.5 max-w-[60ch] text-pretty text-muted-foreground">
           {subtitle}
         </p>
       ) : null}

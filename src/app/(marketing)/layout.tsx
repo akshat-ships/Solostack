@@ -57,7 +57,7 @@ export default async function MarketingLayout({
   return (
     /* Calm Command marketing is intentionally light-only. The scoped tokens
        beat any dark class inherited from <html> without a second provider. */
-    <div data-surface="marketing" className="flex min-h-screen flex-col bg-background">
+    <div data-surface="marketing" className="flex min-h-screen flex-col bg-background text-foreground">
       <script
         type="application/ld+json"
         suppressHydrationWarning
