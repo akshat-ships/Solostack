@@ -2,25 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  BookOpen,
-  BookTemplate,
-  Copy,
-  FileSignature,
-  FileText,
-  Mail,
-  Pause,
-  Pencil,
-  Play,
-  Trash2,
-  Wand2,
-} from "lucide-react";
+import { Copy, Pause, Pencil, Play, Plus, Trash2, Wand2 } from "lucide-react";
+import { FilterPills } from "@/components/shared/filter-pills";
+import { PageHeader } from "@/components/shared/page-header";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import {
-  cloneTemplateRedirectAction,
-  deleteTemplateAction,
-  setTemplateActiveAction,
-} from "../actions";
+import { cloneTemplateRedirectAction, deleteTemplateAction, setTemplateActiveAction } from "../actions";
 import type { TemplateRecord, TemplateType } from "../builtin";
 import { templateTypeLabel } from "../labels";
 
@@ -37,156 +24,108 @@ export function TemplatesView({
   templates: TemplateRecord[];
   builtins?: TemplateRecord[];
 }) {
-  const [starterType, setStarterType] = React.useState<TemplateType>("proposal");
-  const groupedTemplates = React.useMemo(
-    () =>
-      TYPE_OPTIONS.map((option) => ({
-        ...option,
-        templates: templates.filter(
-          (template) => template.templateType === option.value,
-        ),
-      })),
-    [templates],
+  const [source, setSource] = React.useState<"yours" | "starters">(
+    templates.length ? "yours" : "starters",
   );
-  const groupedBuiltins = React.useMemo(
-    () =>
-      TYPE_OPTIONS.map((option) => ({
-        ...option,
-        templates: builtins.filter(
-          (template) => template.templateType === option.value,
-        ),
-      })),
-    [builtins],
+  const [kind, setKind] = React.useState<TemplateType | "all">("all");
+  const list = (source === "yours" ? templates : builtins).filter(
+    (template) => kind === "all" || template.templateType === kind,
   );
-  const visibleBuiltins =
-    groupedBuiltins.find((group) => group.value === starterType)?.templates ?? [];
 
   return (
     <div className="space-y-6">
-      <header className="border-b pb-6">
-        <p className="text-xs font-semibold text-primary">
-          Document system
+      <PageHeader
+        title="Write it once"
+        description="Client names, dates and amounts fill themselves in from your records."
+        actions={TYPE_OPTIONS.map((option) => (
+          <Button key={option.value} asChild variant="outline">
+            <Link href={`/dashboard/templates/new?type=${option.value}`}>
+              <Plus /> {option.label}
+            </Link>
+          </Button>
+        ))}
+      />
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+        <FilterPills
+          label="Whose templates"
+          value={source}
+          onChange={setSource}
+          options={[
+            ["yours", "Yours"],
+            ["starters", "From Stackivo"],
+          ]}
+        />
+        <FilterPills
+          label="Kind of template"
+          value={kind}
+          onChange={setKind}
+          options={[
+            ["all", "All"],
+            ...TYPE_OPTIONS.map((option) => [option.value, option.label] as const),
+          ]}
+        />
+      </div>
+      {list.length === 0 && (
+        <p className="rounded-2xl border bg-card p-6 text-muted-foreground">
+          {source === "yours"
+            ? "Nothing saved here yet. Make one above, or start from one of Stackivo’s."
+            : "Stackivo has no starter of this kind yet."}
         </p>
-        <h1 className="page-title">Templates</h1>
-        <p className="mt-1 max-w-2xl text-muted-foreground">
-          Build reusable proposal, contract, and welcome document structures so
-          repeat work starts with your best version.
-        </p>
-      </header>
-
-      {/* Create — compact full-width band; pick a type to open the builder */}
-      <section className="rounded-2xl border bg-card p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold">Create a template</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Pick a type to open the builder with a live preview and merge fields.
-            </p>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-3 lg:w-auto lg:min-w-[420px]">
-            {TYPE_OPTIONS.map((option) => (
-              <Link
-                key={option.value}
-                href={`/dashboard/templates/new?type=${option.value}`}
-                className="flex items-center gap-2.5 rounded-lg border bg-background p-3 text-sm font-medium transition-colors hover:border-primary/40 hover:bg-accent/40"
-              >
-                <TemplateTypeIcon type={option.value} />
-                {option.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Library — full width, cards flow into a responsive grid as it grows */}
-      <section className="rounded-2xl border bg-card p-5">
-        <h2 className="text-sm font-semibold">Your template library</h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Saved templates appear in the matching proposal, contract, and welcome
-          document flows.
-        </p>
-        <div className="mt-4 space-y-6">
-          {templates.length === 0 ? (
-            <div className="flex items-center gap-3 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <BookTemplate className="h-4 w-4" />
-              </span>
-              <span>
-                No saved templates yet. Create one above or adapt a proven starter below.
-              </span>
-            </div>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        {list.map((template) =>
+          source === "yours" ? (
+            <TemplateLibraryCard key={template.id} template={template} />
           ) : (
-            groupedTemplates
-              .filter((group) => group.templates.length > 0)
-              .map((group) => (
-                <div key={group.value}>
-                  <p className="mb-2 text-xs font-semibold text-muted-foreground">
-                    {group.label}
-                  </p>
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                    {group.templates.map((template) => (
-                      <TemplateLibraryCard key={template.id} template={template} />
-                    ))}
-                  </div>
-                </div>
-              ))
-          )}
-        </div>
-      </section>
+            <BuiltinTemplateCard key={template.id} template={template} />
+          ),
+        )}
+      </div>
+    </div>
+  );
+}
 
-      {builtins.length > 0 ? (
-        <section className="rounded-2xl border bg-card p-5">
-          <div className="flex flex-col gap-4 border-b pb-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p className="text-xs font-semibold text-primary">
-                Proven starting points
-              </p>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight">Starter library</h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Choose the document you are building, then preview or adapt a structure.
-              </p>
-            </div>
-            <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" aria-label="Starter template type">
-              {groupedBuiltins.map((group) => (
-                <button
-                  key={group.value}
-                  type="button"
-                  onClick={() => setStarterType(group.value)}
-                  aria-pressed={starterType === group.value}
-                  className={`flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors ${
-                    starterType === group.value
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <span className="hidden sm:inline">{group.label}</span>
-                  <span className="sm:hidden">{group.label.replace("Welcome doc", "Welcome")}</span>
-                  <span className="font-mono text-micro text-muted-foreground">
-                    {group.templates.length}
-                  </span>
-                </button>
-              ))}
-            </div>
+/** A small drawing of the page, so each kind is easy to tell apart. */
+function Thumb({ type }: { type: TemplateType }) {
+  const line = "h-1.5 rounded-full bg-muted-foreground/25";
+  return (
+    <div aria-hidden className="mx-auto h-28 w-24 space-y-2 rounded-lg border bg-card p-2.5 shadow-lg">
+      {type === "proposal" ? (
+        <>
+          <div className="h-6 rounded-sm bg-crew-reviewer-solid" />
+          <div className={line} />
+          <div className={cn(line, "w-2/3")} />
+          <div className="flex gap-1.5">
+            <div className="h-4 flex-1 rounded-sm bg-muted" />
+            <div className="h-4 flex-1 rounded-sm bg-muted" />
           </div>
-          <div className="mt-4 grid gap-3 xl:grid-cols-2">
-            {visibleBuiltins.map((template) => (
-              <BuiltinTemplateCard key={template.id} template={template} />
-            ))}
-          </div>
-        </section>
-      ) : null}
+        </>
+      ) : type === "welcome_doc" ? (
+        <>
+          <div className="h-4 w-2/3 rounded-sm bg-muted" />
+          <div className="ml-auto h-6 w-3/4 rounded-sm bg-crew-ivo-solid/50" />
+          <div className={line} />
+          <div className={cn(line, "w-1/2")} />
+        </>
+      ) : (
+        <>
+          <div className={cn(line, "w-1/2")} />
+          <div className={line} />
+          <div className={line} />
+          <div className={cn(line, "w-3/4")} />
+          <div className="!mt-6 h-0.5 w-1/2 bg-crew-reviewer-solid" />
+        </>
+      )}
     </div>
   );
 }
 
 function BuiltinTemplateCard({ template }: { template: TemplateRecord }) {
   return (
-    <article className="min-w-0 rounded-lg border bg-background p-4">
-      <div className="flex items-center gap-2">
-        <TemplateTypeIcon type={template.templateType} />
-        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">
-          {template.title}
-        </h3>
+    <article className="flex min-w-0 flex-col gap-1 rounded-2xl border bg-crew-reviewer-panel p-4">
+      <Thumb type={template.templateType} />
+      <div className="mt-4 flex items-center gap-2">
+        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{template.title}</h3>
         <span className="rounded-full bg-muted px-2 py-0.5 text-micro font-semibold text-muted-foreground">
           {templateTypeLabel(template.templateType)}
         </span>
@@ -194,7 +133,7 @@ function BuiltinTemplateCard({ template }: { template: TemplateRecord }) {
       <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
         {template.description ?? template.category}
       </p>
-      <div className="mt-3 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="mt-auto flex flex-col gap-3 pt-3">
         <TemplatePreview template={template} compact />
         <form action={cloneTemplateRedirectAction} className="shrink-0">
           <input type="hidden" name="sourceId" value={template.id} />
@@ -209,12 +148,10 @@ function BuiltinTemplateCard({ template }: { template: TemplateRecord }) {
 
 function TemplateLibraryCard({ template }: { template: TemplateRecord }) {
   return (
-    <article className="flex h-full flex-col rounded-lg border bg-background p-4">
-      <div className="flex items-center gap-2">
-        <TemplateTypeIcon type={template.templateType} />
-        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">
-          {template.title}
-        </h3>
+    <article className="flex h-full min-w-0 flex-col rounded-2xl border bg-crew-reviewer-panel p-4">
+      <Thumb type={template.templateType} />
+      <div className="mt-4 flex items-center gap-2">
+        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{template.title}</h3>
         <span className="rounded-full bg-muted px-2 py-0.5 text-micro font-semibold text-muted-foreground">
           {templateTypeLabel(template.templateType)}
         </span>
@@ -244,11 +181,7 @@ function TemplateLibraryCard({ template }: { template: TemplateRecord }) {
           <input type="hidden" name="id" value={template.id} />
           <input type="hidden" name="active" value={String(!template.active)} />
           <Button size="sm" variant="outline">
-            {template.active ? (
-              <Pause className="h-3.5 w-3.5" />
-            ) : (
-              <Play className="h-3.5 w-3.5" />
-            )}
+            {template.active ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             {template.active ? "Pause" : "Activate"}
           </Button>
         </form>
@@ -260,24 +193,6 @@ function TemplateLibraryCard({ template }: { template: TemplateRecord }) {
         </form>
       </div>
     </article>
-  );
-}
-
-function TemplateTypeIcon({ type }: { type: TemplateType }) {
-  const Icon =
-    type === "email"
-      ? Mail
-      : type === "invoice_note"
-        ? FileText
-        : type === "contract"
-          ? FileSignature
-          : type === "welcome_doc"
-            ? BookOpen
-            : BookTemplate;
-  return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-      <Icon className="h-4 w-4" />
-    </span>
   );
 }
 
@@ -301,8 +216,7 @@ function TemplatePreview({
     pushStr("Terms", c.terms);
   } else if (type === "contract" || type === "welcome_doc") {
     if (type === "welcome_doc") pushStr("Intro", c.intro);
-    const secs =
-      (c.sections as Array<{ heading: string; body: string }> | undefined) ?? [];
+    const secs = (c.sections as Array<{ heading: string; body: string }> | undefined) ?? [];
     for (const s of secs) blocks.push({ heading: s.heading, body: s.body });
   } else {
     pushStr("Subject", c.subject);
@@ -317,9 +231,7 @@ function TemplatePreview({
       <div className="mt-2 space-y-2 border-t pt-2">
         {blocks.map((b, i) => (
           <div key={i}>
-            <p className="text-xs font-semibold text-muted-foreground">
-              {b.heading}
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">{b.heading}</p>
             <p className="mt-0.5 line-clamp-4 whitespace-pre-line text-xs leading-relaxed text-foreground/80">
               {b.body}
             </p>

@@ -27,7 +27,9 @@ import type { ClientRecord } from "@/features/clients/server";
 import type { ProjectRecord } from "@/features/projects/server";
 import { getClientDisplayName } from "@/features/clients/utils";
 import { buildInvoiceColumns, type InvoiceColumnLookup } from "./invoices-columns";
-import { InvoicesSummary } from "./invoices-summary";
+import { InvoicesCards } from "./invoices-cards";
+import { cashToCome, isOpen } from "../balance";
+import { formatINR } from "@/lib/format";
 import { InvoicesToolbar } from "./invoices-toolbar";
 import { InvoicesBulkActions } from "./invoices-bulk-actions";
 import { InvoiceMobileCard } from "./invoice-mobile-card";
@@ -61,9 +63,7 @@ function EmptyInvoiceDesk({ nextInvoiceNumber }: { nextInvoiceNumber: string }) 
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="grid lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
         <div className="border-b border-border/60 bg-primary/[0.025] p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
-          <p className="text-xs font-semibold text-primary">
-            Invoice desk
-          </p>
+          <p className="text-xs font-semibold text-primary">Invoice desk</p>
           <h2 className="mt-3 max-w-md font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             Send your first invoice.
           </h2>
@@ -99,9 +99,7 @@ function EmptyInvoiceDesk({ nextInvoiceNumber }: { nextInvoiceNumber: string }) 
           <div className="mx-auto max-w-lg rounded-lg border border-border/70 bg-background p-5 sm:p-6">
             <div className="flex items-start justify-between gap-4 border-b border-border/60 pb-5">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground">
-                  Next invoice
-                </p>
+                <p className="text-xs font-semibold text-muted-foreground">Next invoice</p>
                 <p className="mt-2 font-mono text-lg font-semibold tabular-nums">{nextInvoiceNumber}</p>
               </div>
               <span className="rounded-lg border border-primary/20 bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
@@ -290,6 +288,10 @@ export function InvoicesListView({
     [lookup, readOnly],
   );
 
+  const [view, setView] = React.useState<"cards" | "table">("cards");
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const waiting = invoices.filter(isOpen);
+  const debtors = new Set(waiting.map((i) => i.clientId)).size;
   const claimInvoices = Array.from(new Set(pendingClaims.map((c) => c.invoiceId)));
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -312,9 +314,17 @@ export function InvoicesListView({
       )}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h1 className="page-title">Invoices</h1>
+          <h1 className="page-title">
+            {waiting.length
+              ? `${formatINR(cashToCome(invoices))} hasn’t arrived yet`
+              : invoices.length
+                ? "Nothing left to collect"
+                : "Send your first invoice"}
+          </h1>
           <p className="text-sm text-muted-foreground">
-            Send clear bills and know exactly what has been paid.
+            {waiting.length
+              ? `${waiting.length} unpaid invoice${waiting.length === 1 ? "" : "s"} from ${debtors} client${debtors === 1 ? "" : "s"}. Pick one to see where it stands.${invoices.length >= 200 ? " This covers your latest 200 invoices." : ""}`
+              : "Send clear bills and know exactly what has been paid."}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -327,6 +337,13 @@ export function InvoicesListView({
                   variant="secondary"
                 />
               )}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setView(view === "cards" ? "table" : "cards")}
+              >
+                {view === "cards" ? "Full table" : "At a glance"}
+              </Button>
               {invoices.some((i) => i.tdsApplicable || i.tdsDeductedAmount > 0) ? (
                 <Button asChild size="sm" variant="outline">
                   <Link href="/dashboard/invoices/tds">TDS ledger</Link>
@@ -352,131 +369,138 @@ export function InvoicesListView({
         <EmptyInvoiceDesk nextInvoiceNumber={nextInvoiceNumber} />
       ) : (
         <>
-          <InvoicesSummary invoices={invoices} />
-
-          <DataTable
-            columns={columns}
-            data={invoices}
-            initialPageSize={10}
-            onRowClick={(inv) => router.push(`/dashboard/invoices/${inv.id}`)}
-            toolbar={(table) => <InvoicesToolbar table={table} clientOptions={clientOptions} />}
-            mobileCard={(invoice, { isSelected, toggleSelected, onOpen }) => (
-              <InvoiceMobileCard
-                invoice={invoice}
-                readOnly={readOnly}
-                clientName={
-                  invoice.clientId ? (lookup.clientNameById.get(invoice.clientId) ?? null) : null
-                }
-                isSelected={isSelected}
-                onToggleSelected={toggleSelected}
-                onOpen={onOpen}
-                onMarkPaid={() => handleMarkPaid(invoice)}
-                onDelete={() => handleDelete(invoice)}
-              />
-            )}
-            emptyState={
-              invoices.length === 0 ? (
-                <EmptyState
-                  icon={FileText}
-                  title="No invoices yet"
-                  description="Create your first invoice to start tracking payments."
-                  action={{ label: "New invoice", href: "/dashboard/invoices/new" }}
-                  secondaryAction={{
-                    label: "Ask Ivo",
-                    onClick: () => openIvo("Help me create my first invoice."),
-                  }}
-                />
-              ) : (
-                <EmptyState
-                  icon={FileText}
-                  title="No invoices match your filters"
-                  description="Try adjusting your search, status, or client filter."
-                />
-              )
-            }
-            bulkBar={
-              readOnly
-                ? undefined
-                : (table) => {
-                    const selected = table.getFilteredSelectedRowModel().rows;
-                    const count = selected.length;
-                    return (
-                      <InvoicesBulkActions
-                        selectedCount={count}
-                        onMarkPaid={() => {
-                          const targets = selected
-                            .map((r) => r.original)
-                            .filter((i) => i.status !== "paid" && i.status !== "draft");
-                          if (targets.length === 0) {
-                            toast("Nothing to mark as paid");
-                            return;
-                          }
-                          startTransition(async () => {
-                            let okCount = 0;
-                            for (const inv of targets) {
-                              const fd = new FormData();
-                              fd.set("id", inv.id);
-                              fd.set("status", "paid");
-                              const res = await setInvoiceStatusAction(undefined, fd);
-                              if (res.ok) okCount += 1;
-                            }
-                            toast.success(
-                              `${okCount} invoice${okCount === 1 ? "" : "s"} marked as paid`,
-                            );
-                            table.resetRowSelection();
-                            router.refresh();
-                          });
-                        }}
-                        onExport={() => {
-                          const rows = selected.map((r) => r.original);
-                          const headers = [
-                            "Invoice #",
-                            "Status",
-                            "Issue Date",
-                            "Due Date",
-                            "Currency",
-                            "Subtotal",
-                            "Tax",
-                            "Total",
-                            "Paid At",
-                          ];
-                          const csvRows = rows.map((inv) =>
-                            [
-                              inv.invoiceNumber,
-                              inv.status,
-                              inv.issueDate,
-                              inv.dueDate,
-                              inv.currency,
-                              inv.subtotal.toFixed(2),
-                              inv.taxTotal.toFixed(2),
-                              inv.totalAmount.toFixed(2),
-                              inv.paidAt ?? "",
-                            ]
-                              .map((v) => `"${String(v).replace(/"/g, '""')}"`)
-                              .join(","),
-                          );
-                          const csv = [headers.join(","), ...csvRows].join("\n");
-                          const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-                          const url = URL.createObjectURL(blob);
-                          const a = document.createElement("a");
-                          a.href = url;
-                          a.download = `invoices-${new Date().toISOString().slice(0, 10)}.csv`;
-                          a.click();
-                          URL.revokeObjectURL(url);
-                          toast.success(
-                            `Exported ${rows.length} invoice${rows.length === 1 ? "" : "s"}`,
-                          );
-                        }}
-                        onDelete={() => {
-                          setPendingDeleteIds(selected.map((r) => r.original.id));
-                          setBulkDeleteOpen(true);
-                        }}
-                        onClear={() => table.resetRowSelection()}
-                      />
-                    );
+          {view === "cards" ? (
+            <InvoicesCards
+              invoices={invoices}
+              clientName={(id) => (id && lookup.clientNameById.get(id)) || "No client"}
+              today={today}
+              readOnly={readOnly}
+            />
+          ) : (
+            <DataTable
+              columns={columns}
+              data={invoices}
+              initialPageSize={10}
+              onRowClick={(inv) => router.push(`/dashboard/invoices/${inv.id}`)}
+              toolbar={(table) => <InvoicesToolbar table={table} clientOptions={clientOptions} />}
+              mobileCard={(invoice, { isSelected, toggleSelected, onOpen }) => (
+                <InvoiceMobileCard
+                  invoice={invoice}
+                  readOnly={readOnly}
+                  clientName={
+                    invoice.clientId ? (lookup.clientNameById.get(invoice.clientId) ?? null) : null
                   }
-            }
-          />
+                  isSelected={isSelected}
+                  onToggleSelected={toggleSelected}
+                  onOpen={onOpen}
+                  onMarkPaid={() => handleMarkPaid(invoice)}
+                  onDelete={() => handleDelete(invoice)}
+                />
+              )}
+              emptyState={
+                invoices.length === 0 ? (
+                  <EmptyState
+                    icon={FileText}
+                    title="No invoices yet"
+                    description="Create your first invoice to start tracking payments."
+                    action={{ label: "New invoice", href: "/dashboard/invoices/new" }}
+                    secondaryAction={{
+                      label: "Ask Ivo",
+                      onClick: () => openIvo("Help me create my first invoice."),
+                    }}
+                  />
+                ) : (
+                  <EmptyState
+                    icon={FileText}
+                    title="No invoices match your filters"
+                    description="Try adjusting your search, status, or client filter."
+                  />
+                )
+              }
+              bulkBar={
+                readOnly
+                  ? undefined
+                  : (table) => {
+                      const selected = table.getFilteredSelectedRowModel().rows;
+                      const count = selected.length;
+                      return (
+                        <InvoicesBulkActions
+                          selectedCount={count}
+                          onMarkPaid={() => {
+                            const targets = selected
+                              .map((r) => r.original)
+                              .filter((i) => i.status !== "paid" && i.status !== "draft");
+                            if (targets.length === 0) {
+                              toast("Nothing to mark as paid");
+                              return;
+                            }
+                            startTransition(async () => {
+                              let okCount = 0;
+                              for (const inv of targets) {
+                                const fd = new FormData();
+                                fd.set("id", inv.id);
+                                fd.set("status", "paid");
+                                const res = await setInvoiceStatusAction(undefined, fd);
+                                if (res.ok) okCount += 1;
+                              }
+                              toast.success(
+                                `${okCount} invoice${okCount === 1 ? "" : "s"} marked as paid`,
+                              );
+                              table.resetRowSelection();
+                              router.refresh();
+                            });
+                          }}
+                          onExport={() => {
+                            const rows = selected.map((r) => r.original);
+                            const headers = [
+                              "Invoice #",
+                              "Status",
+                              "Issue Date",
+                              "Due Date",
+                              "Currency",
+                              "Subtotal",
+                              "Tax",
+                              "Total",
+                              "Paid At",
+                            ];
+                            const csvRows = rows.map((inv) =>
+                              [
+                                inv.invoiceNumber,
+                                inv.status,
+                                inv.issueDate,
+                                inv.dueDate,
+                                inv.currency,
+                                inv.subtotal.toFixed(2),
+                                inv.taxTotal.toFixed(2),
+                                inv.totalAmount.toFixed(2),
+                                inv.paidAt ?? "",
+                              ]
+                                .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+                                .join(","),
+                            );
+                            const csv = [headers.join(","), ...csvRows].join("\n");
+                            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement("a");
+                            a.href = url;
+                            a.download = `invoices-${new Date().toISOString().slice(0, 10)}.csv`;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                            toast.success(
+                              `Exported ${rows.length} invoice${rows.length === 1 ? "" : "s"}`,
+                            );
+                          }}
+                          onDelete={() => {
+                            setPendingDeleteIds(selected.map((r) => r.original.id));
+                            setBulkDeleteOpen(true);
+                          }}
+                          onClear={() => table.resetRowSelection()}
+                        />
+                      );
+                    }
+              }
+            />
+          )}
         </>
       )}
 

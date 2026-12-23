@@ -52,6 +52,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { FilterPills } from "@/components/shared/filter-pills";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { formatINR } from "@/lib/format";
@@ -152,8 +153,14 @@ export function PulseDashboardView({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Pulse"
-        description="Revenue, receivables, collection health, and your top clients — at a glance."
+        title={hasPulseData ? `${formatINR(revenue.paid)} came in` : "See how the business is doing"}
+        description={
+          !hasPulseData
+            ? "Your income, late payments and best clients, once you have some."
+            : receivables.outstandingTotal > 0
+              ? `${rangeLabel}. ${formatINR(receivables.outstandingTotal)} more is still to come${receivables.overdueTotal > 0 ? `, and ${formatINR(receivables.overdueTotal)} of that is late` : ""}.`
+              : `${rangeLabel}. Nobody owes you anything right now.`
+        }
         actions={hasPulseData ? (
           <div className="flex items-center gap-2">
             <IvoEntryPoint
@@ -221,23 +228,12 @@ export function PulseDashboardView({
 
       {/* Range selector */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex rounded-lg border bg-muted/40 p-0.5 text-sm">
-          {(Object.keys(RANGE_LABEL) as PulseRange[]).map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setPreset(r)}
-              className={cn(
-                "rounded-lg px-3 py-1.5 font-medium transition",
-                !isCustom && range === r
-                  ? "bg-background shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {RANGE_LABEL[r]}
-            </button>
-          ))}
-        </div>
+        <FilterPills
+          label="Period"
+          value={isCustom ? "custom" : range}
+          onChange={(next) => next !== "custom" && setPreset(next)}
+          options={(Object.keys(RANGE_LABEL) as PulseRange[]).map((r) => [r, RANGE_LABEL[r]] as const)}
+        />
         <div className="min-w-0 space-y-1">
           <div className="grid grid-cols-2 gap-2 sm:flex sm:items-end">
             <label className="min-w-0 space-y-1">

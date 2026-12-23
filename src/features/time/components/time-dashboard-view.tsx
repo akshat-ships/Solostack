@@ -16,35 +16,22 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import {
-  formatDuration,
-  secondsToHours,
-} from "../types";
+import { formatDuration, secondsToHours } from "../types";
 import type { TimeEntryRecord } from "../server";
 import type { TimeAnalytics } from "../analytics";
-import {
-  ActiveTimerWidget,
-  type TimerProjectOption,
-} from "./active-timer-widget";
+import { ActiveTimerWidget, type TimerProjectOption } from "./active-timer-widget";
 import { ManualEntryDialog } from "./manual-entry-dialog";
+import { FilterPills } from "@/components/shared/filter-pills";
+import { WeekBars } from "./week-bars";
 import { TimeSummaryCards } from "./time-summary-cards";
 import { TimeAnalyticsLazy } from "./time-analytics-lazy";
-import {
-  TimeEntriesTable,
-  type TimeEntryLookup,
-} from "./time-entries-table";
+import { TimeEntriesTable, type TimeEntryLookup } from "./time-entries-table";
 import { IvoEntryPoint, openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
 
 interface TimeDashboardViewProps {
@@ -129,23 +116,18 @@ export function TimeDashboardView({
   }, [projects, clients]);
 
   const projectName = React.useCallback(
-    (id: string | null) =>
-      id ? (lookup.projectById.get(id)?.name ?? "Unknown project") : "No project",
+    (id: string | null) => (id ? (lookup.projectById.get(id)?.name ?? "Unknown project") : "No project"),
     [lookup],
   );
   const clientName = React.useCallback(
-    (id: string | null) =>
-      id ? (lookup.clientById.get(id)?.name ?? "Unknown client") : "No client",
+    (id: string | null) => (id ? (lookup.clientById.get(id)?.name ?? "Unknown client") : "No client"),
     [lookup],
   );
 
   const thisWeek = summaryEntries;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const hasActiveFilters = Boolean(
-    filters.q || filters.project !== "all" || filters.status !== "all",
-  );
-  const isFirstUse =
-    total === 0 && thisWeek.length === 0 && !runningTimer && !hasActiveFilters;
+  const hasActiveFilters = Boolean(filters.q || filters.project !== "all" || filters.status !== "all");
+  const isFirstUse = total === 0 && thisWeek.length === 0 && !runningTimer && !hasActiveFilters;
 
   const perProject = React.useMemo(() => {
     const map = new Map<string, { seconds: number; amount: number }>();
@@ -171,11 +153,17 @@ export function TimeDashboardView({
       .sort((a, b) => b.seconds - a.seconds);
   }, [thisWeek, lookup]);
 
+  const weekSeconds = thisWeek.reduce((sum, e) => sum + e.durationSeconds, 0);
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Time"
-        description="Track billable hours, log time, and see where your week went."
+        title={
+          weekSeconds
+            ? `${formatDuration(weekSeconds, { compact: true })} tracked this week`
+            : "Start the clock"
+        }
+        description="See what each job really takes, then bill for it."
         actions={
           <div className="flex items-center gap-2">
             {!isFirstUse ? (
@@ -192,162 +180,151 @@ export function TimeDashboardView({
         }
       />
 
-      {/* View switcher */}
-      <div className="inline-flex rounded-lg border bg-muted/40 p-0.5 text-sm">
-        <button
-          type="button"
-          onClick={() => setTab("tracker")}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition",
-            tab === "tracker"
-              ? "bg-background shadow-sm"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <Clock className="h-3.5 w-3.5" /> Tracker
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("reports")}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition",
-            tab === "reports"
-              ? "bg-background shadow-sm"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <BarChart3 className="h-3.5 w-3.5" /> Reports
-        </button>
-      </div>
-
-      {tab === "tracker" && (
-      <div className={cn("grid items-start gap-6", "grid-cols-1")}>
-        <div className="min-w-0 space-y-6">
-      <UnbilledBanner seconds={unbilled.seconds} amount={unbilled.amount} />
-
-      <ActiveTimerWidget
-        running={runningTimer}
-        projects={projects}
-        defaultHourlyRate={defaultHourlyRate}
+      <FilterPills
+        label="View"
+        value={tab}
+        onChange={setTab}
+        options={[
+          ["tracker", "Tracker"],
+          ["reports", "Reports"],
+        ]}
       />
 
-      {isFirstUse ? (
-        <TimeFirstRun onManualEntry={() => setManualOpen(true)} />
-      ) : (
-      <>
-      <TimeSummaryCards entries={thisWeek} />
+      {tab === "tracker" && (
+        <div className={cn("grid items-start gap-6", "grid-cols-1")}>
+          <div className="min-w-0 space-y-6">
+            <UnbilledBanner seconds={unbilled.seconds} amount={unbilled.amount} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
-        {/* Entries */}
-        <div className="space-y-3">
-          <div className="grid gap-2 sm:flex sm:min-w-0 sm:items-center">
-            <div className="relative w-full sm:min-w-[260px] sm:flex-1">
-              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search entries…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="h-9 pl-9"
-              />
-            </div>
-            <div className="w-full sm:w-[180px] sm:shrink-0">
-              <Select value={filters.project} onValueChange={(v) => setParam({ project: v })}>
-                <SelectTrigger className="h-9">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All projects</SelectItem>
-                  <SelectItem value="none">No project</SelectItem>
-                  {projects.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="w-full sm:w-[160px] sm:shrink-0">
-              <Select value={filters.status} onValueChange={(v) => setParam({ status: v })}>
-                <SelectTrigger className="h-9">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All time</SelectItem>
-                  <SelectItem value="billable">Billable</SelectItem>
-                  <SelectItem value="non_billable">Non-billable</SelectItem>
-                  <SelectItem value="unbilled">Unbilled</SelectItem>
-                  <SelectItem value="invoiced">Invoiced</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <TimeEntriesTable entries={entries} lookup={lookup} onEdit={setEditingEntry} />
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="text-xs text-muted-foreground">
-                Page {page} of {totalPages} · {total} entries
-              </span>
-              <div className="flex items-center gap-1">
-                <Button size="sm" variant="outline" className="h-8" disabled={page <= 1} onClick={() => goToPage(page - 1)}>
-                  <ChevronLeft className="h-3.5 w-3.5" /> Prev
-                </Button>
-                <Button size="sm" variant="outline" className="h-8" disabled={page >= totalPages} onClick={() => goToPage(page + 1)}>
-                  Next <ChevronRight className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
+            <ActiveTimerWidget
+              running={runningTimer}
+              projects={projects}
+              defaultHourlyRate={defaultHourlyRate}
+            />
 
-        {/* Project breakdown */}
-        <aside className="space-y-4">
-          <Card>
-            <CardContent className="space-y-4 p-5">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-muted-foreground">
-                  This week by project
-                </p>
-                <span className="text-micro text-muted-foreground">7d</span>
-              </div>
-              {perProject.length === 0 ? (
-                <p className="py-4 text-center text-xs text-muted-foreground">
-                  Nothing tracked yet this week.
-                </p>
-              ) : (
-                <ul className="space-y-3">
-                  {perProject.map((row) => (
-                    <li key={row.projectId} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="truncate font-medium">{row.name}</span>
-                        <span className="tabular-nums text-muted-foreground">
-                          {formatDuration(row.seconds, { compact: true })}
-                        </span>
-                      </div>
-                      <div className="h-1 overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="h-full bg-primary"
-                          style={{ width: `${row.pct}%` }}
+            {isFirstUse ? (
+              <TimeFirstRun onManualEntry={() => setManualOpen(true)} />
+            ) : (
+              <>
+                <WeekBars entries={summaryEntries} />
+                <TimeSummaryCards entries={thisWeek} />
+
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
+                  {/* Entries */}
+                  <div className="space-y-3">
+                    <div className="grid gap-2 sm:flex sm:min-w-0 sm:items-center">
+                      <div className="relative w-full sm:min-w-[260px] sm:flex-1">
+                        <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          placeholder="Search entries…"
+                          value={search}
+                          onChange={(e) => setSearch(e.target.value)}
+                          className="h-9 pl-9"
                         />
                       </div>
-                      <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>{secondsToHours(row.seconds)}h</span>
-                        <span className="tabular-nums">
-                          {formatINR(row.billable)}
-                        </span>
+                      <div className="w-full sm:w-[180px] sm:shrink-0">
+                        <Select value={filters.project} onValueChange={(v) => setParam({ project: v })}>
+                          <SelectTrigger className="h-9">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All projects</SelectItem>
+                            <SelectItem value="none">No project</SelectItem>
+                            {projects.map((p) => (
+                              <SelectItem key={p.id} value={p.id}>
+                                {p.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        </aside>
-      </div>
-      </>
-      )}
-        </div>
+                      <div className="w-full sm:w-[160px] sm:shrink-0">
+                        <Select value={filters.status} onValueChange={(v) => setParam({ status: v })}>
+                          <SelectTrigger className="h-9">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All time</SelectItem>
+                            <SelectItem value="billable">Billable</SelectItem>
+                            <SelectItem value="non_billable">Non-billable</SelectItem>
+                            <SelectItem value="unbilled">Unbilled</SelectItem>
+                            <SelectItem value="invoiced">Invoiced</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <TimeEntriesTable entries={entries} lookup={lookup} onEdit={setEditingEntry} />
+                    {totalPages > 1 && (
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <span className="text-xs text-muted-foreground">
+                          Page {page} of {totalPages} · {total} entries
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-8"
+                            disabled={page <= 1}
+                            onClick={() => goToPage(page - 1)}
+                          >
+                            <ChevronLeft className="h-3.5 w-3.5" /> Prev
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-8"
+                            disabled={page >= totalPages}
+                            onClick={() => goToPage(page + 1)}
+                          >
+                            Next <ChevronRight className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
 
-      </div>
+                  {/* Project breakdown */}
+                  <aside className="space-y-4">
+                    <Card>
+                      <CardContent className="space-y-4 p-5">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs font-semibold text-muted-foreground">
+                            This week by project
+                          </p>
+                          <span className="text-micro text-muted-foreground">7d</span>
+                        </div>
+                        {perProject.length === 0 ? (
+                          <p className="py-4 text-center text-xs text-muted-foreground">
+                            Nothing tracked yet this week.
+                          </p>
+                        ) : (
+                          <ul className="space-y-3">
+                            {perProject.map((row) => (
+                              <li key={row.projectId} className="space-y-1.5">
+                                <div className="flex items-center justify-between text-sm">
+                                  <span className="truncate font-medium">{row.name}</span>
+                                  <span className="tabular-nums text-muted-foreground">
+                                    {formatDuration(row.seconds, { compact: true })}
+                                  </span>
+                                </div>
+                                <div className="h-1 overflow-hidden rounded-full bg-muted">
+                                  <div className="h-full bg-primary" style={{ width: `${row.pct}%` }} />
+                                </div>
+                                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                  <span>{secondsToHours(row.seconds)}h</span>
+                                  <span className="tabular-nums">{formatINR(row.billable)}</span>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </aside>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       )}
 
       {tab === "reports" && (
@@ -358,11 +335,7 @@ export function TimeDashboardView({
             setParam={setParam}
             exportHref={exportHref}
           />
-          <TimeAnalyticsLazy
-            analytics={analytics}
-            projectName={projectName}
-            clientName={clientName}
-          />
+          <TimeAnalyticsLazy analytics={analytics} projectName={projectName} clientName={clientName} />
         </div>
       )}
 
@@ -523,12 +496,9 @@ function UnbilledBanner({ seconds, amount }: { seconds: number; amount: number }
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-primary/20 bg-primary/[0.04] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm">
-        <span className="font-semibold">
-          {formatINR(amount)} of billable time
-        </span>{" "}
+        <span className="font-semibold">{formatINR(amount)} of billable time</span>{" "}
         <span className="text-muted-foreground">
-          ({formatDuration(seconds, { compact: true })}) hasn&rsquo;t been
-          invoiced yet.
+          ({formatDuration(seconds, { compact: true })}) hasn&rsquo;t been invoiced yet.
         </span>
       </p>
       <Button

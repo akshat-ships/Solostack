@@ -9,6 +9,7 @@ import { IvoContextActions } from "@/features/ai-workflows/components/ivo-contex
 import { IvoMoneyButton } from "@/features/ai-workflows/components/ivo-money-button";
 import { formatMoney } from "@/lib/format";
 import { getCurrentOrganizationId, getCurrentOrgRole, isReadOnlyRole } from "@/features/organizations/server-context";
+import { LateBoard } from "@/features/collections/late-board";
 import { loadCollections } from "@/features/collections/server";
 import { collectionPilotOrganization } from "@/features/collections/pilot-server";
 import { canAccessCollectantPreview, canAccessPilot } from "@/features/collections/pilot-access";
@@ -64,8 +65,8 @@ export default async function CollectionsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Collections"
-        description="Track outstanding Stackivo invoices, follow-ups and expected payments."
+        title={open.some((i) => i.dueDate < today) ? "What’s late, and for how long" : "Nothing is late"}
+        description="These are invoices you sent from Stackivo. Turn reminders off for any that shouldn’t be chased."
         actions={
           readOnly || !open.length ? undefined : (
             <div className="flex flex-wrap gap-2">
@@ -108,6 +109,7 @@ export default async function CollectionsPage() {
         <CollectionStart readOnly={readOnly} hasHistory={history.length > 0} />
       ) : (
         <>
+          <LateBoard invoices={open} today={today} readOnly={readOnly} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Stat label="Outstanding" value={formatMoney(inr?.total ?? 0)} hint={`${open.filter((o) => o.currency === "INR").length} open invoices`} />
             <Stat label="Overdue" value={formatMoney(overdueInr)} hint={overdueInr > 0 ? "Past the due date" : "Nothing overdue"} tone={overdueInr > 0 ? "danger" : undefined} />

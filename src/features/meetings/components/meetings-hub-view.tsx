@@ -3,15 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  CalendarCheck,
-  CalendarClock,
-  Check,
-  Copy,
-  Plus,
-  Settings2,
-  Video,
-} from "lucide-react";
+import { CalendarCheck, CalendarClock, Check, Copy, Plus, Settings2, Video } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/shared/page-header";
@@ -22,12 +14,7 @@ import { IvoEntryPoint } from "@/features/ai-workflows/components/ivo-entry-poin
 import { MEETING_STATUS_LABEL, type Meeting, type MeetingStatus } from "../types";
 import type { MeetingsCalendarState } from "../calendar-state";
 import { cancelMeetingAction, completeMeetingAction } from "../actions";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MeetingCalendar } from "./meeting-calendar";
 import { WeekStrip } from "./week-strip";
 import { MeetingsGate } from "./meetings-gate";
@@ -98,9 +85,7 @@ export function MeetingsHubView({
 }) {
   const router = useRouter();
   // Optimistic status overrides so a completed card jumps columns instantly.
-  const [override, setOverride] = React.useState<Record<string, MeetingStatus>>(
-    {},
-  );
+  const [override, setOverride] = React.useState<Record<string, MeetingStatus>>({});
   const [selectedDate, setSelectedDate] = React.useState<Date | null>(null);
   const [monthOpen, setMonthOpen] = React.useState(false);
   const draggingId = React.useRef<string | null>(null);
@@ -134,9 +119,7 @@ export function MeetingsHubView({
       wrapped: [],
     };
     for (const m of meetings) map[columnForStatus(statusOf(m))].push(m);
-    map.waiting.sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
+    map.waiting.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     map.scheduled.sort(
       (a, b) =>
         new Date(a.scheduledAt ?? a.createdAt).getTime() -
@@ -194,7 +177,7 @@ export function MeetingsHubView({
   // ---- Connected: calendar + board ----------------------------------------
   return (
     <div className="space-y-5">
-      <Header calendar={calendar} />
+      <Header calendar={calendar} upcoming={byColumn.scheduled.length} />
 
       <WeekStrip
         meetings={meetings}
@@ -233,9 +216,7 @@ export function MeetingsHubView({
                     e.preventDefault();
                     if (overCol !== col.key) setOverCol(col.key);
                   }}
-                  onDragLeave={() =>
-                    setOverCol((c) => (c === col.key ? null : c))
-                  }
+                  onDragLeave={() => setOverCol((c) => (c === col.key ? null : c))}
                   onDrop={(e) => {
                     e.preventDefault();
                     handleDrop(col.key);
@@ -248,12 +229,7 @@ export function MeetingsHubView({
                   <div className="flex items-center gap-2 px-1">
                     <span className={cn("h-2 w-2 rounded-full", col.dot)} />
                     <h2 className="text-sm font-semibold">{col.label}</h2>
-                    <span
-                      className={cn(
-                        "ml-auto text-xs font-semibold tabular-nums",
-                        col.count,
-                      )}
-                    >
+                    <span className={cn("ml-auto text-xs font-semibold tabular-nums", col.count)}>
                       {items.length}
                     </span>
                   </div>
@@ -282,8 +258,7 @@ export function MeetingsHubView({
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Tip: drag a scheduled call into &ldquo;Wrapped up&rdquo; to mark it
-            done.
+            Tip: drag a scheduled call into &ldquo;Wrapped up&rdquo; to mark it done.
           </p>
         </>
       )}
@@ -313,14 +288,22 @@ export function MeetingsHubView({
 function Header({
   calendar,
   gated,
+  upcoming = 0,
 }: {
   calendar: MeetingsCalendarState;
   gated?: boolean;
+  upcoming?: number;
 }) {
   return (
     <PageHeader
-      title="Meetings"
-      description="Track every client call from request to wrap-up, on your own calendar."
+      title={
+        upcoming
+          ? `${upcoming} call${upcoming === 1 ? "" : "s"} coming up`
+          : gated
+            ? "Meetings"
+            : "No calls booked"
+      }
+      description="Clients pick from the times you offer, and it goes on your own calendar."
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {calendar.connected ? (
@@ -453,11 +436,7 @@ function MeetingCard({
         <div className="flex flex-wrap gap-1.5 pt-1">
           {status === "proposed" ? (
             <Button type="button" size="sm" variant="outline" onClick={copy}>
-              {copied ? (
-                <Check className="h-3.5 w-3.5" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
+              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? "Copied" : "Copy link"}
             </Button>
           ) : null}
@@ -469,12 +448,7 @@ function MeetingCard({
             </Button>
           ) : null}
           {status === "confirmed" ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={onMarkDone}
-            >
+            <Button type="button" size="sm" variant="outline" onClick={onMarkDone}>
               <Check className="h-3.5 w-3.5" /> Mark done
             </Button>
           ) : null}

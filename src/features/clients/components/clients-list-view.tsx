@@ -2,23 +2,14 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import {
-  ArrowRight,
-  BadgeIndianRupee,
-  FileText,
-  FolderKanban,
-  Plus,
-  Upload,
-  Users,
-} from "lucide-react";
+import { ArrowRight, BadgeIndianRupee, FileText, FolderKanban, Plus, Upload, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table/data-table";
-import {
-  IvoEntryPoint,
-  openIvo,
-} from "@/features/ai-workflows/components/ivo-entry-point";
+import { IvoEntryPoint, openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
 
+import type { ClientMoney } from "../money";
+import { ClientBrowser } from "./client-browser";
 import type { ClientRecord } from "../server";
 import { ClientsToolbar } from "./clients-toolbar";
 import { buildClientColumns } from "./clients-columns";
@@ -28,6 +19,8 @@ import { ClientMobileCard } from "./client-mobile-card";
 import { CsvImportDialog } from "./csv-import-dialog";
 
 interface ClientsListViewProps {
+  /** Missing when the invoices could not be loaded in full. */
+  money?: Record<string, ClientMoney>;
   clients: ClientRecord[];
   /** When true (from ?create=1 URL param), auto-opens the new-client dialog on mount. */
   autoCreate?: boolean;
@@ -38,11 +31,9 @@ interface ClientsListViewProps {
  * page; mutations go through server actions and a `router.refresh()`
  * re-hydrates this list.
  */
-export function ClientsListView({ clients, autoCreate }: ClientsListViewProps) {
+export function ClientsListView({ clients, autoCreate, money }: ClientsListViewProps) {
   const router = useRouter();
-  const [editingClient, setEditingClient] = React.useState<ClientRecord | null>(
-    null,
-  );
+  const [editingClient, setEditingClient] = React.useState<ClientRecord | null>(null);
   const [formOpen, setFormOpen] = React.useState(false);
 
   // Auto-open the create dialog when navigated from the FAB (?create=1).
@@ -55,10 +46,11 @@ export function ClientsListView({ clients, autoCreate }: ClientsListViewProps) {
       window.history.replaceState(null, "", "/dashboard/clients");
     }
   }, [autoCreate]);
-  const [deletingClient, setDeletingClient] =
-    React.useState<ClientRecord | null>(null);
+  const [deletingClient, setDeletingClient] = React.useState<ClientRecord | null>(null);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [importOpen, setImportOpen] = React.useState(false);
+
+  const [view, setView] = React.useState<"cards" | "table">("cards");
 
   const handleAdd = () => {
     setEditingClient(null);
@@ -90,12 +82,16 @@ export function ClientsListView({ clients, autoCreate }: ClientsListViewProps) {
     <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h1 className="page-title">Clients</h1>
+          <h1 className="page-title">
+            {clients.length ? "People you work with" : "Add your first client"}
+          </h1>
           <p className="text-sm text-muted-foreground">
-            The people and businesses behind your work and revenue.
+            {clients.length
+              ? `${stats.total} client${stats.total === 1 ? "" : "s"}, ${stats.gst} registered for GST.`
+              : "Their details carry through to jobs, invoices and payments."}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {clients.length > 0 ? (
             <div className="hidden sm:block">
               <IvoEntryPoint
@@ -105,12 +101,16 @@ export function ClientsListView({ clients, autoCreate }: ClientsListViewProps) {
               />
             </div>
           ) : null}
-          <Button
-            onClick={() => setImportOpen(true)}
-            variant="ghost"
-            size="sm"
-            className="px-2 sm:px-3"
-          >
+          {clients.length > 0 && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setView(view === "cards" ? "table" : "cards")}
+            >
+              {view === "cards" ? "Full table" : "At a glance"}
+            </Button>
+          )}
+          <Button onClick={() => setImportOpen(true)} variant="ghost" size="sm" className="px-2 sm:px-3">
             <Upload className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Import CSV</span>
             <span className="sm:hidden">Import</span>
@@ -127,91 +127,35 @@ export function ClientsListView({ clients, autoCreate }: ClientsListViewProps) {
         <EmptyClientBook onAdd={handleAdd} />
       ) : (
         <>
-          <ClientStats {...stats} />
-          <DataTable
-            columns={columns}
-            data={clients}
-            initialPageSize={10}
-            onRowClick={(c) => router.push(`/dashboard/clients/${c.id}`)}
-            toolbar={(table) => <ClientsToolbar table={table} />}
-            mobileCard={(client, { isSelected, toggleSelected, onOpen }) => (
-              <ClientMobileCard
-                client={client}
-                isSelected={isSelected}
-                onToggleSelected={toggleSelected}
-                onOpen={onOpen}
-                onEdit={() => handleEdit(client)}
-                onDelete={() => handleDelete(client)}
-              />
-            )}
-          />
+          {view === "cards" ? (
+            <ClientBrowser clients={clients} money={money} onEdit={handleEdit} />
+          ) : (
+            <DataTable
+              columns={columns}
+              data={clients}
+              initialPageSize={10}
+              onRowClick={(c) => router.push(`/dashboard/clients/${c.id}`)}
+              toolbar={(table) => <ClientsToolbar table={table} />}
+              mobileCard={(client, { isSelected, toggleSelected, onOpen }) => (
+                <ClientMobileCard
+                  client={client}
+                  isSelected={isSelected}
+                  onToggleSelected={toggleSelected}
+                  onOpen={onOpen}
+                  onEdit={() => handleEdit(client)}
+                  onDelete={() => handleDelete(client)}
+                />
+              )}
+            />
+          )}
         </>
       )}
 
-      <ClientFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        client={editingClient ?? undefined}
-      />
+      <ClientFormDialog open={formOpen} onOpenChange={setFormOpen} client={editingClient ?? undefined} />
 
-      <DeleteClientDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        client={deletingClient}
-      />
+      <DeleteClientDialog open={deleteOpen} onOpenChange={setDeleteOpen} client={deletingClient} />
 
       <CsvImportDialog open={importOpen} onOpenChange={setImportOpen} />
-    </div>
-  );
-}
-
-function ClientStats({
-  total,
-  gst,
-  unregistered,
-}: {
-  total: number;
-  gst: number;
-  unregistered: number;
-}) {
-  return (
-    <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border/70 bg-card sm:grid-cols-3">
-      <ClientStat
-        label="Total clients"
-        value={total}
-        className="col-span-2 sm:col-span-1"
-      />
-      <ClientStat
-        label="GST registered"
-        value={gst}
-        className="border-t border-border/60 sm:border-l sm:border-t-0"
-      />
-      <ClientStat
-        label="Unregistered"
-        value={unregistered}
-        className="border-l border-t border-border/60 sm:border-t-0"
-      />
-    </div>
-  );
-}
-
-function ClientStat({
-  label,
-  value,
-  className = "",
-}: {
-  label: string;
-  value: number;
-  className?: string;
-}) {
-  return (
-    <div className={`p-4 sm:p-5 ${className}`}>
-      <p className="text-xs font-medium text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-2 font-mono text-2xl font-semibold tabular-nums tracking-tight">
-        {value}
-      </p>
     </div>
   );
 }
@@ -228,24 +172,19 @@ function EmptyClientBook({ onAdd }: { onAdd: () => void }) {
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="grid lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
         <div className="border-b border-border/60 bg-primary/[0.025] p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
-          <p className="text-xs font-semibold text-primary">
-            Your client book
-          </p>
+          <p className="text-xs font-semibold text-primary">Your client book</p>
           <h2 className="mt-3 max-w-md font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             Every paid invoice starts with one client.
           </h2>
           <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-            Add a person or business once, then carry their details cleanly
-            through projects, invoices, and payments.
+            Add a person or business once, then carry their details cleanly through projects, invoices,
+            and payments.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Button onClick={onAdd}>
               <Plus /> Add your first client
             </Button>
-            <Button
-              variant="ghost"
-              onClick={() => openIvo("Help me add my first client.")}
-            >
+            <Button variant="ghost" onClick={() => openIvo("Help me add my first client.")}>
               Ask Ivo <ArrowRight />
             </Button>
           </div>
@@ -253,15 +192,9 @@ function EmptyClientBook({ onAdd }: { onAdd: () => void }) {
 
         <div className="flex min-h-64 items-center p-6 sm:p-10">
           <div className="relative grid w-full grid-cols-4">
-            <div
-              aria-hidden
-              className="absolute left-[12.5%] right-[12.5%] top-5 h-px bg-primary/25"
-            />
+            <div aria-hidden className="absolute left-[12.5%] right-[12.5%] top-5 h-px bg-primary/25" />
             {clientFlow.map(({ label, icon: Icon }, index) => (
-              <div
-                key={label}
-                className="relative z-10 flex flex-col items-center text-center"
-              >
+              <div key={label} className="relative z-10 flex flex-col items-center text-center">
                 <span
                   className={
                     index === 0

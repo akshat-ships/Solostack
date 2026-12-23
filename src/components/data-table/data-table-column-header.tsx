@@ -6,8 +6,7 @@ import type { Column } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-interface DataTableColumnHeaderProps<TData, TValue>
-  extends React.HTMLAttributes<HTMLDivElement> {
+interface DataTableColumnHeaderProps<TData, TValue> extends React.HTMLAttributes<HTMLDivElement> {
   column: Column<TData, TValue>;
   title: string;
   align?: "left" | "right";
@@ -23,7 +22,7 @@ export function DataTableColumnHeader<TData, TValue>({
     return (
       <span
         className={cn(
-          "text-micro font-semibold uppercase tracking-wider text-muted-foreground",
+          "text-sm font-medium text-muted-foreground",
           align === "right" && "block text-right",
           className,
         )}
@@ -41,7 +40,7 @@ export function DataTableColumnHeader<TData, TValue>({
       size="sm"
       onClick={() => column.toggleSorting(sorted === "asc")}
       className={cn(
-        "-ml-2 h-7 px-2 text-micro font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground",
+        "-ml-2 h-7 px-2 text-sm font-medium text-muted-foreground hover:text-foreground",
         align === "right" && "ml-auto",
         className,
       )}

@@ -161,11 +161,15 @@ const agents = ["collectant", "negotiator", "reviewer"];
 export function ProductFrame({
   children,
   accountant = false,
+  at,
 }: {
   children: React.ReactNode;
   accountant?: boolean;
+  /** Overrides the address, for the development preview. */
+  at?: string;
 }) {
-  const path = usePathname();
+  const current = usePathname();
+  const path = at ?? current;
   const [, area, slug = ""] = path.split("/");
   const product = area === "dashboard" && !agents.includes(slug) ? lookup(slug) : undefined;
   if (!product || path.startsWith("/dashboard/collections/collectant")) return children;

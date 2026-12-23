@@ -14,6 +14,7 @@ import { setGstFilingFrequencyAction } from "@/features/compliance/check/actions
 import { loadGstr1 } from "@/features/compliance/gstr1/server";
 import { listBarter } from "@/features/compliance/barter/server";
 import { summarizeBarter } from "@/features/compliance/barter/summary";
+import { GstGauge } from "@/features/compliance/gst-gauge";
 import { financialYearBounds } from "@/features/compliance/rules";
 import {
   GST_REGISTRATION_THRESHOLDS,
@@ -109,10 +110,22 @@ export default async function CompliancePage({
   const gstr1 = gstRegistered ? await loadGstr1(selectedPeriod) : null;
   const barter = summarizeBarter(await listBarter(financialYearBounds(h.today)), h.financialYear);
 
+  // Without a filing frequency we can't know the dates, so the heading doesn't guess.
+  const dueThisWeek =
+    gstRegistered && !frequency
+      ? undefined
+      : returns.filter((r) => r.dueDate >= h.today && daysBetween(h.today, r.dueDate) <= 7).length;
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Compliance"
+        title={
+          dueThisWeek === 0
+            ? "Nothing to file this week"
+            : dueThisWeek === undefined
+              ? "Tell us how you file GST"
+              : `${dueThisWeek} thing${dueThisWeek === 1 ? "" : "s"} to file this week`
+        }
         description={`GST, TDS and MSME checks across invoices issued in FY ${h.financialYear}. A guide, not a substitute for your CA.`}
       />
 
@@ -170,6 +183,8 @@ export default async function CompliancePage({
         />
       </div>
 
+      <div className={gstRegistered ? undefined : "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]"}>
+      {!gstRegistered && <GstGauge turnover={h.turnover} limit={threshold} />}
       {/* Deadlines */}
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
@@ -221,6 +236,7 @@ export default async function CompliancePage({
           )}
         </CardContent>
       </Card>
+      </div>
 
       {/* Thresholds */}
       {(nearThreshold || nearEInvoice) && (
@@ -397,18 +413,23 @@ function Stat({
 
 function Deadline({ date, today, title, note }: { date: string; today: string; title: string; note: string }) {
   const days = daysBetween(today, date);
+  const [day, month] = fmtDate(date).split(" ");
   return (
-    <div className="flex items-start justify-between gap-4 border-t pt-3 first:border-0 first:pt-0">
-      <div>
-        <p className="text-sm font-medium">{title}</p>
-        <p className="text-xs text-muted-foreground">{note}</p>
+    <div className="flex items-start gap-4 border-t pt-4 first:border-0 first:pt-0">
+      <time
+        dateTime={date}
+        className="grid size-14 shrink-0 place-content-center rounded-lg bg-crew-collectant-tint text-center font-bold leading-tight text-crew-collectant-ink"
+      >
+        <span className="text-lg">{day}</span>
+        <span className="text-xs">{month}</span>
+      </time>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">{title}</p>
+        <p className="text-sm text-muted-foreground">{note}</p>
       </div>
-      <div className="shrink-0 text-right">
-        <p className="text-sm font-semibold tabular-nums">{fmtDate(date)}</p>
-        <p className={"text-xs " + (days <= 7 ? "text-warning-strong" : "text-muted-foreground")}>
-          {days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`}
-        </p>
-      </div>
+      <p className={"shrink-0 text-sm " + (days <= 7 ? "font-semibold text-warning-strong" : "text-muted-foreground")}>
+        {days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`}
+      </p>
     </div>
   );
 }

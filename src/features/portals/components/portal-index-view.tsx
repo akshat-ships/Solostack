@@ -2,14 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  Clock3,
-  FileCheck2,
-  MessageSquareText,
-  Users,
-  Workflow,
-} from "lucide-react";
+import { ArrowUpRight, Clock3, FileCheck2, MessageSquareText, Users, Workflow } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/page-header";
@@ -37,12 +30,7 @@ interface PortalIndexViewProps {
   activeClientIds: string[];
 }
 
-export function PortalIndexView({
-  ownedPortals,
-  clients,
-  activeClientIds,
-}: PortalIndexViewProps) {
-
+export function PortalIndexView({ ownedPortals, clients, activeClientIds }: PortalIndexViewProps) {
   const activePortals = ownedPortals.filter((portal) => portal.status === "active").length;
   const clientMap = React.useMemo(
     () => new Map(clients.map((client) => [client.id, client])),
@@ -52,8 +40,12 @@ export function PortalIndexView({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Client portals"
-        description="Branded shared workspaces for your clients."
+        title="One private page for each client"
+        description={
+          ownedPortals.length
+            ? `${activePortals} open. Clients see only what you share with them.`
+            : "Clients see only what you share with them."
+        }
         actions={
           ownedPortals.length > 0 ? (
             <CreatePortalButton
@@ -74,12 +66,15 @@ export function PortalIndexView({
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/15">
                     <Workflow className="h-5 w-5" />
                   </span>
-                  <p className="mt-5 text-sm font-semibold text-primary">Your client handoff, in one place</p>
+                  <p className="mt-5 text-sm font-semibold text-primary">
+                    Your client handoff, in one place
+                  </p>
                   <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
                     Give every client a clear place to follow the work.
                   </h2>
                   <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">
-                    Choose a client, confirm what they can see, then share one branded workspace for documents, invoices, files, and updates.
+                    Choose a client, confirm what they can see, then share one branded workspace for
+                    documents, invoices, files, and updates.
                   </p>
                   <div className="mt-6">
                     <CreatePortalButton
@@ -122,7 +117,8 @@ export function PortalIndexView({
                     },
                     {
                       label: "Prepare a checklist",
-                      prompt: "Give me a professional checklist for setting up a client portal: invoices, contracts, welcome docs, files, meetings, and client access.",
+                      prompt:
+                        "Give me a professional checklist for setting up a client portal: invoices, contracts, welcome docs, files, meetings, and client access.",
                     },
                   ]}
                 />
@@ -140,23 +136,15 @@ export function PortalIndexView({
                   },
                   {
                     label: "Portal checklist",
-                    prompt: "Give me a professional checklist for setting up a client portal: invoices, contracts, welcome docs, files, meetings, and client access.",
+                    prompt:
+                      "Give me a professional checklist for setting up a client portal: invoices, contracts, welcome docs, files, meetings, and client access.",
                   },
                 ]}
               />
-              <div className="grid grid-cols-3 overflow-hidden rounded-2xl border bg-card">
-                <PortalStat label="Portals" value={String(ownedPortals.length)} />
-                <PortalStat label="Active" value={String(activePortals)} divided />
-                <PortalStat label="Clients" value={String(activeClientIds.length)} divided />
-              </div>
-
               <div className="divide-y overflow-hidden rounded-2xl border bg-card">
                 {ownedPortals.map((portal) => {
-                  const client = portal.client_id
-                    ? clientMap.get(portal.client_id)
-                    : null;
-                  const clientName =
-                    client?.businessName || client?.fullName || "No client linked";
+                  const client = portal.client_id ? clientMap.get(portal.client_id) : null;
+                  const clientName = client?.businessName || client?.fullName || "No client linked";
                   const color = portal.brand_color ?? BRAND_PRIMARY;
                   return (
                     <Link
@@ -179,7 +167,11 @@ export function PortalIndexView({
                           <span aria-hidden>·</span>
                           <Clock3 className="h-3.5 w-3.5 shrink-0" />
                           <span className="shrink-0">
-                            {new Date(portal.updated_at).toLocaleDateString()}
+                            {new Date(portal.updated_at).toLocaleDateString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })}
                           </span>
                         </p>
                       </div>
@@ -194,7 +186,6 @@ export function PortalIndexView({
             </div>
           )}
         </div>
-
       </div>
     </div>
   );
@@ -224,24 +215,5 @@ function PortalStep({
         <p className="mt-1 text-sm leading-5 text-muted-foreground">{description}</p>
       </div>
     </li>
-  );
-}
-
-function PortalStat({
-  label,
-  value,
-  divided = false,
-}: {
-  label: string;
-  value: string;
-  divided?: boolean;
-}) {
-  return (
-    <div className={cn("min-w-0 p-4", divided && "border-l")}>
-      <p className="truncate text-xs font-semibold text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>
-    </div>
   );
 }

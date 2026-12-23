@@ -16,30 +16,22 @@ import {
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/shared/page-header";
 import { IvoEntryPoint, openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
 import { cn } from "@/lib/utils";
 import type { ProjectStatusRow } from "@/lib/supabase/types";
 
 import type { ProjectRecord } from "../server";
-import {
-  PROJECT_STATUSES,
-  PROJECT_STATUS_LABEL,
-  PROJECT_KANBAN_STATUSES,
-} from "../status";
+import { PROJECT_STATUSES, PROJECT_STATUS_LABEL, PROJECT_KANBAN_STATUSES } from "../status";
+import { STAGES } from "../stages";
+import { StageBoard } from "./stage-board";
 import { ProjectCard } from "./project-card";
 import { ProjectFormDialog } from "./project-form-dialog";
 import { ProjectsBulkBar } from "./projects-bulk-bar";
 import { changeProjectStatusAction } from "../actions";
 
-type ViewMode = "grid" | "kanban";
+type ViewMode = "board" | "grid" | "kanban";
 
 const KANBAN_COLUMNS: ProjectStatusRow[] = PROJECT_KANBAN_STATUSES;
 
@@ -55,11 +47,9 @@ interface ProjectsListViewProps {
  * Filtering happens locally on the snapshot passed from the server page.
  */
 export function ProjectsListView({ projects, clients, autoCreate }: ProjectsListViewProps) {
-  const [view, setView] = React.useState<ViewMode>("grid");
+  const [view, setView] = React.useState<ViewMode>("board");
   const [search, setSearch] = React.useState("");
-  const [statusFilter, setStatusFilter] = React.useState<
-    ProjectStatusRow | "all"
-  >("all");
+  const [statusFilter, setStatusFilter] = React.useState<ProjectStatusRow | "all">("all");
   const [createOpen, setCreateOpen] = React.useState(false);
 
   // Auto-open the create dialog when navigated from the FAB (?create=1).
@@ -69,9 +59,7 @@ export function ProjectsListView({ projects, clients, autoCreate }: ProjectsList
     setCreateOpen(true);
     window.history.replaceState(null, "", "/dashboard/projects");
   }, [autoCreate]);
-  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(
-    () => new Set(),
-  );
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(() => new Set());
   const toggleSelected = React.useCallback((id: string, next: boolean) => {
     setSelectedIds((prev) => {
       const out = new Set(prev);
@@ -82,28 +70,32 @@ export function ProjectsListView({ projects, clients, autoCreate }: ProjectsList
   }, []);
   const clearSelection = React.useCallback(() => setSelectedIds(new Set()), []);
 
-  const clientNameById = React.useMemo(
-    () => new Map(clients.map((c) => [c.id, c.name])),
-    [clients],
-  );
+  const clientNameById = React.useMemo(() => new Map(clients.map((c) => [c.id, c.name])), [clients]);
 
   const filtered = React.useMemo(() => {
     const term = search.trim().toLowerCase();
     return projects.filter((p) => {
       if (statusFilter !== "all" && p.status !== statusFilter) return false;
       if (!term) return true;
-      return (
-        p.name.toLowerCase().includes(term) ||
-        (p.description ?? "").toLowerCase().includes(term)
-      );
+      return p.name.toLowerCase().includes(term) || (p.description ?? "").toLowerCase().includes(term);
     });
   }, [projects, search, statusFilter]);
+
+  const going = projects.filter((p) =>
+    STAGES.slice(0, 3).some((stage) => stage.statuses.includes(p.status)),
+  ).length;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Projects"
-        description="Keep each job, its files, and its billing in one place."
+        title={
+          projects.length === 0
+            ? "Start your first job"
+            : going === 0
+              ? "No jobs on the go"
+              : `${going} job${going === 1 ? "" : "s"} on the go`
+        }
+        description="Each one keeps its client, files and billing together."
         className="border-b-0 pb-0 sm:pb-0"
         actions={
           <div className="flex items-center gap-2">
@@ -128,51 +120,55 @@ export function ProjectsListView({ projects, clients, autoCreate }: ProjectsList
           single inline row on sm+. */}
       {projects.length > 0 ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="relative w-full sm:max-w-md sm:flex-1">
-          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search projects…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-9 pl-9"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <Select
-            value={statusFilter}
-            onValueChange={(v) =>
-              setStatusFilter(v as ProjectStatusRow | "all")
-            }
-          >
-            <SelectTrigger className="h-9 w-full min-w-[140px] sm:w-[160px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              {PROJECT_STATUSES.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {PROJECT_STATUS_LABEL[s]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <div className="ml-auto inline-flex shrink-0 rounded-lg bg-muted p-0.5">
-            <ViewToggleButton
-              active={view === "grid"}
-              onClick={() => setView("grid")}
-              icon={LayoutGrid}
-              label="Grid"
-            />
-            <ViewToggleButton
-              active={view === "kanban"}
-              onClick={() => setView("kanban")}
-              icon={Columns3}
-              label="Kanban"
-              className="hidden sm:inline-flex"
+          <div className="relative w-full sm:max-w-md sm:flex-1">
+            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search projects…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-9 pl-9"
             />
           </div>
-        </div>
+          <div className="flex items-center gap-2">
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => setStatusFilter(v as ProjectStatusRow | "all")}
+            >
+              <SelectTrigger className="h-9 w-full min-w-[140px] sm:w-[160px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                {PROJECT_STATUSES.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {PROJECT_STATUS_LABEL[s]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <div className="ml-auto inline-flex shrink-0 rounded-lg bg-muted p-0.5">
+              <ViewToggleButton
+                active={view === "board"}
+                onClick={() => setView("board")}
+                icon={Columns3}
+                label="Board"
+              />
+              <ViewToggleButton
+                active={view === "grid"}
+                onClick={() => setView("grid")}
+                icon={LayoutGrid}
+                label="Select"
+              />
+              <ViewToggleButton
+                active={view === "kanban"}
+                onClick={() => setView("kanban")}
+                icon={Columns3}
+                label="Every status"
+                className="hidden sm:inline-flex"
+              />
+            </div>
+          </div>
         </div>
       ) : null}
 
@@ -180,13 +176,13 @@ export function ProjectsListView({ projects, clients, autoCreate }: ProjectsList
         <EmptyProjectsWorkspace onCreate={() => setCreateOpen(true)} />
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border-strong bg-card px-6 py-16 text-center">
-          <h2 className="text-base font-semibold">
-            No projects match these filters
-          </h2>
+          <h2 className="text-base font-semibold">No projects match these filters</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Change the search term or status to see more projects.
           </p>
         </div>
+      ) : view === "board" ? (
+        <StageBoard projects={filtered} clientNameById={clientNameById} />
       ) : view === "grid" ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filtered.map((p) => (
@@ -209,16 +205,9 @@ export function ProjectsListView({ projects, clients, autoCreate }: ProjectsList
         />
       )}
 
-      <ProjectsBulkBar
-        selectedIds={Array.from(selectedIds)}
-        onClear={clearSelection}
-      />
+      <ProjectsBulkBar selectedIds={Array.from(selectedIds)} onClear={clearSelection} />
 
-      <ProjectFormDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        clients={clients}
-      />
+      <ProjectFormDialog open={createOpen} onOpenChange={setCreateOpen} clients={clients} />
     </div>
   );
 }
@@ -235,15 +224,13 @@ function EmptyProjectsWorkspace({ onCreate }: { onCreate: () => void }) {
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="grid lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
         <div className="border-b border-border/60 bg-primary/[0.025] p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
-          <p className="text-xs font-semibold text-primary">
-            Project workspace
-          </p>
+          <p className="text-xs font-semibold text-primary">Project workspace</p>
           <h2 className="mt-3 max-w-md font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             Keep every job moving from brief to paid.
           </h2>
           <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-            One project keeps the client, files, progress, and billing connected
-            from the first task to the final payment.
+            One project keeps the client, files, progress, and billing connected from the first task to
+            the final payment.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Button onClick={onCreate} className="min-h-11">
@@ -261,15 +248,9 @@ function EmptyProjectsWorkspace({ onCreate }: { onCreate: () => void }) {
 
         <div className="flex min-h-64 items-center p-6 sm:p-10">
           <div className="relative grid w-full grid-cols-4">
-            <div
-              aria-hidden
-              className="absolute left-[12.5%] right-[12.5%] top-5 h-px bg-primary/25"
-            />
+            <div aria-hidden className="absolute left-[12.5%] right-[12.5%] top-5 h-px bg-primary/25" />
             {projectFlow.map(({ label, note, icon: Icon }, index) => (
-              <div
-                key={label}
-                className="relative z-10 flex flex-col items-center text-center"
-              >
+              <div key={label} className="relative z-10 flex flex-col items-center text-center">
                 <span
                   className={
                     index === 0
@@ -280,9 +261,7 @@ function EmptyProjectsWorkspace({ onCreate }: { onCreate: () => void }) {
                   <Icon className="h-4 w-4" />
                 </span>
                 <span className="mt-3 text-xs font-semibold">{label}</span>
-                <span className="mt-1 hidden text-micro text-muted-foreground sm:block">
-                  {note}
-                </span>
+                <span className="mt-1 hidden text-micro text-muted-foreground sm:block">{note}</span>
               </div>
             ))}
           </div>
@@ -345,13 +324,9 @@ function KanbanBoard({
   const router = useRouter();
   const [, startTransition] = React.useTransition();
   const [dragId, setDragId] = React.useState<string | null>(null);
-  const [overStatus, setOverStatus] = React.useState<ProjectStatusRow | null>(
-    null,
-  );
+  const [overStatus, setOverStatus] = React.useState<ProjectStatusRow | null>(null);
   // Optimistic status overrides so a dropped card jumps columns instantly.
-  const [override, setOverride] = React.useState<
-    Record<string, ProjectStatusRow>
-  >({});
+  const [override, setOverride] = React.useState<Record<string, ProjectStatusRow>>({});
 
   const statusOf = React.useCallback(
     (p: ProjectRecord): ProjectStatusRow => override[p.id] ?? p.status,
@@ -456,9 +431,7 @@ function KanbanBoard({
                     >
                       <ProjectCard
                         project={p}
-                        clientName={
-                          p.clientId ? clientNameById.get(p.clientId) : null
-                        }
+                        clientName={p.clientId ? clientNameById.get(p.clientId) : null}
                         variant="kanban"
                         className="bg-background"
                         selectable
