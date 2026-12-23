@@ -281,8 +281,8 @@ export default function PrivacyPage() {
           legal retention obligations for GST records).
         </li>
         <li>
-          <strong>Portability</strong>: export your data as JSON from{" "}
-          <strong>Settings → Data &amp; export</strong> in the dashboard.
+          <strong>Portability</strong>: ask for a copy of your data by email, or from{" "}
+          <strong>Settings → Your data and consent</strong> in the dashboard. We respond within 30 days.
         </li>
         <li>
           <strong>Objection / restriction</strong>: object to specific processing activities by emailing
@@ -299,7 +299,7 @@ export default function PrivacyPage() {
           <a href="mailto:support@stackivo.me">support@stackivo.me</a> — we respond within 30 days.
         </li>
         <li>
-          Or delete your account directly from <strong>Settings → Account → Delete account</strong>.
+          Or delete your account directly from <strong>Settings → Your data and consent</strong>.
         </li>
       </ul>
       <p>

@@ -243,8 +243,9 @@ export default function TermsPage() {
           does not infringe any third party&rsquo;s rights.
         </li>
         <li>
-          You can export all your data as JSON from <strong>Settings → Data &amp; export</strong> at any
-          time.
+          You can ask for a copy of your data at any time from{" "}
+          <strong>Settings → Your data and consent</strong>, or by emailing{" "}
+          <a href="mailto:support@stackivo.me">support@stackivo.me</a>. We respond within 30 days.
         </li>
       </ul>
 
@@ -254,7 +255,8 @@ export default function TermsPage() {
           When you request account deletion, your account is immediately locked and scheduled for
           permanent erasure after a 30-day recovery window. You can cancel during that window by signing
           back in. After it elapses, your personal and business data is permanently and irreversibly
-          deleted, and your uploaded files are removed from storage. Export anything you need first.
+          deleted, and your uploaded files are removed from storage. Download or ask for anything you
+          need first.
         </li>
         <li>
           Records of subscription payments you made to Stackivo are retained in anonymised form for the

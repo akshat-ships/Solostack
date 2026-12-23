@@ -127,8 +127,8 @@ const sections = [
         a: "Check your spam folder first. Add noreply@stackivo.me and billing@stackivo.me to your contacts. If your client says they didn't receive their invoice, ask them to check spam and whitelist stackivo.me. Email delivery issues can also be reported via the form below.",
       },
       {
-        q: "How do I export all my data?",
-        a: "Go to Settings → Account → Export data. You'll receive a download link within a few minutes containing a JSON bundle of all your clients, invoices, projects, time entries, and documents.",
+        q: "How do I get a copy of my data?",
+        a: "Go to Settings → Your data and consent and choose Ask for a copy. It opens an email to support@stackivo.me, and we reply within 30 days. There isn't a one-click download yet.",
       },
     ],
   },

@@ -92,7 +92,7 @@ export const KNOWLEDGE_ARTICLES: KnowledgeArticle[] = [
     section: "policy",
     keywords: ["privacy", "data", "export", "delete", "gdpr", "account deletion", "own my data"],
     body:
-      "A user's data belongs to them. Account data can be exported or the account deleted from Settings. Deletion runs after a short grace period, after which data is permanently purged. Full detail is in the Privacy Policy.",
+      "A user's data belongs to them. A user can ask for a copy of their data by email, or delete their account, under Settings, Your data and consent. There is no one-click download of all data. Deletion runs after a short grace period, after which data is permanently purged. Full detail is in the Privacy Policy.",
   },
   {
     id: "tds",

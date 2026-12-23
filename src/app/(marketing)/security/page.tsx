@@ -7,7 +7,7 @@ import { siteConfig } from "@/config/site";
 export const metadata: Metadata = {
   title: "Security & data protection",
   description:
-    "How Stackivo protects your data: row-level workspace isolation, TLS encryption, daily backups, DPDP Act compliance, and your right to export and delete.",
+    "How Stackivo protects your data: row-level workspace isolation, TLS encryption, daily backups, DPDP Act compliance, and your right to a copy of your data and to delete it.",
   alternates: { canonical: "/security" },
   openGraph: {
     title: "Stackivo security",
@@ -99,7 +99,7 @@ export default function SecurityPage() {
       <ul>
         <li>
           <strong>India DPDP Act 2023:</strong> we operate as your data fiduciary, with documented
-          retention, export, and deletion rights. See <Link href="/privacy">privacy policy</Link>.
+          retention, access, and deletion rights. See <Link href="/privacy">privacy policy</Link>.
         </li>
         <li>
           <strong>GST records retention:</strong> tax-related records (e.g. GST invoices) are retained
@@ -114,7 +114,7 @@ export default function SecurityPage() {
       <h2>Your rights</h2>
       <ul>
         <li>
-          <strong>Export:</strong> one-click JSON export of every record you own, anytime.
+          <strong>A copy of your data:</strong> ask us at any time. We respond within 30 days.
         </li>
         <li>
           <strong>Delete:</strong> account closure soft-deletes immediately, permanent deletion after a

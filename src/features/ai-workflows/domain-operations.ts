@@ -2977,7 +2977,7 @@ function localSupportAnswer(question: string, userName?: string | null): { answe
     return {
       usedDocs: true,
       answer:
-        "Your workspace data belongs to you. You can export or delete your account from Settings; deletion runs after a short grace period and then data is permanently purged. For privacy-specific questions, check the Privacy Policy or contact support@stackivo.me.",
+        "Your workspace data belongs to you. You can ask for a copy of your data or delete your account under Settings → Your data and consent; deletion runs after a short grace period and then data is permanently purged. For privacy-specific questions, check the Privacy Policy or contact support@stackivo.me.",
     };
   }
 

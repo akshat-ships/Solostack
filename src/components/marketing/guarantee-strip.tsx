@@ -28,8 +28,8 @@ export function GuaranteeStrip() {
         />
         <Tile
           icon={<Database className="h-4 w-4 text-primary" />}
-          title="Your data, exportable"
-          body="One-click JSON export of every record you own. Always."
+          title="Your data stays yours"
+          body="Ask for a copy of your data at any time."
         />
         <Tile
           icon={<RotateCcw className="h-4 w-4 text-orange-600" />}
