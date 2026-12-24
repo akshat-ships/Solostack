@@ -7,7 +7,7 @@ export const metadata = { title: "Match bank statement" };
 export const dynamic = "force-dynamic";
 
 export default async function StatementImportPage() {
-  if (isReadOnlyRole(await getCurrentOrgRole())) redirect("/dashboard/collections");
+  if (isReadOnlyRole(await getCurrentOrgRole())) redirect("/dashboard/collectant/invoices");
   return (
     <div className="space-y-6">
       <PageHeader

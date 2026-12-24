@@ -68,7 +68,7 @@ const views: Record<string, (empty: boolean) => React.ReactNode> = {
       <DocumentStageBoard stages={s.stages} />
     </div>
   ),
-  collections: () => (
+  "collectant/invoices": () => (
     <div className="space-y-6">
       <PageHeader title="What’s late, and for how long" />
       <LateBoard invoices={s.late as any} today="2026-12-23" readOnly={false} />
@@ -223,7 +223,7 @@ const views: Record<string, (empty: boolean) => React.ReactNode> = {
   "lead-forms/one": () => (
     <LeadFormBuilder form={s.forms[0] as any} publicBaseUrl="https://example.com" />
   ),
-  "collections/import": () => <StatementImport />,
+  "collectant/bank": () => <StatementImport />,
   "organizations/new": () => <CreateOrgForm />,
 };
 /* eslint-enable @typescript-eslint/no-explicit-any */

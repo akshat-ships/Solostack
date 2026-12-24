@@ -9,7 +9,7 @@ import { UsageGrid } from "@/features/billing/components/usage-grid";
 import { getBillingSubscription } from "@/features/billing/server";
 import { getUsageSnapshot } from "@/features/subscription/server";
 import type { UsageMetric } from "@/features/subscription/types";
-import { requireOnboarded } from "@/features/onboarding/server";
+import { requireProductWorkspace } from "@/features/onboarding/server";
 import { getInitials, getDisplayName } from "@/features/profile/utils";
 import { getStateName } from "@/features/gst/state-codes";
 
@@ -24,7 +24,7 @@ const TRACKED_METRICS: UsageMetric[] = [
 ];
 
 export default async function ProfilePage() {
-  const profile = await requireOnboarded();
+  const profile = await requireProductWorkspace();
   if (!profile) redirect("/login");
 
   const [subscription, ...usageSnapshots] = await Promise.all([

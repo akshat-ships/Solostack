@@ -11,8 +11,8 @@ import { HelpAnswer, HelpHome } from "@/features/support/components/help-home";
 import { SupportTicketForm } from "@/features/support/components/support-ticket-form";
 import { findAnswer, helpTopics } from "@/features/support/help-content";
 import type { SupportTicket } from "@/features/support/ticket-types";
-import CompanyPage from "../(dashboard)/dashboard/settings/company/page";
-import IvoPage from "../(dashboard)/dashboard/settings/ivo/page";
+import CompanyPage from "../(account)/dashboard/settings/company/page";
+import IvoPage from "../(account)/dashboard/settings/ivo/page";
 
 export const metadata = { title: "Account preview", robots: { index: false } };
 

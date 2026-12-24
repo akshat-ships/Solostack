@@ -32,7 +32,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 export async function readCollections() {
   const { today, open, history } = await loadCollections();
   if (open.length === 0) {
-    return { today, nothingOutstanding: true, note: "No sent invoice is unpaid right now.", page: "/dashboard/collections" };
+    return { today, nothingOutstanding: true, note: "No sent invoice is unpaid right now.", page: "/dashboard/collectant/invoices" };
   }
   const ageing = ageReceivables(open, today);
   const lag = clientPaymentLag(history);
@@ -62,7 +62,7 @@ export async function readCollections() {
   return {
     today,
     note: "Amounts are cash still payable after expected TDS. 'expectedCash' is an estimate from each client's usual lateness (needs 2+ paid invoices); say so when you quote it.",
-    page: "/dashboard/collections",
+    page: "/dashboard/collectant/invoices",
     ageing: ageing.map((a) => ({ currency: a.currency, total: a.total, buckets: a.buckets, counts: a.counts })),
     expectedCash: forecast,
     chaseToday: chase.map((c) => ({

@@ -226,8 +226,8 @@ export default function DocsPage() {
               </OL>
               <Callout type="tip">
                 For an invoice issued in Stackivo, open{" "}
-                <Link className="font-medium underline" href="/dashboard/collections">
-                  Collections
+                <Link className="font-medium underline" href="/dashboard/collectant/invoices">
+                  Invoices you sent
                 </Link>
                 . Adding the same invoice as an external balance could count it twice.
               </Callout>

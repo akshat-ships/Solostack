@@ -22,7 +22,7 @@ import {
   expectedCash,
 } from "@/features/collections/ageing";
 
-export const metadata = { title: "Collections" };
+export const metadata = { title: "Invoices you sent" };
 export const dynamic = "force-dynamic";
 
 const BUCKET_TONE: Record<string, string> = {
@@ -70,9 +70,8 @@ export default async function CollectionsPage() {
         actions={
           readOnly || !open.length ? undefined : (
             <div className="flex flex-wrap gap-2">
-            <Button asChild size="lg" variant="outline"><Link href="/dashboard/collectant">Open Collectant <ArrowRight /></Link></Button>
             <Button asChild size="lg">
-              <Link href="/dashboard/collections/import">
+              <Link href="/dashboard/collectant/bank">
                 <FileUp className="size-4" />
                 Match bank statement
               </Link>
@@ -95,10 +94,10 @@ export default async function CollectionsPage() {
 
       {open.length > 0 && !readOnly ? (
         <IvoContextActions
-          title="Collections with Ivo"
+          title="Ask Ivo about these"
           description="Ivo reads the same numbers as this page. Shield buttons open an approval card — nothing sends until you approve."
           actions={[
-            { label: "Who do I chase first?", prompt: "Look at my collections and tell me who to chase first today and why, with the amount and how late each is." },
+            { label: "Who do I chase first?", prompt: "Look at my unpaid invoices and tell me who to chase first today and why, with the amount and how late each is." },
             { label: "Draft reminder emails", prompt: "Draft short, polite payment reminder emails for my top 3 overdue invoices, one per client, ready to review." },
             { label: "Explain my cash forecast", prompt: "Explain my likely cash this week and this month, which clients drive it, and what's long overdue." },
           ]}

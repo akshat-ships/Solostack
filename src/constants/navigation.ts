@@ -53,7 +53,7 @@ export const primaryNav: NavItem[] = [
   { title: "Proposals",    href: "/dashboard/proposals",icon: FilePlus2 },
   { title: "Templates",    href: "/dashboard/templates", icon: BookTemplate },
   { title: "Invoices",     href: "/dashboard/invoices", icon: FileText },
-  { title: "Collections",  href: "/dashboard/collections", icon: HandCoins },
+  { title: "Invoices you sent", href: "/dashboard/collectant/invoices", icon: HandCoins },
   { title: "Compliance",   href: "/dashboard/compliance", icon: ShieldCheck },
   { title: "Contracts",    href: "/dashboard/contracts",icon: FileSignature },
   { title: "Welcome Docs", href: "/dashboard/welcome",  icon: BookOpen },
@@ -98,7 +98,7 @@ const barterItem: NavItem = { title: "Barter log", href: "/dashboard/compliance/
  * keeps the original layout.
  */
 export function navGroupsFor(persona: NavPersona): NavGroup[] {
-  const money = byTitle(["Deals", "Invoices", "Collections", "Compliance"]);
+  const money = byTitle(["Deals", "Invoices", "Invoices you sent", "Compliance"]);
   if (persona === "creator") {
     return [
       { label: "Workspace", items: byTitle(["Dashboard", "Clients", "Meetings"]) },

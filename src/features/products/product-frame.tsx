@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { accountantCanOpen } from "@/features/organizations/accountant-access";
-import type { CrewPose } from "../crew/crew";
+import { CrewFace, type CrewPose } from "../crew/crew";
 import { LiveCrew } from "../crew/live-crew";
 import { lookup, nextProduct, type Product, type Slug } from "./catalog";
 import { ProductGlyph } from "./mark";
@@ -44,9 +44,10 @@ const tabs: Partial<Record<Slug, Tab[]>> = {
     ["Tax deducted", "/dashboard/invoices/tds"],
     ["Your tax details", "/dashboard/settings/company"],
   ],
-  collections: [
-    ["Late invoices", "/dashboard/collections"],
-    ["Bank matches", "/dashboard/collections/import"],
+  collectant: [
+    ["Cases", "/dashboard/collectant"],
+    ["Invoices you sent", "/dashboard/collectant/invoices"],
+    ["Bank matches", "/dashboard/collectant/bank"],
   ],
   compliance: [
     ["This year", "/dashboard/compliance"],
@@ -88,11 +89,6 @@ const tips: Partial<Record<Slug, { pose: CrewPose; line: string; link?: Tab }>> 
   invoices: {
     pose: "collectant-ask",
     line: "If a client goes quiet, I can help you find out what’s holding up the payment.",
-    link: ["Open Collectant", "/dashboard/collectant"],
-  },
-  collections: {
-    pose: "collectant-ask",
-    line: "Some invoices won’t move with another reminder. I look for the real reason.",
     link: ["Open Collectant", "/dashboard/collectant"],
   },
   compliance: {
@@ -147,7 +143,7 @@ const tips: Partial<Record<Slug, { pose: CrewPose; line: string; link?: Tab }>> 
   pulse: {
     pose: "collectant-ask",
     line: "A slow month is sometimes just late payments. Check what’s still owed.",
-    link: ["Open Collections", "/dashboard/collections"],
+    link: ["Open Collectant", "/dashboard/collectant"],
   },
   organizations: {
     pose: "ivo-point",
@@ -175,8 +171,10 @@ export function ProductFrame({
   const { ids } = useBundle(useBundleScope() ?? "none");
   const path = at ?? current;
   const [, area, slug = ""] = path.split("/");
-  const product = area === "dashboard" && !agents.includes(slug) ? lookup(slug) : undefined;
-  if (!product || path.startsWith("/dashboard/collections/collectant")) return children;
+  // The agents draw their own header, except on Collectant’s invoice pages.
+  const chasing = path.startsWith("/dashboard/collectant/");
+  const product = area === "dashboard" && (chasing || !agents.includes(slug)) ? lookup(slug) : undefined;
+  if (!product) return children;
   const pages = (tabs[product.slug] ?? []).filter(([, href]) => !accountant || accountantCanOpen(href));
   const home = path === product.href;
   const tip = tips[product.slug];
@@ -185,10 +183,10 @@ export function ProductFrame({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <Link
-          href={product.href}
+          href={accountant ? (pages[0]?.[1] ?? product.href) : product.href}
           className="flex min-h-11 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <ProductTile product={product} />
+          {chasing ? <CrewFace who="collectant" /> : <ProductTile product={product} />}
           <span className="leading-tight">
             <span className="block font-display text-lg font-bold tracking-tight">{product.name}</span>
             <span className="block text-xs text-muted-foreground">by Stackivo</span>

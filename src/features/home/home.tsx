@@ -24,10 +24,10 @@ const caseHref = (id: string) => dealHref("collectant", id);
 
 /** Which product each kind of money item belongs to. */
 const briefProduct: Record<BriefItem["kind"], Slug> = {
-  claim: "collections",
+  claim: "collectant",
   milestone: "projects",
   msme: "compliance",
-  overdue: "collections",
+  overdue: "collectant",
   due_today: "invoices",
   gst_return: "compliance",
   gst_frequency: "compliance",
@@ -219,8 +219,8 @@ function StillOwed({ cases, brief }: { cases: HomeCases | null; brief: MoneyBrie
         <h2 id="home-owed" className={h2}>
           Still owed to you
         </h2>
-        <Link href={tracked ? "/dashboard/collectant" : "/dashboard/collections"} className={textLink}>
-          {tracked ? "Cases" : "Collections"}
+        <Link href={tracked ? "/dashboard/collectant" : "/dashboard/collectant/invoices"} className={textLink}>
+          {tracked ? "Cases" : "Invoices you sent"}
         </Link>
       </div>
       {tracked && cases && parts ? (
@@ -252,8 +252,8 @@ function StillOwed({ cases, brief }: { cases: HomeCases | null; brief: MoneyBrie
           {invoices > 0 && (
             // Kept apart: a case can describe work that was also invoiced here.
             <p className="flex justify-between gap-3 border-t pt-3">
-              <Link href="/dashboard/collections" className="text-muted-foreground hover:underline">
-                Stackivo invoices, counted separately
+              <Link href="/dashboard/collectant/invoices" className="text-muted-foreground hover:underline">
+                Invoices you sent, counted separately
               </Link>
               <span className="font-semibold tabular-nums">{formatBriefAmount(invoices, "INR")}</span>
             </p>

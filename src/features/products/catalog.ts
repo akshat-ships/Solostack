@@ -65,23 +65,9 @@ export const products = [
     "Money",
     "Bill clients and keep due dates and receipts together.",
     ["Choose a client.", "Add the work, taxes and due date.", "Share the invoice and record payments."],
-    "collections",
-    "See which Stackivo invoices need a follow-up.",
-    "M7 26V6h18v20l-5-3-4 3-4-3Z M12 12h8 M12 17h5",
-  ),
-  product(
-    "collections",
-    "Collections",
-    "Money",
-    "Follow up on invoices issued through Stackivo.",
-    [
-      "Check outstanding invoices.",
-      "Review the next reminder.",
-      "Update the balance when payment arrives.",
-    ],
     "collectant",
-    "Track separate projects that were billed outside Stackivo.",
-    "M6 10h20 M6 16h13 M6 22h9 M20 22l3 3 5-7",
+    "Chase the ones that are late.",
+    "M7 26V6h18v20l-5-3-4 3-4-3Z M12 12h8 M12 17h5",
   ),
   product(
     "compliance",
@@ -235,8 +221,8 @@ export const products = [
       "Review activity and revenue.",
       "Identify work that needs attention.",
     ],
-    "collections",
-    "Check which unpaid invoices are affecting cash flow.",
+    "collectant",
+    "Check which unpaid work is affecting cash flow.",
     "M4 17h6l4-11 5 20 4-9h5",
   ),
   product(
@@ -252,9 +238,14 @@ export const products = [
 ] as const;
 export type Product = (typeof products)[number];
 export type Slug = Product["slug"];
+/** Products that became part of another one. Saved menus may still name them. */
+const merged: Record<string, Slug> = { collections: "collectant" };
+export const currentSlugs = (ids: readonly unknown[]) => [
+  ...new Set(ids.map((id) => (typeof id === "string" && Object.hasOwn(merged, id) ? merged[id] : id))),
+];
 export const lookup = (slug: string) => products.find((p) => p.slug === slug);
 export const bundles: { name: string; ids: Slug[] }[] = [
-  { name: "Get paid", ids: ["collectant", "invoices", "collections"] },
+  { name: "Get paid", ids: ["collectant", "invoices"] },
   { name: "Creator deals", ids: ["collectant", "negotiator", "reviewer"] },
   { name: "Client delivery", ids: ["clients", "projects", "time", "invoices", "collectant"] },
 ];
@@ -274,7 +265,7 @@ export const handovers: { from: Slug; to: Slug; line: string }[] = [
   { from: "contracts", to: "welcome", line: "Send a welcome guide once it’s signed." },
   { from: "projects", to: "invoices", line: "Bill the project’s client without picking them again." },
   { from: "time", to: "invoices", line: "Add the hours you haven’t billed to an invoice." },
-  { from: "invoices", to: "collections", line: "Late invoices show up here by themselves." },
+  { from: "invoices", to: "collectant", line: "Late invoices show up in Collectant by themselves." },
   { from: "negotiator", to: "reviewer", line: "Compare the revised terms with the same offer." },
   { from: "negotiator", to: "collectant", line: "Track the balance from the fee you confirmed." },
 ];
@@ -318,13 +309,24 @@ export function nextProduct(from: Product, chosen: readonly Slug[] | null) {
     seen.add(next.slug);
     step = next;
   }
+  // Nothing further along, so point at one it already shares work with.
+  const link = handoversFor(chosen ?? []).find((h) => h.from === from.slug || h.to === from.slug);
+  if (link)
+    return {
+      product: lookup(link.from === from.slug ? link.to : link.from)!,
+      why: link.line,
+      added: true,
+    };
   return { product: lookup(from.next)!, why: from.why, added: !chosen };
 }
 export function savedProducts(raw: string | null): Slug[] | null {
   if (!raw) return null;
   try {
     const value: unknown = JSON.parse(raw);
-    if (Array.isArray(value)) return products.filter((p) => value.includes(p.slug)).map((p) => p.slug);
+    if (Array.isArray(value)) {
+      const ids = currentSlugs(value);
+      return products.filter((p) => ids.includes(p.slug)).map((p) => p.slug);
+    }
   } catch {
     /* Ignore unreadable browser preferences. */
   }

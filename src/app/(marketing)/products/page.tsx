@@ -3,6 +3,7 @@ import { CrewBand, SiteHeader, SitePage, siteLink } from "@/components/marketing
 import { getMarketingAuthState } from "@/features/marketing/auth-state";
 import { productEntry } from "@/features/products/destination";
 import { categoryInk, ProductGlyph } from "@/features/products/mark";
+import { products } from "@/features/products/catalog";
 import { inPart, parts } from "@/features/products/site-copy";
 
 const description =
@@ -30,7 +31,7 @@ export default async function Products() {
   return (
     <SitePage>
       <SiteHeader
-        title="Twenty products. Start with one."
+        title={`${products.length} products. Start with one.`}
         lead="Each does one job and works on its own. Add another when the work asks for it."
       />
       <div className="space-y-12">
@@ -66,7 +67,7 @@ export default async function Products() {
       <CrewBand
         pose="ivo-point"
         title="Not sure which one?"
-        text="Tell Ivo what’s bothering you. You’ll get one suggestion, not twenty."
+        text="Tell Ivo what’s bothering you. You’ll get one suggestion, not a list."
         href={isAuthenticated ? "/dashboard/products" : productEntry("/dashboard/products", false)}
         cta="Ask Ivo"
         track="products_ask_ivo"

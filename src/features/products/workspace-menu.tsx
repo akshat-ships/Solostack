@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import {
   ClipboardList,
   FilePlus2,
+  FileText,
   FolderOpen,
   Upload,
   Files,
@@ -46,12 +47,15 @@ function item(p: Product): NavItem {
   const original = primaryNav.find((n) => n.href === p.href);
   return original ?? { title: p.name, href: p.href, icon: icons[p.slug] ?? FolderOpen };
 }
-function localItems(p: Product): NavItem[] {
+function localItems(p: Product, chosen: Set<Slug>): NavItem[] {
   if (p.slug === "collectant")
     return [
       ...sections
         .filter((s) => s.menu)
         .map(({ title, id, icon }) => ({ icon, title, href: p.href + "#" + id })),
+      ...(chosen.has("invoices")
+        ? [{ title: "Invoices you sent", href: p.href + "/invoices", icon: FileText }]
+        : []),
       { title: "Import balances", href: p.href + "#import", icon: Upload },
       { title: "Offers & terms", href: p.href + "#terms", icon: Files },
     ];
@@ -80,8 +84,6 @@ function localItems(p: Product): NavItem[] {
       icon: Plus,
       href: p.href + "?create=1",
     });
-  if (p.slug === "collections")
-    links.push({ title: "Import", icon: FilePlus2, href: p.href + "/import" });
   if (p.slug === "meetings")
     links.push({ title: "Availability", icon: CalendarDays, href: p.href + "/availability" });
   if (p.slug === "invoices")
@@ -99,8 +101,8 @@ function localItems(p: Product): NavItem[] {
     );
   return links;
 }
-function row(p: Product, open: boolean): NavItem {
-  return { ...item(p), title: p.name, product: p, children: open ? localItems(p) : undefined };
+function row(p: Product, open: boolean, chosen: Set<Slug>): NavItem {
+  return { ...item(p), title: p.name, product: p, children: open ? localItems(p, chosen) : undefined };
 }
 // The full menu for a kind of work. Only people invited to a workspace start with it.
 function starters(persona: NavPersona): Slug[] {
@@ -145,17 +147,16 @@ export function useVisiting() {
     keep: () => visiting && bundle.save([...(bundle.ids ?? []), visiting.slug]),
   };
 }
-/** Only the chosen products, plus the open one, grouped the way the catalogue is. */
+/** Only the chosen products, grouped the way the catalogue is. Looking at another one never adds it. */
 export function useProductMenu(persona: NavPersona) {
   const active = useOpenProduct();
   const chosen = new Set<Slug>(useChosen(persona));
-  if (active) chosen.add(active.slug);
   const groups: NavGroup[] = categories
     .map((label) => ({
       label,
       items: products
         .filter((p) => p.category === label && chosen.has(p.slug))
-        .map((p) => row(p, p === active)),
+        .map((p) => row(p, p === active, chosen)),
     }))
     .filter((g) => g.items.length > 0);
   return { active, groups, home, library };

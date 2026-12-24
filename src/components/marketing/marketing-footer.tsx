@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { StackivoMark } from "@/components/brand/stackivo-logo";
 import { siteConfig } from "@/config/site";
+import { products } from "@/features/products/catalog";
 import { parts } from "@/features/products/site-copy";
 import type { MarketingAuthState } from "@/features/marketing/types";
 
@@ -11,7 +12,7 @@ const COLUMNS = [
       { label: "Collectant", href: "/products/collectant" },
       { label: "Negotiator", href: "/products/negotiator" },
       { label: "Reviewer", href: "/products/reviewer" },
-      { label: "All 20 products", href: "/products" },
+      { label: `All ${products.length} products`, href: "/products" },
     ],
   },
   {

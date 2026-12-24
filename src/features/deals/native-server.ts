@@ -5,7 +5,7 @@ import { asOrgClient } from "@/lib/supabase/org-client";
 
 import { readInvoiceIndex } from "./invoice-index";
 
-// Read through the same session and RLS used in Collections. This overview owns
+// Read through the same session and RLS used in Invoices you sent. This overview owns
 // no settlement, matching or contact actions and never totals the two sources.
 export async function upcoming(organizationId: string) {
   return readInvoiceIndex(asOrgClient(await getServerSupabase()), organizationId);

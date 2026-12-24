@@ -1,6 +1,7 @@
 import test from "node:test";
 import { accountantCanOpen } from "../organizations/accountant-access";
 import { standaloneTarget, setupActions } from "./destination";
+import { parseSnapshot } from "./shortcut-state";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import {
@@ -40,6 +41,21 @@ test("personal shortcuts ignore corrupt, unknown, duplicated and non-product val
   assert.deepEqual(savedProducts("[]"), []);
 });
 
+test("a menu saved before Collections joined Collectant still opens", () => {
+  assert.equal(lookup("collections"), undefined);
+  assert.deepEqual(savedProducts('["collections","invoices"]'), ["collectant", "invoices"]);
+  assert.deepEqual(parseSnapshot({ product_ids: ["collectant", "collections"], revision: 2 }), {
+    ids: ["collectant"],
+    revision: 2,
+  });
+  assert.equal(parseSnapshot({ product_ids: ["constructor"], revision: 2 }), null);
+});
+
+test("settings, help and notifications never wait for business details", () => {
+  for (const page of ["dashboard/settings/profile", "dashboard/notifications", "help"])
+    assert.ok(existsSync("src/app/(account)/" + page + "/page.tsx"), page);
+});
+
 test("accountant navigation cannot reach private products through a reused layout", () => {
   const base = "src/app/(finance)";
   const pages = readdirSync(base, { recursive: true, encoding: "utf8" }).filter((f) =>
@@ -56,7 +72,7 @@ test("accountant navigation cannot reach private products through a reused layou
   for (const path of [
     "/dashboard/invoices/[id]/edit",
     "/dashboard/invoices/new",
-    "/dashboard/collections/import",
+    "/dashboard/collectant/bank",
   ]) {
     assert.equal(accountantCanOpen(path), false);
     assert.ok(existsSync("src/app/(dashboard)" + path + "/page.tsx"), path);

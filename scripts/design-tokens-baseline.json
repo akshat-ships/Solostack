@@ -1,7 +1,7 @@
 {
   "src/app/(admin)/admin/subscriptions/page.tsx": 3,
   "src/app/(admin)/admin/support/page.tsx": 8,
-  "src/app/(dashboard)/help/page.tsx": 4,
+  "src/app/(account)/help/page.tsx": 4,
   "src/app/(marketing)/changelog/page.tsx": 8,
   "src/app/(marketing)/contact/page.tsx": 1,
   "src/app/(marketing)/docs/page.tsx": 6,

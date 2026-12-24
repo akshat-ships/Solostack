@@ -36,7 +36,8 @@ function describePage(page?: string): string | null {
   const path = page.toLowerCase();
   const match = [
     ["/pulse", "Pulse analytics"],
-    ["/collections", "Collections"],
+    ["/collectant/invoices", "Collectant, invoices you sent"],
+    ["/collectant", "Collectant"],
     ["/invoices", "Invoices"],
     ["/contracts", "Contracts"],
     ["/proposals", "Proposals"],

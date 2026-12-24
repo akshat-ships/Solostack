@@ -132,12 +132,12 @@ export const KNOWLEDGE_ARTICLES: KnowledgeArticle[] = [
   },
   {
     id: "collections",
-    title: "Collections and bank statement import",
-    url: "/dashboard/collections",
+    title: "Invoices you sent and bank statement matching",
+    url: "/dashboard/collectant/invoices",
     section: "product",
     keywords: ["collections", "ageing", "aging", "bank statement", "reconcile", "who owes", "chase", "receivables"],
     body:
-      "Collections shows everything you're owed by age, who to chase today, cash likely to arrive this week and month (an estimate from each client's payment habits), and who owes most. Match bank statement lets you upload a CSV from your bank; credits are matched to open invoices by UTR, invoice number, amount and client name, you review the matches, and payments are recorded with TDS worked out and receipts issued. Re-importing the same statement never double-counts.",
+      "Collectant’s Invoices you sent page shows everything you're owed by age, who to chase today, cash likely to arrive this week and month (an estimate from each client's payment habits), and who owes most. Match bank statement lets you upload a CSV from your bank; credits are matched to open invoices by UTR, invoice number, amount and client name, you review the matches, and payments are recorded with TDS worked out and receipts issued. Re-importing the same statement never double-counts.",
   },
   {
     id: "payment-reports",
@@ -182,7 +182,7 @@ export const KNOWLEDGE_ARTICLES: KnowledgeArticle[] = [
     section: "product",
     keywords: ["accountant", "ca access", "chartered accountant", "invite ca", "read only"],
     body:
-      "Invite your CA with the Accountant role. They can see invoices, payments, credit notes, the TDS register, Compliance and Collections, and download exports, but cannot create, edit or send anything, and cannot see contracts, proposals, messages or portals.",
+      "Invite your CA with the Accountant role. They can see invoices, payments, credit notes, the TDS register, Compliance and Invoices you sent, and download exports, but cannot create, edit or send anything, and cannot see contracts, proposals, messages or portals.",
   },
   {
     id: "support",

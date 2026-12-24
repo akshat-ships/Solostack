@@ -150,9 +150,9 @@ export function Workspace({
             </p>
             <a
               className="inline-flex min-h-11 items-center gap-2 font-medium text-info-strong"
-              href="/dashboard/collections"
+              href="/dashboard/collectant/invoices"
             >
-              Check Collections <ArrowRight className="size-4" />
+              Check invoices you sent <ArrowRight className="size-4" />
             </a>
           </div>
         )}

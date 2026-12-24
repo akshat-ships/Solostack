@@ -22,14 +22,13 @@ export const parts: {
     name: "Money",
     title: "Get paid for work you’ve done",
     when: "Start here if someone owes you.",
-    lead: "Four products that bill it, chase it and know when it lands.",
+    lead: "Three products that bill it, chase it and know when it lands.",
     flow: [
       ["Send it", "invoices"],
-      ["Spot it’s late", "collections"],
-      ["Find out why", "collectant"],
+      ["Find out why it’s late", "collectant"],
       ["Keep the records", "compliance"],
     ],
-    tip: "Someone owes you now? Go straight to Collectant. You don’t need the other three.",
+    tip: "Someone owes you now? Go straight to Collectant. You don’t need the other two.",
     cta: "Start with one unpaid job",
     start: "collectant",
     pose: "collectant-work",
@@ -156,15 +155,6 @@ export const items: Record<Exclude<Slug, Agent>, Item> = {
       ["Aster House", "₹35,000", "Part paid"],
       ["Mint & Co", "₹18,000", "Paid"],
       ["Cedar Audio", "₹64,000", "Draft"],
-    ],
-  },
-  collections: {
-    title: "See what’s late before it’s a problem",
-    who: "For people with more than a few invoices out.",
-    rows: [
-      ["Up to a week", "₹36,800", "2 clients"],
-      ["One to two weeks", "₹65,000", "2 clients"],
-      ["Over two weeks", "₹5,000", "1 client"],
     ],
   },
   compliance: {

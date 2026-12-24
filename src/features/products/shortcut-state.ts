@@ -1,4 +1,4 @@
-import { products, lookup, type Slug } from "./catalog";
+import { currentSlugs, products, lookup, type Slug } from "./catalog";
 
 export type Shortcuts = Slug[] | null;
 export type ShortcutSnapshot = { ids: Shortcuts; revision: number };
@@ -23,6 +23,7 @@ export function parseSnapshot(
   row: { product_ids: unknown; revision: unknown } | null,
 ): ShortcutSnapshot | null {
   if (!row) return { ids: null, revision: 0 };
-  if (!isSelection(row.product_ids) || !validRevision(row.revision) || !row.revision) return null;
-  return { ids: row.product_ids, revision: row.revision };
+  const ids = Array.isArray(row.product_ids) ? currentSlugs(row.product_ids) : row.product_ids;
+  if (!isSelection(ids) || !validRevision(row.revision) || !row.revision) return null;
+  return { ids, revision: row.revision };
 }

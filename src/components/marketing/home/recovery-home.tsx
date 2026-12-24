@@ -6,7 +6,7 @@ import { LiveCrew } from "@/features/crew/live-crew";
 import { productEntry } from "@/features/products/destination";
 import { categoryInk, ProductGlyph } from "@/features/products/mark";
 import { agents, inPart, parts, type Agent } from "@/features/products/site-copy";
-import { lookup } from "@/features/products/catalog";
+import { lookup, products } from "@/features/products/catalog";
 import { RuledSection, siteHeading } from "../site";
 import { PaymentSteps } from "./payment-steps";
 
@@ -29,7 +29,7 @@ export const recoveryQuestions = [
   },
   {
     q: "Can I use Collectant with my existing invoicing tool?",
-    a: "Yes. Track externally billed work individually or import multiple balances. For invoices issued in Stackivo, open Collections so the same amount is counted only once.",
+    a: "Yes. Track externally billed work individually or import multiple balances. For invoices issued in Stackivo, open Invoices you sent in Collectant so the same amount is counted only once.",
   },
   {
     q: "Do I need to buy a whole bundle?",
@@ -58,7 +58,7 @@ export function RecoveryHome({ signedIn }: { signedIn: boolean }) {
         <div>
           <h2 className={siteHeading}>Start with the problem you have today</h2>
           <p className="mt-2.5 max-w-[620px] text-muted-foreground">
-            Twenty small products in four parts. Take one and use it alone. Add the next when the work
+            {products.length} small products in four parts. Take one and use it alone. Add the next when the work
             asks for it.
           </p>
         </div>

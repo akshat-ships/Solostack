@@ -30,7 +30,7 @@ export interface SettingsNavGroup {
 
 /**
  * The grouped navigation rail for the Settings module.
- * Each `href` maps 1:1 to a route under `src/app/(dashboard)/dashboard/settings/*`.
+ * Each `href` maps 1:1 to a route under `src/app/(account)/dashboard/settings/*`.
  */
 const SETTINGS_NAV_GROUPS_WITH_BILLING: SettingsNavGroup[] = [
   {

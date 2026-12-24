@@ -295,7 +295,7 @@ test("invoice overlap changes the proposed follow-up without silently removing t
 
 test("an invoice lookup problem does not invent a contact objection in the private record", () => {
   const d = get("winter");
-  assert.equal(workQueue([d], on, [], false, new Set(), true)[0].title, "Check Collections");
+  assert.equal(workQueue([d], on, [], false, new Set(), true)[0].title, "Check invoices you sent");
   assert.match(caseBrief(d, on, true), /Review contact restrictions/);
   assert.doesNotMatch(caseBrief(d, on, true), /contact objection/);
 });

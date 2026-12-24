@@ -256,7 +256,7 @@ export async function recordStatementPaymentsAction(payload: unknown): Promise<R
       message: `${formatCurrencyAmount(total, "INR")} in total${invoicesPaid ? ` · ${invoicesPaid} invoice${invoicesPaid === 1 ? "" : "s"} now paid` : ""}.`,
     } as never);
   }
-  revalidatePath("/dashboard/collections");
+  revalidatePath("/dashboard/collectant/invoices");
   revalidatePath("/dashboard/invoices");
   return { ok: true, recorded: recordedCount, invoicesPaid, total: Math.round(total * 100) / 100, problems };
 }

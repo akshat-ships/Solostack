@@ -37,7 +37,7 @@ export function CollectionStart({ readOnly, hasHistory }: { readOnly: boolean; h
             <ProductMark product={invoices} small />
             <h3 className="font-display text-lg font-semibold">I need to bill a client</h3>
             <p className="mb-2 flex-1 text-sm leading-6 text-muted-foreground">
-              Prepare an invoice with a due date. Collections tracks the balance once you send it.
+              Prepare an invoice with a due date. Collectant watches the balance once you send it.
             </p>
             <Button asChild variant="outline" className="min-h-11">
               <Link href={invoices.href + "/new"}>

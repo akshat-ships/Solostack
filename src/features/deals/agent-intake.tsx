@@ -112,7 +112,6 @@ export function AgentIntake({
       </div>
       <section
         ref={area}
-        onInput={sync}
         onChange={sync}
         onClick={sync}
         className="min-w-0 rounded-2xl border bg-card p-4 sm:p-6"

@@ -12,8 +12,8 @@ import {
   useIsStandalone,
 } from "./hooks";
 
-/** Only authenticated product surfaces may interrupt users with installation. */
-const SHOW_ON_PREFIXES = ["/dashboard", "/onboarding", "/admin"];
+/** Only signed-in product pages may offer installation. During setup it covered the form. */
+const SHOW_ON_PREFIXES = ["/dashboard", "/admin"];
 
 function shouldHide(pathname: string | null): boolean {
   if (!pathname) return true;

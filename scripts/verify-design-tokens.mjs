@@ -52,7 +52,7 @@ const EXEMPT = new Map([
   // The single home for literal brand values.
   ["src/config/brand-colors.ts", "the brand colour constants themselves"],
   // Colour picker swatch data, and PDF/email themes which cannot use CSS vars.
-  ["src/app/(dashboard)/dashboard/settings/branding/page.tsx", "colour picker swatch data"],
+  ["src/app/(account)/dashboard/settings/branding/page.tsx", "colour picker swatch data"],
   ["src/features/documents/pdf/theme.ts", "PDF renderer, no CSS variables"],
   // WebGL paint and light, which cannot use CSS vars. Copied from the still art.
   ["src/features/crew/live/build.ts", "3D character paint"],

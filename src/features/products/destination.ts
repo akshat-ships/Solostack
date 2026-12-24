@@ -13,7 +13,7 @@ export const setupActions = [
   "/dashboard/invoices/recurring",
   "/dashboard/invoices/recurring/new",
   "/dashboard/invoices/tds",
-  "/dashboard/collections/import",
+  "/dashboard/collectant/bank",
   "/dashboard/compliance/barter",
   "/dashboard/organizations/new",
 ] as const;
@@ -111,6 +111,6 @@ export function marketingTarget(pathname: string) {
     return "/dashboard/" + productPages[pathname as keyof typeof productPages];
   }
   if (pathname === "/products" || pathname === "/tools") return "/dashboard/products";
-  if (pathname === "/" || pathname === "/demo") return "/dashboard/collectant";
+  if (pathname === "/demo") return "/dashboard/collectant";
   return products.find((p) => "/products/" + p.slug === pathname)?.href;
 }

@@ -50,7 +50,8 @@ test("setup only redirects to known products and preserves other auth paths outs
 test("header links follow all public products without guessing an unknown route", () => {
   for (const product of products)
     assert.equal(marketingTarget("/products/" + product.slug), product.href);
-  assert.equal(marketingTarget("/"), "/dashboard/collectant");
+  // The homepage sells every product, so a plain sign-up is asked what would help first.
+  assert.equal(marketingTarget("/"), undefined);
   assert.equal(marketingTarget("/demo"), "/dashboard/collectant");
   assert.equal(marketingTarget("/tools"), "/dashboard/products");
   assert.equal(marketingTarget("/products"), "/dashboard/products");

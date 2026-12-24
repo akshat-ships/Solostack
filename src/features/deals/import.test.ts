@@ -27,7 +27,7 @@ test("ambiguous imports cannot create duplicate deals, invoice matches or silent
   const repeated = sampleSheet + "\n kite   media ,CAPTIONS,2000,Work,,Chat";
   const preview = stageSheet(repeated, [], [" hs-18 "]);
   assert.equal(preview.rows.filter((r) => r.change).length, 0);
-  assert.match(preview.rows[0].issue!, /Collections/);
+  assert.match(preview.rows[0].issue!, /Invoices you sent/);
   assert.match(preview.rows[1].issue!, /Repeated/);
   assert.match(
     stageSheet(sampleSheet, [{ name: "captions", payer: "Kite Media" }]).rows[1].issue!,

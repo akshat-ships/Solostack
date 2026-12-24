@@ -65,8 +65,10 @@ export function QuickSetupForm({
   // GST answers change which fields exist, so read again once they have.
   React.useEffect(preview, [preview]);
 
+  // Not onInput: a dropdown fires that before its own change, and a render in
+  // between puts the old choice back.
   return (
-    <form ref={form} action={formAction} onInput={preview} className="space-y-6">
+    <form ref={form} action={formAction} onChange={preview} className="space-y-6">
       {target && <input type="hidden" name="next" value={target.href} />}
       <AuthFormError message={state && !state.ok ? state.error : null} />
 

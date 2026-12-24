@@ -103,7 +103,7 @@ export function stageSheet(
       continue;
     }
     if (invoices.has(payerKey(row.name))) {
-      row.issue = "Matches a Stackivo invoice. Check Collections.";
+      row.issue = "Matches a Stackivo invoice. Check Invoices you sent.";
       continue;
     }
     const due = calendarDate(cell("due"));

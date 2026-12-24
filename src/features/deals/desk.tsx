@@ -219,7 +219,7 @@ export function DealDesk({
           : null;
     if (trackedName && invoiceKeys.has(payerKey(trackedName))) {
       throw Error(
-        "This reference matches an open Stackivo invoice. Use Collections for that invoice or give this separate project a distinct reference.",
+        "This reference matches an open Stackivo invoice. Use Invoices you sent for that invoice or give this separate project a distinct reference.",
       );
     }
     if (
@@ -422,7 +422,7 @@ export function DealDesk({
               incomplete
                 ? "Some entries are missing. Keep outreach on hold until the history is complete."
                 : invoices === null
-                  ? "Check Collections before contacting this payer."
+                  ? "Check Invoices you sent before contacting this payer."
                   : connectionHold(current, clients)
             }
             context={payerContext(records, current)}
@@ -486,7 +486,7 @@ export function DealDesk({
                 ) : (
                   <p className={panel}>Track a payment to see recovery outcomes.</p>
                 ))}
-              {invoices !== undefined && <NativePanel invoices={invoices} records={records} />}
+              {(invoices === null || !!invoices?.references.length) && <NativePanel invoices={invoices ?? null} records={records} />}
             </>
           ) : (
             <>

@@ -285,7 +285,7 @@ export const stages = [
   ["Agree the terms", "contracts", ["Podcast editing agreement", "Reels and usage"], "Signed"],
   ["Welcome them", "welcome", ["Working with Riya"], "Aster House"],
   ["Send the bill", "invoices", ["RS-038", "RS-037"], "Sent"],
-  ["Get it paid", "collections", [], "Late"],
+  ["Get it paid", "collectant", [], "Late"],
 ].map(([title, slug, items, note]) => ({
   title: title as string,
   slug: slug as "invoices",

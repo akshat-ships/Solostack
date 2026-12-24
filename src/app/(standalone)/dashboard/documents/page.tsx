@@ -77,7 +77,7 @@ export default async function DocumentsPage() {
     },
     {
       title: "Get it paid",
-      slug: "collections",
+      slug: "collectant",
       items: invoices
         .filter((i) => isLate(i, today))
         .slice(0, PER_STAGE)

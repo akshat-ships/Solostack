@@ -10,17 +10,17 @@ export function NativePanel({ invoices, records }: { invoices: InvoiceList; reco
       className="rounded-lg border bg-card px-4 py-3 sm:px-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <h2 className="font-semibold">Stackivo invoices</h2>
+        <h2 className="font-semibold">Invoices you sent</h2>
         <a
           className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-info-strong"
-          href="/dashboard/collections"
+          href="/dashboard/collectant/invoices"
         >
-          Open Collections <ArrowRight className="size-4" />
+          See them all <ArrowRight className="size-4" />
         </a>
       </div>
       <p className="mb-2 text-sm text-muted-foreground">
         {!invoices
-          ? "Invoice preview unavailable. Check Collections before recording an external balance."
+          ? "Invoice preview unavailable. Check your invoices before recording an external balance."
           : invoices.preview.length
             ? "Up to five open INR invoices, earliest due first. Excluded from external totals."
             : "No outstanding INR invoices in this preview."}

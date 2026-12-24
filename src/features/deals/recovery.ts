@@ -45,7 +45,7 @@ export function workQueue(
       )
         state.title = "Check matching invoice";
       if (invoiceUnavailable && (task?.kind === "proposal" || task?.action === "verify_contact"))
-        state.title = "Check Collections";
+        state.title = "Check invoices you sent";
       const queue: QueueFilter = !task
         ? "Terms"
         : task.kind === "closed"

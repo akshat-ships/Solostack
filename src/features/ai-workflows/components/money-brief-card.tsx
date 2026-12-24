@@ -68,8 +68,8 @@ export function MoneyBriefCard({
           <p className={cn("mt-1 font-semibold", compact ? "text-sm" : "text-base")}>{brief.headline}</p>
         </div>
         {!compact ? (
-          <Link href="/dashboard/collections" className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-            Collections <ArrowRight className="h-3 w-3" />
+          <Link href="/dashboard/collectant/invoices" className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+            Invoices you sent <ArrowRight className="h-3 w-3" />
           </Link>
         ) : null}
       </div>

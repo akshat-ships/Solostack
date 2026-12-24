@@ -141,6 +141,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Collections became part of Collectant. Its older test pages stay put.
+      ...[
+        ["/dashboard/collections", "/dashboard/collectant/invoices"],
+        ["/dashboard/collections/import", "/dashboard/collectant/bank"],
+        ["/products/collections", "/products/collectant"],
+      ].map(([source, destination]) => ({ source, destination, permanent: false })),
       {
         source: "/features/payments",
         destination: "/products/collectant",

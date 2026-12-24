@@ -5,7 +5,7 @@ import test from "node:test";
 
 const ROOT = process.cwd();
 const PROFILE_PAGE = readFileSync(
-  path.join(ROOT, "src/app/(dashboard)/dashboard/settings/profile/page.tsx"),
+  path.join(ROOT, "src/app/(account)/dashboard/settings/profile/page.tsx"),
   "utf8",
 );
 const PROFILE_ACTIONS = readFileSync(

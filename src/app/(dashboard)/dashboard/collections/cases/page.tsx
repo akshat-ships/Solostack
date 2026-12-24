@@ -246,6 +246,6 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
     {current && <Button asChild size="lg" variant="outline">
       <Link href={path + "?add=1&from=" + encodeURIComponent(caseId)}>Add invoice for this payer</Link>
     </Button>}
-    <Button asChild size="lg" variant="outline"><Link href="/dashboard/collections">Back to collections</Link></Button>
+    <Button asChild size="lg" variant="outline"><Link href="/dashboard/collectant">Back to Collectant</Link></Button>
   </div>;
 }

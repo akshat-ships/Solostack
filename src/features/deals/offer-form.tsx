@@ -224,7 +224,7 @@ export function TermsForm({
       {!track && <Source title={base ? "Revised document or message" : "Offer source"} />}
       {track && (
         <p className={muted}>
-          Enter the balance after any payments. For invoices issued in Stackivo, use Collections.
+          Enter the balance after any payments. For invoices issued in Stackivo, use Invoices you sent.
         </p>
       )}
     </Form>

@@ -117,7 +117,7 @@ export function StatementImport() {
           )}
           <div className="flex gap-2">
             <Button asChild>
-              <Link href="/dashboard/collections">Back to collections</Link>
+              <Link href="/dashboard/collectant/invoices">Back to your invoices</Link>
             </Button>
             <Button variant="outline" onClick={() => window.location.reload()}>
               Import another
