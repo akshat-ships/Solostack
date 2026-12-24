@@ -181,7 +181,7 @@ export function SignupForm({ oauthError, next }: { oauthError?: string | null; n
 const collected = [
   ["Your name and email", "To log you in and write to you about your account"],
   ["Your business and tax details", "To put on your invoices. Asked later, only if you bill here"],
-  ["Your clients, invoices and agreements", "To run the products you use"],
+  ["Your clients, invoices and agreements", "To run the apps you use"],
   ["Device and login records", "To keep your account safe and fix problems"],
 ];
 

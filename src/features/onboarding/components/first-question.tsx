@@ -19,7 +19,7 @@ const jobs: [Job, string, string][] = [
   ["collectant", "A client hasn’t paid me", "Collectant works out why and gets it moving"],
   ["negotiator", "I got an offer", "Negotiator helps you see what it’s worth"],
   ["reviewer", "I have terms to check", "Reviewer shows you what changed"],
-  ["ivo", "I want everything in one place", "I’ll help you pick the products you need"],
+  ["ivo", "I want everything in one place", "I’ll help you pick the apps you need"],
 ];
 const agents: Record<
   Agent,
@@ -223,7 +223,7 @@ export function FirstQuestion() {
               <div className="flex flex-wrap gap-2.5">
                 <Button asChild size="lg">
                   <Link href={chosen.length ? setHref(chosen) : "/dashboard/products"}>
-                    See my products <ArrowRight />
+                    See my apps <ArrowRight />
                   </Link>
                 </Button>
                 <Button type="button" size="lg" variant="ghost" onClick={() => pick(null)}>

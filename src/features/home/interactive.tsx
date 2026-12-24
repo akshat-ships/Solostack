@@ -129,7 +129,7 @@ export function YourProducts({
     <section aria-labelledby="home-products" className="rounded-2xl border bg-card p-5 sm:px-6">
       <div className="flex min-h-9 items-center justify-between gap-3">
         <h2 id="home-products" className="font-semibold">
-          Your products
+          Your apps
         </h2>
         <Link
           href="/dashboard/products"
@@ -140,7 +140,7 @@ export function YourProducts({
       </div>
       {!mine.length && (
         <p className="mt-1 text-muted-foreground">
-          Nothing in your menu yet. Add the first product you need.
+          Nothing in your menu yet. Add the first app you need.
         </p>
       )}
       <ul className="mt-2 grid gap-x-8 sm:grid-cols-2 xl:grid-cols-4">

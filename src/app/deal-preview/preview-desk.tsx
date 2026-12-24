@@ -58,7 +58,7 @@ export function PreviewDesk({
   const current =
     links.find((s) => s.id === view)?.title ??
     (catalog
-      ? "Products"
+      ? "Apps"
       : view === "add"
         ? "Add work"
         : view === "import"
@@ -86,7 +86,7 @@ export function PreviewDesk({
       <div className="flex h-[76px] shrink-0 items-center gap-2 border-b border-sidebar-border px-5">
         <button
           onClick={() => go("products")}
-          aria-label="Switch products"
+          aria-label="Switch apps"
           className="flex min-h-11 flex-1 items-center gap-3 text-left"
         >
           <ProductGlyph product={product} className="size-7" />
@@ -159,7 +159,7 @@ export function PreviewDesk({
             aria-current={catalog ? "page" : undefined}
           >
             <LayoutGrid className="size-[18px]" />
-            All products
+            More apps
           </button>
         </section>
       </nav>

@@ -55,7 +55,7 @@ export function MobileBottomNav() {
       {product(second)}
       <Link href="/dashboard/products" className={tab} aria-current={here(slug === "products")}>
         <LayoutGrid className="size-5" />
-        Products
+        Apps
       </Link>
     </nav>
   );

@@ -35,7 +35,7 @@ export function ClientStart({
         Start something for {name}
       </h2>
       <p className="mt-0.5 text-sm text-muted-foreground">
-        Uses the products in your menu, with this client already filled in.
+        Uses the apps in your menu, with this client already filled in.
       </p>
       <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {starts.map(([slug, label, href]) => (

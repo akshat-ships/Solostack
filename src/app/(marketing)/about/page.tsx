@@ -51,7 +51,7 @@ export default function AboutPage() {
             and the hours spent chasing them.
           </p>
           <p>
-            So we started again from that problem. Collectant came first. The other products grew around
+            So we started again from that problem. Collectant came first. The other apps grew around
             it, each small enough to use alone.
           </p>
         </div>

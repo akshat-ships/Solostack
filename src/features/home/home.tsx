@@ -614,7 +614,7 @@ export function FirstDayHome({
               When you need more
             </h2>
             <Link href="/dashboard/products" className={textLink}>
-              Add products
+              More apps
             </Link>
           </div>
           <ProductCards items={ideas} />

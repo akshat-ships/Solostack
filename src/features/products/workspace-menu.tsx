@@ -9,7 +9,7 @@ import { productOf, products, suggestionsFor, lookup, type Slug } from "./catalo
 import { pagesOf } from "./pages";
 import { useBundle } from "./preferences";
 
-const library: NavItem = { title: "Add products", href: "/dashboard/products", icon: LayoutGrid };
+const library: NavItem = { title: "More apps", href: "/dashboard/products", icon: LayoutGrid };
 const home = primaryNav.find((item) => item.href === "/dashboard")!;
 
 export function useBundleScope() {

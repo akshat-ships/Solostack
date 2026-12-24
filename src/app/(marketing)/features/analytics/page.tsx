@@ -46,7 +46,7 @@ const WORKFLOWS = [
 const FAQS = [
   {
     q: "Can I use Pulse during early access?",
-    a: "Yes. Open Pulse from the product catalogue to review your invoice and project data.",
+    a: "Yes. Open Business Pulse from your apps to review your invoice and project data.",
   },
   {
     q: "Can I export data for my own analysis?",

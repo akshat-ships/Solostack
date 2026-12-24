@@ -102,7 +102,7 @@ export function ProductExplorer({
   return (
     <section className="space-y-5">
       <header className="space-y-1.5">
-        <h1 className="page-title">{have.length ? "Your products" : "What do you need first?"}</h1>
+        <h1 className="page-title">{have.length ? "Your apps" : "What do you need first?"}</h1>
         <p className="text-muted-foreground">
           Each one works alone, and passes work to the others when you add them.
         </p>

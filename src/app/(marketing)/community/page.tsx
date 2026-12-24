@@ -16,7 +16,7 @@ const paths = [
     title: "I work on my own",
     who: "Freelancers and creators.",
     points: [
-      "Every product, in one account",
+      "Every app, in one account",
       "Agents that ask before they act",
       "A direct line to the team",
     ],

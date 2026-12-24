@@ -4,7 +4,7 @@ import { ACCOUNTANT_HOME } from "@/features/organizations/accountant-access";
 import { chosenSet, productOf } from "@/features/products/catalog";
 import { MyProducts } from "./my-products";
 
-export const metadata = { title: "My products" };
+export const metadata = { title: "My apps" };
 export default async function ProductHub({
   searchParams,
 }: {

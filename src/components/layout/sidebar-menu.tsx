@@ -78,7 +78,7 @@ function ProductSwitcher({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={product.name + " by Stackivo. Switch product"}
+        aria-label={product.name + " by Stackivo. Switch app"}
         className={cn(
           brand,
           "w-full transition-colors hover:bg-sidebar-hover max-md:w-[calc(100%-2.5rem)] data-[state=open]:bg-sidebar-hover",
@@ -101,7 +101,7 @@ function ProductSwitcher({
         {others.length > 0 && <DropdownMenuSeparator />}
         {others.map((item) => row(item.href, item.title, <ProductGlyph product={item.product!} />))}
         <DropdownMenuSeparator />
-        {row("/dashboard/products", "Add or remove products", <LayoutGrid className="size-5" />)}
+        {row("/dashboard/products", "More apps", <LayoutGrid className="size-5" />)}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -131,7 +131,7 @@ export function SidebarMenu({
     ? [{ label: "Accounts", items: primaryNav.filter((i) => ACCOUNTANT_NAV_HREFS.has(i.href)) }]
     : product
       ? pages
-      : [{ items: [{ ...home, title: "Home" }] }, { label: "Your products", items: mine }];
+      : [{ items: [{ ...home, title: "Home" }] }, { label: "Your apps", items: mine }];
   const among = groups.flatMap((g) => g.items);
   return (
     <>
@@ -161,7 +161,7 @@ export function SidebarMenu({
       </nav>
       {product && !collapsed && visiting && (
         <div className={card}>
-          <p className="pt-1">{visiting.name} isn’t in your products yet.</p>
+          <p className="pt-1">{visiting.name} isn’t in your apps yet.</p>
           <button type="button" disabled={pending} onClick={keep} className={cardAction}>
             <Plus aria-hidden className="size-4" />
             Add {visiting.name}
