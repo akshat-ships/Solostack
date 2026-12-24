@@ -19,6 +19,8 @@ import {
   Source,
   Amount,
 } from "./form";
+import { CoachCard } from "./coach-card";
+import { answerPushback, plan } from "./haggle";
 import { TermsForm } from "./offer-form";
 import { Reply } from "./draft-card";
 import { inline } from "./agent-work";
@@ -33,6 +35,9 @@ export function Negotiator({ offer, canDraft, say }: { offer: Offer; canDraft: b
   >();
   const [mode, setMode] = useState<"fee" | "scope">("scope");
   const [counter, setCounter] = useState("");
+  const [pushback, setPushback] = useState("");
+  const heard = answerPushback(pushback);
+  const route = calc && plan(offer, calc);
   let ask: number | undefined;
   if (counter.trim())
     try {
@@ -215,9 +220,50 @@ export function Negotiator({ offer, canDraft, say }: { offer: Offer; canDraft: b
           </div>
         )}
       </section>
+      {route && canDraft && (
+        <section className={panel}>
+          <div>
+            <h2 className={heading}>Your plan</h2>
+            <p className={muted}>{route.reason}</p>
+          </div>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {[
+              ["Start at", route.open, "Leaves you room to come down"],
+              ["Don’t go below", route.floor, "Private. Never in a message"],
+            ].map(([label, value, why]) => (
+              <div key={label} className="rounded-lg bg-background px-4 py-3">
+                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dd className="figure text-xl">{money(value as number)}</dd>
+                <dd className={muted}>{why}</dd>
+              </div>
+            ))}
+          </dl>
+          <Reply key={route.first} label="Your first message" whatsapp>
+            {route.first}
+          </Reply>
+          <Field title="What did they say back?">
+            <textarea
+              className={input + " min-h-24 py-2"}
+              maxLength={4000}
+              value={pushback}
+              onChange={(e) => setPushback(e.target.value)}
+              placeholder="For example: Our budget is fixed, but there’s more work coming."
+            />
+          </Field>
+          {heard ? (
+            <CoachCard key={heard.id} read={heard} />
+          ) : (
+            pushback.trim() && (
+              <p role="status" className={muted}>
+                I don’t have a ready answer for that one. Keep your number, and ask what they can offer.
+              </p>
+            )
+          )}
+        </section>
+      )}
       {calc && canDraft && (
         <section className={panel}>
-          <h2 className={heading}>Your reply</h2>
+          <h2 className={heading}>Try a different number</h2>
           <div className="flex flex-wrap gap-2" role="group" aria-label="What to ask for">
             {(["scope", "fee"] as const).map((k) => (
               <Button

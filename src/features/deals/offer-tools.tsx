@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { LiveCrew } from "../crew/live-crew";
 import { cn } from "@/lib/utils";
+import { watchedClauses } from "./clauses";
 import { Field, heading, input, muted, panel } from "./form";
 
 const number = (value: string) => {
@@ -124,7 +125,7 @@ export function MyRates() {
   );
 }
 
-// Each line matches a check in terms.ts. Nothing is listed that isn't checked.
+// Each line matches a check in terms.ts or clauses.ts. Nothing is listed that isn't checked.
 const watched = [
   ["Work with no limit", "“Unlimited changes” or “until satisfied”"],
   ["No number of revisions", "The scope doesn’t say how many rounds of changes"],
@@ -146,6 +147,15 @@ export function WatchedTerms() {
             <li key={title} className="py-3">
               <p className="font-semibold">{title}</p>
               <p className={muted}>{line}</p>
+            </li>
+          ))}
+        </ul>
+        <h2 className={heading}>In a full agreement, I also look for</h2>
+        <ul className="divide-y">
+          {watchedClauses.map(([title, why]) => (
+            <li key={title} className="py-3">
+              <p className="font-semibold">{title}</p>
+              <p className={muted}>{why}</p>
             </li>
           ))}
         </ul>

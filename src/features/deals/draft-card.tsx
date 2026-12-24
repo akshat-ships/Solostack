@@ -10,10 +10,13 @@ export function Reply({
   children,
   label = "Draft. Check it before sharing",
   whatsapp = false,
+  long = false,
 }: {
   children: string;
   label?: string;
   whatsapp?: boolean;
+  /** For letters that run past a chat message. */
+  long?: boolean;
 }) {
   const verify = useContext(CopyCheck);
   const field = useId();
@@ -49,8 +52,8 @@ export function Reply({
         id={field}
         className="block w-full rounded-2xl rounded-bl-sm border border-input bg-background px-4 py-3 text-base leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         readOnly={busy}
-        rows={4}
-        maxLength={1200}
+        rows={long ? 12 : 4}
+        maxLength={long ? 12000 : 1200}
         value={text}
         onChange={(e) => {
           setStatus("");
@@ -90,7 +93,13 @@ export function Reply({
           {busy ? "Checking…" : status === "Copied" ? "Copied" : "Copy"}
         </Button>
         {text !== children && (
-          <Button type="button" size="lg" variant="ghost" disabled={busy} onClick={() => setText(children)}>
+          <Button
+            type="button"
+            size="lg"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => setText(children)}
+          >
             Undo my changes
           </Button>
         )}

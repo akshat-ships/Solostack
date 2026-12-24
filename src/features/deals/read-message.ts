@@ -1,5 +1,6 @@
 import { calendarDate, inspectIntake, titles, type Suggestion } from "./intake";
 import { blockers, firstResponses, money } from "./model";
+import { coachReply } from "./coach";
 import { parseMinor } from "../collections/collectant-workflow";
 
 export type Hint = keyof typeof blockers | keyof typeof firstResponses;
@@ -12,7 +13,11 @@ export type Reading = {
 
 const count = "(?:\\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|twelve|a|an)";
 const things =
-  "(?:reels?|videos?|films?|shorts?|posts?|carousels?|captions?|stor(?:y|ies)|episodes?|podcasts?|photos?|images?|logos?|banners?|illustrations?|articles?|blogs?|pages?|websites?|landing pages?|decks?|designs?|cutdowns?|edits?)";
+  "(?:page (?:website|site|deck|brochure)|reels?|videos?|films?|shorts?|posts?|carousels?|captions?|stor(?:y|ies)|episodes?|podcasts?|photos?|images?|logos?|banners?|illustrations?|articles?|blogs?|pages?|websites?|landing pages?|decks?|designs?|cutdowns?|edits?|integrations?)";
+// Most people type "15k" or "budget 40000" with no rupee sign.
+const plainAmounts =
+  /(?<![\d.,$€£\-–])(?:(\d+(?:\.\d{1,2})?)\s*(k\b|lakhs?\b|lacs?\b)|(\d{1,3}(?:,\d{2,3})+)|(?<=\b(?:budget|fee|pay|offer|commercials?|charges?|amount|around|of|is|for|:)\s*(?:around |about |is |of |: ?)?)(\d{4,7}))(?!\s*(?:followers|views|subs|subscribers|likes|reach|impressions|people|words|users|[-–/]|\d))/gi;
+const range = /\d\s*(?:k|lakh)?\s*(?:-|–|to)\s*\d+(?:\.\d+)?\s*(?:k\b|lakhs?\b|lacs?\b)/i;
 const amounts = /(?:₹|\bINR|\bRs\.?)\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(k\b|lakhs?\b|lacs?\b|l\b)?/gi;
 
 // Money described as already sent. "Will be paid" and "hasn't paid" don't count.
@@ -43,7 +48,7 @@ function sender(lines: string[]) {
     if (!match) continue;
     const name = match[1].trim();
     if (
-      /^(me|you|i|fee|usage|payment|terms|work|scope|note|re|fwd|subject|total|due|from|to|date)$/i.test(
+      /^(me|you|i|fee|usage|payment|terms|work|scope|note|re|fwd|subject|total|due|from|to|date|deliverables|commercials?|budget|brief|timeline|exclusivity|hi|hey|hello|thanks)$/i.test(
         name,
       )
     )
@@ -82,7 +87,12 @@ const reasons: [RegExp, Hint, string][] = [
  * ordinary sentences it picks out only what is stated once and plainly, and the
  * person checks every field before anything is saved.
  */
-export function readMessage(text: string, unpaid: boolean): Reading {
+export function readMessage(raw: string, unpaid: boolean): Reading {
+  // A brief typed as one paragraph still has labels inside it.
+  const text = raw.replace(
+    /([.;])[ \t]+(?=(?:deliverables|commercials?|budget|fee|payment|usage|exclusivity|timeline)\b[^.\n]{0,20}(?::|\d))/gi,
+    "$1\n",
+  );
   const labelled = inspectIntake(text, unpaid);
   if (!text.trim() || text.length > 4000 || /[\p{Cf}\uFFFD]/u.test(text))
     return { found: [], warnings: labelled.warnings };
@@ -107,6 +117,15 @@ export function readMessage(text: string, unpaid: boolean): Reading {
       const minor = rupees(digits, unit);
       if (minor) seen.add(minor);
     }
+    if (!seen.size) {
+      if (range.test(text))
+        warnings.push("They gave a range. Type the amount you’re working with below.");
+      else
+        for (const [, short, unit, commas, plain] of text.matchAll(plainAmounts)) {
+          const minor = rupees(short ?? commas ?? plain, unit);
+          if (minor) seen.add(minor);
+        }
+    }
     if (seen.size && unpaid && arrived.test(text))
       // "We paid ₹20,000" is money that came in, not what's left.
       warnings.push("That amount may already be paid. Type what they still owe.");
@@ -122,7 +141,7 @@ export function readMessage(text: string, unpaid: boolean): Reading {
     first(
       text,
       new RegExp(
-        `(?<![\\d,.₹])\\b${count}\\s+(?:(?!(?:for|of|by|to|and|is|in|on)\\s)[\\p{L}-]+\\s+){0,2}?${things}\\b`,
+        `(?<![\\d,.₹])\\b${count}\\s+(?:(?!(?:for|of|by|to|and|is|in|on)\\s)[\\p{L}-]+\\s+){0,2}?${things}\\b(?:\\s*(?:\\+|,|&|and)\\s*${count}\\s+(?:[\\p{L}-]+\\s+)?${things}\\b)*`,
         "iu",
       ),
     ),
@@ -135,7 +154,18 @@ export function readMessage(text: string, unpaid: boolean): Reading {
     const day = due && calendarDate(due[1].replace(",", ""));
     if (day) add("due", day);
     const reason = reasons.find(([pattern]) => pattern.test(text));
-    return { found, warnings, hint: reason && { value: reason[1], line: reason[2] } };
+    // "Approved, but we will cut TDS" is about the TDS, not a missing approval.
+    if (reason && coachReply(text)?.id !== "tds") return { found, warnings, hint: { value: reason[1], line: reason[2] } };
+    const heard = coachReply(text);
+    const value = heard?.update?.blocker ?? heard?.update?.action;
+    return {
+      found,
+      warnings,
+      hint:
+        heard && value && (value in blockers || value in firstResponses)
+          ? { value: value as Hint, line: heard.means.replace(/\.$/, "") }
+          : undefined,
+    };
   }
 
   add(

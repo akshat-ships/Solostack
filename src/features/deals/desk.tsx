@@ -32,6 +32,7 @@ import { CollectantBoard } from "./board";
 import { CollectantLimits } from "./limits";
 import { CrewFace } from "../crew/crew";
 import { isOffer, OfferList } from "./offer-list";
+import { AgreementReader } from "./agreement-reader";
 import { MyRates, WatchedTerms } from "./offer-tools";
 import { sections, type DeskMode } from "./sections";
 import { cn } from "@/lib/utils";
@@ -446,15 +447,18 @@ export function DealDesk({
           commit={addBatch}
         />
       ) : id ? (
-        <AgentIntake
-          key={mode + id}
-          mode={mode}
-          startOffer={offers}
-          linked={id === "linked" ? fromClient : clients.find((c) => c.id === repeatFrom?.clientId)}
-          save={submit}
-          payer={repeatFrom?.payer}
-          demo={!save && !repeatFrom}
-        />
+        <>
+          {mode === "reviewer" && <AgreementReader />}
+          <AgentIntake
+            key={mode + id}
+            mode={mode}
+            startOffer={offers}
+            linked={id === "linked" ? fromClient : clients.find((c) => c.id === repeatFrom?.clientId)}
+            save={submit}
+            payer={repeatFrom?.payer}
+            demo={!save && !repeatFrom}
+          />
+        </>
       ) : (
         <>
           {added > 0 && (
@@ -468,6 +472,7 @@ export function DealDesk({
               </Button>
             </div>
           )}
+          {first && mode === "reviewer" && <AgreementReader />}
           {first && <AgentIntake mode={mode} startOffer={offers} save={submit} demo={!save} />}
           {tool ? (
             mode === "negotiator" ? (
@@ -494,7 +499,9 @@ export function DealDesk({
                 ) : (
                   <p className={panel}>Track a payment to see recovery outcomes.</p>
                 ))}
-              {(invoices === null || !!invoices?.references.length) && <NativePanel invoices={invoices ?? null} records={records} />}
+              {(invoices === null || !!invoices?.references.length) && (
+                <NativePanel invoices={invoices ?? null} records={records} />
+              )}
             </>
           ) : (
             <>

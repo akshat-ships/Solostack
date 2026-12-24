@@ -2,6 +2,7 @@
 import { useState } from "react";
 
 import { languages, paymentDraft, tones, type Language, type Tone } from "./drafts";
+import { ChasePlan } from "./chase-plan";
 import { CaseBrief } from "./case-brief";
 import { progress } from "./recovery";
 
@@ -253,6 +254,13 @@ export function Recovery({
           />
         )}
       </section>
+      {!restricted &&
+        c.contact !== "objected" &&
+        !c.pendingClaim &&
+        !c.policy.disputed &&
+        !c.policy.paused &&
+        !c.refusal &&
+        !(c.policy.promise && c.policy.promise.date >= today) && <ChasePlan deal={deal} today={today} />}
       <section className={panel}>
         <h2 className={heading}>How {deal.payer} pays</h2>
         <dl className="divide-y">

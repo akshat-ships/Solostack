@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { readMessage, type Reading } from "./read-message";
+import { coachReply } from "./coach";
+import { CoachCard } from "./coach-card";
 import { keepPaste, readPaste } from "./paste-handoff";
 
 const examples = {
@@ -67,6 +69,7 @@ export function PasteBox({
   const [text, setText] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
   const reading = readMessage(text, unpaid);
+  const heard = unpaid ? coachReply(text) : null;
   const kind = unpaid ? "unpaid" : "offer";
   function change(next: string) {
     setText(next);
@@ -112,7 +115,7 @@ export function PasteBox({
             Filled in below: {reading.found.map((f) => labels[f.key]).join(", ")}. Check each one.
           </p>
         )}
-        {text.trim() && !reading.found.length && !reading.warnings.length && (
+        {text.trim() && !heard && !reading.found.length && !reading.warnings.length && (
           <p className="text-muted-foreground">
             I couldn’t pick anything out of that. Type the details below instead.
           </p>
@@ -123,6 +126,7 @@ export function PasteBox({
           </p>
         ))}
       </div>
+      {heard && <CoachCard key={heard.id} read={heard} />}
     </div>
   );
 }

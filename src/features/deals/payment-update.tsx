@@ -8,6 +8,8 @@ import {
   type ReplySplit,
   type ReviewAction,
 } from "./reply";
+import { coachReply } from "./coach";
+import { CoachCard } from "./coach-card";
 import { recoveryOptions, quickUpdates } from "./plan";
 import { replyPrivacy } from "../collections/reply-privacy";
 import { validatePreviewReply } from "../collections/evidence-preview-policy";
@@ -134,6 +136,9 @@ export function Update({
   }
   const mixed = mixedReplyReview(hints, allowed);
   const hint = hints.length === 1 ? hints[0] : null;
+  const heard = coachReply(excerpt);
+  const held =
+    restricted || c.contact !== "authorized" || c.policy.paused || c.policy.disputed || !!c.refusal;
   if (
     balance === 0 &&
     deal.deduction?.verified &&
@@ -230,7 +235,7 @@ export function Update({
           onEditing(e.currentTarget.open || !!action);
         }}
       >
-        <summary className="cursor-pointer py-3 text-sm font-medium">Check a payer reply</summary>
+        <summary className="cursor-pointer py-3 text-sm font-medium">Did they reply? Paste it here</summary>
         <div className="space-y-3 pb-4">
           <Field title="Paste a short reply">
             <textarea
@@ -331,8 +336,27 @@ export function Update({
             <p role="status">
               {hints.length
                 ? hints.map((h) => h.label).join(" · ")
-                : "No clear match. Choose an update below."}
+                : heard
+                  ? "Check the reading below, then choose what to record."
+                  : "No clear match. Choose an update below."}
             </p>
+          )}
+          {heard && (
+            <CoachCard
+              key={heard.id}
+              read={heard}
+              canReply={!held && !hints.some((h) => h.action === "object")}
+            />
+          )}
+          {heard?.update && !hints.length && allowed.includes(heard.update.action) && (
+            <Button
+              type="button"
+              variant="outline"
+              className={btn}
+              onClick={() => choose(heard.update!.action, heard.update!.blocker)}
+            >
+              Record this
+            </Button>
           )}
           {mixed && (
             <div className="space-y-2">

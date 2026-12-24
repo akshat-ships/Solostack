@@ -18,6 +18,7 @@ import { normalizeQuestions } from "@/features/questionnaires/types";
 import { AI_WORKFLOWS, type AiInterpretation } from "./types";
 import { interpretMessageDetailed } from "./nlu";
 import { loadMemories, runIvoAgent } from "./agent";
+import { answerClientMessage } from "./client-message";
 import {
   isQuestionnaireCreationRequest,
   isProjectFollowupRequest,
@@ -1711,6 +1712,37 @@ export async function processIvoMessageAction(
       !activeDraft &&
       (parsed.data.currentWorkflow ?? "general") === "general"
     ) {
+      const coached = answerClientMessage(parsed.data.message);
+      if (coached) {
+        await supabase
+          .from("ivo_runs")
+          .update({
+            provider: "deterministic",
+            model: null,
+            status: "succeeded",
+            outcome: "client_message",
+            duration_ms: Date.now() - startedAt,
+            finished_at: new Date().toISOString(),
+            metadata: { route: "client_message" },
+          } as never)
+          .eq("id", runId)
+          .eq("user_id", userId);
+        return {
+          ok: true as const,
+          data: {
+            interpretation: {
+              intent: "general",
+              confident: true,
+              fields: {},
+              provider: "local",
+            } satisfies AiInterpretation,
+            decision: { kind: "reply" as const },
+            say: coached,
+            runId,
+            usageConsumed,
+          },
+        };
+      }
       const list = listDecision(parsed.data.message);
       const presentation = list ? LIST_LANE_PRESENTATIONS[list.entityType]?.[list.filter] : undefined;
       if (list && presentation) {

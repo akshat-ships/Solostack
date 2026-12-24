@@ -1,3 +1,4 @@
+import { clausesIn, longWait } from "./clauses";
 import { estimate, money, type Offer } from "./model";
 
 export type Check = { field: "terms" | "scope" | "usage"; label: string; question: string };
@@ -76,6 +77,20 @@ export function reviewChecks(offer: Offer): Check[] {
         question: "Which competitors are covered, and when does the restriction end?",
       });
   }
+  for (const [field, text] of Object.entries({ terms, usage, scope }) as [Check["field"], string][])
+    for (const c of clausesIn(text)) {
+      const known =
+        c.id === "pay-when-paid" && checks.some((k) => k.label === "Payment depends on another party");
+      if (!known && !checks.some((k) => k.label === c.title))
+        checks.push({ field, label: c.title, question: "Could we change this to: “" + c.ask + "”" });
+    }
+  const wait = longWait("Payment terms: " + terms);
+  if (wait)
+    checks.push({
+      field: "terms",
+      label: "You wait " + wait + " days to be paid",
+      question: "Could we make this 30 days from the invoice date?",
+    });
   return checks;
 }
 
