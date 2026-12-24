@@ -8,7 +8,8 @@ import {
   siteHeading,
   siteTitle,
 } from "@/components/marketing/site";
-import { Crew, CrewFace } from "@/features/crew/crew";
+import { CrewFace } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 import { cn } from "@/lib/utils";
 import { lookup, type Product } from "./catalog";
 import { productEntry } from "./destination";
@@ -69,7 +70,7 @@ export function AgentPage({ slug, signedIn }: { slug: Agent; signedIn: boolean }
             </Button>
           </div>
           <div className="flex flex-col items-center">
-            <Crew pose={`${slug}-work`} alt={product.name} className="h-[250px] w-full max-w-[260px]" />
+            <LiveCrew pose={`${slug}-work`} alt={product.name} className="h-[250px] w-full max-w-[260px]" />
             <p className="relative -mt-4 min-w-60 rounded-band bg-card px-6 py-4">
               <span className="text-muted-foreground">{agent.sample[0]}</span>
               <span className="block font-display text-3xl font-extrabold tabular-nums tracking-tight">
@@ -83,7 +84,7 @@ export function AgentPage({ slug, signedIn }: { slug: Agent; signedIn: boolean }
       </div>
       <section className="space-y-7">
         <h2 className={siteHeading}>How a job goes</h2>
-        <ol className="grid gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="scroll-tip grid gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
           {agent.steps.map(([title, text]) => (
             <li key={title} className={cn("border-t-[3px] pt-4", look.rule)}>
               <h3 className="font-display text-xl font-extrabold tracking-tight">{title}</h3>
@@ -162,7 +163,7 @@ export function ItemPage({ product, signedIn }: { product: Product; signedIn: bo
       </div>
       <section className="space-y-5">
         <h2 className={siteHeading}>How it works</h2>
-        <ol className="grid gap-x-8 lg:grid-cols-3">
+        <ol className="scroll-tip grid gap-x-8 lg:grid-cols-3">
           {product.steps.map((step, i) => (
             <li key={step} className="flex gap-3.5 border-t py-4">
               <span className={cn("font-semibold", categoryInk[product.category])}>{i + 1}</span>
@@ -217,12 +218,12 @@ export function PartPage({ part, signedIn }: { part: (typeof parts)[number]; sig
               </Link>
             </Button>
           </div>
-          <Crew pose={part.pose} className="size-[230px]" />
+          <LiveCrew pose={part.pose} className="size-[230px]" />
         </section>
       </div>
       <section className="space-y-5">
         <h2 className={siteHeading}>How they work together</h2>
-        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="scroll-tip grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {part.flow.map(([title, slug], i) => {
             const p = lookup(slug)!;
             return (

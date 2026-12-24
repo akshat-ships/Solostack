@@ -2,6 +2,15 @@
 
 ## 24 December 2026
 
+### Live characters, scroll story and depth
+
+Branch `feat/live-crew-motion`, not live until Akshat approves it.
+
+- The four characters are real 3D now (`src/features/crew/live`), rebuilt from the file their pictures came from. three.js loads after the page, and one renderer serves every character. The still pictures remain the fallback.
+- Website: the payment story plays as the page scrolls, the hero case can be approved or edited, cards lean toward the mouse, and sections rise into view.
+- App: characters react on Home, sign-up, empty screens and the three agents. An agent hops when it finds a detail, coins spin when money is confirmed, and the Collectant total counts to its new value.
+- Rules are in `design-system/MASTER.md`, section 11. No new facts, steps or progress are shown.
+
 ### Fresh start and agents that open on the job
 
 Branch `fix/fresh-start-agents`, not live until Akshat approves it.

@@ -457,6 +457,21 @@ Motion explains relationship and state. It does not decorate idle screens.
 - Respect `prefers-reduced-motion` in CSS and the Motion provider
 - The Flowline may draw once when it becomes visible; it must then stop
 
+### Live characters, scroll and depth (24 December 2026, asked for by Akshat)
+
+- `LiveCrew` draws a character in real 3D. It looks at the pointer and at what the
+  person types, moves between poses, and hops when tapped or when a detail is
+  found. It blinks a few times, then rests. Nothing draws on an idle page
+- The still `Crew` picture shows first and stays for reduced motion, data saver,
+  2G, low-memory devices and browsers without WebGL. Never put meaning in 3D only
+- `scroll-rise` and `scroll-tip` bring website sections in. Website only: working
+  screens never hide data behind scrolling
+- `story-track` holds one section still while its steps play. One per page. The
+  page keeps its normal scrolling, and the step buttons still work
+- `Tilt` leans a card up to 6 degrees toward a mouse. Use it for a hero, or for
+  cards led by a character. Never on forms, tables or client documents
+- `Count` runs a total to its new value after a change, never on page load
+
 ---
 
 ## 11a. The crew

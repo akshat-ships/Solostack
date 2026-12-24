@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Crew, type CrewPose } from "@/features/crew/crew";
+import type { CrewPose } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 import type { OnboardingStep } from "@/lib/supabase/types";
 import { ONBOARDING_STEPS, stepIndex } from "../routes";
 import { SetupHeader } from "./setup-frame";
@@ -55,7 +56,7 @@ export function OnboardingShell({
       <aside className="border-t bg-background p-5 sm:p-10 lg:border-l lg:border-t-0">
         <div className="mx-auto flex max-w-[460px] flex-col gap-6 lg:sticky lg:top-24">
           <div className="flex items-center gap-4">
-            <Crew pose={pose} className="size-24" />
+            <LiveCrew pose={pose} className="size-24" />
             <p className="rounded-2xl border bg-card px-4 py-3">{say}</p>
           </div>
           {aside}

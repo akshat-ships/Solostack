@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { StackivoLogo } from "@/components/brand/stackivo-logo";
-import { Crew } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 
 const places = [
   ["Home", "/"],
@@ -16,7 +16,7 @@ export default function NotFound() {
         <StackivoLogo />
       </Link>
       <main className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center gap-4 py-10 text-center">
-        <Crew pose="ivo-think" className="size-[200px]" />
+        <LiveCrew pose="ivo-think" className="size-[200px]" />
         <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
           I looked everywhere
         </h1>

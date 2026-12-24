@@ -2,12 +2,15 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Crew, type CrewPose } from "@/features/crew/crew";
+import { Count } from "@/components/shared/count";
+import type { CrewPose } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 
 type Stage = "late" | "promise" | "missed" | "waiting" | "part" | "paid";
 type Choice = { label: string; to: Stage; note?: string };
 const again: Choice = { label: "Start again", to: "late" };
 const FEE = 35000;
+const rupees = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 // A made-up case. Each choice shows what really happens to the balance.
 const stages: Record<
@@ -86,14 +89,14 @@ export function SampleCase() {
           <p className="sm:text-right">
             <span className="text-sm text-muted-foreground">Still due</span>
             <span className="block font-display text-3xl font-extrabold tabular-nums tracking-tight">
-              ₹{(FEE - now.received).toLocaleString("en-IN")}
+              <Count value={FEE - now.received} format={rupees} />
             </span>
           </p>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
           <div
-            className="h-full rounded-full bg-success-strong transition-[width] motion-reduce:transition-none"
-            style={{ width: (now.received / FEE) * 100 + "%" }}
+            className="h-full origin-left rounded-full bg-success-strong transition-transform duration-500 ease-out motion-reduce:transition-none"
+            style={{ transform: `scaleX(${now.received / FEE})` }}
           />
         </div>
         <div aria-live="polite" className="min-h-[92px]">
@@ -117,11 +120,11 @@ export function SampleCase() {
         </div>
       </div>
       <div className="flex flex-col gap-4 rounded-band bg-crew-collectant-tint/50 p-7">
-        <Crew pose={now.pose} className="h-[170px] w-full" />
+        <LiveCrew pose={now.pose} className="h-[170px] w-full" />
         <h3 className="font-sans font-semibold tracking-normal">What’s on record</h3>
         <ol className="space-y-2">
           {log.map((line, i) => (
-            <li key={i} className="flex gap-2.5">
+            <li key={i} className="flex gap-2.5 motion-safe:animate-page-enter">
               <Check
                 className="mt-1 size-4 shrink-0 text-crew-collectant-ink"
                 strokeWidth={3}

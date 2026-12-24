@@ -54,6 +54,10 @@ const EXEMPT = new Map([
   // Colour picker swatch data, and PDF/email themes which cannot use CSS vars.
   ["src/app/(dashboard)/dashboard/settings/branding/page.tsx", "colour picker swatch data"],
   ["src/features/documents/pdf/theme.ts", "PDF renderer, no CSS variables"],
+  // WebGL paint and light, which cannot use CSS vars. Copied from the still art.
+  ["src/features/crew/live/build.ts", "3D character paint"],
+  ["src/features/crew/live/poses.ts", "3D character paint"],
+  ["src/features/crew/live/stage.ts", "3D character lighting"],
   ["src/features/email/templates.ts", "email HTML, no CSS variables"],
 ]);
 

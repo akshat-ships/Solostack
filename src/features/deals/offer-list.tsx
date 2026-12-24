@@ -3,7 +3,8 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Crew, CrewFace, type CrewPose } from "../crew/crew";
+import { CrewFace, type CrewPose } from "../crew/crew";
+import { LiveCrew } from "../crew/live-crew";
 import { AgentPanel } from "./agent-panel";
 import { negotiatorWork, reviewerWork } from "./agent-work";
 import { compare, money, type Deal } from "./model";
@@ -246,7 +247,7 @@ export function OfferList({
             mode === "negotiator" ? "bg-crew-negotiator-panel" : "bg-crew-reviewer-panel",
           )}
         >
-          <Crew
+          <LiveCrew
             pose={mode === "negotiator" ? "negotiator-done" : "reviewer-work"}
             className="h-20 w-24"
           />

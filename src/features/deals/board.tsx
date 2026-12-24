@@ -1,5 +1,6 @@
 import type { Ref } from "react";
 import { ArrowRight, CalendarClock, ChevronRight } from "lucide-react";
+import { Count } from "@/components/shared/count";
 import { Button } from "@/components/ui/button";
 import { AgentPanel } from "./agent-panel";
 import { collectantWork } from "./agent-work";
@@ -14,7 +15,7 @@ type Case = CaseBoard["cases"][number];
 type TitleRef = Ref<HTMLHeadingElement>;
 const plural = (n: number, one: string, many: string) => n + " " + (n === 1 ? one : many);
 const cardClass =
-  "group block w-full rounded-2xl border bg-card p-4 text-left transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "card-lift group block w-full rounded-2xl border bg-card p-4 text-left hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function summary({ move, working, waiting }: CaseBoard) {
   const parts = [
@@ -123,7 +124,13 @@ export function CollectantBoard({
       <section className="grid items-center gap-x-10 gap-y-5 rounded-2xl border bg-card p-5 sm:px-7 xl:grid-cols-[1.2fr_1fr]">
         <header className="min-w-0 scroll-mt-24">
           <h1 ref={title} tabIndex={-1} className={h1}>
-            {data.total ? money(data.total) + " to bring home" : "Nothing left to chase"}
+            {data.total ? (
+              <>
+                <Count value={data.total} format={money} step={100} /> to bring home
+              </>
+            ) : (
+              "Nothing left to chase"
+            )}
           </h1>
           <p className="mt-1.5 text-muted-foreground">{summary(board)}</p>
         </header>
@@ -200,7 +207,7 @@ function LaneHead({ name, dot, total }: { name: string; dot: string; total: stri
         <span className={"size-2 rounded-full " + dot} />
         {name}
       </h2>
-      <span className="text-sm tabular-nums text-muted-foreground">{total}</span>
+      <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-muted-foreground">{total}</span>
     </div>
   );
 }

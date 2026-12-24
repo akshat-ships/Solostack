@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Crew } from "../crew/crew";
+import { LiveCrew } from "../crew/live-crew";
 import { cn } from "@/lib/utils";
 import { Field, heading, input, muted, panel } from "./form";
 
@@ -113,7 +113,7 @@ export function MyRates() {
           </dl>
         </section>
         <aside className="flex items-center gap-4 rounded-2xl border bg-crew-negotiator-panel p-4">
-          <Crew pose="negotiator-work" className="h-20 w-24" />
+          <LiveCrew pose="negotiator-work" className="h-20 w-24" />
           <p className="font-medium">
             These numbers stay on this page and clear when you leave. Note your hourly rate and use it
             when you check an offer.
@@ -151,7 +151,7 @@ export function WatchedTerms() {
         </ul>
       </section>
       <aside className="flex items-center gap-4 rounded-2xl border bg-crew-reviewer-panel p-4">
-        <Crew pose="reviewer-work" className="h-20 w-24" />
+        <LiveCrew pose="reviewer-work" className="h-20 w-24" />
         <p className="font-medium">
           I look for these words in the terms you add. I can miss things, so read the original too. I
           don’t give legal advice.

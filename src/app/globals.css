@@ -822,6 +822,60 @@
     transition-duration: 80ms;
   }
 
+  /*
+   * Scroll and depth effects. The browser drives these from the scroll position,
+   * so they need no script, never hide text from a browser without support, and
+   * are skipped for anyone who asked for less motion.
+   */
+  @keyframes scroll-rise {
+    from { opacity: 0; transform: translateY(36px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes scroll-tip {
+    from { opacity: 0; transform: perspective(1000px) translateY(48px) rotateX(14deg) scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+  @supports (animation-timeline: view()) {
+    @media screen and (prefers-reduced-motion: no-preference) {
+      html:not([data-reduced-motion="true"]) .scroll-rise > *,
+      html:not([data-reduced-motion="true"]) .scroll-tip > * {
+        animation: scroll-rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0px entry 180px;
+      }
+      html:not([data-reduced-motion="true"]) .scroll-tip > * {
+        animation-name: scroll-tip;
+        transform-origin: 50% 100%;
+      }
+      /* Neighbours follow each other instead of landing together. */
+      html:not([data-reduced-motion="true"]) .scroll-tip > :nth-child(4n + 2) { animation-range: entry 45px entry 225px; }
+      html:not([data-reduced-motion="true"]) .scroll-tip > :nth-child(4n + 3) { animation-range: entry 90px entry 270px; }
+      html:not([data-reduced-motion="true"]) .scroll-tip > :nth-child(4n + 4) { animation-range: entry 135px entry 315px; }
+    }
+  }
+
+  /* A card that leans toward the pointer. `Tilt` sets the numbers. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    html:not([data-reduced-motion="true"]) .tilt {
+      transform: perspective(900px) rotateX(calc(var(--tilt-y, 0) * -5deg)) rotateY(calc(var(--tilt-x, 0) * 6deg));
+      transform-style: preserve-3d;
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html:not([data-reduced-motion="true"]) .tilt .tilt-near { transform: translateZ(28px); }
+    html:not([data-reduced-motion="true"]) .tilt .tilt-front { transform: translateZ(64px); }
+  }
+
+  /* The payment story holds still while the page scrolls through its steps. */
+  @media (min-width: 1024px) and (min-height: 660px) and (prefers-reduced-motion: no-preference) {
+    html:not([data-reduced-motion="true"]) .story-track { height: 300vh; }
+    html:not([data-reduced-motion="true"]) .story-stage { position: sticky; top: 5.5rem; }
+  }
+
+  /* An answer fades in when its question opens. */
+  details[open] > :not(summary) {
+    animation: row-fade-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   /* ── Native mobile feel ─────────────────────────────────────────────── */
   /* Tactile press feedback on touch devices: buttons, links, role=button and
      anything tagged `.tap-press` dip slightly when tapped, like a native

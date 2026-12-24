@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Check, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tilt } from "@/components/shared/tilt";
 import type { NavPersona } from "@/constants/navigation";
-import { Crew, type CrewPose } from "../crew/crew";
+import type { CrewPose } from "../crew/crew";
+import { LiveCrew } from "../crew/live-crew";
 import { cn } from "@/lib/utils";
 import { lookup, suggestionsFor, type Slug } from "../products/catalog";
 import { ProductMark } from "../products/mark";
@@ -191,7 +193,7 @@ function NeedsYou({
       ) : (
         !missing && (
           <div className="flex flex-wrap items-center gap-5 py-6">
-            <Crew pose="ivo-cheer" className="h-24 w-24" />
+            <LiveCrew pose="ivo-cheer" className="h-24 w-24" />
             <div>
               <p className="text-lg font-semibold">That’s everything for today</p>
               <p className="text-muted-foreground">Anything new will show up here.</p>
@@ -372,19 +374,21 @@ function CrewAtWork({ cases, persona }: { cases: HomeCases; persona: NavPersona 
         {crew.map(({ slug, busy, pose, status, text, link }) => {
           const product = lookup(slug)!;
           const card = (
-            <article key={slug} className="flex gap-4 rounded-2xl border bg-card p-5">
-              <Crew pose={pose} className="h-20 w-[4.5rem]" />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <p className="flex flex-wrap items-baseline justify-between gap-x-2">
-                  <span className="font-semibold">{product.name}</span>
-                  <span className="text-xs text-muted-foreground">{status}</span>
-                </p>
-                <p className="mt-1 flex-1 text-sm text-muted-foreground">{text}</p>
-                <Link href={product.href} className={textLink}>
-                  {link} <ChevronRight className="size-4" />
-                </Link>
-              </div>
-            </article>
+            <Tilt key={slug}>
+              <article className="flex h-full gap-4 rounded-2xl border bg-card p-5">
+                <LiveCrew pose={pose} className="tilt-front h-20 w-[4.5rem]" />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-2">
+                    <span className="font-semibold">{product.name}</span>
+                    <span className="text-xs text-muted-foreground">{status}</span>
+                  </p>
+                  <p className="mt-1 flex-1 text-sm text-muted-foreground">{text}</p>
+                  <Link href={product.href} className={textLink}>
+                    {link} <ChevronRight className="size-4" />
+                  </Link>
+                </div>
+              </article>
+            </Tilt>
           );
           // Open work always shows, even for a product taken out of the menu.
           return busy ? (
@@ -556,7 +560,7 @@ export function FirstDayHome({
         )}
       >
         <div className="flex items-center gap-5 lg:flex-col lg:text-center">
-          <Crew pose={start.pose} className="h-28 w-28 shrink-0 lg:h-44 lg:w-52" />
+          <LiveCrew pose={start.pose} className="h-28 w-28 shrink-0 lg:h-44 lg:w-52" />
           <div>
             <h2 id="home-start" className="font-display text-xl font-bold tracking-tight sm:text-2xl">
               {start.hello}

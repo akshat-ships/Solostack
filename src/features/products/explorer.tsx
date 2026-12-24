@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Crew } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 import { cn } from "@/lib/utils";
 import {
   bundles,
@@ -148,7 +148,7 @@ export function ProductExplorer({
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <aside className="space-y-4 rounded-2xl border bg-card p-5 lg:sticky lg:top-20 lg:order-2">
           <div className="flex items-center gap-3">
-            <Crew pose="ivo-point" className="h-16 w-20" />
+            <LiveCrew pose="ivo-point" className="h-16 w-20" />
             <p className="text-sm font-medium text-pretty">{say}</p>
           </div>
           <WorksTogether chosen={selected} title="How they work together" className="border-t pt-4" />

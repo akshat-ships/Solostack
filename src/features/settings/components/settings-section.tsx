@@ -6,7 +6,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { Crew, type CrewPose } from "@/features/crew/crew";
+import type { CrewPose } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 
 interface SettingsSectionProps {
   title: string;
@@ -186,7 +187,7 @@ export function SettingsPageHeader({
         <h1 className="page-title text-balance">{title}</h1>
         <p className="max-w-lg text-pretty text-muted-foreground">{description}</p>
       </div>
-      <Crew pose={pose} className={cn("hidden h-28 sm:block", pose === "crew" ? "w-52" : "w-32")} />
+      <LiveCrew pose={pose} className={cn("hidden h-28 sm:block", pose === "crew" ? "w-52" : "w-32")} />
     </div>
   );
 }

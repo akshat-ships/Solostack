@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Crew } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 import { QUICK_ACTIONS } from "../assistant-helpers";
 
 const SUPPORT_ENABLED = true;
@@ -30,7 +30,7 @@ export function IvoEmptyState({
   return (
     <div className="motion-safe:animate-page-enter">
       <div className="flex items-center gap-4 pb-6">
-        <Crew pose="ivo-wave" className="h-24 w-24 shrink-0" />
+        <LiveCrew pose="ivo-wave" className="h-24 w-24 shrink-0" />
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight">
             {greeting}

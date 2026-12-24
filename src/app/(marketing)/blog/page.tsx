@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader, SitePage, siteHeading } from "@/components/marketing/site";
-import { Crew, type CrewPose } from "@/features/crew/crew";
+import type { CrewPose } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 import { NewsletterForm } from "@/components/marketing/newsletter-form";
 import { POSTS } from "@/features/blog/posts";
 import type { BlogPost } from "@/features/blog/types";
@@ -49,7 +50,7 @@ export default function BlogIndexPage() {
                 <h2 className={siteHeading}>{featured.title}</h2>
                 <span className="font-semibold text-info-strong group-hover:underline">Read it</span>
               </span>
-              <Crew pose={poses[featured.category]} className="size-[220px]" />
+              <LiveCrew pose={poses[featured.category]} className="size-[220px]" />
             </Link>
           )}
           <ul>

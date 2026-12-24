@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { accountantCanOpen } from "@/features/organizations/accountant-access";
-import { Crew, type CrewPose } from "../crew/crew";
+import type { CrewPose } from "../crew/crew";
+import { LiveCrew } from "../crew/live-crew";
 import { lookup, nextProduct, type Product, type Slug } from "./catalog";
 import { ProductGlyph } from "./mark";
 import { useBundle } from "./preferences";
@@ -221,7 +222,7 @@ export function ProductFrame({
                   : "bg-card",
             )}
           >
-            <Crew pose={tip.pose} className="h-20 w-24" />
+            <LiveCrew pose={tip.pose} className="h-20 w-24" />
             <div className="space-y-2">
               <p className="font-medium">{tip.line}</p>
               {tip.link && (

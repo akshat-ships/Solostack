@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Crew, CrewFace, type CrewPose } from "@/features/crew/crew";
+import { CrewFace, type CrewPose } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 import { keepPaste, type PasteKind } from "@/features/deals/paste-handoff";
 import { bundles, lookup } from "@/features/products/catalog";
 import { businessSetupTarget, setHref } from "@/features/products/destination";
@@ -90,10 +91,9 @@ export function FirstQuestion() {
           <p className="text-sm font-semibold text-info-strong">{name}</p>
           <p className="mt-0.5 text-pretty font-medium lg:text-lg">{say}</p>
         </div>
-        <Crew
-          key={pose}
+        <LiveCrew
           pose={pose}
-          className="size-24 motion-safe:animate-crew-pop lg:h-auto lg:w-full lg:max-w-[260px]"
+          className="size-24 lg:h-auto lg:w-full lg:max-w-[260px]"
         />
       </aside>
       <div className="flex min-w-0 flex-col lg:pr-8">

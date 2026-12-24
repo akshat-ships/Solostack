@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Crew } from "@/features/crew/crew";
+import { Tilt } from "@/components/shared/tilt";
+import { LiveCrew } from "@/features/crew/live-crew";
 import { productEntry } from "@/features/products/destination";
 import { categoryInk, ProductGlyph } from "@/features/products/mark";
 import { agents, inPart, parts, type Agent } from "@/features/products/site-copy";
@@ -61,28 +62,29 @@ export function RecoveryHome({ signedIn }: { signedIn: boolean }) {
             asks for it.
           </p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="scroll-tip grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {parts.map((part) => (
-            <Link
-              key={part.slug}
-              href={"/products/" + part.slug}
-              data-cta={"home_part_" + part.slug}
-              className="flex flex-col gap-1.5 rounded-tile border p-5 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span className={"text-sm font-semibold " + categoryInk[part.name]}>{part.name}</span>
-              <h3 className="font-sans text-lg font-semibold leading-snug tracking-normal">
-                {part.title}
-              </h3>
-              <span className="text-sm text-muted-foreground">{part.when}</span>
-              <ul className="mt-auto space-y-2 pt-4 text-sm">
-                {inPart(part.name).map((p) => (
-                  <li key={p.slug} className="flex items-center gap-2.5">
-                    <ProductGlyph product={p} />
-                    {p.name}
-                  </li>
-                ))}
-              </ul>
-            </Link>
+            <Tilt key={part.slug}>
+              <Link
+                href={"/products/" + part.slug}
+                data-cta={"home_part_" + part.slug}
+                className="flex h-full flex-col gap-1.5 rounded-tile border bg-card p-5 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className={"text-sm font-semibold " + categoryInk[part.name]}>{part.name}</span>
+                <h3 className="font-sans text-lg font-semibold leading-snug tracking-normal">
+                  {part.title}
+                </h3>
+                <span className="text-sm text-muted-foreground">{part.when}</span>
+                <ul className="mt-auto space-y-2 pt-4 text-sm">
+                  {inPart(part.name).map((p) => (
+                    <li key={p.slug} className="flex items-center gap-2.5">
+                      <ProductGlyph product={p} />
+                      {p.name}
+                    </li>
+                  ))}
+                </ul>
+              </Link>
+            </Tilt>
           ))}
         </div>
       </section>
@@ -91,20 +93,21 @@ export function RecoveryHome({ signedIn }: { signedIn: boolean }) {
       </div>
       <section id="ai" className="order-3 scroll-mt-24 space-y-6">
         <h2 className={siteHeading}>Three agents. You stay in charge.</h2>
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="scroll-tip grid gap-4 lg:grid-cols-3">
           {(Object.keys(agents) as Agent[]).map((slug) => (
-            <Link
-              key={slug}
-              href={"/products/" + slug}
-              data-cta={"home_agent_" + slug}
-              className="flex items-center gap-4 rounded-tile bg-muted p-5 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Crew pose={`${slug}-work`} className="h-[100px] w-[92px]" />
-              <span>
-                <strong className="text-lg font-semibold">{lookup(slug)!.name}</strong>
-                <span className="block text-sm text-muted-foreground">{agents[slug].line}</span>
-              </span>
-            </Link>
+            <Tilt key={slug}>
+              <Link
+                href={"/products/" + slug}
+                data-cta={"home_agent_" + slug}
+                className="flex h-full items-center gap-4 rounded-tile bg-muted p-5 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <LiveCrew pose={`${slug}-work`} className="tilt-front h-[100px] w-[92px]" />
+                <span>
+                  <strong className="text-lg font-semibold">{lookup(slug)!.name}</strong>
+                  <span className="block text-sm text-muted-foreground">{agents[slug].line}</span>
+                </span>
+              </Link>
+            </Tilt>
           ))}
         </div>
       </section>
@@ -137,7 +140,7 @@ export function RecoveryHome({ signedIn }: { signedIn: boolean }) {
             </Link>
           </Button>
         </div>
-        <Crew
+        <LiveCrew
           pose="crew"
           alt="Negotiator, Ivo, Collectant and Reviewer"
           className="h-auto w-full max-w-[440px] flex-[1_1_300px] shrink"

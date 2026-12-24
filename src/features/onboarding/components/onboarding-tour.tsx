@@ -4,7 +4,8 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Crew, type CrewPose } from "@/features/crew/crew";
+import type { CrewPose } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 import { markOnboardingTourDoneAction } from "@/features/onboarding/actions";
 
 /**
@@ -262,10 +263,10 @@ export function OnboardingTour({ done = false }: { done?: boolean }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex gap-3.5">
-          <Crew
+          <LiveCrew
             key={current.pose}
             pose={current.pose}
-            className="size-16 motion-safe:animate-crew-pop"
+            className="size-16 "
           />
           <div className="min-w-0" aria-live="polite">
             <h3 className="font-sans text-lg font-semibold tracking-normal">{current.title}</h3>

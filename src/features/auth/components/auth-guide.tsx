@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { StackivoLogo } from "@/components/brand/stackivo-logo";
-import { Crew, type CrewPose } from "@/features/crew/crew";
+import type { CrewPose } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 
 const lines: Record<string, [CrewPose, string]> = {
   "/signup": ["ivo-wave", "Hi, I’m Ivo. First, the honest bit about your data."],
@@ -21,10 +22,9 @@ export function AuthGuide() {
         <StackivoLogo iconOnly className="lg:hidden" />
         <StackivoLogo className="hidden lg:inline-flex" />
       </Link>
-      <Crew
-        key={pose}
+      <LiveCrew
         pose={pose}
-        className="order-last ml-auto size-16 motion-safe:animate-crew-pop lg:order-none lg:mx-auto lg:h-auto lg:w-full lg:max-w-[300px]"
+        className="order-last ml-auto size-16 lg:order-none lg:mx-auto lg:h-auto lg:w-full lg:max-w-[300px]"
       />
       <p className="max-w-[320px] text-pretty font-display text-base font-bold leading-snug tracking-tight lg:text-2xl">
         {line}

@@ -1,7 +1,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Crew, type CrewPose } from "@/features/crew/crew";
+import type { CrewPose } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 import { cn } from "@/lib/utils";
 
 /** Shared layout for the public website: one 1200px column, open spacing. */
@@ -9,7 +10,7 @@ export function SitePage({ children, className }: { children: React.ReactNode; c
   return (
     <div
       className={cn(
-        "mx-auto flex w-full max-w-[1240px] flex-col gap-16 px-5 pb-6 pt-8 text-base sm:gap-20 sm:pt-12",
+        "scroll-rise mx-auto flex w-full max-w-[1240px] flex-col gap-16 px-5 pb-6 pt-8 text-base sm:gap-20 sm:pt-12",
         className,
       )}
     >
@@ -86,7 +87,7 @@ export function CrewBand({
 }) {
   return (
     <section className="flex flex-wrap items-center gap-x-7 gap-y-5 rounded-band bg-muted p-6 sm:p-9">
-      <Crew pose={pose} className="h-[104px] w-[104px]" />
+      <LiveCrew pose={pose} className="h-[104px] w-[104px]" />
       <div className="min-w-0 flex-[1_1_280px]">
         <h2 className="font-display text-2xl font-bold tracking-tight">{title}</h2>
         <p className="mt-1.5 text-muted-foreground">{text}</p>

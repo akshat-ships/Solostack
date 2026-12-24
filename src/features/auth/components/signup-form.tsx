@@ -7,7 +7,7 @@ import { ExternalLink, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Crew } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 import { TurnstileWidget } from "@/components/security/turnstile-widget";
 import { resendVerificationAction, signupAction, type ActionResult } from "../actions";
 import { AuthFormError, AuthOrSeparator } from "./auth-form-shell";
@@ -242,7 +242,7 @@ function VerifyEmailPanel({ email, next }: { email: string; next?: string }) {
 
   return (
     <div className="flex flex-col items-center gap-5 py-2 text-center">
-      <Crew pose="ivo-paper" className="size-28 motion-safe:animate-crew-pop" />
+      <LiveCrew pose="ivo-paper" className="size-28 " />
 
       {/* Heading */}
       <div className="space-y-1.5">

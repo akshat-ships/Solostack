@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { Crew } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 import { AskIvo, IvoPrompts } from "@/features/home/interactive";
 import { ReplayTourButton } from "@/features/onboarding/components/replay-tour-button";
 import { cn } from "@/lib/utils";
@@ -53,7 +53,7 @@ export function HelpHome({ tickets, form }: { tickets: SupportTicket[] | null; f
           )}
           <ReplayTourButton className="gap-1.5" />
         </div>
-        <Crew pose="ivo-think" className="hidden h-48 w-56 md:block" />
+        <LiveCrew pose="ivo-think" className="hidden h-48 w-56 md:block" />
       </section>
 
       <div className="grid gap-5 md:grid-cols-2">

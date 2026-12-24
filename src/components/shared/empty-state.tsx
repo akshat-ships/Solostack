@@ -2,7 +2,8 @@ import * as React from "react";
 import { type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Crew, type CrewPose } from "@/features/crew/crew";
+import type { CrewPose } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 
 export interface EmptyStateProps {
   icon?: LucideIcon;
@@ -50,7 +51,7 @@ export function EmptyState({
       {compact ? (
         Icon && <Icon aria-hidden className="mb-3 size-6 text-muted-foreground" />
       ) : (
-        <Crew pose={pose} className="mb-4 h-28 w-36" />
+        <LiveCrew pose={pose} className="mb-4 h-28 w-36" />
       )}
       <h3 className="font-display text-xl font-bold tracking-tight">{title}</h3>
       {description ? (

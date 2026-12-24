@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CrewBand, SiteHeader, SitePage, siteHeading } from "@/components/marketing/site";
-import { Crew } from "@/features/crew/crew";
+import { LiveCrew } from "@/features/crew/live-crew";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -36,7 +36,7 @@ export default function AboutPage() {
           title="Good work deserves to be paid for"
           lead="We’re a small team in India building the tools we wished we had: for finding work, agreeing it, doing it and being paid."
         />
-        <Crew
+        <LiveCrew
           pose="crew"
           alt="Negotiator, Ivo, Collectant and Reviewer"
           className="h-auto w-full max-w-[520px] justify-self-center"

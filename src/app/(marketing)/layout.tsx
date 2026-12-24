@@ -64,7 +64,7 @@ export default async function MarketingLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <MarketingHeader authState={authState} />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 overflow-x-clip">{children}</main>
       <MarketingFooter authState={authState} />
       <StickyMobileCta authState={authState} />
       <GlobalCtaTracker />

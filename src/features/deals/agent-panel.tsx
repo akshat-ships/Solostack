@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Check, Pause } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Crew, type CrewPose } from "../crew/crew";
+import type { CrewPose } from "../crew/crew";
+import { LiveCrew } from "../crew/live-crew";
 import type { Step } from "./agent-work";
 import type { DeskMode } from "./sections";
 
@@ -106,11 +107,10 @@ export function AgentPanel({
             : cn("flex items-center gap-3", short ? "max-lg:text-left lg:flex-col" : "flex-col")
         }
       >
-        <Crew
-          key={pose}
+        <LiveCrew
           pose={pose}
+          beat={steps.filter((s) => s.state === "done").length}
           className={cn(
-            "motion-safe:animate-crew-pop",
             wide ? "h-36 w-40 lg:h-48 lg:w-52" : "h-36 w-44 sm:h-40",
             short && "max-lg:h-24 max-lg:w-24 sm:max-lg:h-24",
           )}
