@@ -61,7 +61,7 @@ export const products = [
   ),
   product(
     "invoices",
-    "Invoices",
+    "Billing & GST",
     "Money",
     "Bill clients and keep your tax records ready.",
     [
@@ -75,7 +75,7 @@ export const products = [
   ),
   product(
     "documents",
-    "Documents",
+    "Proposals & Contracts",
     "Agreements",
     "Every document from the first enquiry to the welcome guide.",
     [
@@ -89,7 +89,7 @@ export const products = [
   ),
   product(
     "clients",
-    "Clients",
+    "Client Manager",
     "Client work",
     "Run each client in one place, from the first call to the last file.",
     [
@@ -103,7 +103,7 @@ export const products = [
   ),
   product(
     "pulse",
-    "Pulse",
+    "Business Pulse",
     "Operations",
     "See how your business is really doing.",
     [
@@ -117,7 +117,7 @@ export const products = [
   ),
   product(
     "organizations",
-    "Organizations",
+    "Team Manager",
     "Operations",
     "Bring your team in and decide what each person can do.",
     [
@@ -240,11 +240,12 @@ export function productOf(slug: string): Product | undefined {
 export const currentSlugs = (ids: readonly unknown[]) => [
   ...new Set(ids.map((id) => (typeof id === "string" ? (productOf(id)?.slug ?? id) : id))),
 ];
-export const bundles: { name: string; ids: Slug[] }[] = [
-  { name: "Get paid", ids: ["collectant", "invoices"] },
-  { name: "Creator deals", ids: ["collectant", "negotiator", "reviewer"] },
-  { name: "Client delivery", ids: ["clients", "documents", "invoices", "collectant"] },
-];
+/** The products named in a "set" link. People choose their own, so any mix of real products is fine. */
+export function chosenSet(value: string | undefined): Slug[] | undefined {
+  const ids = value?.replace(/%2c/gi, ",").split(",") ?? [];
+  const known = ids.flatMap((id) => lookup(id)?.slug ?? []);
+  return known.length && known.length === ids.length && new Set(ids).size === ids.length ? known : undefined;
+}
 /**
  * What one product already passes to another. List only handovers the app really
  * does today, because the menu builder and Home repeat these lines to people.
@@ -270,7 +271,7 @@ export const handovers: { from: Slug; to: Slug; line: string }[] = [
 
 /**
  * Up to three products worth adding next: ones that already pass work to or from
- * what someone has, then the rest of a set they've started.
+ * what someone has, then anything else they don't have yet.
  */
 export function suggestionsFor(chosen: readonly Slug[], limit = 3): { slug: Slug; why: string }[] {
   const found = new Map<Slug, string>();
@@ -283,8 +284,7 @@ export function suggestionsFor(chosen: readonly Slug[], limit = 3): { slug: Slug
   }
   for (const { from, to, line } of handovers)
     if (chosen.includes(from) !== chosen.includes(to)) offer(chosen.includes(from) ? to : from, line);
-  for (const { ids } of bundles)
-    if (ids.some((id) => chosen.includes(id))) for (const id of ids) offer(id, lookup(id)!.description);
+  if (chosen.length) for (const p of products) offer(p.slug, p.description);
   return [...found].slice(0, limit).map(([slug, why]) => ({ slug, why }));
 }
 

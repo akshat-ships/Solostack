@@ -1,11 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { requestVerification, withProduct } from "./verification";
-import { bundles } from "../products/catalog";
 import { setHref } from "../products/destination";
 
 test("verification and retry preserve a product bundle once, excluding unknown destinations", () => {
-  const target = setHref(bundles[1]);
+  const target = setHref(["collectant", "negotiator", "reviewer"]);
   for (const path of [
     "/auth/callback",
     "/login?error=missing_code",

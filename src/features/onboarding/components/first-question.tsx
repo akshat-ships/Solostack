@@ -2,12 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CrewFace, type CrewPose } from "@/features/crew/crew";
 import { LiveCrew } from "@/features/crew/live-crew";
 import { keepPaste, type PasteKind } from "@/features/deals/paste-handoff";
-import { bundles, lookup } from "@/features/products/catalog";
+import { lookup, products, type Slug } from "@/features/products/catalog";
+import { ProductMark } from "@/features/products/mark";
 import { businessSetupTarget, setHref } from "@/features/products/destination";
 import { SetupHeader } from "./setup-frame";
 
@@ -58,7 +59,7 @@ export function FirstQuestion() {
   const router = useRouter();
   const [job, setJob] = useState<Job | null>(null);
   const [text, setText] = useState("");
-  const [set, setSet] = useState(bundles[1]);
+  const [chosen, setChosen] = useState<Slug[]>([]);
   const title = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   useEffect(() => {
@@ -188,34 +189,40 @@ export function FirstQuestion() {
             <>
               <div>
                 <h1 ref={title} tabIndex={-1} className={heading}>
-                  Pick a starting set
+                  What do you want to use?
                 </h1>
                 <p className="mt-3 text-lg text-muted-foreground">
-                  Every product works alone. You can add or remove any of them later.
+                  Pick as many as you like. You can add or remove any of them later.
                 </p>
               </div>
               <ul className="space-y-2.5">
-                {bundles.map((b) => (
-                  <li key={b.name}>
+                {products.map((p) => (
+                  <li key={p.slug}>
                     <button
                       type="button"
-                      className={choice + " px-5"}
-                      aria-pressed={set === b}
-                      onClick={() => setSet(b)}
+                      className={choice}
+                      aria-pressed={chosen.includes(p.slug)}
+                      onClick={() =>
+                        setChosen((ids) =>
+                          ids.includes(p.slug) ? ids.filter((id) => id !== p.slug) : [...ids, p.slug],
+                        )
+                      }
                     >
-                      <span>
-                        <span className="block text-lg font-semibold">{b.name}</span>
-                        <span className="block text-muted-foreground">
-                          {b.ids.map((id) => lookup(id)!.name).join(", ")}
-                        </span>
+                      <ProductMark product={p} small />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{p.name}</span>
+                        <span className="block text-sm text-muted-foreground">{p.description}</span>
                       </span>
+                      {chosen.includes(p.slug) && (
+                        <Check aria-hidden className="size-5 shrink-0 text-info-strong" />
+                      )}
                     </button>
                   </li>
                 ))}
               </ul>
               <div className="flex flex-wrap gap-2.5">
                 <Button asChild size="lg">
-                  <Link href={setHref(set)}>
+                  <Link href={chosen.length ? setHref(chosen) : "/dashboard/products"}>
                     See my products <ArrowRight />
                   </Link>
                 </Button>

@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
+import { ArrowRight, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LiveCrew } from "@/features/crew/live-crew";
 import { cn } from "@/lib/utils";
-import { bundles, products, lookup, toolsIn, suggestionsFor, type Product, type Slug } from "./catalog";
+import { products, lookup, toolsIn, suggestionsFor, type Product, type Slug } from "./catalog";
 import { ProductMark } from "./mark";
 import { useBundle } from "./preferences";
 import { WorksTogether } from "./together";
@@ -15,7 +15,6 @@ export function ProductExplorer({
   preview,
   openSample,
   initialDetail,
-  preset,
   suggestion,
   usual = preview ? ["collectant"] : [],
 }: {
@@ -23,7 +22,6 @@ export function ProductExplorer({
   /** The menu someone already has before choosing anything. */
   usual?: Slug[];
   initialDetail?: Slug;
-  preset?: string;
   suggestion?: Slug;
   preview?: boolean;
   openSample?: (slug: Slug) => void;
@@ -98,35 +96,6 @@ export function ProductExplorer({
       </li>
     );
   }
-  const sets = (
-    <div className="grid gap-4 sm:grid-cols-3">
-      {bundles.map((b) => {
-        const all = b.ids.every((id) => selected.includes(id));
-        return (
-          <button
-            key={b.name}
-            type="button"
-            disabled={bundle.pending || all}
-            aria-pressed={all}
-            onClick={() => bundle.save([...new Set([...selected, ...b.ids])])}
-            className={cn(
-              "rounded-2xl border bg-card p-4 text-left transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              b.name === preset && "border-primary",
-              all && "bg-info-subtle hover:border-border",
-            )}
-          >
-            <span className="flex items-center justify-between gap-2 font-semibold">
-              {b.name}
-              {all && <Check aria-hidden className="size-4 text-info-strong" />}
-            </span>
-            <span className="mt-1 block text-sm text-muted-foreground">
-              {b.ids.map((id) => lookup(id)!.name).join(", ")}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
   const box = "rounded-2xl border bg-card px-5 pb-2 pt-5";
   const h2 = "font-display text-lg font-bold";
 
@@ -210,21 +179,12 @@ export function ProductExplorer({
               <ul className="mt-2 divide-y">{ideas.map(({ slug, why }) => row(lookup(slug)!, why))}</ul>
             </section>
           )}
-          {!have.length && (
-            <section aria-labelledby="product-sets" className="space-y-3">
-              <h2 id="product-sets" className={h2}>
-                Or start with a small set
-              </h2>
-              {sets}
-            </section>
-          )}
           <details className="group rounded-2xl border bg-card" open={!!initialDetail || undefined}>
             <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
               Looking for something else? See all {products.length}
               <ChevronDown aria-hidden className="size-5 transition-transform group-open:rotate-180" />
             </summary>
             <div className="space-y-6 border-t p-5">
-              {have.length > 0 && sets}
               <ul className="divide-y">{products.map((p) => row(p))}</ul>
             </div>
           </details>

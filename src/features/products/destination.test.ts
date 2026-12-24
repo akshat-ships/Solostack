@@ -13,14 +13,16 @@ import {
   setHref,
   setupActions,
 } from "./destination";
-import { products, tools, bundles } from "./catalog";
+import { products, tools, type Slug } from "./catalog";
+
+const sets: Slug[][] = [["collectant"], ["collectant", "negotiator", "reviewer"], ["pulse", "clients"]];
 
 test("new and returning users can reach each workspace, suggested product and set without business setup", () => {
   for (const target of [
     ...products.map((p) => p.href),
     ...tools.map((t) => t.href),
     ...products.map((p) => "/dashboard/products?product=" + p.slug),
-    ...bundles.map(setHref),
+    ...sets.map(setHref),
     "/dashboard/products",
   ]) {
     const signup = new URL(productEntry(target, false), "https://example.invalid");
@@ -88,7 +90,7 @@ test("business actions resume at the selected task and compliance checks can req
 });
 
 test("a private preset link keeps its product selection with URL-encoded commas", () => {
-  for (const preset of bundles) {
+  for (const preset of sets) {
     const path = setHref(preset);
     assert.equal(afterAuth(path.replaceAll(",", "%2C")), path);
     assert.equal(standaloneTarget(path + "&other=true"), undefined);

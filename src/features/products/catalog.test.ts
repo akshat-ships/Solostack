@@ -11,7 +11,7 @@ import {
   toolsIn,
   entry,
   productOf,
-  bundles,
+  chosenSet,
   lookup,
   savedProducts,
   handovers,
@@ -32,7 +32,6 @@ test("every catalog entry has a distinct mark, a working workspace route and a r
     assert.notEqual(product.next, product.slug);
     assert.ok(product.steps.every((s) => s.length > 0));
   }
-  for (const bundle of bundles) assert.ok(bundle.ids.every((id) => lookup(id)));
 });
 
 test("personal shortcuts ignore corrupt, unknown, duplicated and non-product values", () => {
@@ -141,11 +140,11 @@ test("accountant navigation cannot reach private products through a reused layou
 });
 
 test("a bundle leads around itself before suggesting a product someone doesn't have", () => {
-  for (const { ids } of bundles)
+  for (const ids of [["collectant", "invoices"], ["collectant", "negotiator", "reviewer"]] as const)
     for (const id of ids) {
       const next = nextProduct(lookup(id)!, ids);
       assert.ok(next.product.slug !== id);
-      assert.equal(next.added, ids.includes(next.product.slug));
+      assert.equal(next.added, (ids as readonly string[]).includes(next.product.slug));
     }
   // Organizations leads to clients, then documents.
   assert.equal(
@@ -162,7 +161,7 @@ test("a bundle leads around itself before suggesting a product someone doesn't h
 
 test("every bundle's products hand something to each other", () => {
   assert.equal(new Set(handovers.map((h) => h.from + h.to)).size, handovers.length);
-  for (const bundle of bundles) assert.ok(handoversFor(bundle.ids).length > 0, bundle.name);
+  assert.ok(handoversFor(["collectant", "negotiator", "reviewer"]).length > 0);
   assert.deepEqual(handoversFor(["invoices"]), []);
 });
 
@@ -178,4 +177,11 @@ test("suggestions fit what someone has, never repeat it, and stay short", () => 
   }
   assert.deepEqual(suggestionsFor([]), []);
   assert.deepEqual(suggestionsFor(products.map((p) => p.slug)), []);
+});
+
+test("a set link keeps any mix of real products and nothing else", () => {
+  assert.deepEqual(chosenSet("pulse,collectant"), ["pulse", "collectant"]);
+  assert.deepEqual(chosenSet("pulse%2Ccollectant"), ["pulse", "collectant"]);
+  for (const bad of [undefined, "", "bogus", "collectant,bogus", "collectant,collectant", "/admin"])
+    assert.equal(chosenSet(bad), undefined);
 });

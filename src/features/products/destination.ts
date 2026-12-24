@@ -1,9 +1,10 @@
-import { bundles, products, tools, type Slug, type Tool } from "./catalog";
+import { chosenSet, products, tools, type Slug, type Tool } from "./catalog";
 
 // Tools inside a product keep their own address, so old links still land on them.
 const places = [...products, ...tools];
 
-export const setHref = (set: (typeof bundles)[number]) => "/dashboard/products?set=" + set.ids.join(",");
+const setPath = "/dashboard/products?set=";
+export const setHref = (ids: readonly Slug[]) => setPath + ids.join(",");
 
 // Only known destinations survive setup. A client link contains an opaque id.
 // The target page checks access again in the current organization.
@@ -47,8 +48,8 @@ export function productChoice(value: unknown) {
   if (value === "/dashboard/products") return { name: "My products", href: value };
   const suggestion = places.find((p) => value === "/dashboard/products?product=" + p.slug);
   if (suggestion) return { name: suggestion.name + " bundle", href: value };
-  const bundle = bundles.find((b) => value.replace(/%2c/gi, ",") === setHref(b));
-  if (bundle) return { name: bundle.name, href: setHref(bundle) };
+  const chosen = value.startsWith(setPath) ? chosenSet(value.slice(setPath.length)) : undefined;
+  if (chosen) return { name: "Your products", href: setHref(chosen) };
 }
 
 // Every product has a membership-only entrance. Setup belongs to the
