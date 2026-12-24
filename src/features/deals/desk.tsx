@@ -25,16 +25,28 @@ import {
   type RecordSet,
 } from "./model";
 import { shortDate, input, muted, heading, panel, btn, type Submit } from "./form";
-import { TermsForm } from "./offer-form";
+import { AgentIntake } from "./agent-intake";
 import { Workspace } from "./workspace";
 
 import { CollectantBoard } from "./board";
 import { CollectantLimits } from "./limits";
 import { CrewFace } from "../crew/crew";
-import { OfferList } from "./offer-list";
+import { isOffer, OfferList } from "./offer-list";
 import { MyRates, WatchedTerms } from "./offer-tools";
 import { sections, type DeskMode } from "./sections";
 import { lookup } from "../products/catalog";
+
+const firstCopy: Record<DeskMode, [string, string]> = {
+  collectant: ["Who owes you money?", "Start with one unpaid job. I’ll find out what’s holding it up."],
+  negotiator: [
+    "What did they offer?",
+    "Before you reply, let’s see what the job is really worth to you.",
+  ],
+  reviewer: [
+    "What should I read?",
+    "Start with the terms you have. I’ll keep them to compare with the next version.",
+  ],
+};
 
 type Props = {
   mode?: DeskMode;
@@ -103,6 +115,8 @@ export function DealDesk({
   const outcomes = view === "outcomes";
   const limits = view === "limits";
   const list = offers && !view;
+  // With nothing to show yet, the agent goes straight to taking on the first job.
+  const first = (overview && !records.some((d) => d.recovery)) || (list && !records.some(isOffer));
   const filter: QueueFilter =
     view === "cases"
       ? "All"
@@ -121,6 +135,8 @@ export function DealDesk({
   const current = records.find((d) => d.id === id);
   const repeatFrom = id.startsWith("repeat:") ? records.find((d) => d.id === id.slice(7)) : undefined;
   const version = current?.entries.length;
+  const [arrived, setArrived] = useState({ id, version });
+  if (arrived.id !== id) setArrived({ id, version });
   const previous = useRef({ view, version });
   useEffect(() => {
     if (previous.current.view !== view || previous.current.version !== version) {
@@ -307,7 +323,7 @@ export function DealDesk({
                 <Upload /> Import
               </Button>
             )}
-            {(!overview || records.some((d) => d.recovery)) && (
+            {!first && (
               <Button onClick={() => select("new")}>
                 <Plus /> {offers ? offerCopy.add : "Add unpaid work"}
               </Button>
@@ -325,46 +341,50 @@ export function DealDesk({
           {back?.id === id ? back.title : offers ? offerCopy.list : "Cases"}
         </Button>
       )}
-      {!overview && (
+      {(!overview || first) && (
         <header className="scroll-mt-24 flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
             <h1 ref={title} tabIndex={-1} className="page-title outline-none">
               {current?.name ??
-                (id === "import"
-                  ? "Import unpaid work"
-                  : id
-                    ? offers
-                      ? offerCopy.add
-                      : "Add work"
-                    : offers
-                      ? tool
-                        ? offerCopy.toolHeading
-                        : list
-                          ? offerCopy.heading
-                          : (section?.title ?? "All deals")
-                      : outcomes
-                        ? "What actually came back"
-                        : limits
-                          ? "What I do, and what I leave to you"
-                          : view === "terms"
-                            ? "Offers & terms"
-                            : (section?.title ?? "Cases"))}
+                (first
+                  ? firstCopy[mode][0]
+                  : id === "import"
+                    ? "Import unpaid work"
+                    : id
+                      ? offers
+                        ? offerCopy.add
+                        : "Add work"
+                      : offers
+                        ? tool
+                          ? offerCopy.toolHeading
+                          : list
+                            ? offerCopy.heading
+                            : (section?.title ?? "All deals")
+                        : outcomes
+                          ? "What actually came back"
+                          : limits
+                            ? "What I do, and what I leave to you"
+                            : view === "terms"
+                              ? "Offers & terms"
+                              : (section?.title ?? "Cases"))}
             </h1>
             <p className="mt-1.5 text-muted-foreground">
               {current?.payer ??
-                (id
-                  ? "Start with the details you already have."
-                  : offers
-                    ? tool
-                      ? offerCopy.toolLine
-                      : list
-                        ? offerCopy.line
-                        : "Every balance, offer and agreed term in one list."
-                    : outcomes
-                      ? "Only money you confirmed in your bank counts here."
-                      : limits
-                        ? "You’re in charge. These rules protect you and your clients, so they’re always on."
-                        : "Every balance, offer and agreed term in one list.")}
+                (first
+                  ? firstCopy[mode][1]
+                  : id
+                    ? "Start with the details you already have."
+                    : offers
+                      ? tool
+                        ? offerCopy.toolLine
+                        : list
+                          ? offerCopy.line
+                          : "Every balance, offer and agreed term in one list."
+                      : outcomes
+                        ? "Only money you confirmed in your bank counts here."
+                        : limits
+                          ? "You’re in charge. These rules protect you and your clients, so they’re always on."
+                          : "Every balance, offer and agreed term in one list.")}
             </p>
           </div>
           {current && !current.recovery && (
@@ -391,6 +411,7 @@ export function DealDesk({
         >
           <Workspace
             mode={mode}
+            opened={arrived.version === version}
             key={mode + id + ":" + current.entries.length}
             d={current}
             save={submit}
@@ -417,16 +438,15 @@ export function DealDesk({
           commit={addBatch}
         />
       ) : id ? (
-        <section className={panel + " max-w-2xl"}>
-          <TermsForm
-            key={mode + id}
-            startOffer={offers}
-            linked={id === "linked" ? fromClient : clients.find((c) => c.id === repeatFrom?.clientId)}
-            save={submit}
-            payer={repeatFrom?.payer}
-            demo={!save && !repeatFrom}
-          />
-        </section>
+        <AgentIntake
+          key={mode + id}
+          mode={mode}
+          startOffer={offers}
+          linked={id === "linked" ? fromClient : clients.find((c) => c.id === repeatFrom?.clientId)}
+          save={submit}
+          payer={repeatFrom?.payer}
+          demo={!save && !repeatFrom}
+        />
       ) : (
         <>
           {added > 0 && (
@@ -440,6 +460,7 @@ export function DealDesk({
               </Button>
             </div>
           )}
+          {first && <AgentIntake mode={mode} startOffer={offers} save={submit} demo={!save} />}
           {tool ? (
             mode === "negotiator" ? (
               <MyRates />
@@ -451,7 +472,6 @@ export function DealDesk({
               mode={mode === "reviewer" ? "reviewer" : "negotiator"}
               records={records}
               open={select}
-              add={() => select("new")}
               otherHref={save && (mode === "reviewer" ? "/dashboard/negotiator" : "/dashboard/reviewer")}
             />
           ) : limits ? (

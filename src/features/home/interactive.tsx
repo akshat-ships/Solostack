@@ -138,6 +138,11 @@ export function YourProducts({
           Add or remove
         </Link>
       </div>
+      {!groups.length && (
+        <p className="mt-1 text-muted-foreground">
+          Nothing in your menu yet. Add the first product you need.
+        </p>
+      )}
       <div className="mt-2 grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
         {groups.map((group) => (
           <div key={group.label}>

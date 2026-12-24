@@ -46,6 +46,8 @@ test("revisions and tracked balances take priority over the starting workspace",
   assert.equal(dealTool("negotiator", offer), "negotiator");
   assert.equal(dealTool("reviewer", offer), "reviewer");
   assert.equal(dealTool("negotiator", { ...offer, draft }), "reviewer");
+  assert.equal(dealTool("negotiator", { ...offer, draft }, true), "negotiator");
+  assert.equal(dealTool("reviewer", { ...offer, draft }, true), "reviewer");
   assert.equal(dealTool("negotiator", { confirmed: true }), "collectant");
   const tracked = replay(initial.find((row) => row.id === "winter")!);
   assert.equal(dealTool("reviewer", tracked), "collectant");

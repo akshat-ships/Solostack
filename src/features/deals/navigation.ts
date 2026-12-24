@@ -39,8 +39,12 @@ export function dealHash(view: string) {
 export function dealTool(
   mode: import("./sections").DeskMode | undefined,
   deal: Pick<import("./model").Deal, "recovery" | "draft" | "confirmed">,
+  /** Just opened from the list, so nothing has been saved to move it on. */
+  opened = false,
 ) {
   if (deal.recovery) return "collectant";
+  // Someone who opens a revised offer in Negotiator wants to price it.
+  if (opened && mode === "negotiator" && deal.draft) return "negotiator";
   if (deal.draft || mode === "reviewer") return "reviewer";
   if (deal.confirmed) return "collectant";
   return "negotiator";

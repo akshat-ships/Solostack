@@ -21,10 +21,11 @@ import {
 } from "./form";
 import { TermsForm } from "./offer-form";
 import { Reply } from "./draft-card";
+import { inline } from "./agent-work";
 import type { CrewPose } from "../crew/crew";
 import { cn } from "@/lib/utils";
 
-export type Say = (pose: CrewPose, line: string) => void;
+export type Say = (pose: CrewPose, line: string, floor?: number) => void;
 
 export function Negotiator({ offer, canDraft, say }: { offer: Offer; canDraft: boolean; say: Say }) {
   const [calc, setCalc] = useState<
@@ -58,6 +59,7 @@ export function Negotiator({ offer, canDraft, say }: { offer: Offer; canDraft: b
           : amount === offer.fee
             ? "Their offer covers your time and costs."
             : "That covers your time and costs.",
+        next.target,
       );
     else
       say(
@@ -65,6 +67,7 @@ export function Negotiator({ offer, canDraft, say }: { offer: Offer; canDraft: b
         "That’s " +
           money(next.target - amount) +
           " under your floor. Ask for more, or give them less for the same money.",
+        next.target,
       );
   }
   function choose(next: "fee" | "scope", value = counter) {
@@ -87,7 +90,7 @@ export function Negotiator({ offer, canDraft, say }: { offer: Offer; canDraft: b
           <h2 className="font-display text-2xl font-bold tracking-tight">What’s this job worth?</h2>
           <p className="mt-1 text-muted-foreground">
             They offered <strong className="text-foreground">{money(offer.fee)}</strong> for{" "}
-            {offer.scope}.
+            {inline(offer.scope)}.
           </p>
         </div>
         <Form

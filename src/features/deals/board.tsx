@@ -1,7 +1,8 @@
 import type { Ref } from "react";
 import { ArrowRight, CalendarClock, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Crew } from "../crew/crew";
+import { AgentPanel } from "./agent-panel";
+import { collectantWork } from "./agent-work";
 import { cashReceived } from "../collections/collectant-workflow";
 import { money } from "./model";
 import { shortDate } from "./dates";
@@ -85,23 +86,10 @@ export function CollectantBoard({
   const data = overviewData(rows);
   const board = caseBoard(rows, today);
   const h1 = "page-title outline-none";
-  if (!data.tracked.length)
-    return (
-      <header className="scroll-mt-24 grid justify-items-center gap-4 rounded-2xl border bg-card px-6 py-12 text-center">
-        <Crew pose="collectant-ask" className="h-36 w-44" />
-        <h1 ref={title} tabIndex={-1} className={h1}>
-          Who owes you money?
-        </h1>
-        <p className="max-w-md text-muted-foreground">
-          Add one unpaid project. A client chat or an agency email is enough to start, and the due date
-          can come later.
-        </p>
-        <Button size="lg" onClick={() => go("new")}>
-          Add unpaid work <ArrowRight />
-        </Button>
-      </header>
-    );
+  if (!data.tracked.length) return null;
   const { totals, move, working, waiting, received } = board;
+  // The case Collectant would bring up first: one that needs a decision, then one it’s watching.
+  const lead = move[0] ?? working[0] ?? waiting[0] ?? received[0];
   const lanes = [
     {
       name: "Your move",
@@ -132,18 +120,12 @@ export function CollectantBoard({
   ];
   return (
     <>
-      <section className="grid items-center gap-x-10 gap-y-6 rounded-2xl border bg-card p-5 sm:p-7 xl:grid-cols-[1.2fr_1fr]">
-        <header className="flex scroll-mt-24 items-center gap-4">
-          <Crew
-            pose={move.length ? "collectant-ask" : data.total ? "collectant-wait" : "collectant-paid"}
-            className="h-20 w-20 sm:h-24 sm:w-24"
-          />
-          <div className="min-w-0">
-            <h1 ref={title} tabIndex={-1} className={h1}>
-              {data.total ? money(data.total) + " to bring home" : "Nothing left to chase"}
-            </h1>
-            <p className="mt-1.5 text-muted-foreground">{summary(board)}</p>
-          </div>
+      <section className="grid items-center gap-x-10 gap-y-5 rounded-2xl border bg-card p-5 sm:px-7 xl:grid-cols-[1.2fr_1fr]">
+        <header className="min-w-0 scroll-mt-24">
+          <h1 ref={title} tabIndex={-1} className={h1}>
+            {data.total ? money(data.total) + " to bring home" : "Nothing left to chase"}
+          </h1>
+          <p className="mt-1.5 text-muted-foreground">{summary(board)}</p>
         </header>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
           {stats.map(([label, value, color]) => (
@@ -160,6 +142,23 @@ export function CollectantBoard({
           )}
         </dl>
       </section>
+      {lead && (
+        <AgentPanel
+          wide
+          who="collectant"
+          pose={lead.story.pose}
+          status={lead.story.status}
+          say={lead.story.say}
+          about={lead.d.payer + ", " + lead.d.name}
+          steps={collectantWork(lead.d, today, lead.held)}
+          stepsTitle="What I’ve worked out"
+          action={
+            <Button size="lg" onClick={() => go(lead.d.id)}>
+              {lead.story.cta ?? "Open the case"} <ArrowRight />
+            </Button>
+          }
+        />
+      )}
       <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-4">
         {lanes.map((lane) => (
           <section key={lane.name} className="min-w-0 space-y-2.5">

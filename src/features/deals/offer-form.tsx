@@ -1,7 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import { type LinkedClient } from "./connections";
-import { AssistedIntake } from "./assisted-intake";
+import { PasteBox } from "./paste-box";
+import type { Reading } from "./read-message";
 import { Button } from "@/components/ui/button";
 import { type Offer } from "./model";
 import {
@@ -93,6 +94,9 @@ export function TermsForm({
   payer,
   demo,
   startOffer,
+  fixed,
+  onRead,
+  onTrack,
 }: {
   base?: Offer;
   linked?: LinkedClient;
@@ -100,6 +104,10 @@ export function TermsForm({
   payer?: string;
   demo?: boolean;
   startOffer?: boolean;
+  /** Keeps to offers, for the products that only deal with them. */
+  fixed?: boolean;
+  onRead?: (reading: Reading) => void;
+  onTrack?: (unpaid: boolean) => void;
 }) {
   const [track, setTrack] = useState(!base && !payer && !startOffer);
   return (
@@ -128,23 +136,40 @@ export function TermsForm({
         );
       }}
     >
+      {base && (
+        <PasteBox unpaid={false} demo={!!demo} label="Paste the new terms, or change them below" />
+      )}
       {!base && (
         <>
-          <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
-            {["Unpaid work", "New offer"].map((t, i) => (
-              <Button
-                type="button"
-                key={t}
-                aria-pressed={track === (i === 0)}
-                variant={track === (i === 0) ? "outline" : "ghost"}
-                className="min-h-11 flex-1"
-                onClick={() => setTrack(!i)}
-              >
-                {t}
-              </Button>
-            ))}
-          </div>
-          <AssistedIntake key={String(track)} unpaid={track} demo={!!demo} />
+          {!fixed && (
+            <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+              {["Unpaid work", "New offer"].map((t, i) => (
+                <Button
+                  type="button"
+                  key={t}
+                  aria-pressed={track === (i === 0)}
+                  variant={track === (i === 0) ? "outline" : "ghost"}
+                  className="min-h-11 flex-1"
+                  onClick={() => {
+                    setTrack(!i);
+                    onTrack?.(!i);
+                  }}
+                >
+                  {t}
+                </Button>
+              ))}
+            </div>
+          )}
+          <PasteBox
+            key={String(track)}
+            unpaid={track}
+            demo={!!demo}
+            label={
+              track ? "Paste a chat, an email or an invoice" : "Paste their message, brief or terms"
+            }
+            onRead={onRead}
+          />
+          <h2 className="border-t pt-4 font-semibold">Check the details</h2>
           {linked ? (
             <div className="rounded-lg bg-background p-3">
               <p className="font-medium">{linked.name} · Linked client</p>

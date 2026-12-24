@@ -53,6 +53,10 @@ function useBrowserBundle(scope: string) {
     warning: "",
     status: volatile.has(key) ? "Storage unavailable · this session only" : "Saved in this browser",
     canSync: false,
+    /** Nothing has ever been chosen here, and the account can save a first choice. */
+    fresh: false,
+    /** Someone invited to help keeps the full menu until they trim it. */
+    guest: false,
   };
 }
 
@@ -63,11 +67,13 @@ export function AccountShortcuts({
   scope,
   initial,
   persist,
+  guest = false,
   children,
 }: {
   scope: string;
   initial: ShortcutSnapshot | null;
   persist: (scope: string, expected: number, ids: Shortcuts) => Promise<SaveResult>;
+  guest?: boolean;
   children: ReactNode;
 }) {
   const browser = useBrowserBundle(scope);
@@ -107,6 +113,8 @@ export function AccountShortcuts({
         pending,
         warning,
         canSync: snapshot.revision === 0 && browser.ids !== null,
+        fresh: !guest && snapshot.revision === 0 && browser.ids === null,
+        guest,
         status: pending
           ? "Saving…"
           : snapshot.revision
@@ -115,7 +123,7 @@ export function AccountShortcuts({
               ? browser.status
               : "Changes save to your account",
       }
-    : browser;
+    : { ...browser, guest };
   return <Account.Provider value={{ scope, bundle }}>{children}</Account.Provider>;
 }
 

@@ -11,9 +11,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { lookup } from "@/features/products/catalog";
 import { ProductGlyph } from "@/features/products/mark";
+import { useChosen } from "@/features/products/workspace-menu";
+import { useProfile } from "@/features/profile/context";
 
 const actions = [
   ["Unpaid work", "collectant", "#add"],
+  ["Offer to check", "negotiator", "#add"],
+  ["Terms to check", "reviewer", "#add"],
   ["Invoice", "invoices", "/new"],
   ["Proposal", "proposals", "?create=1"],
   ["Contract", "contracts", "/new"],
@@ -21,7 +25,12 @@ const actions = [
   ["Project", "projects", "?create=1"],
 ] as const;
 
+/** Starts something new in the products someone has chosen. */
 export function CreateMenu() {
+  const { profile } = useProfile();
+  const chosen = useChosen(profile?.persona ?? null);
+  const shown = actions.filter(([, slug]) => chosen.includes(slug));
+  if (!shown.length) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -36,7 +45,7 @@ export function CreateMenu() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
-        {actions.map(([title, slug, path]) => {
+        {shown.map(([title, slug, path]) => {
           const product = lookup(slug)!;
           return (
             <DropdownMenuItem asChild key={slug} className="min-h-11 gap-3">

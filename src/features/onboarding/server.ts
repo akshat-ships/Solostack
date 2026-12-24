@@ -11,7 +11,9 @@ import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { AUTH_LOGIN_ROUTE } from "@/features/auth/routes";
 import { getProfile } from "@/features/profile/server";
-import { getCurrentOrganizationId } from "@/features/organizations/server-context";
+import { getCurrentOrganizationId, getCurrentOrgRole } from "@/features/organizations/server-context";
+import { loadShortcuts } from "@/features/products/shortcut-server";
+import type { Slug } from "@/features/products/catalog";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { asOrgClient } from "@/lib/supabase/org-client";
 import { businessSetupTarget, invoiceForClient } from "@/features/products/destination";
@@ -41,8 +43,6 @@ export async function requireOnboarded(): Promise<BusinessProfile & { currentOrg
       const request = await headers();
       const path = request.get("x-pathname");
       const client = request.get("x-invoice-client");
-      // Home needs no business details yet, so ask what would help first.
-      if (path === "/dashboard") redirect(ONBOARDING_BASE);
       redirect(
         businessSetupTarget(
           path === "/dashboard/invoices/new" && client ? invoiceForClient(client) : path,
@@ -59,6 +59,25 @@ export async function requireProductWorkspace() {
   const profile = await getBusinessProfile();
   if (!profile) redirect(AUTH_LOGIN_ROUTE);
   return resolveWorkspace(profile);
+}
+
+/**
+ * Home opens as soon as someone has picked a product. Before that, ask what
+ * would help first. Returns their chosen products, or null for a usual menu.
+ */
+export async function requireHome(): Promise<Slug[] | null> {
+  const { currentOrgId, ...profile } = await requireProductWorkspace();
+  const [shortcuts, role] = await Promise.all([
+    currentOrgId ? loadShortcuts(profile.userId, currentOrgId) : null,
+    getCurrentOrgRole(),
+  ]);
+  const guest = !!role && role !== "owner";
+  if (!profile.onboardingCompleted && !guest) {
+    if (profile.onboardingStep !== "business") redirect(pathForStep(profile.onboardingStep));
+    // A failed read is not an empty menu, so only a confirmed blank goes back.
+    if (shortcuts && !shortcuts.ids?.length) redirect(ONBOARDING_BASE);
+  }
+  return shortcuts?.ids ?? (guest || !shortcuts ? null : []);
 }
 
 async function resolveWorkspace(profile: BusinessProfile) {

@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import {
   ClipboardList,
@@ -33,7 +34,7 @@ const icons: Partial<Record<Slug, LucideIcon>> = {
   negotiator: SlidersHorizontal,
   questionnaires: ClipboardList,
 };
-const library: NavItem = { title: "All products", href: "/dashboard/products", icon: LayoutGrid };
+const library: NavItem = { title: "Add products", href: "/dashboard/products", icon: LayoutGrid };
 const home = primaryNav.find((item) => item.href === "/dashboard")!;
 
 export function useBundleScope() {
@@ -101,7 +102,7 @@ function localItems(p: Product): NavItem[] {
 function row(p: Product, open: boolean): NavItem {
   return { ...item(p), title: p.name, product: p, children: open ? localItems(p) : undefined };
 }
-// Products a new account starts with, taken from the menu for their kind of work.
+// The full menu for a kind of work. Only people invited to a workspace start with it.
 function starters(persona: NavPersona): Slug[] {
   const hrefs = new Set(navGroupsFor(persona).flatMap((g) => g.items.map((n) => n.href)));
   // The three agents were one "Deals" entry before they became products.
@@ -109,15 +110,44 @@ function starters(persona: NavPersona): Slug[] {
     for (const slug of ["collectant", "negotiator", "reviewer"]) hrefs.add("/dashboard/" + slug);
   return products.filter((p) => hrefs.has(p.href)).map((p) => p.slug);
 }
-/** The products in someone's menu: their own choice, or the usual ones for their work. */
+/**
+ * The products in someone's menu. An owner starts with none and adds their own.
+ * An invited teammate starts with the usual ones for the work.
+ */
 export function useChosen(persona: NavPersona): Slug[] {
-  const { ids } = useBundle(useBundleScope() ?? "none");
-  return ids ?? starters(persona);
+  const { ids, guest } = useBundle(useBundleScope() ?? "none");
+  return ids ?? (guest ? starters(persona) : []);
+}
+function useOpenProduct() {
+  const slug = (usePathname() ?? "").split("/")[2] ?? "";
+  return lookup(slug === "deals" ? "collectant" : slug);
+}
+/** The first product a new owner opens becomes the first one in their menu. */
+export function FirstProduct() {
+  const { fresh, pending, warning, save } = useBundle(useBundleScope() ?? "none");
+  const slug = useOpenProduct()?.slug;
+  useEffect(() => {
+    // Workspaces are how someone manages an account, not the work they came to do.
+    if (fresh && !pending && !warning && slug && slug !== "organizations") save([slug]);
+    // `save` changes on every render; the other values decide when to run.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fresh, pending, warning, slug]);
+  return null;
+}
+/** The open product, when it isn't in the menu yet. */
+export function useVisiting() {
+  const bundle = useBundle(useBundleScope() ?? "none");
+  const product = useOpenProduct();
+  const visiting = product && bundle.ids && !bundle.ids.includes(product.slug) ? product : null;
+  return {
+    visiting,
+    pending: bundle.pending,
+    keep: () => visiting && bundle.save([...(bundle.ids ?? []), visiting.slug]),
+  };
 }
 /** Only the chosen products, plus the open one, grouped the way the catalogue is. */
 export function useProductMenu(persona: NavPersona) {
-  const slug = usePathname().split("/")[2] ?? "";
-  const active = lookup(slug === "deals" ? "collectant" : slug);
+  const active = useOpenProduct();
   const chosen = new Set<Slug>(useChosen(persona));
   if (active) chosen.add(active.slug);
   const groups: NavGroup[] = categories

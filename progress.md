@@ -2,6 +2,20 @@
 
 ## 24 December 2026
 
+### Fresh start and agents that open on the job
+
+Branch `fix/fresh-start-agents`, not live until Akshat approves it.
+
+- A new owner's menu starts with Home and nothing else. The first product they open, or the set they pick at sign-up, is saved as their menu. Invited teammates keep the usual menu until they trim it.
+- Home opens as soon as a product is chosen. It moved to `(standalone)`, and `requireHome` guards it. Invoices, tax and settings still ask for business details first.
+- Add products shows what someone has, up to three that fit it, and folds the full list away. The New menu and the phone bar only show chosen products.
+- Collectant, Negotiator and Reviewer open on the case that needs an answer, with the agent, what it has worked out and what it still needs. With no records, they open on a box for pasting a message.
+- `read-message.ts` reads ordinary sentences by fixed rules on the device. It leaves out anything ambiguous, and people check every field before saving. It isn't AI.
+- `agent-work.ts` builds the agents' notes from the saved record only. The unbuilt list below still applies.
+- `supabase/reset_dev_data.sql` empties accounts and records. It was tested on a throwaway database, not on Supabase.
+
+Not checked: a real sign-up or signed-in pages.
+
 ### Whole app and website matched to the approved design
 
 Branch `redesign/full-design`, not live until Akshat has seen it. It covers the website, sign-up, login, setup, Negotiator, Reviewer, every product's main, create and detail pages, client pages, the public profile, settings, help, admin and the products page. Existing forms, required fields, legal text and permission checks are unchanged. Two things moved or were added: sign-up requires an 18-or-older confirmation, and account deletion moved to Settings, Your data and consent.

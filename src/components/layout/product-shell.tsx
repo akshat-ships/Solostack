@@ -29,6 +29,7 @@ export async function ProductShell({
       subscription={subscription}
       currentOrgId={currentOrgId}
       accountant={accountant}
+      guest={role !== "owner"}
     >
       {children}
       <DashboardSupportLayer identity={{ plan: subscription?.plan ?? "free" }} />

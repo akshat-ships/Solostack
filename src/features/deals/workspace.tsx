@@ -12,10 +12,11 @@ import { Negotiator, Reviewer } from "./offer-review";
 import { Recovery } from "./payment-panel";
 import { CorrectCredit } from "./credit-correction";
 import { caseStory, happened } from "./story";
-import { Crew, type CrewPose } from "../crew/crew";
+import type { CrewPose } from "../crew/crew";
+import { AgentPanel } from "./agent-panel";
+import { collectantWork, negotiatorWork, reviewerWork } from "./agent-work";
 import { reviewChecks } from "./terms";
 import { compare } from "./model";
-import { cn } from "@/lib/utils";
 
 const tools = [
   ["Collectant", Landmark],
@@ -32,6 +33,7 @@ export function Workspace({
   review,
   repeat,
   mode,
+  opened,
 }: {
   mode?: import("./sections").DeskMode;
   d: Deal;
@@ -42,12 +44,13 @@ export function Workspace({
   context: ReturnType<typeof payerContext>;
   review?: ReviewAction;
   repeat: () => void;
+  opened?: boolean;
 }) {
   const restricted = !!invoiceOverlap || context.restricted || !!hold;
   const [correcting, setCorrecting] = useState(false);
   const externalBalance = !!(d.entries[0].change.type === "start" && d.entries[0].change.opening);
   const [view, setView] = useState(() =>
-    tools.findIndex(([name]) => name.toLowerCase() === dealTool(mode, d)),
+    tools.findIndex(([name]) => name.toLowerCase() === dealTool(mode, d, opened)),
   );
   const tracking = view === 0 && !!d.recovery;
   const held = invoiceOverlap
@@ -59,7 +62,7 @@ export function Workspace({
   const version = d.draft?.offer ?? d.offer;
   const moved = d.draft ? compare(d.offer, d.draft.offer).length : 0;
   const questions = d.recovery || (d.confirmed && !d.draft) ? 0 : reviewChecks(version).length;
-  const [priced, setPriced] = useState<{ pose: CrewPose; say: string }>();
+  const [priced, setPriced] = useState<{ pose: CrewPose; say: string; floor?: number }>();
   const guide: { pose: CrewPose; say: string; status?: string } =
     view === 2
       ? externalBalance
@@ -100,37 +103,26 @@ export function Workspace({
           : d.confirmed && !d.draft
             ? { pose: "collectant-work", say: "Terms are agreed. I can start tracking this payment." }
             : { pose: "collectant-wait", say: "I can start once you’ve both agreed the terms." };
-  const look = [
-    ["Collectant", "bg-crew-collectant-panel", "text-crew-collectant-ink"],
-    ["Reviewer", "bg-crew-reviewer-panel", "text-crew-reviewer-ink"],
-    ["Negotiator", "bg-crew-negotiator-panel", "text-crew-negotiator-ink"],
-  ][view];
+  const who = (["collectant", "reviewer", "negotiator"] as const)[view];
+  const steps =
+    view === 0
+      ? collectantWork(d, today, held)
+      : view === 1
+        ? reviewerWork(d, !restricted)
+        : externalBalance
+          ? []
+          : negotiatorWork(d, priced?.floor, !restricted);
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
-      <section
-        aria-label={look[0]}
-        className={cn("flex flex-col items-center gap-3 rounded-2xl border p-6 text-center", look[1])}
-      >
-        <Crew
-          key={guide.pose}
-          pose={guide.pose}
-          className="h-32 w-44 animate-crew-pop motion-reduce:animate-none sm:h-36"
-        />
-        {guide.status && (
-          <span
-            className={cn(
-              "inline-flex items-center gap-2 rounded-full bg-card px-3 py-1 text-sm font-semibold",
-              look[2],
-            )}
-          >
-            <span className="size-2 rounded-full bg-current" />
-            {guide.status}
-          </span>
-        )}
-        <p aria-live="polite" className="font-display text-xl font-bold leading-snug tracking-tight">
-          {guide.say}
-        </p>
-      </section>
+      <AgentPanel
+        short
+        who={who}
+        pose={guide.pose}
+        status={guide.status}
+        say={guide.say}
+        steps={steps}
+        stepsTitle="What I’ve worked out"
+      />
       <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-span-2">
         <div className="flex flex-wrap gap-1" role="group" aria-label="Tools for this deal">
           {tools.map(([name, Icon], i) => (
@@ -249,7 +241,7 @@ export function Workspace({
               <Negotiator
                 offer={version}
                 canDraft={!restricted && (!d.confirmed || !!d.draft)}
-                say={(pose, say) => setPriced({ pose, say })}
+                say={(pose, say, floor) => setPriced({ pose, say, floor })}
               />
               {!d.recovery && (
                 <Button variant="outline" className={btn} onClick={() => setView(1)}>

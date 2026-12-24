@@ -11,6 +11,7 @@ import {
   handovers,
   handoversFor,
   nextProduct,
+  suggestionsFor,
 } from "./catalog";
 
 test("every catalog entry has a distinct mark, a working workspace route and a related product", () => {
@@ -83,4 +84,18 @@ test("every bundle's products hand something to each other", () => {
   assert.equal(new Set(handovers.map((h) => h.from + h.to)).size, handovers.length);
   for (const bundle of bundles) assert.ok(handoversFor(bundle.ids).length > 0, bundle.name);
   assert.deepEqual(handoversFor(["invoices"]), []);
+});
+
+test("suggestions fit what someone has, never repeat it, and stay short", () => {
+  assert.deepEqual(
+    suggestionsFor(["collectant"]).map((s) => s.slug),
+    ["negotiator", "clients", "invoices"],
+  );
+  for (const p of products) {
+    const ideas = suggestionsFor([p.slug]);
+    assert.ok(ideas.length >= 1 && ideas.length <= 3, p.slug);
+    assert.ok(ideas.every((s) => s.slug !== p.slug && s.why));
+  }
+  assert.deepEqual(suggestionsFor([]), []);
+  assert.deepEqual(suggestionsFor(products.map((p) => p.slug)), []);
 });

@@ -195,7 +195,7 @@ export function caseBoard(rows: QueueRows, today: string) {
     .map((r) => {
       // The queue renames a task when something outside the case blocks it.
       const held = r.queue === "Today" && r.title !== dealTask(r.d, today).title ? r.title + "." : null;
-      return { ...r, story: caseStory(r.d, today, held) };
+      return { ...r, held, story: caseStory(r.d, today, held) };
     });
   const lane = (name: Lane) => cases.filter((r) => r.story.lane === name);
   const sum = (list: typeof cases) => list.reduce((total, r) => total + r.open, 0);

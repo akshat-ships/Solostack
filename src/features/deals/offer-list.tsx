@@ -3,7 +3,9 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Crew, CrewFace } from "../crew/crew";
+import { Crew, CrewFace, type CrewPose } from "../crew/crew";
+import { AgentPanel } from "./agent-panel";
+import { negotiatorWork, reviewerWork } from "./agent-work";
 import { compare, money, type Deal } from "./model";
 import { reviewChecks } from "./terms";
 
@@ -15,6 +17,61 @@ const tones: Record<Tone, string> = {
   plain: "bg-muted text-muted-foreground",
 };
 const plural = (n: number, one: string, many: string) => n + " " + (n === 1 ? one : many);
+
+type Stage = { pose: CrewPose; status: string; say: string; cta: string };
+function negotiatorStage({ d, done }: Row): Stage {
+  if (done)
+    return {
+      pose: "negotiator-done",
+      status: "Agreed",
+      say: "Every offer has an answer. Bring me the next one before you reply to it.",
+      cta: "See the agreed terms",
+    };
+  return {
+    pose: "negotiator-work",
+    status: "Needs an answer",
+    say: d.draft
+      ? d.draft.offer.fee === d.offer.fee
+        ? "They changed the terms and kept the fee at " + money(d.offer.fee) + ". Is it still worth it?"
+        : "They came back with " + money(d.draft.offer.fee) + ". Let’s see if it still works for you."
+      : "They offered " + money(d.offer.fee) + ". Let’s see what it’s worth before you reply.",
+    cta: "Work out what it’s worth",
+  };
+}
+function reviewerStage({ d, done }: Row): Stage {
+  if (done)
+    return {
+      pose: "reviewer-done",
+      status: "Agreed",
+      say: "Nothing is waiting to be read. Send me new terms before you sign them.",
+      cta: "See the agreed terms",
+    };
+  const moved = d.draft ? compare(d.offer, d.draft.offer) : [];
+  if (moved.length)
+    return {
+      pose: "reviewer-work",
+      status: "Needs an answer",
+      say:
+        plural(moved.length, "term", "terms") +
+        " moved" +
+        (moved.includes("fee") ? ", including the fee." : ", but the fee stayed the same."),
+      cta: "See what moved",
+    };
+  const asks = reviewChecks(d.draft?.offer ?? d.offer).length;
+  return asks
+    ? {
+        pose: "reviewer-work",
+        status: "Needs an answer",
+        say: "I found " + plural(asks, "thing", "things") + " to ask before you agree.",
+        cta: "See what to ask",
+      }
+    : {
+        pose: "reviewer-done",
+        status: "Ready to confirm",
+        say: "Nothing here worries me. Read the original before you agree.",
+        cta: "Check the terms",
+      };
+}
 
 /** A balance added part-way through never had an offer to check. */
 export const isOffer = (d: Deal) => {
@@ -63,17 +120,11 @@ export function reviewerRow(d: Deal): Row {
 const copy = {
   negotiator: {
     columns: ["Client", "They offered", "Ended at"],
-    empty: "Bring me the first offer",
-    hint: "Add the fee and what they want for it. I’ll show you what it’s really worth.",
-    add: "Check an offer",
     note: "Your costs and lowest fee stay private. I don’t save them, and clients never see them.",
     other: { who: "reviewer", name: "Reviewer", line: "Check the terms before you agree to the money" },
   },
   reviewer: {
     columns: ["Client", "What I read", "What I found"],
-    empty: "Nothing to read yet",
-    hint: "Add the terms from an email, a chat or a contract. I’ll show you what to ask before you agree.",
-    add: "Check new terms",
     note: "I compare terms and flag what to ask. For anything large or unusual, ask a lawyer as well.",
     other: { who: "negotiator", name: "Negotiator", line: "Put a price on a term they changed" },
   },
@@ -83,13 +134,11 @@ export function OfferList({
   mode,
   records,
   open,
-  add,
   otherHref,
 }: {
   mode: "negotiator" | "reviewer";
   records: Deal[];
   open: (id: string) => void;
-  add: () => void;
   otherHref?: string;
 }) {
   const [filter, setFilter] = useState("All");
@@ -100,22 +149,9 @@ export function OfferList({
     .sort((a, b) => Number(a.done) - Number(b.done));
   const filters = ["All", "Needs an answer", mode === "negotiator" ? "Agreed" : "Done"];
   const rows = all.filter((r) => filter === "All" || r.done === (filter !== "Needs an answer"));
-  if (!all.length)
-    return (
-      <section
-        className={cn(
-          "flex flex-col items-center gap-3 rounded-2xl border px-6 py-12 text-center",
-          mode === "negotiator" ? "bg-crew-negotiator-panel" : "bg-crew-reviewer-panel",
-        )}
-      >
-        <Crew pose={mode === "negotiator" ? "negotiator-work" : "reviewer-work"} className="h-36 w-48" />
-        <h2 className="font-display text-2xl font-bold tracking-tight">{text.empty}</h2>
-        <p className="max-w-md text-muted-foreground">{text.hint}</p>
-        <Button size="lg" onClick={add}>
-          {text.add} <ArrowRight />
-        </Button>
-      </section>
-    );
+  if (!all.length) return null;
+  const lead = all[0];
+  const stage = mode === "negotiator" ? negotiatorStage(lead) : reviewerStage(lead);
   const other = (
     <>
       <CrewFace who={text.other.who} />
@@ -127,7 +163,22 @@ export function OfferList({
     </>
   );
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <AgentPanel
+        wide
+        who={mode}
+        pose={stage.pose}
+        status={stage.status}
+        say={stage.say}
+        about={lead.d.payer + ", " + lead.d.name}
+        steps={mode === "negotiator" ? negotiatorWork(lead.d) : reviewerWork(lead.d)}
+        stepsTitle="What I’ve worked out"
+        action={
+          <Button size="lg" onClick={() => open(lead.d.id)}>
+            {stage.cta} <ArrowRight />
+          </Button>
+        }
+      />
       <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
         {filters.map((f) => (
           <Button

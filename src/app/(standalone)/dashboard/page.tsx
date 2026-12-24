@@ -18,7 +18,8 @@ import {
   getRemindersSnapshot,
   getActivationState,
 } from "@/features/dashboard/server";
-import { getBusinessProfile } from "@/features/onboarding/server";
+import { getBusinessProfile, requireHome } from "@/features/onboarding/server";
+import { OnboardingTour } from "@/features/onboarding/components/onboarding-tour";
 import { getCurrentSubscription } from "@/features/subscription/server";
 import { FreePlanBanner } from "@/components/dashboard/free-plan-banner";
 import { EARLY_ACCESS_MODE } from "@/config/product-mode";
@@ -230,6 +231,7 @@ function BottomGridSkeleton() {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function DashboardPage() {
+  const chosen = await requireHome();
   const [profile, sub, activation, cases] = await Promise.all([
     getBusinessProfile(),
     getCurrentSubscription(),
@@ -246,8 +248,10 @@ export default async function DashboardPage() {
       {profile && <ProfileCompletenessAlert profile={profile} />}
     </div>
   );
+  const bills = !chosen || chosen.includes("invoices") || activation.hasInvoice;
   const invoicing =
     setup &&
+    bills &&
     (activation.hasInvoice ? (
       setup
     ) : (
@@ -269,7 +273,8 @@ export default async function DashboardPage() {
           }
         />
         {activation.hasInvoice && invoicing}
-        <FirstDayHome name={name} paymentReady={activation.paymentReady} />
+        <FirstDayHome name={name} paymentReady={activation.paymentReady} chosen={chosen ?? []} />
+        <OnboardingTour done={profile?.tourCompleted} />
         {!activation.hasInvoice && invoicing}
         {activation.hasInvoice && (
           <Suspense fallback={<FeedSkeleton />}>
@@ -282,6 +287,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       <HomeHeader {...greeting(name)} />
+      <OnboardingTour done={profile?.tourCompleted} />
       <Suspense fallback={<Skeleton className="h-80 w-full rounded-2xl" />}>
         <DailySection cases={cases} persona={persona} />
       </Suspense>

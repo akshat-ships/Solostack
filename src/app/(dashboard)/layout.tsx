@@ -2,7 +2,6 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { requireOnboarded } from "@/features/onboarding/server";
 import { getCurrentSubscription } from "@/features/subscription/server";
 import { DashboardSupportLayer } from "@/features/support/dashboard-support";
-import { OnboardingTour } from "@/features/onboarding/components/onboarding-tour";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentOrgRole } from "@/features/organizations/server-context";
@@ -21,15 +20,8 @@ import { ACCOUNTANT_HOME, accountantCanOpen } from "@/features/organizations/acc
  * Mounts the first-party live chat widget once for the whole authenticated
  * surface (see DashboardSupportLayer).
  */
-export default async function DashboardGroupLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [onboarded, subscription] = await Promise.all([
-    requireOnboarded(),
-    getCurrentSubscription(),
-  ]);
+export default async function DashboardGroupLayout({ children }: { children: React.ReactNode }) {
+  const [onboarded, subscription] = await Promise.all([requireOnboarded(), getCurrentSubscription()]);
 
   const { currentOrgId, ...profile } = onboarded;
 
@@ -43,10 +35,15 @@ export default async function DashboardGroupLayout({
   }
 
   return (
-    <DashboardShell profile={profile} subscription={subscription} currentOrgId={currentOrgId} accountant={accountant}>
+    <DashboardShell
+      profile={profile}
+      subscription={subscription}
+      currentOrgId={currentOrgId}
+      accountant={accountant}
+      guest={!!role && role !== "owner"}
+    >
       {children}
       <DashboardSupportLayer identity={{ plan: subscription?.plan ?? "free" }} />
-      {!accountant && <OnboardingTour done={profile.tourCompleted} />}
     </DashboardShell>
   );
 }

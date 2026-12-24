@@ -4,7 +4,8 @@ import { Check, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { NavPersona } from "@/constants/navigation";
 import { Crew, type CrewPose } from "../crew/crew";
-import { lookup, type Slug } from "../products/catalog";
+import { cn } from "@/lib/utils";
+import { lookup, suggestionsFor, type Slug } from "../products/catalog";
 import { ProductMark } from "../products/mark";
 import { money } from "../deals/model";
 import { shortDate } from "../deals/dates";
@@ -461,116 +462,183 @@ export function DailyHome({
   );
 }
 
-export function FirstDayHome({ name, paymentReady }: { name: string; paymentReady: boolean }) {
-  const steps = [
+type Start = { hello: string; title: string; body: string; path: string; cta: string; pose: CrewPose };
+const starts: Partial<Record<Slug, Start>> = {
+  collectant: {
+    hello: "Let’s get your first payment moving",
+    title: "Tell Collectant who owes you",
+    body: "A chat, an email or an invoice is enough to start",
+    path: "#add",
+    cta: "Add unpaid work",
+    pose: "collectant-ask",
+  },
+  negotiator: {
+    hello: "Let’s see what your next job is worth",
+    title: "Show Negotiator an offer",
+    body: "Paste their message, then add your hours and costs",
+    path: "#add",
+    cta: "Check an offer",
+    pose: "negotiator-work",
+  },
+  reviewer: {
+    hello: "Let’s read those terms before you agree",
+    title: "Give Reviewer the first version",
+    body: "Paste the terms, then the new ones when they change",
+    path: "#add",
+    cta: "Check terms",
+    pose: "reviewer-work",
+  },
+  invoices: {
+    hello: "Let’s get your first invoice out",
+    title: "Create an invoice",
+    body: "I’ll ask for your business details once, then remember them",
+    path: "/new",
+    cta: "Create invoice",
+    pose: "ivo-paper",
+  },
+};
+const order: Slug[] = ["collectant", "negotiator", "reviewer", "invoices"];
+
+export function FirstDayHome({
+  name,
+  paymentReady,
+  chosen,
+}: {
+  name: string;
+  paymentReady: boolean;
+  chosen: readonly Slug[];
+}) {
+  const first = order.find((slug) => chosen.includes(slug)) ?? chosen[0] ?? "collectant";
+  const product = lookup(first)!;
+  const start = starts[first] ?? {
+    hello: "Let’s set up " + product.name,
+    title: "Open " + product.name,
+    body: product.steps[0].replace(/\.$/, ""),
+    path: "",
+    cta: "Open",
+    pose: "ivo-point" as const,
+  };
+  // Payment details only matter to someone who is collecting money here.
+  const paid = chosen.some((slug) => lookup(slug)!.category === "Money") || !chosen.length;
+  const steps: { title: string; body: string; done: boolean; href?: string; cta?: string }[] = [
     { title: "Create your account", body: name, done: true },
-    {
-      title: "Tell Collectant who owes you",
-      body: "A chat, an email or an invoice is enough to start",
-      href: "/dashboard/collectant#add",
-      cta: "Add unpaid work",
-    },
-    {
-      title: "Add your UPI or bank details",
-      body: "So your clients can pay you directly",
-      done: paymentReady,
-      href: "/dashboard/settings/payments",
-      cta: "Add",
-    },
+    { ...start, href: product.href + start.path, done: false },
+    ...(paid
+      ? [
+          {
+            title: "Add your UPI or bank details",
+            body: "So your clients can pay you directly",
+            done: paymentReady,
+            href: "/dashboard/settings/payments",
+            cta: "Add",
+          },
+        ]
+      : []),
   ];
   const next = steps.findIndex((s) => !s.done);
-  const other: [string, Slug][] = [
-    ["Check an offer", "negotiator"],
-    ["Compare new terms", "reviewer"],
-    ["Send an invoice", "invoices"],
-    ["Plan a job", "projects"],
-  ];
+  const also = chosen
+    .filter((slug) => slug !== first)
+    .map((slug) => ({ slug, why: lookup(slug)!.description }));
+  const ideas = suggestionsFor(chosen.length ? chosen : [first]);
   return (
     <>
-      <div className="grid items-stretch gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <section aria-labelledby="home-start" className="rounded-2xl border bg-card p-5 sm:p-7">
-          <div className="flex items-center gap-4 sm:gap-6">
-            <Crew pose="ivo-point" className="h-24 w-20 sm:h-32 sm:w-28" />
-            <div>
-              <h2 id="home-start" className="font-display text-xl font-bold tracking-tight sm:text-2xl">
-                Let’s get your first payment moving
-              </h2>
-              <p className="mt-1.5 text-muted-foreground">
-                Two short steps. The first one is the only one that matters today.
-              </p>
-            </div>
+      <section
+        aria-labelledby="home-start"
+        className={cn(
+          "grid items-center gap-6 rounded-2xl border p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]",
+          first === "collectant"
+            ? "bg-crew-collectant-panel"
+            : first === "negotiator"
+              ? "bg-crew-negotiator-panel"
+              : first === "reviewer"
+                ? "bg-crew-reviewer-panel"
+                : "bg-info-subtle",
+        )}
+      >
+        <div className="flex items-center gap-5 lg:flex-col lg:text-center">
+          <Crew pose={start.pose} className="h-28 w-28 shrink-0 lg:h-44 lg:w-52" />
+          <div>
+            <h2 id="home-start" className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+              {start.hello}
+            </h2>
+            <p className="mt-1.5 text-muted-foreground">Start here. Everything else can wait.</p>
           </div>
-          <ol className="mt-5 divide-y border-t">
-            {steps.map((step, i) => (
-              <li key={step.title} className="flex flex-wrap items-center gap-x-3.5 gap-y-3 py-4">
-                <span
-                  aria-hidden
-                  className={
-                    "grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold " +
-                    (step.done ? "bg-success-subtle text-success-strong" : "bg-muted")
-                  }
-                >
-                  {step.done ? <Check className="size-4" /> : i}
-                </span>
-                <div className="min-w-0 flex-[1_1_12rem]">
-                  <p className="font-semibold">{step.title}</p>
-                  <p className="text-sm text-muted-foreground">{step.body}</p>
-                </div>
-                {step.done ? (
-                  <span className="text-sm text-success-strong">Done</span>
-                ) : (
-                  <Button
-                    asChild
-                    variant={i === next ? "default" : "outline"}
-                    className="max-sm:ml-[2.875rem]"
-                  >
-                    <Link href={step.href!}>{step.cta}</Link>
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section aria-labelledby="home-owed" className={card + " space-y-3"}>
-          <h2 id="home-owed" className={h2 + " flex min-h-9 items-center"}>
-            Still owed to you
-          </h2>
-          <p className="figure text-3xl text-muted-foreground">₹0</p>
-          <div aria-hidden className="h-2 rounded-full bg-secondary" />
-          <p className="text-muted-foreground">
-            Add one unpaid job and the total starts here. You’ll see what needs you, what’s on hold and
-            what has reached your bank.
-          </p>
-        </section>
-      </div>
-      <section aria-labelledby="home-other" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="home-other" className={h2}>
-            Not chasing anyone right now?
-          </h2>
-          <Link href="/dashboard/products" className={textLink}>
-            See all products
-          </Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {other.map(([title, slug]) => {
-            const product = lookup(slug)!;
-            return (
-              <Link
-                key={slug}
-                href={product.href}
-                className="flex items-center gap-3 rounded-2xl border bg-card p-4 hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        <ol className="divide-y rounded-2xl bg-card px-5">
+          {steps.map((step, i) => (
+            <li key={step.title} className="flex flex-wrap items-center gap-x-3.5 gap-y-3 py-4">
+              <span
+                aria-hidden
+                className={
+                  "grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold " +
+                  (step.done ? "bg-success-subtle text-success-strong" : "bg-muted")
+                }
               >
-                <ProductMark product={product} small />
-                <span>
-                  <span className="block font-semibold">{title}</span>
-                  <span className="text-sm text-muted-foreground">{product.name}</span>
-                </span>
-              </Link>
-            );
-          })}
-        </div>
+                {step.done ? <Check className="size-4" /> : i}
+              </span>
+              <div className="min-w-0 flex-[1_1_12rem]">
+                <p className="font-semibold">{step.title}</p>
+                <p className="text-sm text-muted-foreground">{step.body}</p>
+              </div>
+              {step.done || !step.href ? (
+                <span className="text-sm text-success-strong max-sm:sr-only">Done</span>
+              ) : (
+                <Button
+                  asChild
+                  variant={i === next ? "default" : "outline"}
+                  className="max-sm:ml-[2.875rem]"
+                >
+                  <Link href={step.href}>{step.cta}</Link>
+                </Button>
+              )}
+            </li>
+          ))}
+        </ol>
       </section>
+      {also.length > 0 && (
+        <section aria-labelledby="home-also" className="space-y-3">
+          <h2 id="home-also" className={h2}>
+            Also in your menu
+          </h2>
+          <ProductCards items={also} />
+        </section>
+      )}
+      {ideas.length > 0 && (
+        <section aria-labelledby="home-other" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="home-other" className={h2}>
+              When you need more
+            </h2>
+            <Link href="/dashboard/products" className={textLink}>
+              Add products
+            </Link>
+          </div>
+          <ProductCards items={ideas} />
+        </section>
+      )}
     </>
+  );
+}
+
+function ProductCards({ items }: { items: { slug: Slug; why: string }[] }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {items.map(({ slug, why }) => {
+        const product = lookup(slug)!;
+        return (
+          <Link
+            key={slug}
+            href={product.href}
+            className="flex items-center gap-3 rounded-2xl border bg-card p-4 hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ProductMark product={product} small />
+            <span>
+              <span className="block font-semibold">{product.name}</span>
+              <span className="text-sm text-muted-foreground">{why}</span>
+            </span>
+          </Link>
+        );
+      })}
+    </div>
   );
 }

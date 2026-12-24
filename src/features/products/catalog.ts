@@ -180,11 +180,7 @@ export const products = [
     "Welcome Docs",
     "Client work",
     "Give new clients a guide to working with you.",
-    [
-      "Set expectations.",
-      "Explain how to share assets and feedback.",
-      "Send the guide to your client.",
-    ],
+    ["Set expectations.", "Explain how to share assets and feedback.", "Send the guide to your client."],
     "portal",
     "Give clients one place to return to.",
     "M4 8q6-3 12 1 6-4 12-1v17q-6-3-12 1-6-4-12-1Z M16 9v17",
@@ -282,6 +278,26 @@ export const handovers: { from: Slug; to: Slug; line: string }[] = [
   { from: "negotiator", to: "reviewer", line: "Compare the revised terms with the same offer." },
   { from: "negotiator", to: "collectant", line: "Track the balance from the fee you confirmed." },
 ];
+
+/**
+ * Up to three products worth adding next: ones that already pass work to or from
+ * what someone has, then the rest of a set they've started.
+ */
+export function suggestionsFor(chosen: readonly Slug[], limit = 3): { slug: Slug; why: string }[] {
+  const found = new Map<Slug, string>();
+  const offer = (slug: Slug, why: string) => {
+    if (!chosen.includes(slug) && !found.has(slug)) found.set(slug, why);
+  };
+  for (const slug of chosen) {
+    const product = lookup(slug)!;
+    offer(lookup(product.next)!.slug, product.why);
+  }
+  for (const { from, to, line } of handovers)
+    if (chosen.includes(from) !== chosen.includes(to)) offer(chosen.includes(from) ? to : from, line);
+  for (const { ids } of bundles)
+    if (ids.some((id) => chosen.includes(id))) for (const id of ids) offer(id, lookup(id)!.description);
+  return [...found].slice(0, limit).map(([slug, why]) => ({ slug, why }));
+}
 
 /** The handovers that work between the products someone has chosen. */
 export function handoversFor(chosen: readonly Slug[]) {

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { StackivoMark } from "@/components/brand/stackivo-logo";
-import { useProductMenu } from "@/features/products/workspace-menu";
+import { Plus } from "lucide-react";
+import { useProductMenu, useVisiting } from "@/features/products/workspace-menu";
 import { ACCOUNTANT_NAV_HREFS } from "@/features/organizations/accountant-access";
 import { useProfile } from "@/features/profile/context";
 import { getDisplayName } from "@/features/profile/utils";
@@ -56,6 +57,7 @@ export function SidebarMenu({
   onNavigate?: () => void;
 }) {
   const { groups, home, library } = useProductMenu(persona);
+  const { visiting, pending, keep } = useVisiting();
   const shared = { collapsed, onNavigate };
   // Accountants (Track 1.8) see only the money side.
   const shown = accountant
@@ -81,6 +83,17 @@ export function SidebarMenu({
             <SidebarNav items={group.items} {...shared} />
           </section>
         ))}
+        {visiting && !accountant && !collapsed && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={keep}
+            className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-dashed border-sidebar-border px-3 py-2 text-left text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Plus aria-hidden className="size-4 shrink-0" />
+            Keep {visiting.name} in your menu
+          </button>
+        )}
       </nav>
       <nav aria-label="Account" className="border-t border-sidebar-border pt-2">
         <SidebarNav items={accountant ? secondaryNav : [library, ...secondaryNav]} {...shared} />

@@ -7,6 +7,7 @@ import { PullToRefresh } from "./pull-to-refresh";
 import { ProductFrame } from "@/features/products/product-frame";
 import { AccountShortcuts } from "@/features/products/preferences";
 import { loadShortcuts, saveShortcuts } from "@/features/products/shortcut-server";
+import { FirstProduct } from "@/features/products/workspace-menu";
 import { DashboardShellProviders } from "./dashboard-shell-providers";
 import type { BusinessProfile } from "@/features/onboarding/types";
 import type { CurrentSubscription } from "@/features/subscription/types";
@@ -32,6 +33,7 @@ export async function DashboardShell({
   subscription,
   currentOrgId,
   accountant = false,
+  guest = false,
 }: {
   children: React.ReactNode;
   profile: BusinessProfile;
@@ -39,12 +41,15 @@ export async function DashboardShell({
   currentOrgId: string;
   /** Read-only accountant in this org (Track 1.8): trimmed navigation. */
   accountant?: boolean;
+  /** Invited to someone else's workspace, so the menu starts full instead of empty. */
+  guest?: boolean;
 }) {
   const scope = profile.userId + ":" + currentOrgId;
   const initial = accountant || !currentOrgId ? null : await loadShortcuts(profile.userId, currentOrgId);
   return (
     <DashboardShellProviders profile={profile} subscription={subscription} currentOrgId={currentOrgId}>
-      <AccountShortcuts key={scope} scope={scope} initial={initial} persist={saveShortcuts}>
+      <AccountShortcuts key={scope} scope={scope} initial={initial} persist={saveShortcuts} guest={guest}>
+        {!accountant && <FirstProduct />}
         <div data-surface="workspace" className="flex min-h-[100dvh] w-full bg-background">
           <AppSidebar accountant={accountant} persona={profile.persona} />
           <MobileNav accountant={accountant} persona={profile.persona} />
