@@ -1,6 +1,5 @@
 "use client";
-import { Sparkles } from "lucide-react";
-
+import { CrewFace } from "@/features/crew/crew";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { IvoResourceReference } from "@/features/ai-workflows/resource-mentions";
@@ -55,7 +54,7 @@ export function IvoEntryPoint({
       onClick={() => openIvo(prompt, resources)}
       {...props}
     >
-      <Sparkles className="h-3.5 w-3.5" />
+      <CrewFace who="ivo" className="size-5 rounded-full" />
       {iconOnly ? <span className="sr-only">{label}</span> : label}
     </Button>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { ShieldCheck, Sparkles } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { CrewFace } from "@/features/crew/crew";
@@ -39,7 +39,7 @@ export function IvoContextActions({
   return (
     <section
       className={cn(
-        "rounded-2xl border bg-card/80 p-3 shadow-primary/[0.02] sm:p-4",
+        "rounded-2xl border bg-card p-4",
         className,
       )}
     >
@@ -47,9 +47,9 @@ export function IvoContextActions({
         <div className="flex min-w-0 items-center gap-3">
           <CrewFace who="ivo" />
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+            <h2 className="font-semibold">{title}</h2>
             {description ? (
-              <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
             ) : null}
           </div>
         </div>
@@ -60,16 +60,12 @@ export function IvoContextActions({
               type="button"
               size="sm"
               variant={index === 0 ? "secondary" : "outline"}
-              className="h-8 max-w-full gap-1.5 text-xs"
+              className="max-w-full gap-1.5"
               onClick={() =>
                 "moneyAction" in action ? openIvoMoneyAction(action.moneyAction) : openIvo(action.prompt, action.resources)
               }
             >
-              {"moneyAction" in action ? (
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-              ) : (
-                <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              )}
+              {"moneyAction" in action ? <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> : null}
               <span className="truncate">{action.label}</span>
             </Button>
           ))}

@@ -11,7 +11,8 @@ import { createProposalFromTemplateRedirectAction } from "../actions";
 
 interface ProposalTemplateStartViewProps {
   templates: TemplateRecord[];
-  // Accepted for route compatibility; client/project are chosen in the builder.
+  /** Set when the proposal was started from a client. */
+  clientId?: string;
   clients?: Array<{ id: string; name: string; email: string | null; currency: string }>;
   projects?: Array<{ id: string; name: string; clientId: string | null }>;
 }
@@ -25,15 +26,22 @@ const BLANK_TEMPLATE_ID = "blank";
  */
 export function ProposalTemplateStartView({
   templates,
+  clientId,
+  clients = [],
 }: ProposalTemplateStartViewProps) {
   const personalTemplates = templates.filter((template) => !template.isSystem);
+  const client = clients.find((c) => c.id === clientId);
   const builtinTemplates = templates.filter((template) => template.isSystem);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="New proposal"
-        description="Pick a starting point — you'll set the client, pricing, and next steps in the builder."
+        description={
+          client
+            ? `For ${client.name}. Pick a starting point, then set the price and next steps.`
+            : "Pick a starting point. You’ll set the client, price and next steps after this."
+        }
         actions={
           <Button asChild variant="outline" size="sm">
             <Link href="/dashboard/proposals">
@@ -45,6 +53,7 @@ export function ProposalTemplateStartView({
 
       <Section label="Start fresh">
         <StartCard
+          client={client}
           templateId={BLANK_TEMPLATE_ID}
           titleValue="Untitled proposal"
           title="Blank proposal"
@@ -58,6 +67,7 @@ export function ProposalTemplateStartView({
         <Section label="Your templates">
           {personalTemplates.map((template) => (
             <StartCard
+              client={client}
               key={template.id}
               templateId={template.id}
               titleValue={template.title}
@@ -73,6 +83,7 @@ export function ProposalTemplateStartView({
         <Section label="Starter templates">
           {builtinTemplates.map((template) => (
             <StartCard
+              client={client}
               key={template.id}
               templateId={template.id}
               titleValue={template.title}
@@ -105,6 +116,7 @@ function Section({
 }
 
 function StartCard({
+  client,
   templateId,
   titleValue,
   title,
@@ -112,6 +124,7 @@ function StartCard({
   badge,
   icon: Icon = BookTemplate,
 }: {
+  client?: { id: string; currency: string };
   templateId: string;
   titleValue: string;
   title: string;
@@ -123,7 +136,8 @@ function StartCard({
     <form action={createProposalFromTemplateRedirectAction} className="h-full">
       <input type="hidden" name="templateId" value={templateId} />
       <input type="hidden" name="title" value={titleValue} />
-      <input type="hidden" name="currency" value="INR" />
+      <input type="hidden" name="currency" value={client?.currency ?? "INR"} />
+      {client ? <input type="hidden" name="clientId" value={client.id} /> : null}
       <button
         type="submit"
         className="group flex h-full w-full flex-col rounded-2xl border bg-card p-5 text-left transition hover:border-primary/40 hover:shadow-sm"

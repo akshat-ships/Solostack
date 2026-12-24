@@ -3,7 +3,15 @@ import { accountantCanOpen } from "../organizations/accountant-access";
 import { standaloneTarget, setupActions } from "./destination";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
-import { products, bundles, lookup, savedProducts } from "./catalog";
+import {
+  products,
+  bundles,
+  lookup,
+  savedProducts,
+  handovers,
+  handoversFor,
+  nextProduct,
+} from "./catalog";
 
 test("every catalog entry has a distinct mark, a working workspace route and a related product", () => {
   assert.equal(products[0].slug, "collectant");
@@ -52,4 +60,27 @@ test("accountant navigation cannot reach private products through a reused layou
     assert.equal(accountantCanOpen(path), false);
     assert.ok(existsSync("src/app/(dashboard)" + path + "/page.tsx"), path);
   }
+});
+
+test("a bundle leads around itself before suggesting a product someone doesn't have", () => {
+  for (const { ids } of bundles)
+    for (const id of ids) {
+      const next = nextProduct(lookup(id)!, ids);
+      assert.ok(next.product.slug !== id);
+      assert.equal(next.added, ids.includes(next.product.slug));
+    }
+  // Meetings leads to projects, then time, then invoices.
+  assert.equal(nextProduct(lookup("meetings")!, ["meetings", "invoices"]).product.slug, "invoices");
+  assert.deepEqual(nextProduct(lookup("clients")!, ["clients"]), {
+    product: lookup("meetings"),
+    why: lookup("clients")!.why,
+    added: false,
+  });
+  assert.equal(nextProduct(lookup("clients")!, null).added, true);
+});
+
+test("every bundle's products hand something to each other", () => {
+  assert.equal(new Set(handovers.map((h) => h.from + h.to)).size, handovers.length);
+  for (const bundle of bundles) assert.ok(handoversFor(bundle.ids).length > 0, bundle.name);
+  assert.deepEqual(handoversFor(["invoices"]), []);
 });

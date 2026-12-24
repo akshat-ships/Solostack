@@ -136,8 +136,6 @@ const s = StyleSheet.create({
   docEyebrow: {
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 5,
   },
   docTitle: {
@@ -160,8 +158,6 @@ const s = StyleSheet.create({
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 3,
   },
   metaValue: {
@@ -188,8 +184,6 @@ const s = StyleSheet.create({
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 6,
   },
   partyName: {
@@ -251,8 +245,6 @@ const s = StyleSheet.create({
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginTop: 12,
     marginBottom: 6,
   },

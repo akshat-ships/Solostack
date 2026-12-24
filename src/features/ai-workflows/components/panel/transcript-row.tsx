@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Lightbulb, Sparkles } from "lucide-react";
+import { Lightbulb } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -39,12 +39,12 @@ export function IvoTranscriptRow({
     >
       <div
         className={cn(
-          "whitespace-pre-line px-4 py-3 text-sm leading-relaxed",
+          "whitespace-pre-line px-4 py-3 text-base leading-relaxed",
           isUser
-            ? "max-w-[88%] rounded-2xl rounded-br-lg bg-primary text-primary-foreground shadow-sm shadow-primary/20"
+            ? "max-w-[88%] rounded-2xl rounded-br-lg bg-primary text-primary-foreground"
             : structured
-              ? "mr-auto w-full max-w-[94%] rounded-2xl rounded-bl-lg border border-border/70 bg-background shadow-sm"
-              : "mr-auto max-w-[88%] rounded-2xl rounded-bl-lg border border-border/70 bg-background shadow-sm",
+              ? "mr-auto w-full max-w-[94%] rounded-2xl rounded-bl-lg border bg-card"
+              : "mr-auto max-w-[88%] rounded-2xl rounded-bl-lg border bg-card",
         )}
       >
         {content}
@@ -64,9 +64,8 @@ export function IvoTranscriptRow({
               disabled={pending}
               onClick={() => onSuggestion(s)}
               style={{ animationDelay: `${i * 35}ms` }}
-              className="animate-row inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-foreground disabled:opacity-50"
+              className="animate-row inline-flex items-center gap-1.5 rounded-full border bg-card min-h-10 px-4 text-sm font-semibold transition-colors hover:border-primary/40 hover:bg-primary/5 disabled:opacity-50"
             >
-              <Sparkles className="h-3 w-3 shrink-0 text-primary" />
               {s}
             </button>
           ))}

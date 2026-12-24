@@ -35,9 +35,9 @@ export function ReportPaymentForm({
 
   if (state?.ok) {
     return (
-      <div className="rounded-lg border border-success-subtle bg-success-subtle p-4 text-sm">
+      <div className="rounded-2xl border border-success-subtle bg-success-subtle p-4 text-sm">
         <p className="flex items-center gap-2 font-semibold text-success-strong">
-          <CheckCircle2 className="h-4 w-4" /> Thanks — {senderName} has been told.
+          <CheckCircle2 className="h-4 w-4" /> Thanks. {senderName} has been told.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">You&apos;ll get a receipt by email once they confirm the payment.</p>
       </div>
@@ -46,7 +46,7 @@ export function ReportPaymentForm({
 
   if (pendingReport && !open) {
     return (
-      <div className="rounded-lg border bg-muted/20 p-4 text-sm">
+      <div className="rounded-2xl border bg-card p-4 text-sm">
         <p className="flex items-center gap-2 font-medium">
           <Clock className="h-4 w-4 text-muted-foreground" /> Payment of {pendingReport.amountFormatted} reported on {pendingReport.paidOn}
         </p>
@@ -62,9 +62,14 @@ export function ReportPaymentForm({
 
   if (!open) {
     return (
-      <Button type="button" variant="outline" className="w-full" onClick={() => setOpen(true)}>
-        Already paid? Let {senderName} know
-      </Button>
+      <div className="space-y-2">
+        <Button type="button" size="lg" className="w-full" onClick={() => setOpen(true)}>
+          I’ve paid this
+        </Button>
+        <p className="text-center text-sm text-muted-foreground">
+          This tells {senderName}. You get a receipt once they confirm it.
+        </p>
+      </div>
     );
   }
 

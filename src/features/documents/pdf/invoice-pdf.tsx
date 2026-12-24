@@ -211,8 +211,6 @@ const s = StyleSheet.create({
   docEyebrow: {
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 5,
   },
   invoiceNumber: {
@@ -234,13 +232,11 @@ const s = StyleSheet.create({
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 5,
   },
   amountValue: {
     fontFamily: pdfFonts.bold,
-    fontSize: 28,
+    fontSize: 32,
     color: pdfColors.foreground,
     letterSpacing: pdfTracking.tight,
     lineHeight: pdfLineHeights.tight,
@@ -252,30 +248,21 @@ const s = StyleSheet.create({
   dateGrid: {
     flexDirection: "row",
     width: 286,
-    borderWidth: 0.5,
-    borderColor: pdfColors.borderStrong,
-    backgroundColor: pdfColors.surfaceMuted,
   },
   dateCell: {
     flex: 1,
     paddingVertical: 8,
     paddingHorizontal: 8,
-    borderLeftWidth: 0.5,
-    borderLeftColor: pdfColors.border,
   },
   dateCellSupply: {
     flex: 1.35,
     paddingVertical: 8,
     paddingHorizontal: 8,
-    borderLeftWidth: 0.5,
-    borderLeftColor: pdfColors.border,
   },
   dateLabel: {
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 4,
   },
   dateValue: {
@@ -288,26 +275,19 @@ const s = StyleSheet.create({
   // ── parties ─────────────────────────────────────────────────────────────
   parties: {
     flexDirection: "row",
-    borderWidth: 0.5,
-    borderColor: pdfColors.borderStrong,
-    backgroundColor: pdfColors.surface,
   },
   partyCol: {
     flex: 1,
-    padding: pdfSpacing.md,
+    paddingRight: pdfSpacing.md,
   },
   partyColRight: {
     flex: 1,
-    padding: pdfSpacing.md,
-    borderLeftWidth: 0.5,
-    borderLeftColor: pdfColors.border,
+    paddingLeft: pdfSpacing.md,
   },
   partyEyebrow: {
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 6,
   },
   partyName: {
@@ -492,7 +472,7 @@ export function InvoicePdf({
           {/* Right: document identity */}
           <View style={s.headerRight}>
             <Text style={[s.docEyebrow, { color: brand.accent }]}>
-              {docLabel.toUpperCase()}
+              {docLabel}
             </Text>
             <Text style={s.invoiceNumber}>{data.invoiceNumber}</Text>
             {showStatusBadge ? (

@@ -267,7 +267,7 @@ function Field({
 }) {
   return (
     <label className="block space-y-4">
-      <span className="page-title block text-balance">
+      <span className="page-title block text-balance text-4xl sm:text-5xl">
         {label}
         {required ? null : <span className="ml-2 text-base font-medium text-muted-foreground">Optional</span>}
       </span>

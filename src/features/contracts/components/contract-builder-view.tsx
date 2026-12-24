@@ -117,12 +117,14 @@ interface ContractBuilderViewProps {
   clients: ClientRecord[];
   projects: ProjectRecord[];
   templates: TemplateRecord[];
+  initialClientId?: string;
 }
 
 export function ContractBuilderView({
   clients,
   projects,
   templates,
+  initialClientId = "",
 }: ContractBuilderViewProps) {
   const router = useRouter();
   const { profile } = useProfile();
@@ -132,7 +134,7 @@ export function ContractBuilderView({
   const [template, setTemplate] = React.useState<ContractTemplate | null>(null);
   const [title, setTitle] = React.useState("");
   const [kind, setKind] = React.useState<ContractKindRow>("contract");
-  const [clientId, setClientId] = React.useState<string>("");
+  const [clientId, setClientId] = React.useState<string>(initialClientId);
   const [newClientOpen, setNewClientOpen] = React.useState(false);
   const [projectId, setProjectId] = React.useState<string>("");
   const [value, setValue] = React.useState<number | "">("");

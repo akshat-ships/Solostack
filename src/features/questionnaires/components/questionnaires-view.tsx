@@ -4,7 +4,6 @@ import { CheckCircle2, FileQuestion, Inbox, Plus, Send, Trash2, Wand2 } from "lu
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { IvoEntryPoint } from "@/features/ai-workflows/components/ivo-entry-point";
 import { QUESTIONNAIRE_STARTERS } from "../builtin";
 import type { Questionnaire, QuestionnaireTemplate } from "../types";
 import {
@@ -39,12 +38,6 @@ function QuestionnaireStartDesk() {
                 <Plus className="h-4 w-4" /> Start blank
               </Link>
             </Button>
-            <IvoEntryPoint
-              prompt="Help me prepare the right questions for my first client brief."
-              label="Ask Ivo"
-              variant="ghost"
-              className="min-h-11"
-            />
           </div>
         </div>
 
@@ -195,10 +188,6 @@ export function QuestionnairesView({
         actions={
           questionnaires.length > 0 ? (
             <div className="flex items-center gap-2">
-              <IvoEntryPoint
-                prompt="What should I ask a new client before starting a project?"
-                variant="secondary"
-              />
               <Button asChild size="sm">
                 <Link href="/dashboard/questionnaires/new">
                   <Plus className="h-4 w-4" /> New questionnaire

@@ -47,13 +47,13 @@ export interface EmailRender {
 
 // Neutral palette — same slate tones we use in the app + PDF.
 const COLOR = {
-  text: "#0F172A",
-  textSoft: "#1E293B",
-  muted: "#64748B",
+  text: "#11173B",
+  textSoft: "#262D52",
+  muted: "#5A6385",
   faint: "#94A3B8",
   border: "#E2E8F0",
   borderStrong: "#CBD5E1",
-  bg: "#F8FAFC",
+  bg: "#F1F4FC",
   surface: "#FFFFFF",
   primaryDefault: "#2563EB",
   primaryText: "#FFFFFF",
@@ -116,11 +116,11 @@ function envelope(input: EnvelopeInput): string {
   const cleanPreheader = input.preheader.replace(/\s+/g, " ").slice(0, 140);
 
   const eyebrow = input.eyebrow
-    ? `<p style="margin:0 0 8px;color:${accent};font-size:11px;letter-spacing:1.8px;text-transform:uppercase;font-weight:700;">${escapeHtml(input.eyebrow)}</p>`
+    ? `<p style="margin:0 0 8px;color:${accent};font-size:14px;font-weight:600;">${escapeHtml(input.eyebrow)}</p>`
     : "";
 
   const successBanner = input.successBanner
-    ? `<div style="margin:0 0 20px;padding:10px 14px;background:${COLOR.successBg};border-radius:8px;color:${COLOR.success};font-weight:700;font-size:13px;letter-spacing:0.6px;text-transform:uppercase;">${escapeHtml(input.successBanner)}</div>`
+    ? `<div style="margin:0 0 20px;padding:10px 14px;background:${COLOR.successBg};border-radius:12px;color:${COLOR.success};font-weight:700;font-size:14px;">${escapeHtml(input.successBanner)}</div>`
     : "";
 
   const subheading = input.subheading
@@ -141,10 +141,10 @@ function envelope(input: EnvelopeInput): string {
   const cta = input.cta
     ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0;">
         <tr>
-          <td bgcolor="${accent}" style="border-radius:8px;">
+          <td bgcolor="${accent}" style="border-radius:999px;">
             <a href="${escapeAttr(input.cta.href)}" target="_blank" rel="noreferrer"
-              style="display:inline-block;padding:13px 26px;font-family:${FONT_STACK};font-weight:600;font-size:14px;color:${COLOR.primaryText};text-decoration:none;border-radius:8px;">
-              ${escapeHtml(input.cta.label)} &nbsp;→
+              style="display:inline-block;padding:15px 28px;font-family:${FONT_STACK};font-weight:700;font-size:16px;color:${COLOR.primaryText};text-decoration:none;border-radius:999px;">
+              ${escapeHtml(input.cta.label)}
             </a>
           </td>
         </tr>
@@ -182,10 +182,10 @@ function envelope(input: EnvelopeInput): string {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
           ${header}
           <tr>
-            <td style="background:${COLOR.surface};border:1px solid ${COLOR.border};border-radius:0 0 12px 12px;padding:30px 32px 32px;">
+            <td style="background:${COLOR.surface};border:1px solid ${COLOR.border};border-radius:0 0 20px 20px;border-top:none;padding:22px 32px 32px;">
               ${successBanner}
               ${eyebrow}
-              <h1 style="margin:0 0 12px;color:${COLOR.text};font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.3px;">${escapeHtml(input.heading)}</h1>
+              <h1 style="margin:0 0 12px;color:${COLOR.text};font-size:28px;line-height:1.2;font-weight:800;letter-spacing:-0.6px;">${escapeHtml(input.heading)}</h1>
               ${subheading}
               ${paragraphs}
               ${facts}
@@ -221,14 +221,11 @@ function buildHeader({
     : `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${accent};margin-right:10px;vertical-align:middle;"></span>`;
 
   return `<tr>
-    <td style="background:${COLOR.surface};border:1px solid ${COLOR.border};border-bottom:none;border-radius:12px 12px 0 0;padding:18px 32px 16px;">
+    <td style="background:${COLOR.surface};border:1px solid ${COLOR.border};border-bottom:none;border-radius:20px 20px 0 0;padding:24px 32px 6px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
         <tr>
           <td style="vertical-align:middle;">
             ${logo}<span style="display:inline-block;vertical-align:middle;font-weight:700;font-size:15px;color:${COLOR.text};letter-spacing:-0.1px;">${escapeHtml(businessName)}</span>
-          </td>
-          <td align="right" style="vertical-align:middle;">
-            <span style="display:inline-block;height:4px;width:36px;border-radius:999px;background:${accent};"></span>
           </td>
         </tr>
       </table>
@@ -253,7 +250,7 @@ function buildFooter({ brand }: { brand?: EmailBrand }): string {
       ${contactBlock}
       <p style="margin:6px 0 0;color:${COLOR.faint};font-size:11px;line-height:1.5;">
         Sent by ${escapeHtml(businessName)}.${ATTRIBUTION_START} Powered by
-        <a href="https://stackivo.in" style="color:${COLOR.faint};text-decoration:none;">Stackivo</a>.${ATTRIBUTION_END}
+        <a href="https://www.stackivo.me" style="color:${COLOR.faint};text-decoration:none;">Stackivo</a>.${ATTRIBUTION_END}
       </p>
     </td>
   </tr>`;
@@ -263,12 +260,12 @@ function buildFactsBlock(facts: { label: string; value: string }[]): string {
   const rows = facts
     .map(
       (f) => `<tr>
-        <td style="padding:6px 0;color:${COLOR.muted};font-size:12px;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;">${escapeHtml(f.label)}</td>
+        <td style="padding:6px 0;color:${COLOR.muted};font-size:14px;">${escapeHtml(f.label)}</td>
         <td align="right" style="padding:6px 0;color:${COLOR.text};font-size:14px;font-weight:600;">${escapeHtml(f.value)}</td>
       </tr>`,
     )
     .join("");
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 18px;border:1px solid ${COLOR.border};border-radius:10px;padding:6px 16px;background:${COLOR.bg};">
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 18px;border:1px solid ${COLOR.border};border-radius:14px;padding:8px 18px;background:${COLOR.bg};">
     ${rows}
   </table>`;
 }

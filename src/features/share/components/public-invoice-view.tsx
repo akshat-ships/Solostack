@@ -80,6 +80,35 @@ export function PublicInvoiceView({
   const showRunningBalance = paidSoFar > 0 || tdsToDeduct > 0 || creditedSoFar > 0;
   const balanceDue = payableNow;
   const amountFormatted = fmt(payableNow, currency);
+  const hasGst = viewModel.taxMode !== "non_gst";
+  const money = (amount: number) => fmt(amount, viewModel.currency);
+  const taxed = viewModel.cgstAmount + viewModel.sgstAmount + viewModel.igstAmount > 0;
+  const rows = (
+    [
+      ["Subtotal", viewModel.discount > 0 || taxed ? viewModel.subtotal : 0, ""],
+      ["Discount", viewModel.discount, "-"],
+      ["CGST", viewModel.cgstAmount, ""],
+      ["SGST", viewModel.sgstAmount, ""],
+      ["IGST", viewModel.igstAmount, ""],
+      [
+        "Invoice total",
+        showRunningBalance && (viewModel.items.length > 1 || viewModel.discount > 0 || taxed)
+          ? viewModel.totalAmount
+          : 0,
+        "",
+      ],
+      ["Less: credit notes", creditedSoFar, "-"],
+      ["Received", cashSoFar, "-"],
+      ["TDS deducted", tdsSoFar, "-"],
+      [
+        `Less: TDS${viewModel.tdsSectionLabel ? ` (${viewModel.tdsSectionLabel})` : ""}, deducted by you`,
+        tdsToDeduct,
+        "-",
+      ],
+    ] as [string, number, string][]
+  )
+    .filter(([, amount]) => amount > 0)
+    .map(([label, amount, sign]) => [label, sign + money(amount)] as const);
   const canPay = !isPaid && !isCancelled && payableNow > 0;
 
   return (
@@ -92,20 +121,20 @@ export function PublicInvoiceView({
     >
       <div
         className={cn(
-          "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]",
+          "grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]",
           canPay && "pb-16 lg:pb-0",
         )}
       >
         <ClientCard className="min-w-0">
-          <div className="mb-8">
-            <h1 className="figure text-3xl sm:text-4xl">
+          <div className="mb-6">
+            <h1 className="figure text-4xl sm:text-5xl">
               {isCancelled
                 ? "This invoice was cancelled"
                 : isPaid
                   ? `${fmt(invoiceTotal, currency)} paid`
                   : `${amountFormatted} ${showRunningBalance ? "left to pay" : "to pay"}`}
             </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <p className="mt-2 text-muted-foreground">
               {docLabel} {viewModel.invoiceNumber}
               {isPaid ? `, paid on ${fmtDate(viewModel.paidAt)}` : null}
               {isOverdue ? (
@@ -129,224 +158,76 @@ export function PublicInvoiceView({
             </div>
           </div>
 
-          {/* Parties + dates */}
-          <div className="mb-8 grid gap-6 border-y border-border py-6 sm:grid-cols-3">
-            {/* From */}
-            <div>
-              <p className="mb-1.5 text-xs font-semibold text-muted-foreground">From</p>
-              <p className="text-sm font-semibold text-foreground">{senderName}</p>
-              {viewModel.seller.legalName && viewModel.seller.legalName !== senderName && (
-                <p className="text-xs text-muted-foreground">{viewModel.seller.legalName}</p>
-              )}
-              {viewModel.seller.email && (
-                <p className="mt-0.5 text-xs text-muted-foreground">{viewModel.seller.email}</p>
-              )}
-              {viewModel.seller.addressLines.slice(0, 2).map((l, i) => (
-                <p key={i} className="text-xs text-muted-foreground">
-                  {l}
-                </p>
-              ))}
-              {viewModel.seller.gstin && (
-                <p className="mt-0.5 text-xs text-muted-foreground">GSTIN: {viewModel.seller.gstin}</p>
-              )}
-            </div>
-
-            {/* Billed to */}
-            <div>
-              <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Billed To</p>
-              <p className="text-sm font-semibold text-foreground">{viewModel.client.name}</p>
-              {viewModel.client.companyName && (
-                <p className="text-xs text-muted-foreground">{viewModel.client.companyName}</p>
-              )}
-              {viewModel.client.email && (
-                <p className="mt-0.5 text-xs text-muted-foreground">{viewModel.client.email}</p>
-              )}
-              {viewModel.client.addressLines.map((line) => (
-                <p key={line} className="text-xs text-muted-foreground">
-                  {line}
-                </p>
-              ))}
-              {viewModel.client.gstin && (
-                <p className="mt-0.5 text-xs text-muted-foreground">GSTIN: {viewModel.client.gstin}</p>
-              )}
-            </div>
-
-            {/* Dates */}
-            <div className="sm:text-right">
-              <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Details</p>
-              <dl className="space-y-1">
-                <div className="flex justify-between gap-3 text-xs sm:justify-end">
-                  <dt className="text-muted-foreground">Issue date</dt>
-                  <dd className="font-medium text-muted-foreground">{fmtDate(viewModel.issueDate)}</dd>
-                </div>
-                <div className="flex justify-between gap-3 text-xs sm:justify-end">
-                  <dt className="text-muted-foreground">Due date</dt>
-                  <dd
-                    className={`font-medium ${isOverdue ? "text-destructive-strong" : "text-muted-foreground"}`}
-                  >
-                    {fmtDate(viewModel.dueDate)}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3 text-xs sm:justify-end">
-                  <dt className="text-muted-foreground">Type</dt>
-                  <dd className="font-medium text-muted-foreground">{docLabel}</dd>
-                </div>
-                {/* Same as the PDF: a GST invoice must state the place of supply. */}
-                {!viewModel.isExport && viewModel.taxMode !== "non_gst" && viewModel.client.stateCode ? (
-                  <div className="flex justify-between gap-3 text-xs sm:justify-end">
-                    <dt className="text-muted-foreground">Place of supply</dt>
-                    <dd className="font-medium text-muted-foreground">
-                      {getStateName(viewModel.client.stateCode) ?? viewModel.client.stateCode} (
-                      {viewModel.client.stateCode})
-                    </dd>
-                  </div>
-                ) : null}
-              </dl>
-            </div>
-          </div>
-
-          {/* Line items */}
-          <div className="mb-6 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-xs font-semibold text-muted-foreground">
-                  <th className="pb-2.5 text-left">Description</th>
-                  <th className="hidden pb-2.5 w-12 text-right sm:table-cell">Qty</th>
-                  <th className="hidden pb-2.5 w-32 pr-6 text-right sm:table-cell">Rate</th>
-                  {viewModel.taxMode !== "non_gst" && (
-                    <th className="hidden pb-2.5 w-16 pr-4 text-right sm:table-cell">GST</th>
-                  )}
-                  <th className="pb-2.5 w-32 text-right">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {viewModel.items.map((item, i) => (
-                  <tr key={i} className="border-b border-border last:border-0">
-                    <td className="py-3 pr-4 text-foreground">
-                      {item.description}
-                      <span className="block text-xs text-muted-foreground sm:hidden">
-                        {item.quantity} at {fmt(item.unitPrice, viewModel.currency)}
-                        {viewModel.taxMode !== "non_gst" ? `, ${item.gstRate}% GST` : ""}
-                      </span>
-                    </td>
-                    <td className="hidden py-3 text-right tabular-nums text-muted-foreground sm:table-cell">
-                      {item.quantity}
-                    </td>
-                    <td className="hidden py-3 pr-6 text-right tabular-nums text-muted-foreground sm:table-cell">
-                      {fmt(item.unitPrice, viewModel.currency)}
-                    </td>
-                    {viewModel.taxMode !== "non_gst" && (
-                      <td className="hidden py-3 pr-4 text-right tabular-nums text-muted-foreground sm:table-cell">
-                        {item.gstRate}%
-                      </td>
-                    )}
-                    <td className="py-3 text-right font-semibold tabular-nums text-foreground">
-                      {fmt(item.amount, viewModel.currency)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Totals */}
-          <div className="flex justify-end">
-            <dl className="grid w-full max-w-[280px] grid-cols-[1fr_auto] gap-x-6 gap-y-2 border-t border-border pt-4">
-              <dt className="text-xs text-muted-foreground">Subtotal</dt>
-              <dd className="text-right text-sm tabular-nums text-muted-foreground">
-                {fmt(viewModel.subtotal, viewModel.currency)}
-              </dd>
-              {viewModel.discount > 0 && (
-                <>
-                  <dt className="text-xs text-muted-foreground">Discount</dt>
-                  <dd className="text-right text-sm tabular-nums text-success-strong">
-                    -{fmt(viewModel.discount, viewModel.currency)}
-                  </dd>
-                </>
-              )}
-              {viewModel.cgstAmount > 0 && (
-                <>
-                  <dt className="text-xs text-muted-foreground">CGST</dt>
-                  <dd className="text-right text-sm tabular-nums text-muted-foreground">
-                    {fmt(viewModel.cgstAmount, viewModel.currency)}
-                  </dd>
-                </>
-              )}
-              {viewModel.sgstAmount > 0 && (
-                <>
-                  <dt className="text-xs text-muted-foreground">SGST</dt>
-                  <dd className="text-right text-sm tabular-nums text-muted-foreground">
-                    {fmt(viewModel.sgstAmount, viewModel.currency)}
-                  </dd>
-                </>
-              )}
-              {viewModel.igstAmount > 0 && (
-                <>
-                  <dt className="text-xs text-muted-foreground">IGST</dt>
-                  <dd className="text-right text-sm tabular-nums text-muted-foreground">
-                    {fmt(viewModel.igstAmount, viewModel.currency)}
-                  </dd>
-                </>
-              )}
-              {viewModel.taxMode === "non_gst" && (
-                <>
-                  <dt className="text-xs text-muted-foreground">GST</dt>
-                  <dd className="text-right text-xs text-muted-foreground">Not applicable</dd>
-                </>
-              )}
-              {creditedSoFar > 0 && (
-                <>
-                  <dt className="text-xs text-muted-foreground">Less: credit notes</dt>
-                  <dd className="text-right text-sm tabular-nums text-muted-foreground">
-                    -{fmt(creditedSoFar, viewModel.currency)}
-                  </dd>
-                </>
-              )}
-              {cashSoFar > 0 && (
-                <>
-                  <dt className="text-xs text-muted-foreground">Paid to date</dt>
-                  <dd className="text-right text-sm tabular-nums text-success-strong">
-                    -{fmt(cashSoFar, viewModel.currency)}
-                  </dd>
-                </>
-              )}
-              {tdsSoFar > 0 && (
-                <>
-                  <dt className="text-xs text-muted-foreground">TDS deducted</dt>
-                  <dd className="text-right text-sm tabular-nums text-success-strong">
-                    -{fmt(tdsSoFar, viewModel.currency)}
-                  </dd>
-                </>
-              )}
-              {tdsToDeduct > 0 && (
-                <>
-                  <dt className="text-xs text-muted-foreground">
-                    Less: TDS{viewModel.tdsSectionLabel ? ` (${viewModel.tdsSectionLabel})` : ""},
-                    deducted by you
-                  </dt>
-                  <dd className="text-right text-sm tabular-nums text-muted-foreground">
-                    -{fmt(tdsToDeduct, viewModel.currency)}
-                  </dd>
-                </>
-              )}
-              <dt className="border-t border-border pt-2 text-sm font-bold text-foreground">
-                {isPaid ? "Total Paid" : showRunningBalance ? "Net Payable" : "Amount Due"}
-              </dt>
-              <dd className="border-t border-border pt-2 text-right text-sm font-bold tabular-nums text-foreground">
-                {fmt(isPaid ? viewModel.totalAmount : balanceDue, viewModel.currency)}
-              </dd>
-            </dl>
-          </div>
-
-          {/* Legal — amount in words, HSN/SAC, reverse charge */}
-          <div className="mt-6 space-y-1 border-t border-border pt-4 text-micro text-muted-foreground">
-            <p>
-              Amount in words:{" "}
-              <span className="font-medium text-muted-foreground">
-                {invoiceAmountInWords(viewModel.totalAmount, viewModel.currency)}
+          {/* Who, when and where. A GST invoice has to state all of this. */}
+          <dl className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4">
+            <Fact label="From">{senderName}</Fact>
+            <Fact label="Bill to">{viewModel.client.name}</Fact>
+            <Fact label="Invoice date">{fmtDate(viewModel.issueDate)}</Fact>
+            <Fact label="Due">
+              <span className={isOverdue ? "text-destructive-strong" : undefined}>
+                {fmtDate(viewModel.dueDate)}
               </span>
-            </p>
-            {viewModel.taxMode !== "non_gst" ? (
+            </Fact>
+            {hasGst && !viewModel.isExport && viewModel.client.stateCode ? (
+              <Fact label="Place of supply" className="col-span-2">
+                {getStateName(viewModel.client.stateCode) ?? viewModel.client.stateCode} (
+                {viewModel.client.stateCode})
+              </Fact>
+            ) : null}
+          </dl>
+          <div className="mt-5 grid gap-4 text-sm leading-relaxed text-muted-foreground sm:grid-cols-2">
+            <PartyDetails
+              lines={[
+                viewModel.seller.legalName !== senderName ? viewModel.seller.legalName : null,
+                ...viewModel.seller.addressLines,
+                viewModel.seller.email,
+                viewModel.seller.gstin ? `GSTIN ${viewModel.seller.gstin}` : null,
+              ]}
+            />
+            <PartyDetails
+              lines={[
+                viewModel.client.companyName,
+                ...viewModel.client.addressLines,
+                viewModel.client.email,
+                viewModel.client.gstin ? `GSTIN ${viewModel.client.gstin}` : null,
+              ]}
+            />
+          </div>
+
+          {/* The work, then what changes the total, then what is left */}
+          <ul className="mt-6 border-t">
+            {viewModel.items.map((item, i) => (
+              <li key={i} className="flex justify-between gap-5 border-b py-3.5">
+                <span className="min-w-0">
+                  <span className="block whitespace-pre-line break-words">{item.description}</span>
+                  <span className="block text-sm text-muted-foreground">
+                    {item.quantity} at {money(item.unitPrice)}
+                    {hasGst ? `, ${item.gstRate}% GST` : ""}
+                  </span>
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums">{money(item.amount)}</span>
+              </li>
+            ))}
+          </ul>
+          <dl>
+            {rows.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-5 border-b py-3">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="shrink-0 tabular-nums">{value}</dd>
+              </div>
+            ))}
+            <div className="flex justify-between gap-5 py-4 text-lg font-bold">
+              <dt>{isPaid ? "Total paid" : showRunningBalance ? "Left to pay" : "Amount due"}</dt>
+              <dd className="shrink-0 tabular-nums">
+                {money(isPaid ? viewModel.totalAmount : balanceDue)}
+              </dd>
+            </div>
+          </dl>
+
+          {/* Legal: amount in words, HSN/SAC, reverse charge */}
+          <div className="mt-2 space-y-1.5 text-sm leading-relaxed text-muted-foreground">
+            <p>{invoiceAmountInWords(viewModel.totalAmount, viewModel.currency)}</p>
+            {hasGst ? (
               <p>
                 {viewModel.hsnSac ? `HSN/SAC: ${viewModel.hsnSac}  ·  ` : ""}
                 Tax payable on reverse charge: No
@@ -354,6 +235,8 @@ export function PublicInvoiceView({
             ) : null}
             {isBillOfSupply ? (
               <p>This is a Bill of Supply. No GST is charged on this document.</p>
+            ) : !hasGst ? (
+              <p>GST not applicable. Supplier not registered under GST.</p>
             ) : null}
             {viewModel.msmeUdyamNumber && viewModel.msmeDueDate ? (
               <p>
@@ -367,59 +250,53 @@ export function PublicInvoiceView({
             ) : null}
           </div>
 
-          {/* Notes / Terms */}
           {(viewModel.notes || viewModel.terms) && (
-            <div className="mt-6 grid gap-4 border-t border-border pt-6 sm:grid-cols-2">
-              {viewModel.notes && (
-                <div>
-                  <p className="mb-1 text-xs font-semibold text-muted-foreground">Notes</p>
-                  <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
-                    {viewModel.notes}
-                  </p>
-                </div>
-              )}
-              {viewModel.terms && (
-                <div>
-                  <p className="mb-1 text-xs font-semibold text-muted-foreground">Terms</p>
-                  <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
-                    {viewModel.terms}
-                  </p>
-                </div>
+            <div className="mt-6 grid gap-5 border-t pt-5 sm:grid-cols-2">
+              {(
+                [
+                  ["Notes", viewModel.notes],
+                  ["Terms", viewModel.terms],
+                ] as const
+              ).map(([label, text]) =>
+                text ? (
+                  <div key={label}>
+                    <h2 className="font-semibold">{label}</h2>
+                    <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                      {text}
+                    </p>
+                  </div>
+                ) : null,
               )}
             </div>
           )}
 
           {viewModel.seller.signature && (
-            <div className="mt-8 border-t border-border pt-6">
-              <p className="mb-3 text-xs font-semibold text-muted-foreground">Authorised signature</p>
-              <div className="w-full max-w-[280px]">
-                <div className="flex h-20 items-end border-b border-border pb-2">
-                  {viewModel.seller.signature.type === "type" && viewModel.seller.signature.textValue ? (
-                    <p
-                      className="text-3xl leading-none text-foreground"
-                      style={{
-                        fontFamily: viewModel.seller.signature.fontFamily ?? "cursive",
-                      }}
-                    >
-                      {viewModel.seller.signature.textValue}
-                    </p>
-                  ) : viewModel.seller.signature.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={viewModel.seller.signature.imageUrl}
-                      alt="Authorised signature"
-                      className="max-h-16 max-w-full object-contain"
-                    />
-                  ) : null}
-                </div>
-                <p className="mt-2 text-sm font-semibold text-foreground">
+            <div className="mt-8 flex justify-end text-right">
+              <div className="max-w-[280px]">
+                {viewModel.seller.signature.type === "type" && viewModel.seller.signature.textValue ? (
+                  <p
+                    className="text-3xl leading-none"
+                    style={{ fontFamily: viewModel.seller.signature.fontFamily ?? "cursive" }}
+                  >
+                    {viewModel.seller.signature.textValue}
+                  </p>
+                ) : viewModel.seller.signature.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={viewModel.seller.signature.imageUrl}
+                    alt="Authorised signature"
+                    className="ml-auto max-h-16 max-w-full object-contain"
+                  />
+                ) : null}
+                <p className="mt-2 text-sm font-semibold">
                   {viewModel.seller.signature.legalName ?? senderName}
                 </p>
-                {viewModel.seller.signature.signedAt ? (
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Signed {fmtDate(viewModel.seller.signature.signedAt)}
-                  </p>
-                ) : null}
+                <p className="text-sm text-muted-foreground">
+                  Authorised signature
+                  {viewModel.seller.signature.signedAt
+                    ? `, ${fmtDate(viewModel.seller.signature.signedAt)}`
+                    : ""}
+                </p>
               </div>
             </div>
           )}
@@ -494,31 +371,25 @@ export function PublicInvoiceView({
               defaultMethod={defaultClaimMethod}
             />
           )}
-
-          <div className="rounded-2xl border bg-card p-5">
-            <p className="text-sm font-semibold text-muted-foreground">Need help?</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {viewModel.seller.email ? (
-                <>
-                  Questions about this invoice? Email{" "}
-                  <a
-                    href={`mailto:${viewModel.seller.email}`}
-                    className="font-medium text-primary hover:underline"
-                  >
-                    {senderName}
-                  </a>
-                  .
-                </>
-              ) : (
-                <>
-                  Contact <span className="font-medium text-muted-foreground">{senderName}</span>{" "}
-                  directly.
-                </>
-              )}
-            </p>
-          </div>
         </aside>
       </div>
+
+      <p className="mt-6 text-muted-foreground">
+        Something wrong with this invoice?{" "}
+        {viewModel.seller.email ? (
+          <>
+            <a
+              href={`mailto:${viewModel.seller.email}`}
+              className="font-semibold text-primary underline underline-offset-2"
+            >
+              Tell {senderName}
+            </a>{" "}
+            {canPay ? "before you pay." : null}
+          </>
+        ) : (
+          <>Tell {senderName}{canPay ? " before you pay" : ""}.</>
+        )}
+      </p>
 
       {showGrowthCta ? <StackivoGrowthCta kind="invoice" /> : null}
 
@@ -532,5 +403,34 @@ export function PublicInvoiceView({
         </div>
       ) : null}
     </ClientShell>
+  );
+}
+
+function Fact({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn("min-w-0", className)}>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="break-words font-semibold">{children}</dd>
+    </div>
+  );
+}
+
+function PartyDetails({ lines }: { lines: (string | null | undefined)[] }) {
+  return (
+    <p className="min-w-0 break-words">
+      {lines.filter(Boolean).map((line, i) => (
+        <span key={i} className="block">
+          {line}
+        </span>
+      ))}
+    </p>
   );
 }

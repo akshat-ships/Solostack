@@ -20,7 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 import { DataTable } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/shared/empty-state";
-import { IvoEntryPoint, openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
+import { openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
 
 import type { InvoiceRecord } from "../server";
 import type { ClientRecord } from "@/features/clients/server";
@@ -330,13 +330,6 @@ export function InvoicesListView({
         <div className="flex items-center gap-2">
           {invoices.length > 0 ? (
             <>
-              {!readOnly && (
-                <IvoEntryPoint
-                  prompt="Show my unpaid invoices and tell me what I should follow up on."
-                  label="Ask Ivo"
-                  variant="secondary"
-                />
-              )}
               <Button
                 size="sm"
                 variant="outline"

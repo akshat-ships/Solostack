@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
-  Clock3,
   Download,
   Eye,
   FileText,
@@ -173,10 +172,11 @@ export function ClientPortalShell({
   );
 }
 
+const homeTitle = "font-display text-xl font-bold tracking-tight";
+const homeLink =
+  "mt-2 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline";
+
 export function ClientPortalHome({ data }: { data: ClientPortalProps }) {
-  const paidAmountLabel = formatPortalCurrencyGroups(
-    data.invoices.filter((invoice) => invoice.status === "paid"),
-  );
   const outstandingAmount = data.invoices
     .filter((invoice) => invoice.status !== "paid" && invoice.status !== "cancelled")
     .reduce((sum, invoice) => sum + invoice.total_amount, 0);
@@ -185,8 +185,6 @@ export function ClientPortalHome({ data }: { data: ClientPortalProps }) {
       (invoice) => invoice.status !== "paid" && invoice.status !== "cancelled",
     ),
   );
-  const deliverable =
-    data.files.find((file) => file.category === "deliverable") ?? data.files[0] ?? null;
   const meeting = data.meetings.find(
     (item) => item.status === "accepted" || item.status === "pending",
   );
@@ -197,6 +195,10 @@ export function ClientPortalHome({ data }: { data: ClientPortalProps }) {
       update.approval_status !== "none",
   ).length;
   const latestUpdate = data.updates[0] ?? null;
+  const lastMessage = data.messages.reduce<ClientPortalProps["messages"][number] | null>(
+    (last, m) => (last && last.created_at >= m.created_at ? last : m),
+    null,
+  );
   const openInvoices = data.invoices.filter(
     (invoice) => invoice.status !== "paid" && invoice.status !== "cancelled",
   );
@@ -357,98 +359,83 @@ export function ClientPortalHome({ data }: { data: ClientPortalProps }) {
         {/* Unified Tasks & Approvals section — replaces onboarding + action cards */}
         <ClientTasksSection data={data} brandColor={data.brandColor} />
 
-        {/* At-a-glance — every tile is grounded in real data and links out. */}
-        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <StatusCard
-            icon={Wallet}
-            label="Payments"
-            title={
-              outstandingAmount > 0
-                ? `${outstandingAmountLabel} in open invoices`
-                : "All settled"
-            }
-            meta={`${paidAmountLabel} in paid invoices`}
-            accent="emerald"
-            href={`/portal/${data.portalId}/invoices`}
-          />
-          <StatusCard
-            icon={Files}
-            label="Files shared"
-            title={
-              data.files.length > 0
-                ? `${data.files.length} file${data.files.length > 1 ? "s" : ""}`
-                : "No files yet"
-            }
-            meta={deliverable?.name ?? "Deliverables will appear here"}
-            accent="blue"
-            href={`/portal/${data.portalId}/files`}
-          />
-          <StatusCard
-            icon={Clock3}
-            label="Next meeting"
-            title={meeting?.proposed_time ?? "None scheduled"}
-            meta={meeting?.topic ?? "Request one from Meetings"}
-            accent="amber"
-            href={`/portal/${data.portalId}/meetings`}
-          />
-          {unsignedContracts > 0 && (
-            <StatusCard
-              icon={FileText}
-              label="Contracts to sign"
-              title={`${unsignedContracts} pending`}
-              meta="Review and sign in Files"
-              accent="rose"
-              href={`/portal/${data.portalId}/files`}
-            />
-          )}
-          {data.proposals.length > 0 && (
-            <StatusCard
-              icon={BookOpen}
-              label="Proposals"
-              title={
-                openProposals.length > 0
-                  ? `${openProposals.length} awaiting review`
-                  : "All proposals reviewed"
-              }
-              meta={data.proposals[0]?.title ?? "Shared proposal documents"}
-              accent="blue"
-              href={`/portal/${data.portalId}/proposals`}
-            />
-          )}
-        </section>
-
-        {/* Latest update — links straight to the full Updates thread. */}
-        <section className="rounded-2xl border bg-card p-5 sm:p-6">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold">Latest update</h2>
-            <Link
-              href={`/portal/${data.portalId}/updates`}
-              className="text-micro font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              View all →
-            </Link>
-          </div>
-          {latestUpdate ? (
-            <Link
-              href={`/portal/${data.portalId}/updates`}
-              className="block rounded-lg border bg-background p-3 transition-colors hover:border-primary/40"
-            >
-              <p className="text-xs font-semibold text-muted-foreground">
-                {updateTypeLabel(latestUpdate.update_type)} · {relativeTime(latestUpdate.created_at)}
-              </p>
-              <p className="mt-1 text-sm font-semibold leading-snug">{latestUpdate.title}</p>
-              {latestUpdate.body && (
-                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                  {latestUpdate.body}
-                </p>
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <div className="space-y-5">
+            <section className="rounded-2xl border bg-card p-5 sm:p-6">
+              <h2 className={homeTitle}>Your files</h2>
+              {data.files.length > 0 ? (
+                <>
+                  <ul className="mt-3 divide-y border-y">
+                    {data.files.slice(0, 5).map((file) => (
+                      <li key={file.id} className="flex min-h-16 items-center justify-between gap-4 py-2">
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold">{file.name}</span>
+                          <span className="block text-sm text-muted-foreground">
+                            Shared {relativeTime(file.created_at)}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href={`/portal/${data.portalId}/files`} className={homeLink}>
+                    Open and download
+                  </Link>
+                </>
+              ) : (
+                <p className="mt-2 text-muted-foreground">Finished work will appear here.</p>
               )}
-            </Link>
-          ) : (
-            <p className="rounded-lg border border-dashed bg-muted/30 p-4 text-center text-xs text-muted-foreground">
-              No updates yet. Progress notes will appear here.
-            </p>
-          )}
-        </section>
+            </section>
+            <section className="rounded-2xl border bg-card p-5 sm:p-6">
+              <h2 className={homeTitle}>Latest update</h2>
+              {latestUpdate ? (
+                <>
+                  <p className="mt-3 font-semibold">{latestUpdate.title}</p>
+                  <p className="text-sm text-muted-foreground">{relativeTime(latestUpdate.created_at)}</p>
+                  {latestUpdate.body ? (
+                    <p className="mt-2 line-clamp-3 text-muted-foreground">{latestUpdate.body}</p>
+                  ) : null}
+                  <Link href={`/portal/${data.portalId}/updates`} className={homeLink}>
+                    See all updates
+                  </Link>
+                </>
+              ) : (
+                <p className="mt-2 text-muted-foreground">Progress notes will appear here.</p>
+              )}
+            </section>
+          </div>
+          <div className="space-y-5">
+            <section className="rounded-2xl border bg-card p-5 sm:p-6">
+              <h2 className={homeTitle}>Message {freelancerName(data)}</h2>
+              {lastMessage ? (
+                <p className="mt-3 line-clamp-4 whitespace-pre-wrap rounded-2xl bg-secondary p-4">
+                  {lastMessage.body}
+                </p>
+              ) : (
+                <p className="mt-2 text-muted-foreground">Questions and feedback both go here.</p>
+              )}
+              <Link
+                href={`/portal/${data.portalId}/chat`}
+                className="mt-4 inline-flex min-h-12 items-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground"
+              >
+                {lastMessage ? "Reply" : "Write a message"}
+              </Link>
+            </section>
+            <section className="rounded-2xl border bg-card p-5 sm:p-6">
+              <h2 className={homeTitle}>Talk it through</h2>
+              <p className="mt-2 text-muted-foreground">
+                {meeting
+                  ? [meeting.topic, meeting.proposed_time].filter(Boolean).join(", ")
+                  : "Ask for a time that suits you."}
+              </p>
+              <Link
+                href={`/portal/${data.portalId}/meetings`}
+                className="mt-4 inline-flex min-h-12 items-center rounded-full border bg-card px-6 text-sm font-semibold"
+              >
+                {meeting ? "See the call" : "Ask for a call"}
+              </Link>
+            </section>
+          </div>
+        </div>
 
         <TimeByProject items={data.timeByProject} brandColor={data.brandColor} />
 
@@ -1015,6 +1002,7 @@ function RecentActivity({ activity }: { activity: ClientPortalProps["activity"] 
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
     .slice(0, 6);
 
+  if (visible.length === 0) return null;
   return (
     <section className="rounded-2xl border bg-card p-5 sm:p-6">
       <h2 className="text-lg font-bold">Recent activity</h2>
@@ -1297,9 +1285,6 @@ function EmptyBlock({
   );
 }
 
-function updateTypeLabel(type: ClientPortalProps["updates"][number]["update_type"]): string {
-  return type.replace(/_/g, " ");
-}
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);

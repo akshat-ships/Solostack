@@ -9,7 +9,12 @@ import { listTemplates } from "@/features/templates/server";
 export const metadata = { title: "New contract" };
 export const dynamic = "force-dynamic";
 
-export default async function NewContractPage() {
+export default async function NewContractPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ client?: string | string[] }>;
+}) {
+  const { client } = await searchParams;
   const [clients, projects, profile, templates] = await Promise.all([
     listClients({ limit: 200 }),
     listProjects({ limit: 200 }),
@@ -28,5 +33,13 @@ export default async function NewContractPage() {
     );
   }
 
-  return <ContractBuilderView clients={clients} projects={projects} templates={templates} />;
+  return (
+    <ContractBuilderView
+      clients={clients}
+      projects={projects}
+      templates={templates}
+      // Only a client this workspace can already see is accepted.
+      initialClientId={clients.find((c) => c.id === client)?.id}
+    />
+  );
 }

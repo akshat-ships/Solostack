@@ -32,7 +32,7 @@ import { WeekBars } from "./week-bars";
 import { TimeSummaryCards } from "./time-summary-cards";
 import { TimeAnalyticsLazy } from "./time-analytics-lazy";
 import { TimeEntriesTable, type TimeEntryLookup } from "./time-entries-table";
-import { IvoEntryPoint, openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
+import { openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
 
 interface TimeDashboardViewProps {
   entries: TimeEntryRecord[];
@@ -166,13 +166,6 @@ export function TimeDashboardView({
         description="See what each job really takes, then bill for it."
         actions={
           <div className="flex items-center gap-2">
-            {!isFirstUse ? (
-              <IvoEntryPoint
-                prompt="Review my unbilled time by client and project. Tell me what is ready to invoice and why; don't create an invoice yet."
-                label="Ask Ivo"
-                variant="outline"
-              />
-            ) : null}
             <Button size="sm" onClick={() => setManualOpen(true)}>
               <Plus /> Log time
             </Button>

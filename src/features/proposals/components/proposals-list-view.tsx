@@ -31,7 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { IvoEntryPoint, openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
+import { openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -224,11 +224,6 @@ export function ProposalsListView({ proposals, clients, projects }: ProposalsLis
         actions={
           proposals.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
-              <IvoEntryPoint
-                prompt="Review my open proposals and suggest what I should follow up on."
-                label="Ask Ivo"
-                variant="secondary"
-              />
               <Button asChild size="sm">
                 <Link href="/dashboard/proposals/new">
                   <Plus /> New proposal

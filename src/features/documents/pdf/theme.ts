@@ -1,11 +1,15 @@
 import "server-only";
 
 import { Font } from "@react-pdf/renderer";
+import { rupeeBold, rupeeRegular } from "./rupee-font";
 
 // Disable react-pdf's default hyphenation. It breaks words mid-syllable
 // ("Website" → "Web-site", "invoice" → "in-voice") which reads as a typo on
 // business documents. Registered here because every template imports theme.
 Font.registerHyphenationCallback((word) => [word]);
+
+Font.register({ family: "Rupee", src: rupeeRegular });
+Font.register({ family: "Rupee-Bold", src: rupeeBold });
 
 /**
  * Shared PDF design tokens.
@@ -31,13 +35,13 @@ export const pdfColors = {
   // Neutrals
   white: "#FFFFFF",
   surface: "#FFFFFF",
-  surfaceMuted: "#F8FAFC", // slate-50
+  surfaceMuted: "#F7F9FE",
   surfaceSubtle: "#F1F5F9", // slate-100
 
   // Text
-  foreground: "#0F172A", // slate-900
-  text: "#1E293B", // slate-800
-  mutedForeground: "#64748B", // slate-500
+  foreground: "#11173B", // the app's ink
+  text: "#262D52",
+  mutedForeground: "#5A6385",
   faint: "#94A3B8", // slate-400
 
   // Lines
@@ -118,13 +122,14 @@ export const pdfSizes = {
 // a `Font.register(...)` call elsewhere in the pipeline and is left as
 // a future upgrade.
 
-export const pdfFonts = {
-  base: "Helvetica",
-  semibold: "Helvetica-Bold", // Helvetica-Bold is heavier than ideal "semibold" but the
-  bold: "Helvetica-Bold",
-  mono: "Courier",
-  italic: "Helvetica-Oblique",
-} as const;
+// Each family falls back to the font that has the rupee sign. See rupee-font.ts.
+export const pdfFonts: Record<"base" | "semibold" | "bold" | "mono" | "italic", string[]> = {
+  base: ["Helvetica", "Rupee"],
+  semibold: ["Helvetica-Bold", "Rupee-Bold"],
+  bold: ["Helvetica-Bold", "Rupee-Bold"],
+  mono: ["Courier", "Rupee"],
+  italic: ["Helvetica-Oblique", "Rupee"],
+};
 
 // --- Radii --------------------------------------------------------------
 

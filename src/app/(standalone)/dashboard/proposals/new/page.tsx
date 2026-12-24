@@ -9,7 +9,12 @@ export const metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function NewProposalPage() {
+export default async function NewProposalPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ client?: string | string[] }>;
+}) {
+  const { client: forClient } = await searchParams;
   const [templates, clients, projects] = await Promise.all([
     listTemplates("proposal"),
     listClients({ limit: 300 }),
@@ -19,6 +24,8 @@ export default async function NewProposalPage() {
   return (
     <ProposalTemplateStartView
       templates={templates}
+      // Only a client this workspace can already see is accepted.
+      clientId={clients.find((c) => c.id === forClient)?.id}
       clients={clients.map((client) => ({
         id: client.id,
         name: client.businessName || client.fullName,

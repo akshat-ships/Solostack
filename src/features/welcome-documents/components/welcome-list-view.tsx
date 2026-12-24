@@ -44,7 +44,7 @@ import {
 } from "../actions";
 import { sendWelcomeDocumentAction } from "../delivery";
 import { WELCOME_DOCUMENT_NEW, welcomeDocumentDetail, getWelcomeShareUrl } from "../routes";
-import { IvoEntryPoint, openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
+import { openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
 
 type StatusFilter = "all" | "draft" | "published" | "archived";
 
@@ -261,16 +261,6 @@ export function WelcomeListView({ documents }: Props) {
         actions={
           documents.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
-              <IvoEntryPoint
-                prompt="Review my welcome documents and tell me what needs attention."
-                label="Ask Ivo"
-                variant="secondary"
-              />
-              <IvoEntryPoint
-                prompt="Draft a welcome document for a client"
-                label="Draft with Ivo"
-                variant="ghost"
-              />
               <Button asChild size="sm">
                 <Link href={WELCOME_DOCUMENT_NEW}>
                   <Plus /> New welcome doc

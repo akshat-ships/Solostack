@@ -58,6 +58,7 @@ import {
   addProjectCollaboratorAction,
   removeProjectCollaboratorAction,
 } from "@/features/organizations/actions";
+import { invoiceForClient } from "@/features/products/destination";
 import { createProposalFromTemplateRedirectAction } from "@/features/proposals/actions";
 
 export interface LinkedInvoice {
@@ -156,6 +157,7 @@ export function ProjectDetailView({
   profitability,
 }: ProjectDetailViewProps) {
   const router = useRouter();
+  const newInvoiceHref = invoiceForClient(project.clientId ?? "");
   const welcomeNewHref = `/dashboard/welcome/new?projectId=${project.id}${
     project.clientId ? `&clientId=${project.clientId}` : ""
   }`;
@@ -271,7 +273,7 @@ export function ProjectDetailView({
             projectName={project.name}
           />
           <Button asChild size="sm">
-            <Link href="/dashboard/invoices/new">
+            <Link href={newInvoiceHref}>
               <Plus /> New invoice
             </Link>
           </Button>
@@ -548,7 +550,7 @@ export function ProjectDetailView({
                   </p>
                 </div>
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/dashboard/invoices/new">
+                  <Link href={newInvoiceHref}>
                     <Plus /> New
                   </Link>
                 </Button>

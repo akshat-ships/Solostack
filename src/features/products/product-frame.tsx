@@ -5,8 +5,10 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { accountantCanOpen } from "@/features/organizations/accountant-access";
 import { Crew, type CrewPose } from "../crew/crew";
-import { lookup, type Product, type Slug } from "./catalog";
+import { lookup, nextProduct, type Product, type Slug } from "./catalog";
 import { ProductGlyph } from "./mark";
+import { useBundle } from "./preferences";
+import { useBundleScope } from "./workspace-menu";
 
 export const categoryTint: Record<Product["category"], string> = {
   Money: "bg-crew-collectant-tint",
@@ -169,6 +171,7 @@ export function ProductFrame({
   at?: string;
 }) {
   const current = usePathname();
+  const { ids } = useBundle(useBundleScope() ?? "none");
   const path = at ?? current;
   const [, area, slug = ""] = path.split("/");
   const product = area === "dashboard" && !agents.includes(slug) ? lookup(slug) : undefined;
@@ -176,7 +179,7 @@ export function ProductFrame({
   const pages = (tabs[product.slug] ?? []).filter(([, href]) => !accountant || accountantCanOpen(href));
   const home = path === product.href;
   const tip = tips[product.slug];
-  const next = lookup(product.next);
+  const next = nextProduct(product, ids);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -206,7 +209,7 @@ export function ProductFrame({
         )}
       </div>
       {children}
-      {home && !accountant && tip && next && (
+      {home && !accountant && tip && (
         <div className="grid gap-4 md:grid-cols-2">
           <div
             className={cn(
@@ -232,13 +235,16 @@ export function ProductFrame({
             </div>
           </div>
           <Link
-            href={next.href}
+            href={next.product.href}
             className="flex items-center gap-4 rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ProductTile product={next} />
+            <ProductTile product={next.product} />
             <span className="flex-1">
-              <span className="block font-semibold">{next.name}</span>
-              <span className="block text-sm text-muted-foreground">{product.why}</span>
+              <span className="block font-semibold">
+                {next.added ? "Next: " : "Try "}
+                {next.product.name}
+              </span>
+              <span className="block text-sm text-muted-foreground">{next.why}</span>
             </span>
             <ArrowRight className="size-4 shrink-0" />
           </Link>

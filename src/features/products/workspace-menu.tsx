@@ -109,13 +109,16 @@ function starters(persona: NavPersona): Slug[] {
     for (const slug of ["collectant", "negotiator", "reviewer"]) hrefs.add("/dashboard/" + slug);
   return products.filter((p) => hrefs.has(p.href)).map((p) => p.slug);
 }
+/** The products in someone's menu: their own choice, or the usual ones for their work. */
+export function useChosen(persona: NavPersona): Slug[] {
+  const { ids } = useBundle(useBundleScope() ?? "none");
+  return ids ?? starters(persona);
+}
 /** Only the chosen products, plus the open one, grouped the way the catalogue is. */
 export function useProductMenu(persona: NavPersona) {
   const slug = usePathname().split("/")[2] ?? "";
   const active = lookup(slug === "deals" ? "collectant" : slug);
-  const scope = useBundleScope();
-  const { ids } = useBundle(scope ?? "none");
-  const chosen = new Set<Slug>(ids ?? starters(persona));
+  const chosen = new Set<Slug>(useChosen(persona));
   if (active) chosen.add(active.slug);
   const groups: NavGroup[] = categories
     .map((label) => ({

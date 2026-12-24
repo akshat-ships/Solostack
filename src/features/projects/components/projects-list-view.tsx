@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/shared/page-header";
-import { IvoEntryPoint, openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
+import { openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
 import { cn } from "@/lib/utils";
 import type { ProjectStatusRow } from "@/lib/supabase/types";
 
@@ -101,11 +101,6 @@ export function ProjectsListView({ projects, clients, autoCreate }: ProjectsList
           <div className="flex items-center gap-2">
             {projects.length > 0 ? (
               <>
-                <IvoEntryPoint
-                  prompt="Review my active projects and tell me what needs attention."
-                  label="Ask Ivo"
-                  variant="secondary"
-                />
                 <Button size="sm" onClick={() => setCreateOpen(true)}>
                   <Plus /> New project
                 </Button>

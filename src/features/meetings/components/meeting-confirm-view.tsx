@@ -137,12 +137,12 @@ export function MeetingConfirmView({
     >
       {choosing ? (
         <>
-          <h1 className="page-title sm:text-4xl">Pick a time to talk</h1>
+          <h1 className="page-title text-4xl sm:text-5xl">Pick a time to talk</h1>
           <p className="mt-2 text-muted-foreground">
             {meeting.durationMinutes} minutes, on a video call. Times are in{" "}
             {viewerTimezone ?? "your own time zone"}.
           </p>
-          <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
             <div className="min-w-0 space-y-6">
               <div role="group" aria-label="Day" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {grouped.map(([key, slots]) => (
@@ -170,7 +170,7 @@ export function MeetingConfirmView({
               </div>
             </div>
             <ClientCard className="space-y-4 sm:p-6" aria-live="polite">
-              <h2 className="text-xl font-bold">{slot ? fmtFull(slot) : openDay?.[0]}</h2>
+              <h2 className="font-display text-2xl font-bold tracking-tight">{slot ? fmtFull(slot) : openDay?.[0]}</h2>
               <p className="text-sm text-muted-foreground">
                 {slot ? `${meeting.topic}, with ${hostName}.` : "Choose a time to see the details."}
               </p>

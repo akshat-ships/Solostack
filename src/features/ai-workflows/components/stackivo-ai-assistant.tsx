@@ -11,14 +11,12 @@ import {
   ChevronDown,
   Copy,
   Eraser,
-  Lightbulb,
   ListChecks,
   MessageSquare,
   MoreHorizontal,
   Pencil,
   Send,
   Plus,
-  Sparkles,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -185,6 +183,7 @@ import type {
 } from "@/features/ai-workflows/conversation-types";
 import { MoneyActionCardBlock } from "./money-action-card";
 import { MoneyBriefCard } from "./money-brief-card";
+import { CrewFace } from "@/features/crew/crew";
 import type { MoneyBrief } from "../money-brief";
 import { prepareMoneyActionAction } from "../money-actions";
 import { runMoneyActionIvoToolAction } from "../tool-actions";
@@ -4050,7 +4049,7 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
             className="gap-1.5 text-sm font-semibold"
             onClick={() => setOpen(true)}
           >
-            <Sparkles className="h-4 w-4" /> Ask Ivo
+            <CrewFace who="ivo" className="size-6 rounded-full" /> Ask Ivo
           </Button>
         </div>
       )}
@@ -4064,12 +4063,12 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
           onClick={() => setOpen(true)}
           aria-label="Ask Ivo"
         >
-          <Sparkles className="h-4 w-4" />
+          <CrewFace who="ivo" className="size-7 rounded-full" />
         </Button>
       )}
       {open && (
         <div className="md:hidden flex items-center gap-1">
-          <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => setOpen(false)} aria-label="Close AI panel">
+          <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => setOpen(false)} aria-label="Close Ivo">
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -4087,13 +4086,8 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
           )}
         >
           {/* Header */}
-          <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-3">
+          <div className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-card px-4">
             <IvoHeaderPresence
-              icon={
-                mode === "general"
-                  ? Sparkles
-                  : QUICK_ACTIONS.find((a) => a.mode === mode)?.icon ?? Sparkles
-              }
               title={
                 conversationHistory.find((conversation) => conversation.id === conversationId)?.title ??
                 (mode === "general"
@@ -4157,7 +4151,7 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
             {activityOpen ? (
               <div className="absolute left-3 right-3 top-[calc(100%+6px)] z-50 overflow-hidden rounded-lg border bg-popover shadow-xl">
                 <div className="flex items-center justify-between border-b px-3 py-2">
-                  <span className="text-xs font-semibold">Ivo activity</span>
+                  <span className="text-xs font-semibold">What Ivo has done</span>
                   <span className="text-micro text-muted-foreground">Reads, actions, and automations</span>
                 </div>
                 <div className="max-h-80 overflow-y-auto p-2">
@@ -4237,47 +4231,39 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8"
-                onClick={() => {
-                  setConversationMenuOpen(false);
-                  setActivityOpen((current) => !current);
-                }}
-                aria-label="Open Ivo activity"
-                title="Ivo activity"
-              >
-                <ListChecks className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={handleClearMemory}
-                disabled={clearingMemory}
-                aria-label="Reset Ivo's memory"
-                title="Reset Ivo's memory — forget all saved preferences"
-              >
-                <Eraser className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
                 onClick={handleNewConversation}
                 disabled={pending}
                 aria-label="New conversation"
+                title="New conversation"
               >
                 <Plus className="h-4 w-4" />
               </Button>
-              <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="ghost" size="icon" aria-label="More Ivo options">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setConversationMenuOpen(false);
+                      setActivityOpen(true);
+                    }}
+                  >
+                    <ListChecks className="h-4 w-4" /> What Ivo has done
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={clearingMemory} onSelect={() => void handleClearMemory()}>
+                    <Eraser className="h-4 w-4" /> Forget what Ivo remembers
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8"
                 onClick={() => setOpen(false)}
-                aria-label="Close AI panel"
+                aria-label="Close Ivo"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -4287,7 +4273,7 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
             className="stackivo-ai-resizer"
             role="separator"
             aria-orientation="vertical"
-            aria-label="Resize AI panel"
+            aria-label="Resize Ivo’s panel"
             onPointerDown={(event) => {
               resizeActiveRef.current = true;
               resizeStartXRef.current = event.clientX;
@@ -4299,7 +4285,7 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
           {/* Scrollable messages area */}
           <div
             ref={scrollRef}
-            className="scrollbar-modern min-h-0 flex-1 space-y-6 overflow-y-auto bg-muted/15 [background-image:radial-gradient(hsl(var(--border)/0.35)_1px,transparent_1px)] [background-size:18px_18px] px-5 py-5 md:px-6"
+            className="scrollbar-modern min-h-0 flex-1 space-y-6 overflow-y-auto bg-background px-5 py-5 md:px-6"
           >
             {/* Greeting + quick actions (general mode, no conversation yet) */}
             {mode === "general" && messages.length === 0 && !pending && (
@@ -4676,7 +4662,7 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
           </div>
 
           {/* Input area */}
-          <div className="sticky bottom-0 border-t bg-background px-4 py-3">
+          <div className="sticky bottom-0 border-t bg-card px-4 py-3">
             {selectedResources.length > 0 ? (
               <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Attached workspace resources">
                 {selectedResources.map((resource) => (
@@ -4746,12 +4732,12 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
                   (mode === "general" ? `Message ${ASSISTANT_NAME}…` : "Type your answer…")
                 }
                 rows={1}
-                className="max-h-[140px] min-h-[24px] flex-1 resize-none border-0 bg-transparent p-0 py-1.5 text-sm leading-relaxed shadow-none focus-visible:ring-0"
+                className="max-h-[140px] min-h-[24px] flex-1 resize-none border-0 bg-transparent p-0 py-2 text-base leading-relaxed shadow-none focus-visible:ring-0"
               />
               <Button
                 type="button"
                 size="icon"
-                className="h-8 w-8 shrink-0 rounded-full"
+                className="shrink-0 rounded-full"
                 onClick={() => handleSubmit()}
                 disabled={pending || !input.trim()}
                 aria-label="Send message"
@@ -4761,12 +4747,11 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
               </div>
             </div>
             <div className="mt-2 space-y-1 px-1">
-              <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                <Lightbulb className="h-3 w-3 shrink-0 text-primary/60" />
+              <p className="text-xs text-muted-foreground">
                 Type @ to attach a client, project, invoice, or welcome document.
               </p>
-              <p className="text-center text-xs text-muted-foreground/70">
-                AI can make mistakes — please review everything before approving or sending.
+              <p className="text-xs text-muted-foreground">
+                Ivo can make mistakes. Check everything before you approve or send it.
               </p>
             </div>
           </div>

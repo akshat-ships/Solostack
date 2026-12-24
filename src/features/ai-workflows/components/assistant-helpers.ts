@@ -67,7 +67,7 @@ export const QUICK_ACTIONS: Array<{
   },
   {
     mode: "meeting",
-    title: "Schedule meeting",
+    title: "Book a call",
     description: "Create a meeting and send times for the client to choose.",
     icon: CalendarPlus,
   },

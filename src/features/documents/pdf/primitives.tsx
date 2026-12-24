@@ -123,8 +123,6 @@ const headerStyles = StyleSheet.create({
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 4,
   },
   title: {
@@ -308,8 +306,7 @@ const badgeStyles = StyleSheet.create({
   text: {
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
-    letterSpacing: pdfTracking.wide,
-    textTransform: "uppercase",
+    textTransform: "capitalize",
   },
 });
 
@@ -383,8 +380,6 @@ const sectionStyles = StyleSheet.create({
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: pdfSpacing.sm,
   },
   title: {
@@ -456,8 +451,6 @@ const metaStyles = StyleSheet.create({
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 4,
   },
   value: {
@@ -504,8 +497,6 @@ const amountStyles = StyleSheet.create({
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 4,
   },
   value: {
@@ -577,8 +568,6 @@ const partyStyles = StyleSheet.create({
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 6,
   },
   name: {
@@ -641,31 +630,21 @@ export function PartyCard({ data }: { data: PartyCardData }) {
 
 const tableStyles = StyleSheet.create({
   wrap: {
-    borderWidth: 0.5,
-    borderColor: pdfColors.borderStrong,
     marginBottom: pdfSpacing.sectionGap,
   },
   headerRow: {
     flexDirection: "row",
     borderBottomWidth: 0.5,
     borderBottomColor: pdfColors.borderStrong,
-    // Neutral header. Brand colour intentionally suppressed here — a
-    // tinted header band reads more "branded marketing" than the
-    // accounting-document convention freelancers' clients are used to.
-    backgroundColor: pdfColors.surfaceMuted,
   },
   headerCellWrap: {
     paddingVertical: pdfSpacing.sm,
-    paddingHorizontal: pdfSpacing.md,
-    borderLeftWidth: 0.5,
-    borderLeftColor: pdfColors.border,
+    paddingHorizontal: pdfSpacing.xs,
   },
   headerCell: {
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
   },
   row: {
     flexDirection: "row",
@@ -674,9 +653,7 @@ const tableStyles = StyleSheet.create({
   },
   bodyCell: {
     paddingVertical: pdfSpacing.sm + 2,
-    paddingHorizontal: pdfSpacing.md,
-    borderLeftWidth: 0.5,
-    borderLeftColor: pdfColors.border,
+    paddingHorizontal: pdfSpacing.xs,
   },
   cellTxt: {
     fontSize: pdfSizes.sm,
@@ -703,7 +680,7 @@ export interface TableColumn<T> {
  * Line-items table used by invoice + receipt PDFs.
  *
  * Restrained accounting styling: thin top/bottom rule, neutral header
- * row, single hairline divider between rows, no zebra fills. The
+ * row, single hairline divider between rows, no boxes or fills. The
  * `brand` prop and `zebra` flag are accepted for API stability but
  * intentionally not applied — uniform styling across all freelancers
  * keeps generated documents reading like a financial record, not a
@@ -728,7 +705,6 @@ export function LineItemsTable<T>({
               tableStyles.headerCellWrap,
               {
                 flex: col.flex,
-                borderLeftWidth: idx === 0 ? 0 : 0.5,
               },
             ]}
           >
@@ -753,7 +729,6 @@ export function LineItemsTable<T>({
                 {
                   flex: col.flex,
                   alignItems: col.align === "right" ? "flex-end" : "flex-start",
-                  borderLeftWidth: colIdx === 0 ? 0 : 0.5,
                 },
               ]}
             >
@@ -802,9 +777,6 @@ const totalsStyles = StyleSheet.create({
     paddingVertical: pdfSpacing.sm,
     alignSelf: "flex-end",
     marginBottom: pdfSpacing.sectionGap,
-    borderWidth: 0.5,
-    borderColor: pdfColors.borderStrong,
-    backgroundColor: pdfColors.surfaceMuted,
   },
   row: {
     flexDirection: "row",
@@ -827,7 +799,6 @@ const totalsStyles = StyleSheet.create({
     borderTopColor: pdfColors.borderStrong,
     marginTop: pdfSpacing.sm,
     paddingTop: pdfSpacing.sm,
-    backgroundColor: pdfColors.surface,
   },
   grandLabel: {
     fontFamily: pdfFonts.bold,
@@ -886,8 +857,6 @@ const noteStyles = StyleSheet.create({
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 4,
   },
   body: {
@@ -924,8 +893,6 @@ const signatureStyles = StyleSheet.create({
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 6,
   },
   area: {
@@ -1028,5 +995,6 @@ export function formatDateTime(iso: string | null | undefined): string {
 }
 
 export function formatCurrency(value: number, currency: string): string {
-  return formatCurrencyAmount(value, currency);
+  // The dirham sign is Arabic script, which none of the PDF fonts have.
+  return formatCurrencyAmount(value, currency).replace("د.إ", "AED ");
 }

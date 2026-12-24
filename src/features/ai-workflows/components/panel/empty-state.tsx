@@ -1,15 +1,13 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
-
 import { cn } from "@/lib/utils";
-import { StackivoMark } from "@/components/brand/stackivo-logo";
-import { ASSISTANT_NAME, QUICK_ACTIONS } from "../assistant-helpers";
+import { Crew } from "@/features/crew/crew";
+import { QUICK_ACTIONS } from "../assistant-helpers";
 
 const SUPPORT_ENABLED = true;
 
 /**
- * The panel's welcome screen: animated mark, time-of-day greeting, the core
+ * The panel's welcome screen: Ivo and a time-of-day greeting, the core
  * workflow grid, and the support row. Presentation only; mode selection is a
  * callback so this file stays free of panel state.
  */
@@ -31,38 +29,32 @@ export function IvoEmptyState({
 }) {
   return (
     <div className="motion-safe:animate-page-enter">
-      {/* Hero — animated mark + warm greeting, centered. */}
-      <div className="flex flex-col items-center pb-6 pt-4 text-center">
-        <span className="relative mb-4 flex h-16 w-16 items-center justify-center">
-          <span className="absolute inset-0 rounded-2xl bg-primary/15 motion-safe:animate-ping [animation-duration:2.8s]" />
-          <span className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-[linear-gradient(140deg,hsl(var(--primary)/0.18),hsl(var(--primary)/0.04))] ring-1 ring-primary/15">
-            <StackivoMark className="h-8 w-8" />
-          </span>
-        </span>
-        <p className="text-xs font-semibold text-primary/70">
-          {ASSISTANT_NAME} · Stackivo AI
-        </p>
-        <h2 className="mt-1.5 text-xl font-semibold tracking-tight">
-          {greeting}{userFirstName ? `, ${userFirstName}` : ""} — I&apos;m {ASSISTANT_NAME}
-        </h2>
-        <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-muted-foreground">
-          Tell me what you need in plain words. I&apos;ll help with the admin and keep the next step clear.
-        </p>
+      <div className="flex items-center gap-4 pb-6">
+        <Crew pose="ivo-wave" className="h-24 w-24 shrink-0" />
+        <div>
+          <h2 className="font-display text-2xl font-bold tracking-tight">
+            {greeting}
+            {userFirstName ? `, ${userFirstName}` : ""}
+          </h2>
+          <p className="mt-1 text-muted-foreground">
+            Tell me what you need the way you’d say it to a friend. I check with you before anything is
+            sent.
+          </p>
+        </div>
       </div>
 
       {/* Section-aware prompts: one tap sends the question this page answers.
           Staggered 40ms, capped at three, same entrance grammar as chips. */}
       {pagePrompts && pagePrompts.length > 0 && onPagePrompt ? (
-        <div className="mb-3 flex flex-wrap justify-center gap-1.5">
+        <div className="mb-4 flex flex-wrap gap-2">
           {pagePrompts.slice(0, 3).map((prompt, i) => (
             <button
               key={prompt}
               type="button"
               onClick={() => onPagePrompt(prompt)}
               style={{ animationDelay: `${i * 40}ms` }}
-              className="animate-row inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/[0.06] px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-primary/10"
+              className="animate-row inline-flex items-center gap-1.5 rounded-full border min-h-10 bg-card px-4 text-left text-sm font-semibold transition-colors hover:border-primary/40"
             >
-              <Sparkles className="h-3 w-3 shrink-0 text-primary" />
               {prompt}
             </button>
           ))}
@@ -81,15 +73,15 @@ export function IvoEmptyState({
             onClick={() => onSelectMode(action.mode)}
             style={{ animationDelay: `${i * 45}ms` }}
             className={cn(
-              "group flex items-center gap-2.5 rounded-lg border bg-background/95 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5 hover:shadow-sm motion-safe:animate-page-enter",
+              "group flex items-center gap-2.5 rounded-2xl border bg-card p-3 text-left transition-colors hover:border-primary/40 motion-safe:animate-page-enter",
               activeMode === action.mode && "border-primary/50 bg-primary/5 ring-1 ring-primary/20",
             )}
             title={action.description}
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <action.icon className="h-4 w-4" />
             </span>
-            <span className="min-w-0 truncate text-sm font-medium leading-tight">
+            <span className="min-w-0 truncate text-sm font-semibold leading-tight">
               {action.title}
             </span>
           </button>
@@ -101,17 +93,17 @@ export function IvoEmptyState({
           key={action.mode}
           type="button"
           onClick={() => onSelectMode(action.mode)}
-          className="group mt-2 flex w-full items-center gap-2.5 rounded-lg border border-dashed bg-background/95 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5 hover:shadow-sm"
+          className="group mt-2 flex w-full items-center gap-2.5 rounded-2xl border bg-card p-3 text-left transition-colors hover:border-primary/40"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <action.icon className="h-4 w-4" />
           </span>
           <span className="min-w-0">
-            <span className="block text-sm font-medium leading-tight">
+            <span className="block text-sm font-semibold leading-tight">
               Ask a question or get help
             </span>
             <span className="block text-xs text-muted-foreground">
-              Docs, billing, account — or reach the team
+              Guides, your account, or a message to the team
             </span>
           </span>
         </button>

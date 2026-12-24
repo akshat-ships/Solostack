@@ -78,7 +78,7 @@ export function ContractSigningPanel({
       <section className="space-y-5 rounded-2xl border bg-card p-5 sm:p-6">
         {signed ? (
           <div className="space-y-2">
-            <h2 className="flex items-center gap-2 text-lg font-bold">
+            <h2 className="flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
               <CheckCircle2 className="h-5 w-5 text-success-strong" /> Signed and recorded
             </h2>
             <p className="text-sm leading-6 text-muted-foreground">
@@ -88,7 +88,7 @@ export function ContractSigningPanel({
         ) : (
           <>
             <div className="space-y-2">
-              <h2 className="text-lg font-bold">Sign for {clientName}</h2>
+              <h2 className="font-display text-2xl font-bold tracking-tight">Sign for {clientName}</h2>
               <p className="text-sm leading-6 text-muted-foreground">
                 Type, draw or upload your signature. You both get a timestamped record.
               </p>

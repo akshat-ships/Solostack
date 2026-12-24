@@ -1,5 +1,4 @@
 import { PageHeader } from "@/components/shared/page-header";
-import { IvoEntryPoint } from "@/features/ai-workflows/components/ivo-entry-point";
 import { listContracts } from "@/features/contracts/server";
 import { CONTRACT_STATUS_LABEL } from "@/features/contracts/status";
 import { DocumentStageBoard, type DocumentStage } from "@/features/documents/stage-board";
@@ -95,12 +94,6 @@ export default async function DocumentsPage() {
       <PageHeader
         title="Every document, in the order you’ll need it"
         description="From the first hello to the last payment. Open a stage to make the next one."
-        actions={
-          <IvoEntryPoint
-            prompt="What documents should I send a new client, and in what order?"
-            variant="secondary"
-          />
-        }
       />
       <DocumentStageBoard stages={stages} />
     </div>

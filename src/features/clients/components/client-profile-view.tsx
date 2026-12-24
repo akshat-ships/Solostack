@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { ClientStart } from "@/features/products/client-start";
 import { invoiceForClient } from "@/features/products/destination";
 import { useRouter } from "next/navigation";
 import {
@@ -12,7 +13,6 @@ import {
   Pencil,
   Trash2,
   FilePlus,
-  BriefcaseBusiness,
   MoreHorizontal,
   Receipt,
   FileText,
@@ -217,13 +217,6 @@ export function ClientProfileView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {canOpenDeals && (
-              <Button asChild size="sm" variant="outline">
-                <Link href={`/dashboard/collectant?client=${client.id}`} prefetch={false}>
-                  <BriefcaseBusiness /> Track payment
-                </Link>
-              </Button>
-            )}
             <Button asChild size="sm">
               <Link href={invoiceForClient(client.id)}>
                 <FilePlus /> New invoice
@@ -327,6 +320,8 @@ export function ClientProfileView({
           },
         ]}
       />
+
+      <ClientStart id={client.id} name={display} canOpenDeals={!!canOpenDeals} />
 
       {insights.some((insight) => !["overdue-now", "outstanding", "value"].includes(insight.id)) ? (
         <div className="flex flex-wrap gap-2">

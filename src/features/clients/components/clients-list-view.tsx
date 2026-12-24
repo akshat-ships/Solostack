@@ -6,7 +6,7 @@ import { ArrowRight, BadgeIndianRupee, FileText, FolderKanban, Plus, Upload, Use
 
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table/data-table";
-import { IvoEntryPoint, openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
+import { openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
 
 import type { ClientMoney } from "../money";
 import { ClientBrowser } from "./client-browser";
@@ -92,15 +92,6 @@ export function ClientsListView({ clients, autoCreate, money }: ClientsListViewP
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {clients.length > 0 ? (
-            <div className="hidden sm:block">
-              <IvoEntryPoint
-                prompt="Show my clients and tell me who I should follow up with."
-                label="Ask Ivo"
-                variant="secondary"
-              />
-            </div>
-          ) : null}
           {clients.length > 0 && (
             <Button
               size="sm"

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { bundles, categories, products, lookup, type Product, type Slug } from "./catalog";
 import { ProductGlyph, ProductMark } from "./mark";
 import { useBundle } from "./preferences";
+import { WorksTogether } from "./together";
 
 const lines: Record<(typeof categories)[number], string> = {
   Money: "Bill it, chase it, know it arrived",
@@ -93,6 +94,7 @@ export function ProductExplorer({
               <p className="font-medium">{g.picked.map((id) => lookup(id)!.name).join(", ")}</p>
             </div>
           ))}
+          <WorksTogether chosen={selected} title="How they work together" className="border-t pt-4" />
           {bundle.warning && (
             <div
               role="alert"

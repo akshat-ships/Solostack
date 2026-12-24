@@ -8,7 +8,9 @@ import { cn } from "@/lib/utils";
 import type { NavPersona } from "@/constants/navigation";
 import { CrewFace } from "../crew/crew";
 import { ProductMark } from "../products/mark";
-import { useProductMenu } from "../products/workspace-menu";
+import type { Slug } from "../products/catalog";
+import { WorksTogether } from "../products/together";
+import { useChosen, useProductMenu } from "../products/workspace-menu";
 import { openIvo, openIvoMoneyAction } from "../ai-workflows/components/ivo-entry-point";
 import type { BriefAction } from "../ai-workflows/money-brief";
 
@@ -100,6 +102,20 @@ export function BriefButton({
   );
 }
 
+/** Hides an agent's card when the agent isn't in the menu and has nothing open. */
+export function IfChosen({
+  slugs,
+  persona,
+  children,
+}: {
+  slugs: Slug[];
+  persona: NavPersona;
+  children: React.ReactNode;
+}) {
+  const chosen = useChosen(persona);
+  return slugs.some((slug) => chosen.includes(slug)) ? children : null;
+}
+
 export function YourProducts({
   persona,
   notes,
@@ -108,6 +124,7 @@ export function YourProducts({
   notes: Record<string, string>;
 }) {
   const { groups } = useProductMenu(persona);
+  const chosen = useChosen(persona);
   return (
     <section aria-labelledby="home-products" className="rounded-2xl border bg-card p-5 sm:px-6">
       <div className="flex min-h-9 items-center justify-between gap-3">
@@ -148,6 +165,7 @@ export function YourProducts({
           </div>
         ))}
       </div>
+      <WorksTogether chosen={chosen} title="How they work together" className="mt-5 border-t pt-4" />
     </section>
   );
 }

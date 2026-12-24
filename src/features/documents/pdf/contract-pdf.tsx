@@ -175,8 +175,6 @@ const s = StyleSheet.create({
   docEyebrow: {
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 5,
   },
   // 18pt instead of 24pt — prevents long titles from wrapping mid-word
@@ -207,8 +205,6 @@ const s = StyleSheet.create({
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 3,
   },
   metaValue: {
@@ -235,8 +231,6 @@ const s = StyleSheet.create({
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
     color: pdfColors.mutedForeground,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     marginBottom: 6,
   },
   partyName: {
@@ -299,8 +293,6 @@ const s = StyleSheet.create({
   auditTitle: {
     fontFamily: pdfFonts.bold,
     fontSize: pdfSizes.eyebrow,
-    textTransform: "uppercase",
-    letterSpacing: pdfTracking.wider,
     color: pdfColors.mutedForeground,
     marginBottom: 6,
   },

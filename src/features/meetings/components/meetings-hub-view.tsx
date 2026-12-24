@@ -10,7 +10,6 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { IvoEntryPoint } from "@/features/ai-workflows/components/ivo-entry-point";
 import { MEETING_STATUS_LABEL, type Meeting, type MeetingStatus } from "../types";
 import type { MeetingsCalendarState } from "../calendar-state";
 import { cancelMeetingAction, completeMeetingAction } from "../actions";
@@ -321,7 +320,6 @@ function Header({
           ) : null}
           {gated ? null : (
             <>
-              <IvoEntryPoint prompt="What meetings do I have coming up, and who still needs to pick a time?" />
               <Button asChild size="sm" variant="outline">
                 <Link href="/dashboard/meetings/availability">
                   <Settings2 className="h-4 w-4" /> Calendar &amp; availability

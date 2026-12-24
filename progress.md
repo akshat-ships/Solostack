@@ -88,6 +88,15 @@ Collectant is the first product for bringing creators, freelancers, agencies and
 - The new homepage and walkthrough fit 320, 390, 768, 1024 and 1440 pixel viewports. Checked the Creator deals handoff to signup and login, Invoices mobile and desktop links, and an empty workspace through sample intake and queue navigation. Local verification tests used substitute provider responses for accepted requests, blocked requests, rate limits and outages.
 - The local configuration check `npm run check:deals -- --require-ai` reports missing app URL, Supabase settings, Groq model and key, approval settings, rate limiting and organization allowlists. The example server uses placeholders. Live sessions, hosted persistence, model output and real recovery performance remain unverified.
 
+### Client documents, bundles and Ivo (24 December 2026)
+
+- The public invoice, invoice PDF and client emails now follow the approved design. The proposal, agreement, booking, enquiry form and portal home pages use its type sizes and columns. Every required invoice field stays.
+- PDFs embed a small fallback font for the rupee sign, which previously printed as a superscript 1. `rupee-font.test.ts` guards this.
+- `handovers` in `catalog.ts` lists only the product links that work today. Home, All products and the next-product card read the chosen bundle. A client page starts work with that client filled in.
+- Ivo has one button in the top bar, plus Home, Help and the cards on detail pages. The repeated list-page buttons are gone.
+- Not built: agents passing work to each other automatically, one balance across Collectant cases and Stackivo invoices, the live agent log and the WhatsApp step.
+- Not viewed after the restyle: receipt, credit note, timesheet, report and welcome PDFs, the public support page, and anything with a real account.
+
 ### Next work
 
 Before release, verify the signed-in client handoff across setup, signature entry and invoicing, including a client outside the recent list. Check reminder holds and workspace switching with distinct accounts. Check legacy legal and commercial copy against the eventual pricing decision before enabling billing.

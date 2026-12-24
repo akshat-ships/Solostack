@@ -10,7 +10,7 @@ import { money } from "../deals/model";
 import { shortDate } from "../deals/dates";
 import { formatBriefAmount, type BriefItem, type MoneyBrief } from "../ai-workflows/money-brief";
 import { dealHref, type HomeCases } from "./cases";
-import { AskIvo, BriefButton, YourProducts } from "./interactive";
+import { AskIvo, BriefButton, IfChosen, YourProducts } from "./interactive";
 
 const card = "min-w-0 rounded-2xl border bg-card p-5 sm:px-6";
 const h2 = "font-semibold";
@@ -296,11 +296,19 @@ function StillOwed({ cases, brief }: { cases: HomeCases | null; brief: MoneyBrie
   );
 }
 
-function CrewAtWork({ cases }: { cases: HomeCases }) {
+function CrewAtWork({ cases, persona }: { cases: HomeCases; persona: NavPersona }) {
   const { move, waiting, scheduled, offers, revisions } = cases;
-  const crew: { slug: Slug; pose: CrewPose; status: string; text: string; link: string }[] = [
+  const crew: {
+    slug: Slug;
+    busy: boolean;
+    pose: CrewPose;
+    status: string;
+    text: string;
+    link: string;
+  }[] = [
     {
       slug: "collectant",
+      busy: !!cases.tracked,
       ...(move.length
         ? {
             pose: "collectant-ask" as const,
@@ -334,6 +342,7 @@ function CrewAtWork({ cases }: { cases: HomeCases }) {
     },
     {
       slug: "negotiator",
+      busy: offers.length > 0,
       pose: offers.length ? "negotiator-work" : "negotiator-done",
       status: offers.length ? count(offers.length, "offer", "offers") : "Ready",
       text: offers.length
@@ -343,6 +352,7 @@ function CrewAtWork({ cases }: { cases: HomeCases }) {
     },
     {
       slug: "reviewer",
+      busy: revisions.length > 0,
       pose: revisions.length ? "reviewer-work" : "reviewer-done",
       status: revisions.length ? count(revisions.length, "change to read", "changes to read") : "Ready",
       text: revisions.length
@@ -351,15 +361,16 @@ function CrewAtWork({ cases }: { cases: HomeCases }) {
       link: revisions.length ? "See what changed" : "Compare terms",
     },
   ];
-  return (
+  const busy = crew.some((c) => c.busy);
+  const section = (
     <section aria-labelledby="home-crew" className="space-y-3">
       <h2 id="home-crew" className={h2}>
         Your crew
       </h2>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {crew.map(({ slug, pose, status, text, link }) => {
+        {crew.map(({ slug, busy, pose, status, text, link }) => {
           const product = lookup(slug)!;
-          return (
+          const card = (
             <article key={slug} className="flex gap-4 rounded-2xl border bg-card p-5">
               <Crew pose={pose} className="h-20 w-[4.5rem]" />
               <div className="flex min-w-0 flex-1 flex-col">
@@ -374,9 +385,24 @@ function CrewAtWork({ cases }: { cases: HomeCases }) {
               </div>
             </article>
           );
+          // Open work always shows, even for a product taken out of the menu.
+          return busy ? (
+            card
+          ) : (
+            <IfChosen key={slug} slugs={[slug]} persona={persona}>
+              {card}
+            </IfChosen>
+          );
         })}
       </div>
     </section>
+  );
+  return busy ? (
+    section
+  ) : (
+    <IfChosen slugs={crew.map((c) => c.slug)} persona={persona}>
+      {section}
+    </IfChosen>
   );
 }
 
@@ -429,7 +455,7 @@ export function DailyHome({
           </section>
         </div>
       </div>
-      {cases && <CrewAtWork cases={cases} />}
+      {cases && <CrewAtWork cases={cases} persona={persona} />}
       <YourProducts persona={persona} notes={notes} />
     </>
   );

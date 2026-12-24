@@ -262,6 +262,48 @@ export const bundles: { name: string; ids: Slug[] }[] = [
   { name: "Creator deals", ids: ["collectant", "negotiator", "reviewer"] },
   { name: "Client delivery", ids: ["clients", "projects", "time", "invoices", "collectant"] },
 ];
+/**
+ * What one product already passes to another. List only handovers the app really
+ * does today, because the menu builder and Home repeat these lines to people.
+ */
+export const handovers: { from: Slug; to: Slug; line: string }[] = [
+  { from: "lead-forms", to: "clients", line: "A new enquiry is saved as a client." },
+  { from: "clients", to: "proposals", line: "Start a proposal with the client filled in." },
+  { from: "clients", to: "contracts", line: "Start an agreement with the client filled in." },
+  { from: "clients", to: "invoices", line: "Start an invoice with the client filled in." },
+  { from: "clients", to: "collectant", line: "Track a late payment with the client filled in." },
+  { from: "proposals", to: "contracts", line: "Turn an accepted proposal into an agreement." },
+  { from: "proposals", to: "projects", line: "Turn an accepted proposal into a project." },
+  { from: "contracts", to: "invoices", line: "Turn a signed agreement into an invoice." },
+  { from: "contracts", to: "welcome", line: "Send a welcome guide once it’s signed." },
+  { from: "projects", to: "invoices", line: "Bill the project’s client without picking them again." },
+  { from: "time", to: "invoices", line: "Add the hours you haven’t billed to an invoice." },
+  { from: "invoices", to: "collections", line: "Late invoices show up here by themselves." },
+  { from: "negotiator", to: "reviewer", line: "Compare the revised terms with the same offer." },
+  { from: "negotiator", to: "collectant", line: "Track the balance from the fee you confirmed." },
+];
+
+/** The handovers that work between the products someone has chosen. */
+export function handoversFor(chosen: readonly Slug[]) {
+  return handovers.filter((h) => chosen.includes(h.from) && chosen.includes(h.to));
+}
+
+/**
+ * The product to suggest after this one. Follows the catalogue's own order until
+ * it reaches one the person has, so a bundle leads around itself first.
+ */
+export function nextProduct(from: Product, chosen: readonly Slug[] | null) {
+  const seen = new Set<string>([from.slug]);
+  let step: Product = from;
+  while (chosen) {
+    const next = lookup(step.next)!;
+    if (seen.has(next.slug)) break;
+    if (chosen.includes(next.slug)) return { product: next, why: step.why, added: true };
+    seen.add(next.slug);
+    step = next;
+  }
+  return { product: lookup(from.next)!, why: from.why, added: !chosen };
+}
 export function savedProducts(raw: string | null): Slug[] | null {
   if (!raw) return null;
   try {

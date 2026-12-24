@@ -40,7 +40,7 @@ import { ContractStatusBadge } from "./contract-status-badge";
 import { ContractMobileCard } from "./contract-mobile-card";
 import { deleteContractAction } from "../actions";
 import { sendContractAction } from "../delivery";
-import { IvoEntryPoint, openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
+import { openIvo } from "@/features/ai-workflows/components/ivo-entry-point";
 
 interface ContractsListViewProps {
   contracts: ContractRecord[];
@@ -237,11 +237,6 @@ export function ContractsListView({ contracts, clients }: ContractsListViewProps
         actions={
           contracts.length > 0 ? (
             <div className="flex items-center gap-2">
-              <IvoEntryPoint
-                prompt="Show contracts awaiting signature and tell me what to follow up on."
-                label="Ask Ivo"
-                variant="secondary"
-              />
               <Button asChild size="sm">
                 <Link href="/dashboard/contracts/new">
                   <Plus /> New agreement

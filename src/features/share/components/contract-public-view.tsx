@@ -17,7 +17,7 @@ export function ContractPublicView({ data }: Props) {
 
   return (
     <article className="min-w-0 rounded-2xl border bg-card p-5 sm:p-9">
-      <h1 className="page-title text-balance">{data.title}</h1>
+      <h1 className="page-title text-balance sm:text-4xl">{data.title}</h1>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
         Between {data.seller.legalName ?? data.seller.businessName}
         {data.seller.legalName && data.seller.legalName !== data.seller.businessName

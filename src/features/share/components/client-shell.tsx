@@ -55,12 +55,12 @@ export function ClientShell({
                 {senderName.slice(0, 1).toUpperCase()}
               </span>
             )}
-            <span className="truncate font-semibold">{senderName}</span>
+            <span className="truncate text-lg font-bold tracking-tight">{senderName}</span>
           </div>
-          {aside ? <p className="shrink-0 text-right text-sm text-muted-foreground">{aside}</p> : null}
+          {aside ? <p className="shrink-0 text-right text-muted-foreground">{aside}</p> : null}
         </header>
         <main className="flex-1 pb-12 pt-4 sm:pt-8">{children}</main>
-        <footer className="border-t py-5 text-xs text-muted-foreground">
+        <footer className="border-t py-5 text-sm text-muted-foreground">
           {whiteLabel ? (
             <>Sent by {senderName}</>
           ) : (

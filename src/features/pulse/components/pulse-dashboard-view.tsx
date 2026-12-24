@@ -163,10 +163,6 @@ export function PulseDashboardView({
         }
         actions={hasPulseData ? (
           <div className="flex items-center gap-2">
-            <IvoEntryPoint
-              prompt="Give me a business summary from Pulse and tell me what needs attention."
-              label="Ask Ivo"
-            />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button size="sm" variant="outline">
@@ -894,11 +890,6 @@ function OperatingDetailsCard({
             </p>
             <h3 className="mt-2 truncate text-lg font-semibold tracking-tight">Full business pulse</h3>
           </div>
-          <IvoEntryPoint
-            prompt="Explain these Pulse operating details and tell me what I should improve first."
-            label="Ask Ivo"
-            variant="ghost"
-          />
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {items.map((item) => (

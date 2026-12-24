@@ -12,7 +12,7 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { Check, Copy, QrCode, Smartphone } from "lucide-react";
+import { Check, Copy, Smartphone } from "lucide-react";
 
 interface Props {
   qrSvg: string;
@@ -56,17 +56,14 @@ export function PublicUpiPanel({
   return (
     <div className="rounded-2xl border bg-card p-5 sm:p-6">
       <div className="mb-5 space-y-1.5">
-        <h2 className="text-lg font-bold">
+        <h2 className="font-display text-2xl font-bold tracking-tight">
           Pay {payeeName ?? "this invoice"}{paysDirectly ? " directly" : ""}
         </h2>
         {paysDirectly ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-muted-foreground">
             The money goes straight to their bank. Stackivo never holds it.
           </p>
         ) : null}
-        <p className="text-sm text-muted-foreground">
-          Scan with any UPI app to pay {amountFormatted} for invoice {invoiceNumber}. The amount is filled in.
-        </p>
       </div>
 
       <div className="flex flex-col items-center gap-3">
@@ -76,6 +73,9 @@ export function PublicUpiPanel({
           // is fixed in our helper, so layout is stable.
           dangerouslySetInnerHTML={{ __html: qrSvg }}
         />
+        <p className="text-center text-sm text-muted-foreground">
+          Scan with any UPI app. {amountFormatted} for invoice {invoiceNumber} is filled in.
+        </p>
         <a
           href={upiUri}
           className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground sm:hidden"
@@ -118,11 +118,6 @@ export function PublicUpiPanel({
         </div>
       </div>
 
-      <div className="mt-4 rounded-lg border bg-muted/20 p-3 text-xs leading-relaxed text-muted-foreground">
-        <QrCode className="mr-1.5 inline h-3.5 w-3.5 align-text-top" />
-        Once you&apos;ve sent the payment, {payeeName ?? "the sender"} will confirm it
-        and you&apos;ll get a receipt. You don&apos;t need to do anything else here.
-      </div>
     </div>
   );
 }

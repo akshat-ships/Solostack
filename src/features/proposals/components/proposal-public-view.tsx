@@ -39,9 +39,9 @@ export function ProposalPublicView({ data, pdfUrl }: { data: PublicProposalData;
   const money = (value: number) => formatMoney(value, proposal.currency);
 
   return (
-    <article className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+    <article className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
       <header className="lg:col-span-2">
-        <h1 className="page-title max-w-3xl text-balance sm:text-5xl">{proposal.title}</h1>
+        <h1 className="page-title text-balance text-4xl sm:text-6xl">{proposal.title}</h1>
         <p className="mt-3 text-sm text-muted-foreground sm:text-base">
           {project?.name ? `For ${project.name}. ` : ""}Prepared by {sellerName} for {clientName}.
         </p>
@@ -87,11 +87,15 @@ export function ProposalPublicView({ data, pdfUrl }: { data: PublicProposalData;
       <aside className="space-y-5 rounded-2xl border bg-card p-5 sm:p-6 lg:sticky lg:top-6">
         <div>
           <p className="text-sm text-muted-foreground">Total</p>
-          <p className="figure mt-1 text-4xl">{money(total)}</p>
+          <p className="figure mt-1 text-5xl">{money(total)}</p>
         </div>
         <dl className="divide-y border-y text-sm">
-          <Row label="Subtotal" value={money(subtotal)} />
-          <Row label="Tax / charges" value={money(taxAmount)} />
+          {taxAmount > 0 ? (
+            <>
+              <Row label="Subtotal" value={money(subtotal)} />
+              <Row label="Tax / charges" value={money(taxAmount)} />
+            </>
+          ) : null}
           {data.schedule.map((m, i) => (
             <Row
               key={`${i}-${m.label}`}
@@ -145,7 +149,7 @@ export function ProposalPublicView({ data, pdfUrl }: { data: PublicProposalData;
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="mb-3 text-xl font-bold">{title}</h2>
+      <h2 className="mb-3 font-display text-2xl font-bold tracking-tight">{title}</h2>
       {children}
     </section>
   );
