@@ -197,7 +197,7 @@ export function readAgreement(text: string): Finding[] {
       id: "slow-pay",
       risk: "high",
       title: "You wait " + wait.n + " days to be paid",
-      why: "If you had Udyam registration when you did the work, the law may limit this to 45 days. Ask your CA whether that covers you.",
+      why: "That is a long time to work without the money. Ask for part of it upfront, or a shorter wait.",
       ask: "Payment is due within 30 days of the invoice date.",
       quote: short(sentences(body.slice(start, start + 400))[0] ?? ""),
     });

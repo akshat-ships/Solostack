@@ -52,7 +52,7 @@ test("the plan moves with how late the payment is", () => {
   assert.equal(rungFor(0), -1);
   assert.equal(ladder[rungFor(1)].title, "A friendly check");
   assert.equal(ladder[rungFor(45)].title, "A firm last date");
-  assert.equal(ladder[rungFor(46)].title, "The formal route");
+  assert.equal(ladder[rungFor(46)].title, "Settle it or step back");
 });
 
 test("offers written the way people type them give up the fee", () => {

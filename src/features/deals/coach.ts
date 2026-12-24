@@ -225,14 +225,14 @@ export function coachReply(text: string): Read | null {
     return {
       id: "stop",
       means: "They’ve asked you to stop contacting them.",
-      next: "Stop messaging, and record it here. You can still recover the money through a formal letter or a lawyer.",
+      next: "Stop messaging, and record it here. If someone else hired you or approved the work, speak to them instead.",
       update: { action: "object" },
     };
   if (refuse.test(plain))
     return {
       id: "refusal",
       means: "They’re refusing to pay.",
-      next: "Don’t reply in anger. Put your agreement, your delivery proof and this message together, then choose the formal route.",
+      next: "Don’t reply in anger. Hold any files or new work you still have, and take it to the person who hired you.",
       update: { action: "refusal" },
     };
   const rule = rules.find((r) => r.when.test(plain) && !r.unless?.test(plain));
@@ -262,8 +262,8 @@ export const ladder: Rung[] = [
   },
   {
     from: 46,
-    title: "The formal route",
-    how: "Send a demand letter. If you had Udyam registration when you did the work, you may be able to file on the government’s MSME portal. Check with a CA or lawyer first.",
+    title: "Settle it or step back",
+    how: "Offer two part payments with dates. Hold new work and unsent files until the first one lands, and ask for an advance next time.",
   },
 ];
 export function rungFor(daysLate: number) {
