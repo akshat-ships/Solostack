@@ -2,6 +2,7 @@
 
 import { BRAND_PRIMARY } from "@/config/brand-colors";
 import * as React from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SEAT_LIMITS } from "@/features/subscription/plans";
@@ -78,13 +79,19 @@ interface OrganizationDetailProps {
 export function OrganizationDetail({ initialData, orgId, initialSubscription }: OrganizationDetailProps) {
   // ?tab=members (from "Invite your team"); otherwise start on Members for a
   // one-person workspace — profitability is all dashes until there's data.
-  const [activeTab, setActiveTab] = useState(() => {
-    const requested = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
+  const path = usePathname();
+  const requested = useSearchParams().get("tab");
+  const activeTab = (() => {
     // Billing is hidden while plans are paused (its links led nowhere).
     const valid = ["overview", "members", "invitations", "branding", "advanced"];
     if (requested && valid.includes(requested)) return requested;
     return initialData.member_count <= 1 ? "members" : "overview";
-  });
+  })();
+  // The address names the open tab, so the product sidebar can link to it and light it up.
+  const setActiveTab = (tab: string) => window.history.replaceState(null, "", path + "?tab=" + tab);
+  useEffect(() => {
+    if (requested !== activeTab) window.history.replaceState(null, "", path + "?tab=" + activeTab);
+  }, [requested, activeTab, path]);
   const [members, setMembers] = React.useState<Member[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);

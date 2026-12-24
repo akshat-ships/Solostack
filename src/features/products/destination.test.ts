@@ -13,11 +13,12 @@ import {
   setHref,
   setupActions,
 } from "./destination";
-import { products, bundles } from "./catalog";
+import { products, tools, bundles } from "./catalog";
 
 test("new and returning users can reach each workspace, suggested product and set without business setup", () => {
   for (const target of [
     ...products.map((p) => p.href),
+    ...tools.map((t) => t.href),
     ...products.map((p) => "/dashboard/products?product=" + p.slug),
     ...bundles.map(setHref),
     "/dashboard/products",

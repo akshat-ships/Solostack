@@ -5,7 +5,7 @@ import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import type { NavPersona } from "@/constants/navigation";
-import { SidebarBrand, SidebarMenu } from "./sidebar-menu";
+import { SidebarMenu } from "./sidebar-menu";
 import { useMobileNav } from "./mobile-nav-context";
 
 /** Top-nav menu button. Drives the shared mobile nav drawer state. */
@@ -41,7 +41,6 @@ export function MobileNav({
       >
         <SheetTitle className="sr-only">Navigation</SheetTitle>
         <SheetDescription className="sr-only">Primary application navigation</SheetDescription>
-        <SidebarBrand onNavigate={close} />
         <SidebarMenu accountant={accountant} persona={persona} onNavigate={close} />
       </SheetContent>
     </Sheet>

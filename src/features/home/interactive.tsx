@@ -123,7 +123,7 @@ export function YourProducts({
   persona: NavPersona;
   notes: Record<string, string>;
 }) {
-  const { groups } = useProductMenu(persona);
+  const { mine } = useProductMenu(persona);
   const chosen = useChosen(persona);
   return (
     <section aria-labelledby="home-products" className="rounded-2xl border bg-card p-5 sm:px-6">
@@ -138,38 +138,31 @@ export function YourProducts({
           Add or remove
         </Link>
       </div>
-      {!groups.length && (
+      {!mine.length && (
         <p className="mt-1 text-muted-foreground">
           Nothing in your menu yet. Add the first product you need.
         </p>
       )}
-      <div className="mt-2 grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
-        {groups.map((group) => (
-          <div key={group.label}>
-            <h3 className="text-sm text-muted-foreground">{group.label}</h3>
-            <ul className="mt-1">
-              {group.items.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="-mx-2 flex min-h-14 items-center gap-3 rounded-lg px-2 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <ProductMark product={item.product!} small />
-                    <span className="min-w-0">
-                      <span className="block font-semibold">{item.title}</span>
-                      {notes[item.product!.slug] && (
-                        <span className="block text-sm text-muted-foreground">
-                          {notes[item.product!.slug]}
-                        </span>
-                      )}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+      <ul className="mt-2 grid gap-x-8 sm:grid-cols-2 xl:grid-cols-4">
+        {mine.map((item) => (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              className="-mx-2 flex min-h-14 items-center gap-3 rounded-lg px-2 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ProductMark product={item.product!} small />
+              <span className="min-w-0">
+                <span className="block font-semibold">{item.title}</span>
+                {notes[item.product!.slug] && (
+                  <span className="block text-sm text-muted-foreground">
+                    {notes[item.product!.slug]}
+                  </span>
+                )}
+              </span>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
       <WorksTogether chosen={chosen} title="How they work together" className="mt-5 border-t pt-4" />
     </section>
   );

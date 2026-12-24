@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Tilt } from "@/components/shared/tilt";
 import { LiveCrew } from "@/features/crew/live-crew";
 import { productEntry } from "@/features/products/destination";
-import { categoryInk, ProductGlyph } from "@/features/products/mark";
-import { agents, inPart, parts, type Agent } from "@/features/products/site-copy";
-import { lookup, products } from "@/features/products/catalog";
+import { ProductGlyph } from "@/features/products/mark";
+import { agents, isAgent, items, type Agent } from "@/features/products/site-copy";
+import { lookup, products, toolsIn } from "@/features/products/catalog";
 import { RuledSection, siteHeading } from "../site";
 import { PaymentSteps } from "./payment-steps";
 
@@ -58,31 +58,32 @@ export function RecoveryHome({ signedIn }: { signedIn: boolean }) {
         <div>
           <h2 className={siteHeading}>Start with the problem you have today</h2>
           <p className="mt-2.5 max-w-[620px] text-muted-foreground">
-            {products.length} small products in four parts. Take one and use it alone. Add the next when the work
-            asks for it.
+            {products.length} products. Take one and use it alone. Add the next when the work asks for
+            it.
           </p>
         </div>
         <div className="scroll-tip grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {parts.map((part) => (
-            <Tilt key={part.slug}>
+          {products.map((p) => (
+            <Tilt key={p.slug}>
               <Link
-                href={"/products/" + part.slug}
-                data-cta={"home_part_" + part.slug}
+                href={"/products/" + p.slug}
+                data-cta={"home_product_" + p.slug}
                 className="flex h-full flex-col gap-1.5 rounded-tile border bg-card p-5 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className={"text-sm font-semibold " + categoryInk[part.name]}>{part.name}</span>
+                <span className="flex items-center gap-2.5 text-sm font-semibold">
+                  <ProductGlyph product={p} />
+                  {p.name}
+                </span>
                 <h3 className="font-sans text-lg font-semibold leading-snug tracking-normal">
-                  {part.title}
+                  {(isAgent(p.slug) ? agents[p.slug] : items[p.slug]).title}
                 </h3>
-                <span className="text-sm text-muted-foreground">{part.when}</span>
-                <ul className="mt-auto space-y-2 pt-4 text-sm">
-                  {inPart(part.name).map((p) => (
-                    <li key={p.slug} className="flex items-center gap-2.5">
-                      <ProductGlyph product={p} />
-                      {p.name}
-                    </li>
-                  ))}
-                </ul>
+                {toolsIn(p.slug).length > 0 && (
+                  <span className="mt-auto pt-2 text-sm text-muted-foreground">
+                    {toolsIn(p.slug)
+                      .map((t) => t.name)
+                      .join(", ")}
+                  </span>
+                )}
               </Link>
             </Tilt>
           ))}

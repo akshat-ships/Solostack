@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
-import type { Product } from "./catalog";
+import type { Category, Entry } from "./catalog";
 
-export const categoryInk: Record<Product["category"], string> = {
+export const categoryInk: Record<Category, string> = {
   Money: "text-category-money",
   Agreements: "text-category-agreements",
   "Client work": "text-category-work",
@@ -9,7 +9,13 @@ export const categoryInk: Record<Product["category"], string> = {
 };
 
 /** The bare icon, coloured by category. For menus and rows. */
-export function ProductGlyph({ product, className }: { product: Product; className?: string }) {
+export function ProductGlyph({
+  product,
+  className,
+}: {
+  product: Pick<Entry, "category" | "mark">;
+  className?: string;
+}) {
   return (
     <svg
       viewBox="0 0 32 32"
@@ -26,7 +32,13 @@ export function ProductGlyph({ product, className }: { product: Product; classNa
   );
 }
 
-export function ProductMark({ product, small = false }: { product: Product; small?: boolean }) {
+export function ProductMark({
+  product,
+  small = false,
+}: {
+  product: Pick<Entry, "category" | "mark">;
+  small?: boolean;
+}) {
   return (
     <span
       aria-hidden

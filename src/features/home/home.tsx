@@ -25,15 +25,15 @@ const caseHref = (id: string) => dealHref("collectant", id);
 /** Which product each kind of money item belongs to. */
 const briefProduct: Record<BriefItem["kind"], Slug> = {
   claim: "collectant",
-  milestone: "projects",
-  msme: "compliance",
+  milestone: "clients",
+  msme: "invoices",
   overdue: "collectant",
   due_today: "invoices",
-  gst_return: "compliance",
-  gst_frequency: "compliance",
+  gst_return: "invoices",
+  gst_frequency: "invoices",
   doc_errors: "invoices",
-  credit_cutoff: "compliance",
-  tds: "compliance",
+  credit_cutoff: "invoices",
+  tds: "invoices",
 };
 
 export function HomeHeader({ title, line }: { title: string; line: string }) {

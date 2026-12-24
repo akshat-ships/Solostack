@@ -5,25 +5,10 @@ import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LiveCrew } from "@/features/crew/live-crew";
 import { cn } from "@/lib/utils";
-import {
-  bundles,
-  categories,
-  products,
-  lookup,
-  suggestionsFor,
-  type Product,
-  type Slug,
-} from "./catalog";
+import { bundles, products, lookup, toolsIn, suggestionsFor, type Product, type Slug } from "./catalog";
 import { ProductMark } from "./mark";
 import { useBundle } from "./preferences";
 import { WorksTogether } from "./together";
-
-const lines: Record<(typeof categories)[number], string> = {
-  Money: "Bill it, chase it, know it arrived",
-  Agreements: "Agree it properly before you start",
-  "Client work": "Look organised to every client",
-  Operations: "Know where work and time stand",
-};
 
 export function ProductExplorer({
   scope,
@@ -78,7 +63,7 @@ export function ProductExplorer({
     ? "Pick the one thing you need today. You can add more when you need them."
     : have.length === 1
       ? "One is enough to begin. Add the next when a job calls for it."
-      : have.length > 6
+      : have.length > 5
         ? "That’s plenty to start with. You can trim it any time."
         : "Nice. These work well side by side.";
   function name(p: Product) {
@@ -100,6 +85,14 @@ export function ProductExplorer({
         <div className="min-w-0 flex-1">
           {name(p)}
           <p className="text-sm text-muted-foreground">{line}</p>
+          {toolsIn(p.slug).length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              Includes{" "}
+              {toolsIn(p.slug)
+                .map((t) => t.name)
+                .join(", ")}
+            </p>
+          )}
         </div>
         {choice(p)}
       </li>
@@ -232,17 +225,7 @@ export function ProductExplorer({
             </summary>
             <div className="space-y-6 border-t p-5">
               {have.length > 0 && sets}
-              {categories.map((category) => (
-                <section key={category}>
-                  <div className="flex flex-wrap items-baseline gap-x-3 border-b pb-3">
-                    <h2 className={h2}>{category}</h2>
-                    <p className="text-sm text-muted-foreground">{lines[category]}</p>
-                  </div>
-                  <ul className="divide-y">
-                    {products.filter((p) => p.category === category).map((p) => row(p))}
-                  </ul>
-                </section>
-              ))}
+              <ul className="divide-y">{products.map((p) => row(p))}</ul>
             </div>
           </details>
         </div>

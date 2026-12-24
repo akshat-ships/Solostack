@@ -146,6 +146,11 @@ const nextConfig: NextConfig = {
         ["/dashboard/collections", "/dashboard/collectant/invoices"],
         ["/dashboard/collections/import", "/dashboard/collectant/bank"],
         ["/products/collections", "/products/collectant"],
+        // Tools that became part of a product, and the old category pages.
+        ["/products/compliance", "/products/invoices"],
+        ["/products/:tool(proposals|contracts|templates|lead-forms|questionnaires|welcome)", "/products/documents"],
+        ["/products/:tool(projects|time|meetings|portal)", "/products/clients"],
+        ["/products/:part(money|agreements|client-work|operations)", "/products"],
       ].map(([source, destination]) => ({ source, destination, permanent: false })),
       {
         source: "/features/payments",

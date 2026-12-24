@@ -38,8 +38,6 @@ export interface NavItem {
   proRequired?: true;
   /** Set for product rows, which use the product's own mark instead of `icon`. */
   product?: Product;
-  /** Pages inside the open product, shown beneath it. */
-  children?: NavItem[];
 }
 
 export const primaryNav: NavItem[] = [

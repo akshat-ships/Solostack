@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ProductTile } from "@/features/products/product-frame";
-import { lookup, type Slug } from "@/features/products/catalog";
+import { entry, type Slug, type Tool } from "@/features/products/catalog";
 
 export interface StageItem {
   id: string;
@@ -10,7 +10,7 @@ export interface StageItem {
 }
 export interface DocumentStage {
   title: string;
-  slug: Slug;
+  slug: Slug | Tool["slug"];
   items: StageItem[];
 }
 
@@ -18,7 +18,7 @@ export function DocumentStageBoard({ stages }: { stages: DocumentStage[] }) {
   return (
     <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
       {stages.map((stage) => {
-        const product = lookup(stage.slug);
+        const product = entry(stage.slug);
         return (
           <li key={stage.title} className="min-w-0 space-y-3">
             {product && (

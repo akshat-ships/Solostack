@@ -23,16 +23,23 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Routes that live at the top level but belong under the Documents hub. A
- * "Documents" crumb is injected before them so users can navigate back.
+ * Tools that live at the top level but belong to a product. The product's crumb
+ * is injected before them so users can navigate back.
  */
 const DOCUMENTS_CRUMB: Crumb = { label: "Documents", href: "/dashboard/documents" };
+const CLIENTS_CRUMB: Crumb = { label: "Clients", href: "/dashboard/clients" };
 const PARENT_CRUMBS: Record<string, Crumb> = {
   "/dashboard/proposals": DOCUMENTS_CRUMB,
   "/dashboard/contracts": DOCUMENTS_CRUMB,
   "/dashboard/welcome": DOCUMENTS_CRUMB,
   "/dashboard/questionnaires": DOCUMENTS_CRUMB,
   "/dashboard/lead-forms": DOCUMENTS_CRUMB,
+  "/dashboard/templates": DOCUMENTS_CRUMB,
+  "/dashboard/projects": CLIENTS_CRUMB,
+  "/dashboard/time": CLIENTS_CRUMB,
+  "/dashboard/meetings": CLIENTS_CRUMB,
+  "/dashboard/portal": CLIENTS_CRUMB,
+  "/dashboard/compliance": { label: "Invoices", href: "/dashboard/invoices" },
 };
 
 /**
@@ -64,13 +71,7 @@ function buildCrumbs(pathname: string): Crumb[] {
     }
 
     const known = allNavItems.find((item) => item.href === acc);
-    // The sidebar calls the workspace area "Team"; say the same up here.
-    const label =
-      acc === "/dashboard/organizations"
-        ? "Team"
-        : known
-          ? known.title
-          : titleCase(decodeURIComponent(seg));
+    const label = known ? known.title : titleCase(decodeURIComponent(seg));
 
     crumbs.push({ label, href: acc });
   }

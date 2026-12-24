@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useProfile } from "@/features/profile/context";
-import { lookup, type Slug } from "./catalog";
+import { entry, productOf } from "./catalog";
 import { invoiceForClient } from "./destination";
 import { ProductMark } from "./mark";
 import { useChosen } from "./workspace-menu";
@@ -26,8 +26,8 @@ export function ClientStart({
       ["welcome", "Welcome guide", "/dashboard/welcome/new?clientId=" + id],
       ["invoices", "Invoice", invoiceForClient(id)],
       ["collectant", "Track a late payment", "/dashboard/collectant?client=" + id],
-    ] satisfies [Slug, string, string][]
-  ).filter(([slug]) => (slug === "collectant" ? canOpenDeals : chosen.includes(slug)));
+    ] as const
+  ).filter(([slug]) => (slug === "collectant" ? canOpenDeals : chosen.includes(productOf(slug)!.slug)));
   if (!starts.length) return null;
   return (
     <section aria-labelledby="client-start" className="rounded-2xl border bg-card p-5 sm:px-6">
@@ -45,7 +45,7 @@ export function ClientStart({
             prefetch={false}
             className="flex min-h-14 items-center gap-3 rounded-lg border px-3 py-2 font-semibold transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ProductMark product={lookup(slug)!} small />
+            <ProductMark product={entry(slug)!} small />
             {label}
           </Link>
         ))}

@@ -3692,7 +3692,8 @@ export function StackivoAiAssistant({ user }: StackivoAiAssistantProps) {
     // Listen for route changes to update pagePrompts
     const handleRouteChangeForPrompts = () => {
       const newPrompts = pagePromptsForPath(typeof window !== "undefined" ? window.location.pathname : null);
-      setPagePrompts(newPrompts);
+      // The router changes the address mid-render, when React allows no updates.
+      queueMicrotask(() => setPagePrompts(newPrompts));
     };
 
     const originalPushState = window.history.pushState;

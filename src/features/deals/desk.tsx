@@ -34,6 +34,7 @@ import { CrewFace } from "../crew/crew";
 import { isOffer, OfferList } from "./offer-list";
 import { MyRates, WatchedTerms } from "./offer-tools";
 import { sections, type DeskMode } from "./sections";
+import { cn } from "@/lib/utils";
 import { lookup } from "../products/catalog";
 
 const firstCopy: Record<DeskMode, [string, string]> = {
@@ -289,15 +290,22 @@ export function DealDesk({
           duplicates first. Imports and follow-ups are paused until the invoice list reloads.
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <div className="flex items-center gap-3">
+      {/* On wider screens the product sidebar names the agent and lists its pages,
+          so only the actions stay, level with the page title. */}
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-x-5 gap-y-3",
+          id ? "md:hidden" : "md:relative md:z-10 md:-mb-[4.25rem] md:min-h-11",
+        )}
+      >
+        <div className="flex items-center gap-3 md:hidden">
           <CrewFace who={mode} />
           <p className="leading-tight">
             <span className="block font-display text-lg font-bold tracking-tight">{product.name}</span>
             <span className="text-xs text-muted-foreground">by Stackivo</span>
           </p>
         </div>
-        <nav aria-label={product.name} className="flex max-w-full gap-1 overflow-x-auto">
+        <nav aria-label={product.name} className="flex max-w-full gap-1 overflow-x-auto md:hidden">
           {tabs.map((tab) => (
             <button
               key={tab.title}

@@ -1,40 +1,14 @@
 "use client";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import {
-  ClipboardList,
-  FilePlus2,
-  FileText,
-  FolderOpen,
-  Upload,
-  Files,
-  LayoutGrid,
-  Plus,
-  SlidersHorizontal,
-  FileCheck2,
-  CalendarDays,
-  HandCoins,
-  type LucideIcon,
-} from "lucide-react";
-import {
-  primaryNav,
-  navGroupsFor,
-  type NavGroup,
-  type NavItem,
-  type NavPersona,
-} from "@/constants/navigation";
+import { LayoutGrid } from "lucide-react";
+import { primaryNav, navGroupsFor, type NavItem, type NavPersona } from "@/constants/navigation";
 import { useOrgContext } from "@/features/organizations/context";
 import { useProfile } from "@/features/profile/context";
-import { sections } from "../deals/sections";
-import { categories, lookup, products, type Product, type Slug } from "./catalog";
+import { productOf, products, suggestionsFor, lookup, type Slug } from "./catalog";
+import { pagesOf } from "./pages";
 import { useBundle } from "./preferences";
 
-const icons: Partial<Record<Slug, LucideIcon>> = {
-  collectant: HandCoins,
-  reviewer: FileCheck2,
-  negotiator: SlidersHorizontal,
-  questionnaires: ClipboardList,
-};
 const library: NavItem = { title: "Add products", href: "/dashboard/products", icon: LayoutGrid };
 const home = primaryNav.find((item) => item.href === "/dashboard")!;
 
@@ -43,74 +17,16 @@ export function useBundleScope() {
   const { profile } = useProfile();
   return currentOrgId && profile?.userId ? profile.userId + ":" + currentOrgId : null;
 }
-function item(p: Product): NavItem {
-  const original = primaryNav.find((n) => n.href === p.href);
-  return original ?? { title: p.name, href: p.href, icon: icons[p.slug] ?? FolderOpen };
-}
-function localItems(p: Product, chosen: Set<Slug>): NavItem[] {
-  if (p.slug === "collectant")
-    return [
-      ...sections
-        .filter((s) => s.menu)
-        .map(({ title, id, icon }) => ({ icon, title, href: p.href + "#" + id })),
-      ...(chosen.has("invoices")
-        ? [{ title: "Invoices you sent", href: p.href + "/invoices", icon: FileText }]
-        : []),
-      { title: "Import balances", href: p.href + "#import", icon: Upload },
-      { title: "Offers & terms", href: p.href + "#terms", icon: Files },
-    ];
-  const links: NavItem[] = [];
-  if (p.slug === "negotiator" || p.slug === "reviewer") {
-    links.push(
-      { title: "New offer", icon: Plus, href: p.href + "#add" },
-      { title: "All deals", icon: FolderOpen, href: p.href + "#cases" },
-    );
-  }
-  if (
-    [
-      "invoices",
-      "proposals",
-      "contracts",
-      "templates",
-      "meetings",
-      "questionnaires",
-      "welcome",
-    ].includes(p.slug)
-  )
-    links.push({ title: "Create new", icon: FilePlus2, href: p.href + "/new" });
-  if (p.slug === "clients" || p.slug === "projects")
-    links.push({
-      title: p.slug === "clients" ? "Add client" : "New project",
-      icon: Plus,
-      href: p.href + "?create=1",
-    });
-  if (p.slug === "meetings")
-    links.push({ title: "Availability", icon: CalendarDays, href: p.href + "/availability" });
-  if (p.slug === "invoices")
-    links.push(
-      { title: "Recurring", icon: CalendarDays, href: p.href + "/recurring" },
-      { title: "TDS", icon: ClipboardList, href: p.href + "/tds" },
-    );
-  if (p.slug === "compliance")
-    links.push({ title: "Barter log", icon: ClipboardList, href: p.href + "/barter" });
-  if (p.slug === "documents")
-    links.push(
-      ...["proposals", "contracts", "questionnaires", "welcome", "lead-forms"].map((slug) =>
-        item(lookup(slug)!),
-      ),
-    );
-  return links;
-}
-function row(p: Product, open: boolean, chosen: Set<Slug>): NavItem {
-  return { ...item(p), title: p.name, product: p, children: open ? localItems(p, chosen) : undefined };
-}
 // The full menu for a kind of work. Only people invited to a workspace start with it.
 function starters(persona: NavPersona): Slug[] {
-  const hrefs = new Set(navGroupsFor(persona).flatMap((g) => g.items.map((n) => n.href)));
+  const slugs = new Set(
+    navGroupsFor(persona).flatMap((g) =>
+      g.items.map((n) => productOf(n.href.split("/")[2] ?? "")?.slug),
+    ),
+  );
   // The three agents were one "Deals" entry before they became products.
-  if (hrefs.has("/dashboard/deals"))
-    for (const slug of ["collectant", "negotiator", "reviewer"]) hrefs.add("/dashboard/" + slug);
-  return products.filter((p) => hrefs.has(p.href)).map((p) => p.slug);
+  if (slugs.has("collectant")) slugs.add("negotiator").add("reviewer");
+  return products.filter((p) => slugs.has(p.slug)).map((p) => p.slug);
 }
 /**
  * The products in someone's menu. An owner starts with none and adds their own.
@@ -121,8 +37,8 @@ export function useChosen(persona: NavPersona): Slug[] {
   return ids ?? (guest ? starters(persona) : []);
 }
 function useOpenProduct() {
-  const slug = (usePathname() ?? "").split("/")[2] ?? "";
-  return lookup(slug === "deals" ? "collectant" : slug);
+  const [, area, slug = ""] = (usePathname() ?? "").split("/");
+  return area === "dashboard" ? productOf(slug) : undefined;
 }
 /** The first product a new owner opens becomes the first one in their menu. */
 export function FirstProduct() {
@@ -147,17 +63,29 @@ export function useVisiting() {
     keep: () => visiting && bundle.save([...(bundle.ids ?? []), visiting.slug]),
   };
 }
-/** Only the chosen products, grouped the way the catalogue is. Looking at another one never adds it. */
+/**
+ * Inside a product, the menu is that product's own pages and one idea for what
+ * to add next. Everywhere else it is the list of chosen products.
+ */
 export function useProductMenu(persona: NavPersona) {
   const active = useOpenProduct();
-  const chosen = new Set<Slug>(useChosen(persona));
-  const groups: NavGroup[] = categories
-    .map((label) => ({
-      label,
-      items: products
-        .filter((p) => p.category === label && chosen.has(p.slug))
-        .map((p) => row(p, p === active, chosen)),
-    }))
-    .filter((g) => g.items.length > 0);
-  return { active, groups, home, library };
+  const chosen = useChosen(persona);
+  const { currentOrgId } = useOrgContext();
+  // Its invoice pages stay listed while one of them is open.
+  const chasing = (usePathname() ?? "").startsWith("/dashboard/collectant/");
+  const mine = products
+    .filter((p) => chosen.includes(p.slug))
+    .map((p): NavItem => ({ title: p.name, href: p.href, icon: LayoutGrid, product: p }));
+  const idea =
+    active && suggestionsFor([active.slug], products.length).find((s) => !chosen.includes(s.slug));
+  return {
+    active,
+    mine,
+    pages: active
+      ? pagesOf(active.slug, { chosen: chasing ? [...chosen, "invoices"] : chosen, orgId: currentOrgId })
+      : [],
+    next: idea && { product: lookup(idea.slug)!, why: idea.why },
+    home,
+    library,
+  };
 }

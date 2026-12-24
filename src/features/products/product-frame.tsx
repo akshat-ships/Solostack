@@ -6,12 +6,13 @@ import { cn } from "@/lib/utils";
 import { accountantCanOpen } from "@/features/organizations/accountant-access";
 import { CrewFace, type CrewPose } from "../crew/crew";
 import { LiveCrew } from "../crew/live-crew";
-import { lookup, nextProduct, type Product, type Slug } from "./catalog";
+import { nextProduct, productOf, type Category, type Entry, type Slug, type Tool } from "./catalog";
 import { ProductGlyph } from "./mark";
+import { pagesOf } from "./pages";
 import { useBundle } from "./preferences";
 import { useBundleScope } from "./workspace-menu";
 
-export const categoryTint: Record<Product["category"], string> = {
+export const categoryTint: Record<Category, string> = {
   Money: "bg-crew-collectant-tint",
   Agreements: "bg-crew-reviewer-tint",
   "Client work": "bg-crew-ivo-tint",
@@ -19,7 +20,13 @@ export const categoryTint: Record<Product["category"], string> = {
 };
 
 /** The product's icon on its category colour, as used at the top of every product. */
-export function ProductTile({ product, className }: { product: Product; className?: string }) {
+export function ProductTile({
+  product,
+  className,
+}: {
+  product: Pick<Entry, "category" | "mark">;
+  className?: string;
+}) {
   return (
     <span
       aria-hidden
@@ -35,57 +42,8 @@ export function ProductTile({ product, className }: { product: Product; classNam
 }
 
 type Tab = [title: string, href: string];
-// Only pages that exist. The first one is the product's own list.
-const tabs: Partial<Record<Slug, Tab[]>> = {
-  invoices: [
-    ["All invoices", "/dashboard/invoices"],
-    ["New invoice", "/dashboard/invoices/new"],
-    ["Repeating", "/dashboard/invoices/recurring"],
-    ["Tax deducted", "/dashboard/invoices/tds"],
-    ["Your tax details", "/dashboard/settings/company"],
-  ],
-  collectant: [
-    ["Cases", "/dashboard/collectant"],
-    ["Invoices you sent", "/dashboard/collectant/invoices"],
-    ["Bank matches", "/dashboard/collectant/bank"],
-  ],
-  compliance: [
-    ["This year", "/dashboard/compliance"],
-    ["Tax deducted", "/dashboard/invoices/tds"],
-    ["Paid in products", "/dashboard/compliance/barter"],
-  ],
-  proposals: [
-    ["All proposals", "/dashboard/proposals"],
-    ["New proposal", "/dashboard/proposals/new"],
-  ],
-  contracts: [
-    ["All agreements", "/dashboard/contracts"],
-    ["Build", "/dashboard/contracts/new"],
-    ["Templates", "/dashboard/templates"],
-  ],
-  clients: [
-    ["People you work with", "/dashboard/clients"],
-    ["New enquiries", "/dashboard/lead-forms"],
-  ],
-  questionnaires: [
-    ["All briefs", "/dashboard/questionnaires"],
-    ["New question set", "/dashboard/questionnaires/new"],
-  ],
-  welcome: [
-    ["All guides", "/dashboard/welcome"],
-    ["New guide", "/dashboard/welcome/new"],
-  ],
-  meetings: [
-    ["Your calls", "/dashboard/meetings"],
-    ["Your hours", "/dashboard/meetings/availability"],
-  ],
-  organizations: [
-    ["Your workspaces", "/dashboard/organizations"],
-    ["New workspace", "/dashboard/organizations/new"],
-  ],
-};
 
-const tips: Partial<Record<Slug, { pose: CrewPose; line: string; link?: Tab }>> = {
+const tips: Partial<Record<Slug | Tool["slug"], { pose: CrewPose; line: string; link?: Tab }>> = {
   invoices: {
     pose: "collectant-ask",
     line: "If a client goes quiet, I can help you find out what’s holding up the payment.",
@@ -156,7 +114,10 @@ const pill =
 
 const agents = ["collectant", "negotiator", "reviewer"];
 
-/** Names the product you are in, links its pages, and closes each list with a tip and the next product. */
+/**
+ * Closes each list with a tip and the next product. On phones, and for accountants,
+ * who have no product sidebar, it also names the product and links its pages.
+ */
 export function ProductFrame({
   children,
   accountant = false,
@@ -173,17 +134,21 @@ export function ProductFrame({
   const [, area, slug = ""] = path.split("/");
   // The agents draw their own header, except on Collectant’s invoice pages.
   const chasing = path.startsWith("/dashboard/collectant/");
-  const product = area === "dashboard" && (chasing || !agents.includes(slug)) ? lookup(slug) : undefined;
+  const product =
+    area === "dashboard" && (chasing || !agents.includes(slug)) ? productOf(slug) : undefined;
   if (!product) return children;
-  const pages = (tabs[product.slug] ?? []).filter(([, href]) => !accountant || accountantCanOpen(href));
-  const home = path === product.href;
-  const tip = tips[product.slug];
+  // Workspaces have their own tabs, and an agent's other pages need its own screen.
+  const pages = pagesOf(product.slug, { chosen: chasing ? ["invoices"] : (ids ?? []) })
+    .flatMap((group) => group.items)
+    .filter(({ href }) => !/[#?]/.test(href) && (!accountant || accountantCanOpen(href)));
+  const home = path === "/dashboard/" + slug;
+  const tip = tips[slug as keyof typeof tips];
   const next = nextProduct(product, ids);
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <div className={cn("flex flex-wrap items-center gap-x-5 gap-y-2", !accountant && "md:hidden")}>
         <Link
-          href={accountant ? (pages[0]?.[1] ?? product.href) : product.href}
+          href={accountant ? (pages[0]?.href ?? product.href) : product.href}
           className="flex min-h-11 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {chasing ? <CrewFace who="collectant" /> : <ProductTile product={product} />}
@@ -194,7 +159,7 @@ export function ProductFrame({
         </Link>
         {pages.length > 1 && (
           <nav aria-label={product.name} className="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1">
-            {pages.map(([title, href]) => (
+            {pages.map(({ title, href }) => (
               <Link
                 key={href}
                 href={href}

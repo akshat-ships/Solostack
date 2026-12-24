@@ -1,7 +1,6 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 import { products } from "@/features/products/catalog";
-import { parts } from "@/features/products/site-copy";
 import { POSTS } from "@/features/blog/posts";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -15,7 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   return [
-    ...["products", ...[...parts, ...products].map((p) => "products/" + p.slug)].map((path) => ({
+    ...["products", ...products.map((p) => "products/" + p.slug)].map((path) => ({
       url: siteConfig.url + "/" + path,
       changeFrequency: "monthly" as const,
       priority: 0.8,

@@ -1,24 +1,13 @@
 import { notFound } from "next/navigation";
 import { getMarketingAuthState } from "@/features/marketing/auth-state";
 import { products, lookup } from "@/features/products/catalog";
-import { isAgent, parts } from "@/features/products/site-copy";
-import { AgentPage, ItemPage, PartPage } from "@/features/products/site-pages";
+import { isAgent } from "@/features/products/site-copy";
+import { AgentPage, ItemPage } from "@/features/products/site-pages";
 
 type Props = { params: Promise<{ slug: string }> };
-export const generateStaticParams = () => [...products, ...parts].map(({ slug }) => ({ slug }));
+export const generateStaticParams = () => products.map(({ slug }) => ({ slug }));
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  const part = parts.find((item) => item.slug === slug);
-  if (part) {
-    const text = { title: part.title + " · Stackivo", description: part.lead };
-    return {
-      title: part.title,
-      description: part.lead,
-      alternates: { canonical: "/products/" + slug },
-      openGraph: { ...text, siteName: "Stackivo", url: "/products/" + slug, images: ["/opengraph-image"] },
-      twitter: { ...text, card: "summary_large_image" as const, images: ["/twitter-image"] },
-    };
-  }
   const p = lookup(slug);
   if (!p) notFound();
   const url = "/products/" + p.slug;
@@ -39,8 +28,6 @@ export async function generateMetadata({ params }: Props) {
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
   const { isAuthenticated: signedIn } = await getMarketingAuthState();
-  const part = parts.find((item) => item.slug === slug);
-  if (part) return <PartPage part={part} signedIn={signedIn} />;
   const p = lookup(slug);
   if (!p) notFound();
   if (isAgent(p.slug)) return <AgentPage slug={p.slug} signedIn={signedIn} />;

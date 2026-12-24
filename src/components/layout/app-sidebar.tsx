@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import type { NavPersona } from "@/constants/navigation";
-import { SidebarBrand, SidebarMenu } from "./sidebar-menu";
+import { SidebarMenu } from "./sidebar-menu";
 
 const NARROW_QUERY = "(max-width: 1179px)";
 
@@ -100,7 +100,6 @@ export function AppSidebar({
         collapsed ? "w-[68px]" : "w-[232px]",
       )}
     >
-      <SidebarBrand collapsed={collapsed} />
       <SidebarMenu accountant={accountant} persona={persona} collapsed={collapsed} />
     </aside>
   );

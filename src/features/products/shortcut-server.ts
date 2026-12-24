@@ -21,11 +21,7 @@ export async function loadShortcuts(actor_id: string, organization_id: string) {
   }
 }
 
-export async function saveShortcuts(
-  scope: string,
-  expected: number,
-  ids: unknown,
-): Promise<SaveResult> {
+export async function saveShortcuts(scope: string, expected: number, ids: unknown): Promise<SaveResult> {
   "use server";
   const unavailable = { status: "unavailable" } as const;
   if (!validRevision(expected) || !isSelection(ids)) return unavailable;

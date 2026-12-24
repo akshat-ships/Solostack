@@ -1,11 +1,16 @@
 import test from "node:test";
 import { accountantCanOpen } from "../organizations/accountant-access";
 import { standaloneTarget, setupActions } from "./destination";
+import { pagesOf } from "./pages";
 import { parseSnapshot } from "./shortcut-state";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import {
   products,
+  tools,
+  toolsIn,
+  entry,
+  productOf,
   bundles,
   lookup,
   savedProducts,
@@ -51,6 +56,62 @@ test("a menu saved before Collections joined Collectant still opens", () => {
   assert.equal(parseSnapshot({ product_ids: ["constructor"], revision: 2 }), null);
 });
 
+test("the line-up is eight products, and every old product still opens inside one of them", () => {
+  assert.equal(products.length, 8);
+  const names = (slug: Parameters<typeof toolsIn>[0]) => toolsIn(slug).map((t) => t.slug);
+  assert.deepEqual(names("invoices"), ["compliance"]);
+  assert.deepEqual(names("documents"), [
+    "lead-forms",
+    "questionnaires",
+    "proposals",
+    "contracts",
+    "welcome",
+    "templates",
+  ]);
+  assert.deepEqual(names("clients"), ["projects", "time", "meetings", "portal"]);
+  for (const t of tools) {
+    assert.equal(lookup(t.slug), undefined);
+    assert.equal(productOf(t.slug)!.slug, t.within);
+    assert.equal(standaloneTarget(t.href), t.href);
+    const group = accountantCanOpen(t.href) ? "(finance)" : "(standalone)";
+    assert.ok(existsSync("src/app/" + group + t.href + "/page.tsx"), t.href);
+  }
+  const marks = [...products, ...tools].map((p) => p.mark);
+  assert.equal(new Set(marks).size, marks.length);
+  assert.equal(entry("constructor"), undefined);
+  // A menu saved with the old line-up keeps every product it needs, once each.
+  assert.deepEqual(savedProducts('["contracts","time","projects","proposals","compliance"]'), [
+    "invoices",
+    "documents",
+    "clients",
+  ]);
+  assert.deepEqual(parseSnapshot({ product_ids: ["clients", "projects", "pulse"], revision: 3 }), {
+    ids: ["clients", "pulse"],
+    revision: 3,
+  });
+});
+
+test("each product's sidebar lists only pages that exist, and covers every tool inside it", () => {
+  const roots = ["(finance)", "(standalone)", "(dashboard)"];
+  for (const p of products) {
+    const pages = pagesOf(p.slug, { chosen: ["invoices"], orgId: "[orgId]" }).flatMap((g) => g.items);
+    assert.equal(new Set(pages.map((i) => i.href)).size, pages.length, p.slug);
+    for (const { href } of pages) {
+      const path = href.split(/[#?]/)[0];
+      assert.ok(
+        roots.some((r) => existsSync("src/app/" + r + path + "/page.tsx")),
+        href,
+      );
+      assert.equal(productOf(path.split("/")[2])!.slug, p.slug, href);
+    }
+    for (const t of toolsIn(p.slug))
+      assert.ok(
+        pages.some((i) => i.href === t.href),
+        t.slug,
+      );
+  }
+});
+
 test("settings, help and notifications never wait for business details", () => {
   for (const page of ["dashboard/settings/profile", "dashboard/notifications", "help"])
     assert.ok(existsSync("src/app/(account)/" + page + "/page.tsx"), page);
@@ -86,10 +147,13 @@ test("a bundle leads around itself before suggesting a product someone doesn't h
       assert.ok(next.product.slug !== id);
       assert.equal(next.added, ids.includes(next.product.slug));
     }
-  // Meetings leads to projects, then time, then invoices.
-  assert.equal(nextProduct(lookup("meetings")!, ["meetings", "invoices"]).product.slug, "invoices");
+  // Organizations leads to clients, then documents.
+  assert.equal(
+    nextProduct(lookup("organizations")!, ["organizations", "documents"]).product.slug,
+    "documents",
+  );
   assert.deepEqual(nextProduct(lookup("clients")!, ["clients"]), {
-    product: lookup("meetings"),
+    product: lookup("documents"),
     why: lookup("clients")!.why,
     added: false,
   });

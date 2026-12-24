@@ -1,7 +1,7 @@
 // The slug is also the workspace route. Bundle choices are navigation preferences,
 // never a way to grant permissions or change an organisation's subscription.
-export const categories = ["Money", "Agreements", "Client work", "Operations"] as const;
-type Category = (typeof categories)[number];
+/** Decides a product's colour. */
+export type Category = "Money" | "Agreements" | "Client work" | "Operations";
 
 function product<const S extends string>(
   slug: S,
@@ -63,163 +63,53 @@ export const products = [
     "invoices",
     "Invoices",
     "Money",
-    "Bill clients and keep due dates and receipts together.",
-    ["Choose a client.", "Add the work, taxes and due date.", "Share the invoice and record payments."],
+    "Bill clients and keep your tax records ready.",
+    [
+      "Choose a client and add the work.",
+      "Share the invoice and record payments.",
+      "Keep tax deducted and filing dates in the same place.",
+    ],
     "collectant",
     "Chase the ones that are late.",
     "M7 26V6h18v20l-5-3-4 3-4-3Z M12 12h8 M12 17h5",
   ),
   product(
-    "compliance",
-    "Compliance",
-    "Money",
-    "Keep track of tax obligations and filing dates.",
-    [
-      "Check your compliance calendar.",
-      "Review the relevant records.",
-      "Prepare for upcoming deadlines.",
-    ],
-    "invoices",
-    "Review the invoices behind your records.",
-    "M16 4 26 8v8q0 7-10 12Q6 23 6 16V8Z M12 13h8 M12 18h8",
-  ),
-  product(
-    "proposals",
-    "Proposals",
-    "Agreements",
-    "Turn a brief into a priced scope clients can approve.",
-    ["Outline the work.", "Set fees and milestones.", "Share your proposal for approval."],
-    "contracts",
-    "Put the accepted scope into a signed agreement.",
-    "M4 15 27 5 17 28l-3-10Z M14 18 27 5",
-  ),
-  product(
-    "contracts",
-    "Contracts",
-    "Agreements",
-    "Prepare agreements and collect signatures from clients.",
-    [
-      "Choose a template or start fresh.",
-      "Check the scope and terms.",
-      "Send the agreement for signature.",
-    ],
-    "invoices",
-    "Bill against the terms you agreed.",
-    "M5 25h22 M8 20l1-5L21 4l5 5-12 11Z M18 7l5 5",
-  ),
-  product(
     "documents",
     "Documents",
     "Agreements",
-    "Organise the documents you use from pitch to onboarding.",
+    "Every document from the first enquiry to the welcome guide.",
     [
-      "Find the stage of your project.",
-      "Choose the right document.",
-      "Prepare the next client handoff.",
+      "Collect the enquiry and the brief.",
+      "Send the proposal and get the agreement signed.",
+      "Welcome the client and save what you’ll reuse.",
     ],
-    "templates",
-    "Keep your most-used documents ready for the next project.",
+    "clients",
+    "Keep the client, the job and the calls together.",
     "M5 11V6h9l3 4h10v15H5Z M10 15h12 M10 20h7",
-  ),
-  product(
-    "templates",
-    "Templates",
-    "Agreements",
-    "Reuse your best documents for each new engagement.",
-    ["Choose a document type.", "Review the starting text.", "Adapt the details for your client."],
-    "proposals",
-    "Turn a reusable outline into a specific offer.",
-    "M6 6h20v20H6Z M6 13h20 M14 13v13",
   ),
   product(
     "clients",
     "Clients",
     "Client work",
-    "Keep client contacts, projects and billing history in one place.",
-    ["Create the client profile.", "Add contact details.", "Review work and balances by client."],
-    "meetings",
-    "Schedule a check-in with a client.",
+    "Run each client in one place, from the first call to the last file.",
+    [
+      "Add a client.",
+      "Plan the job, book calls and log your hours.",
+      "Share a portal where they can find everything.",
+    ],
+    "documents",
+    "Send this client a proposal or an agreement.",
     "M16 6a5 5 0 1 0 .01 0 M6 26a10 7 0 0 1 20 0 M23 7q6 4 1 9",
-  ),
-  product(
-    "lead-forms",
-    "Lead Forms",
-    "Client work",
-    "Capture new enquiries with a shareable form.",
-    ["Choose the information to collect.", "Share your form.", "Review incoming enquiries."],
-    "meetings",
-    "Give promising leads a way to book time.",
-    "M5 6h22l-9 12v7l-4 2v-9Z M10 11h12",
-  ),
-  product(
-    "questionnaires",
-    "Questionnaires",
-    "Client work",
-    "Gather a detailed brief before starting work.",
-    ["Choose questions for the brief.", "Send them to your client.", "Review their answers."],
-    "proposals",
-    "Price the deliverables in the client’s brief.",
-    "M7 6h18v20H7Z M13 12q3-5 6 0 1 3-3 5v1 M16 22h.1",
-  ),
-  product(
-    "welcome",
-    "Welcome Docs",
-    "Client work",
-    "Give new clients a guide to working with you.",
-    ["Set expectations.", "Explain how to share assets and feedback.", "Send the guide to your client."],
-    "portal",
-    "Give clients one place to return to.",
-    "M4 8q6-3 12 1 6-4 12-1v17q-6-3-12 1-6-4-12-1Z M16 9v17",
-  ),
-  product(
-    "meetings",
-    "Meetings",
-    "Client work",
-    "Share your availability and manage client bookings.",
-    ["Set your working hours.", "Share a booking link.", "Review upcoming meetings."],
-    "projects",
-    "Organise the work you agreed on during the call.",
-    "M6 8h20v18H6Z M6 14h20 M11 5v6 M21 5v6 M12 20h8",
-  ),
-  product(
-    "portal",
-    "Portal",
-    "Client work",
-    "Share client-facing work in a dedicated space.",
-    ["Choose a client.", "Check what they can access.", "Share the portal with them."],
-    "welcome",
-    "Explain the first steps to a new client.",
-    "M6 26V6h20v20 M11 26V11h10v15 M5 26h22 M17 18h.1",
-  ),
-  product(
-    "projects",
-    "Projects",
-    "Operations",
-    "Organise deliverables and track work for each client.",
-    ["Start a client project.", "Break work into tasks.", "Track progress through delivery."],
-    "time",
-    "Compare time spent with the fee you quoted.",
-    "M5 6h8v8H5Z M19 6h8v14h-8Z M5 20h8v6H5Z",
-  ),
-  product(
-    "time",
-    "Time",
-    "Operations",
-    "Record billable hours against client work.",
-    ["Select a project.", "Track time or enter hours.", "Review billable work."],
-    "invoices",
-    "Turn billable hours into a client invoice.",
-    "M16 7a10 10 0 1 0 .1 0 M13 4h6 M16 12v6l5 2 M24 10l3-3",
   ),
   product(
     "pulse",
     "Pulse",
     "Operations",
-    "Review business performance across your workspace.",
+    "See how your business is really doing.",
     [
       "Choose a reporting period.",
       "Review activity and revenue.",
-      "Identify work that needs attention.",
+      "Find the work that needs attention.",
     ],
     "collectant",
     "Check which unpaid work is affecting cash flow.",
@@ -229,42 +119,150 @@ export const products = [
     "organizations",
     "Organizations",
     "Operations",
-    "Manage separate teams and their workspaces.",
-    ["Choose an organization.", "Review team membership.", "Manage access to shared work."],
-    "projects",
-    "Keep team delivery organised by project.",
+    "Bring your team in and decide what each person can do.",
+    [
+      "Invite the people you work with.",
+      "Give each one a role.",
+      "Keep separate businesses in separate workspaces.",
+    ],
+    "clients",
+    "Give the team one place for every client and job.",
     "M5 26V12h9v14 M14 26V5h12v21 M4 26h24 M19 11h2 M19 17h2",
   ),
 ] as const;
 export type Product = (typeof products)[number];
 export type Slug = Product["slug"];
-/** Products that became part of another one. Saved menus may still name them. */
-const merged: Record<string, Slug> = { collections: "collectant" };
-export const currentSlugs = (ids: readonly unknown[]) => [
-  ...new Set(ids.map((id) => (typeof id === "string" && Object.hasOwn(merged, id) ? merged[id] : id))),
-];
+
+function tool<const S extends string>(
+  slug: S,
+  name: string,
+  within: Slug,
+  description: string,
+  mark: string,
+) {
+  const { category } = products.find((p) => p.slug === within)!;
+  return { slug, name, within, category, description, mark, href: "/dashboard/" + slug };
+}
+/** The tools inside a product. Each keeps its own address, but is never added on its own. */
+export const tools = [
+  tool(
+    "compliance",
+    "Compliance",
+    "invoices",
+    "Tax obligations and filing dates.",
+    "M16 4 26 8v8q0 7-10 12Q6 23 6 16V8Z M12 13h8 M12 18h8",
+  ),
+  tool(
+    "lead-forms",
+    "Lead Forms",
+    "documents",
+    "A form that turns enquiries into clients.",
+    "M5 6h22l-9 12v7l-4 2v-9Z M10 11h12",
+  ),
+  tool(
+    "questionnaires",
+    "Questionnaires",
+    "documents",
+    "A detailed brief before you start.",
+    "M7 6h18v20H7Z M13 12q3-5 6 0 1 3-3 5v1 M16 22h.1",
+  ),
+  tool(
+    "proposals",
+    "Proposals",
+    "documents",
+    "A priced scope clients can approve.",
+    "M4 15 27 5 17 28l-3-10Z M14 18 27 5",
+  ),
+  tool(
+    "contracts",
+    "Contracts",
+    "documents",
+    "Agreements clients can sign.",
+    "M5 25h22 M8 20l1-5L21 4l5 5-12 11Z M18 7l5 5",
+  ),
+  tool(
+    "welcome",
+    "Welcome Docs",
+    "documents",
+    "A guide to working with you.",
+    "M4 8q6-3 12 1 6-4 12-1v17q-6-3-12 1-6-4-12-1Z M16 9v17",
+  ),
+  tool(
+    "templates",
+    "Templates",
+    "documents",
+    "Your best documents, ready to reuse.",
+    "M6 6h20v20H6Z M6 13h20 M14 13v13",
+  ),
+  tool(
+    "projects",
+    "Projects",
+    "clients",
+    "Deliverables and progress for each job.",
+    "M5 6h8v8H5Z M19 6h8v14h-8Z M5 20h8v6H5Z",
+  ),
+  tool(
+    "time",
+    "Time",
+    "clients",
+    "Billable hours for each job.",
+    "M16 7a10 10 0 1 0 .1 0 M13 4h6 M16 12v6l5 2 M24 10l3-3",
+  ),
+  tool(
+    "meetings",
+    "Meetings",
+    "clients",
+    "A booking link and your upcoming calls.",
+    "M6 8h20v18H6Z M6 14h20 M11 5v6 M21 5v6 M12 20h8",
+  ),
+  tool(
+    "portal",
+    "Portal",
+    "clients",
+    "One link where a client finds everything.",
+    "M6 26V6h20v20 M11 26V11h10v15 M5 26h22 M17 18h.1",
+  ),
+] as const;
+export type Tool = (typeof tools)[number];
+/** What an icon or a row needs, for a product or a tool. */
+export type Entry = Pick<Product | Tool, "slug" | "name" | "category" | "description" | "mark" | "href">;
+
 export const lookup = (slug: string) => products.find((p) => p.slug === slug);
+export const entry = (slug: string): Entry | undefined =>
+  lookup(slug) ?? tools.find((t) => t.slug === slug);
+export const toolsIn = (slug: Slug) => tools.filter((t) => t.within === slug);
+/** The product a slug belongs to, including slugs that became part of another product. */
+export function productOf(slug: string): Product | undefined {
+  const within = tools.find((t) => t.slug === slug)?.within;
+  return lookup(within ?? (slug === "collections" || slug === "deals" ? "collectant" : slug));
+}
+/** Saved menus may still name a product that is now a tool inside another one. */
+export const currentSlugs = (ids: readonly unknown[]) => [
+  ...new Set(ids.map((id) => (typeof id === "string" ? (productOf(id)?.slug ?? id) : id))),
+];
 export const bundles: { name: string; ids: Slug[] }[] = [
   { name: "Get paid", ids: ["collectant", "invoices"] },
   { name: "Creator deals", ids: ["collectant", "negotiator", "reviewer"] },
-  { name: "Client delivery", ids: ["clients", "projects", "time", "invoices", "collectant"] },
+  { name: "Client delivery", ids: ["clients", "documents", "invoices", "collectant"] },
 ];
 /**
  * What one product already passes to another. List only handovers the app really
  * does today, because the menu builder and Home repeat these lines to people.
  */
 export const handovers: { from: Slug; to: Slug; line: string }[] = [
-  { from: "lead-forms", to: "clients", line: "A new enquiry is saved as a client." },
-  { from: "clients", to: "proposals", line: "Start a proposal with the client filled in." },
-  { from: "clients", to: "contracts", line: "Start an agreement with the client filled in." },
-  { from: "clients", to: "invoices", line: "Start an invoice with the client filled in." },
+  {
+    from: "documents",
+    to: "clients",
+    line: "Enquiries become clients, and accepted proposals become projects.",
+  },
+  {
+    from: "clients",
+    to: "documents",
+    line: "Start a proposal or an agreement with the client filled in.",
+  },
+  { from: "clients", to: "invoices", line: "Bill a client, a project or your unbilled hours." },
   { from: "clients", to: "collectant", line: "Track a late payment with the client filled in." },
-  { from: "proposals", to: "contracts", line: "Turn an accepted proposal into an agreement." },
-  { from: "proposals", to: "projects", line: "Turn an accepted proposal into a project." },
-  { from: "contracts", to: "invoices", line: "Turn a signed agreement into an invoice." },
-  { from: "contracts", to: "welcome", line: "Send a welcome guide once it’s signed." },
-  { from: "projects", to: "invoices", line: "Bill the project’s client without picking them again." },
-  { from: "time", to: "invoices", line: "Add the hours you haven’t billed to an invoice." },
+  { from: "documents", to: "invoices", line: "Turn a signed agreement into an invoice." },
   { from: "invoices", to: "collectant", line: "Late invoices show up in Collectant by themselves." },
   { from: "negotiator", to: "reviewer", line: "Compare the revised terms with the same offer." },
   { from: "negotiator", to: "collectant", line: "Track the balance from the fee you confirmed." },

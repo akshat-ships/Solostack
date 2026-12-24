@@ -2,7 +2,7 @@ import Link from "next/link";
 import { StackivoMark } from "@/components/brand/stackivo-logo";
 import { siteConfig } from "@/config/site";
 import { products } from "@/features/products/catalog";
-import { parts } from "@/features/products/site-copy";
+import { isAgent } from "@/features/products/site-copy";
 import type { MarketingAuthState } from "@/features/marketing/types";
 
 const COLUMNS = [
@@ -16,8 +16,8 @@ const COLUMNS = [
     ],
   },
   {
-    heading: "By category",
-    links: parts.map((p) => ({ label: p.name, href: "/products/" + p.slug })),
+    heading: "Run the work",
+    links: products.filter((p) => !isAgent(p.slug)).map((p) => ({ label: p.name, href: "/products/" + p.slug })),
   },
   {
     heading: "Learn",

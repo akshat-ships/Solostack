@@ -1,7 +1,9 @@
-import { bundles, products } from "./catalog";
+import { bundles, products, tools, type Slug, type Tool } from "./catalog";
 
-export const setHref = (set: (typeof bundles)[number]) =>
-  "/dashboard/products?set=" + set.ids.join(",");
+// Tools inside a product keep their own address, so old links still land on them.
+const places = [...products, ...tools];
+
+export const setHref = (set: (typeof bundles)[number]) => "/dashboard/products?set=" + set.ids.join(",");
 
 // Only known destinations survive setup. A client link contains an opaque id.
 // The target page checks access again in the current organization.
@@ -37,13 +39,13 @@ export function productChoice(value: unknown) {
     return { name: "Invoices", href: value };
   const action = setupActions.find((path) => path === value);
   if (action) {
-    const parent = products.find((p) => action.startsWith(p.href + "/"));
+    const parent = places.find((p) => action.startsWith(p.href + "/"));
     if (parent) return { name: parent.name, href: action };
   }
-  const product = products.find((p) => p.href === value);
+  const product = places.find((p) => p.href === value);
   if (product) return { name: product.name, href: product.href };
   if (value === "/dashboard/products") return { name: "My products", href: value };
-  const suggestion = products.find((p) => value === "/dashboard/products?product=" + p.slug);
+  const suggestion = places.find((p) => value === "/dashboard/products?product=" + p.slug);
   if (suggestion) return { name: suggestion.name + " bundle", href: value };
   const bundle = bundles.find((b) => value.replace(/%2c/gi, ",") === setHref(b));
   if (bundle) return { name: bundle.name, href: setHref(bundle) };
@@ -54,7 +56,7 @@ export function productChoice(value: unknown) {
 export function standaloneTarget(value: unknown) {
   const target = productChoice(value)?.href;
   if (!target) return;
-  if (target.split("?")[0] === "/dashboard/products" || products.some((p) => p.href === target))
+  if (target.split("?")[0] === "/dashboard/products" || places.some((p) => p.href === target))
     return target;
 }
 
@@ -98,7 +100,7 @@ export const productPages = {
   "/tools/gst-calculator": "invoices",
   "/tools/freelance-rate-calculator": "negotiator",
   "/tools/late-payment-interest-calculator": "collectant",
-} as const satisfies Record<string, (typeof products)[number]["slug"] | "products">;
+} as const satisfies Record<string, Slug | Tool["slug"] | "products">;
 
 export function pageSignup(pathname: keyof typeof productPages) {
   return productEntry("/dashboard/" + productPages[pathname], false);

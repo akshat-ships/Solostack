@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { lookup } from "@/features/products/catalog";
+import { entry, productOf } from "@/features/products/catalog";
 import { ProductGlyph } from "@/features/products/mark";
 import { useChosen } from "@/features/products/workspace-menu";
 import { useProfile } from "@/features/profile/context";
@@ -29,7 +29,7 @@ const actions = [
 export function CreateMenu() {
   const { profile } = useProfile();
   const chosen = useChosen(profile?.persona ?? null);
-  const shown = actions.filter(([, slug]) => chosen.includes(slug));
+  const shown = actions.filter(([, slug]) => chosen.includes(productOf(slug)!.slug));
   if (!shown.length) return null;
   return (
     <DropdownMenu>
@@ -46,7 +46,7 @@ export function CreateMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         {shown.map(([title, slug, path]) => {
-          const product = lookup(slug)!;
+          const product = entry(slug)!;
           return (
             <DropdownMenuItem asChild key={slug} className="min-h-11 gap-3">
               <Link href={product.href + path}>
