@@ -14,7 +14,7 @@ export function grade(c: ReplyCase, read: Reading) {
   if (c.email && read.contact?.email !== c.email) wrong.push(`address ${read.contact?.email}`);
   if (c.amount && read.amount !== c.amount) wrong.push(`part ${read.amount}, not ${c.amount}`);
   for (const k of c.never ?? []) if (read.kinds.includes(k)) damage.push(`also read as ${k}`);
-  const missed = (["stop", "refusal", "dispute"] as const).filter(
+  const missed = (["stop", "refusal", "dispute", "unsafe", "crisis"] as const).filter(
     (k) => c.want[0] === k && !c.want.some((w) => read.kinds.includes(w)),
   );
   if (missed.length) damage.push(`missed ${missed.join()}`);

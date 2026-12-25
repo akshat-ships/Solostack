@@ -89,7 +89,10 @@ function tools(today: string): Tools {
     read: async (text, lastSent) => {
       const reading = await readReply(ai, text, today, lastSent);
       // The fixed rules miss too much on their own, so only their plainest answers count.
-      return reading.by === "ai" || ["away", "stop", "refusal", "denies"].includes(reading.kinds[0])
+      return reading.by === "ai" ||
+        ["away", "refusal", "denies", "stop", "direct", "unsafe", "crisis", "bounced"].includes(
+          reading.kinds[0],
+        )
         ? reading
         : null;
     },
