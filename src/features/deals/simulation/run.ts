@@ -60,11 +60,11 @@ const askAs = (model: string): Ask => {
           max_tokens: 6000,
           ...(free ? {} : { reasoning_effort: "low", response_format: { type: "json_object" } }),
         }),
-        signal: AbortSignal.timeout(free ? 120_000 : 40_000),
+        signal: AbortSignal.timeout(free ? 60_000 : 40_000),
       },
     );
     if (res.status === 402) stopped = "The test key is out of credit";
-    if (res.status === 401 || res.status === 403) stopped = `The key was refused for ${model}`;
+    if ([401, 403, 404].includes(res.status)) stopped = `This key cannot use ${model}`;
     if (res.status === 429) nextSlot = Math.max(nextSlot, Date.now() + 20_000);
     if (!res.ok) throw new Error(stopped || `${model} answered ${res.status}`);
     const data = (await res.json()) as {
