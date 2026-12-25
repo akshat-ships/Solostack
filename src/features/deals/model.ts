@@ -188,12 +188,15 @@ export type Deal = RecordSet & {
     needsAllocation: boolean;
   };
 };
-export const money = (minor: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: minor % 100 ? 2 : 0,
-  }).format(minor / 100);
+const rupees = [0, 2].map(
+  (digits) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      minimumFractionDigits: digits,
+    }),
+);
+export const money = (minor: number) => rupees[minor % 100 ? 1 : 0].format(minor / 100);
 export function compare(a: Offer, b: Offer) {
   return (Object.keys(fields) as (keyof Offer)[]).filter(
     (k) => String(a[k]).trim().replace(/\s+/g, " ") !== String(b[k]).trim().replace(/\s+/g, " "),

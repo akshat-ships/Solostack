@@ -13,7 +13,7 @@ const list: [Kind, RegExp][] = [
   // The usual ways people are cheated while waiting for money.
   [
     "unsafe",
-    /\b(?:(?:share|send|tell|give|confirm|enter|bata\w*|bhej\w*)\b.{0,40}\b(?:otp|cvv|(?:upi |atm |m)?pin(?! ?code)\b|password|card (?:number|details))|(?:otp|cvv|upi pin|password)\b.{0,30}\b(?:share|send|bata\w*|bhej\w*|required|needed|confirm)|(?:any ?desk|team ?viewer|quick ?support|screen ?shar\w+)|(?:pay|send|transfer|deposit)\b.{0,30}\b(?:processing|release|clearance|verification|registration|security|refundable) (?:fee|charge|deposit|amount)|(?:processing|clearance|release) (?:fee|charge)s?\b.{0,40}\b(?:first|before|to release|advance)|scan (?:this |the )?(?:qr|code)\b.{0,30}\b(?:receive|get|claim|accept)|(?:click|open|tap|visit)\b.{0,40}\b(?:to )?(?:receive|claim|collect|release|unlock)\b.{0,25}\b(?:payment|money|amount|funds)|approve (?:the |this )?(?:collect|upi) request)\b/i,
+    /\b(?:(?:share|send|tell|give|confirm|enter|bata\w*|bhej\w*)\b.{0,40}\b(?:otp|cvv|(?:upi |atm |m)?pin(?! ?code)\b|password|card (?:number|details))|(?:otp|cvv|upi pin|password)\b.{0,30}\b(?:share|send|bata\w*|bhej\w*|required|needed|confirm)|(?:any ?desk|team ?viewer|quick ?support|screen ?shar\w+)|(?:pay|send|transfer|deposit)\b.{0,30}\b(?:processing|release|clearance|verification|registration|security|refundable) (?:fee|charge|deposit|amount)|(?:processing|clearance|release) (?:fee|charge)s?\b.{0,40}\b(?:first|before|to release|advance)|(?:share|send|tell|read)\b.{0,20}\b(?:verification|security|confirmation|6[- ]?digit) code|(?:processing|verification|clearance|release) (?:charge|fee)s?\b.{0,30}\b(?:cover|pay it|send it)|scan (?:this |the )?(?:qr|code)\b.{0,30}\b(?:receive|get|claim|accept)|(?:click|open|tap|visit)\b.{0,40}\b(?:to )?(?:receive|claim|collect|release|unlock)\b.{0,25}\b(?:payment|money|amount|funds)|approve (?:the |this )?(?:collect|upi) request)\b/i,
   ],
   [
     "bounced",
@@ -33,7 +33,7 @@ const list: [Kind, RegExp][] = [
   ],
   [
     "who",
-    /(?:\bare you (?:a |an )?(?:bot|robot|ai|human|real person|automated|computer)\b|\bis this (?:an? )?(?:ai|bot|automated|scam|spam|genuine|real)\b|\b(?:speak|talk) to (?:a |an )?(?:human|real person)\b|\bam i (?:talking|speaking|chatting|writing) (?:to|with) (?:a |an )?(?:bot|robot|ai|human|real person|person|machine|computer)\b|\bis there (?:a|any) (?:human|real person|person)\b|\bwho (?:are you|is collectant|is this company)\b|\bwhat is collectant\b|\baap kaun\b|\bwhy (?:is|are) (?:a |some )?(?:third[- ]party|someone else|you|agency|collection)\b.{0,30}\b(?:e?mail|writ|contact|messag|chas)\w*|\bhow did you get (?:my|our|this)\b|\bwhat is this (?:about|regarding)\b)/i,
+    /(?:\bare you (?:a |an )?(?:bot|robot|ai|human|real person|automated|computer)\b|\bis this (?:an? )?(?:ai|bot|automated|scam|spam|genuine|real)\b|\b(?:speak|talk) to (?:a |an )?(?:human|real person)\b|\bam i (?:talking|speaking|chatting|writing) (?:to|with) (?:a |an )?(?:bot|robot|ai|human|real person|person|machine|computer)\b|\bis there (?:a|any) (?:human|real person|person)\b|\bwho (?:are you|is collectant|is this company)\b|\bwhat is collectant\b|\bwho (?:exactly |actually )?(?:sent|is sending|wrote|is writing) (?:this|these|me|us)\b|\bwho (?:this|the) (?:mail|email|message|note) is (?:coming )?from\b|\baap kaun\b|\bwhy (?:is|are) (?:a |some )?(?:third[- ]party|someone else|you|agency|collection)\b.{0,30}\b(?:e?mail|writ|contact|messag|chas)\w*|\bhow did you get (?:my|our|this)\b|\bwhat is this (?:about|regarding)\b)/i,
   ],
 ];
 /** They clearly know the creator, so "who are you?" is about us and not about them. */
@@ -76,8 +76,17 @@ export const asksWhich = (text: string) =>
     text,
   );
 
+/** The file reached them and won't open, so the same file again won't help. */
+export const unreadable = (text: string) =>
+  /\b(?:corrupt\w*|not opening|won['’]?t open|can(?:no|['’]?)t open|khul nahi|nahi khul|unreadable|blurr?ed)\b/i.test(
+    text,
+  );
+
 /** Free work, praise or silence asked for before they pay. None of it is about the work already done. */
 export const wantsExtra = (text: string) =>
+  /\b(?:(?:waiting (?:on|for)|pending|holding|subject to|after|before)\b.{0,40}\b(?:additional|extra|bonus|free|one more) (?:small |little )?(?:deliverables?|tasks?|work|posts?|stor(?:y|ies)|reels?|videos?|edits?|creatives?)|review (?:likh|daal|de|post kar)\w*\b.{0,60}\b(?:then|phir|uske baad|tab|before)\b)/i.test(
+    text,
+  ) ||
   /\b(?:(?:free|extra|bonus|one more|another) (?:story|stories|reel|post|video|edit|creative)\b.{0,40}\b(?:then|before|and|first|pehle|phir)\b.{0,30}\b(?:pay|release|clear|payment|settle)|(?:pay|release|clear|settle)\b.{0,25}\b(?:if|once|after) (?:she|he|they|you|\p{Lu}\p{L}+) (?:gives?|posts?|does|do|adds?|removes?|deletes?|takes? down)\b.{0,30}\b(?:free|extra|bonus|review|rating|story|post)|\d ?-?star (?:review|rating)|(?:good|positive|google) (?:review|rating)\b.{0,30}\b(?:then|before|first)|(?:take down|remove|delete)\b.{0,20}\b(?:negative|bad|complaint) (?:story|post|review|comment))\b/iu.test(
     text,
   );
@@ -85,7 +94,7 @@ export const wantsExtra = (text: string) =>
 /** The exact thing they need, when they say it in so many words. */
 const needs: [RegExp, string][] = [
   [
-    /\b(?:payment (?:bounced|failed|returned|came back)|account (?:number|no\.?|details?)\b.{0,30}\b(?:wrong|invalid|incorrect|galat)|(?:wrong|invalid|incorrect) (?:account|ifsc|bank))\b/i,
+    /\b(?:(?:money|payment|transfer|amount|paisa|paise|neft|imps|it)\b.{0,20}\b(?:bounced|failed|returned)\b|payment came back|account (?:number|no\.?|details?)\b.{0,30}\b(?:wrong|invalid|incorrect|galat)|(?:wrong|invalid|incorrect) (?:account|ifsc|bank)|(?:money|payment|amount|transfer|paisa|paise|it)\b.{0,30}\b(?:came back|bounced back|got returned|was returned|got reversed|was reversed|wapas aa ga\w*)|account\b.{0,20}\b(?:is |was )?(?:closed|inactive|frozen))\b/i,
     "correct bank details",
   ],
   [
@@ -97,20 +106,29 @@ const needs: [RegExp, string][] = [
     "final files",
   ],
   [
-    /\b(?:link|files?|drive|folder|access)\b.{0,25}\b(?:expired|not (?:opening|working)|denied|resend)|\bresend\b.{0,15}\b(?:link|files?|drive)/i,
+    /(?<!\b(?:invoice|bill) )\b(?:link|files?|drive|folder|access)\b.{0,25}\b(?:expired|not (?:opening|working)|denied|resend)|\bresend\b.{0,15}\b(?:link|files?|drive)/i,
     "working link to the files",
   ],
   [
     /\bform\b.{0,15}\b(?:not (?:ready|filled|received|complete|submitted|there)|pending|incomplete|empty|blank|missing)\b/i,
     "filled form",
   ],
+  [/\bform is not\b/i, "filled form"],
+  [
+    /\b(?:invoice|bill)\b.{0,30}\b(?:corrupt\w*|not opening|won['’]?t open|khul nahi|nahi khul|blurr?ed|unreadable)|\b(?:corrupt\w*|unreadable) (?:invoice|bill)\b/i,
+    "invoice",
+  ],
+  [
+    /\b(?:need\w*|requir\w*|accepts?|only|ask\w*|wants?|send|courier|bhej\w*|submit|waiting for)\b.{0,40}\b(?:hard|physical|printed|signed paper|paper|signed hard) cop(?:y|ies)\b/i,
+    "signed paper copy",
+  ],
   [/\b(?:send|share|show|need)\b.{0,15}\b(?:signed )?(?:contract|agreement)\b/i, "agreement"],
   [
-    /\b(?:need\w*|requir\w*|submit|share|send|provide|attach\w*|missing|awaiting|waiting for|bhej\w*)\b.{0,40}\b(?:(?:proof|confirmation|certificate) of (?:delivery|completion)|(?:delivery|completion|work done) (?:proof|confirmation|certificate|note|receipt))\b/i,
+    /\b(?:need\w*|requir\w*|submit|share|send|provide|attach\w*|missing|awaiting|waiting for|asking (?:us |me )?for|wants?|bhej\w*)\b.{0,40}\b(?:(?:proof|confirmation|certificate) of (?:delivery|completion)|(?:delivery|completion|work done) (?:proof|confirmation|certificate|note|receipt))\b/i,
     "proof of delivery",
   ],
   [
-    /\b(?:need\w*|requir\w*|submit|share|send|provide|missing|awaiting|waiting (?:for|on)|bhej\w*|without)\b.{0,25}\bpan\b|\bpan\b.{0,20}\b(?:needed|required|missing|pending|chahiye|bhej\w*|do|de)\b/i,
+    /\b(?:need\w*|requir\w*|submit|share|send|provide|missing|awaiting|waiting (?:for|on)|asking (?:us |me )?for|wants?|bhej\w*|without)\b.{0,25}\bpan\b|\bpan\b.{0,20}\b(?:needed|required|missing|pending|chahiye|bhej\w*|do|de)\b/i,
     "PAN card",
   ],
   [

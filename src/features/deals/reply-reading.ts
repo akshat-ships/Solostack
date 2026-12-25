@@ -230,15 +230,15 @@ const patterns: [Kind, RegExp][] = [
   ],
   [
     "refusal",
-    /\b(?:pais[ae] nahi milega|(?:will not|won['’]?t|not going to|refuse to|cannot and will not) (?:be )?(?:pay|paying|release|releasing)|nothing (?:is )?(?:due|payable|owed)|no payment (?:is due|will be made)|(?:nahi|nahin|nhi) (?:denge|dunga|dungi|karenge)|do (?:whatever|what) you (?:want|like|can))\b/i,
+    /\b(?:pais[ae] nahi milega|(?:will not|won['’]?t|not going to|refuse to|cannot and will not) (?:be )?(?:pay|paying|release|releasing)|nothing (?:is )?(?:due|payable|owed|coming)|(?:do not|don['’]?t) expect (?:any )?(?:pay\w*|money|anything)|(?:will|you['’]ll) never (?:pay|get|see)|no payment (?:is due|will be made)|(?:nahi|nahin|nhi) (?:denge|dunga|dungi|karenge)|do (?:whatever|what) you (?:want|like|can))\b/i,
   ],
   [
     "dispute",
-    /\b(?:(?:one|small|minor|a few|some) (?:small |minor )?(?:adjustments?|changes?|corrections?|tweaks?)|changes? (?:was|were) (?:not|never)|(?:spelt|spelled) wrong|(?:still )?not fixed|(?:fix|change|correct) (?:those|these|it|them|that) (?:first|and)|fix the \w+|(?:is|are) outdated|adjust (?:karo )?(?:the )?amount|instead\b.{0,40}\b(?:performance|views|low)|(?:didn['’]?t|did not) (?:perform|work)|(?:performance|views|results?) (?:was|were|is|are)? ?(?:low|poor|bad|bahut kam|kam)|(?:will|to) be (?:cut|deducted)|deduct(?:ing|ed)?|late fees?|not (?:happy|satisfied|up to the mark|as (?:per|agreed|discussed))|unhappy|(?:poor|bad) quality|didn['’]?t (?:like|deliver|meet)|did not (?:like|deliver|meet)|not what we (?:wanted|agreed|asked)|(?:amount|fee|invoice|rate) (?:is|was) (?:wrong|incorrect|too high|not what)|we (?:had )?agreed (?:on |to )?(?:only )?(?:₹|rs|\d+)|can['’]?t pay (?:the )?full|quality (?:was|is) (?:poor|bad|low|not)|pasand nahi|reshoot|never agreed|not worth|too (?:low|less|high)|(?:\d|k) final|can only (?:pay|give)|(?:accept|settle (?:for|at)|close (?:it |this )?at)\b.{0,12}\d[\d,]*k?|disput(?:e|ing))\b/i,
+    /\b(?:(?:one|small|minor|a few|some) (?:small |minor )?(?:adjustments?|changes?|corrections?|tweaks?)|changes? (?:was|were) (?:not|never)|(?:spelt|spelled) wrong|(?:still )?not fixed|(?:fix|change|correct) (?:those|these|it|them|that) (?:first|and)|fix the \w+|(?:is|are) outdated|adjust (?:karo )?(?:the )?amount|expected (?:more|better)|overpriced|too (?:expensive|costly|pricey)|mehng[ai]|changes?\b.{0,25}\b(?:was|were) (?:not|never)|instead\b.{0,40}\b(?:performance|views|low)|(?:didn['’]?t|did not) (?:perform|work)|(?:performance|views|results?) (?:was|were|is|are)? ?(?:low|poor|bad|bahut kam|kam)|(?:will|to) be (?:cut|deducted)|deduct(?:ing|ed)?|late fees?|not (?:happy|satisfied|up to the mark|as (?:per|agreed|discussed))|unhappy|(?:poor|bad) quality|didn['’]?t (?:like|deliver|meet)|did not (?:like|deliver|meet)|not what we (?:wanted|agreed|asked)|(?:amount|fee|invoice|rate) (?:is|was) (?:wrong|incorrect|too high|not what)|we (?:had )?agreed (?:on |to )?(?:only )?(?:₹|rs|\d+)|can['’]?t pay (?:the )?full|quality (?:was|is) (?:poor|bad|low|not)|pasand nahi|reshoot|never agreed|not worth|too (?:low|less|high)|(?:\d|k) final|can only (?:pay|give)|(?:accept|settle (?:for|at)|close (?:it |this )?at)\b.{0,12}\d[\d,]*k?|disput(?:e|ing))\b/i,
   ],
   [
     "claim",
-    /\b(?:(?:payment |it is |it['’]s )?(?:already )?done from our (?:side|end)|already (?:paid|transferred|sent|processed|released|credited|done)|(?:payment|amount|money|transfer|credit) (?:went|has gone|had gone) (?:out|through)|(?:pls|plz|please|kindly|just)? ?check (?:ur|your|the|apna|with your) (?:bank|account|a\/c|passbook)\b(?! (?:details|number|no))|(?:payment|amount|money|transfer) (?:has been|was|is|have been) (?:already )?(?:paid|made|done|sent|transferred|credited|released|processed)|we(?:['’]ve| have)? (?:paid|transferred)|paid (?:it |you )?(?:yesterday|on|last|this morning)|(?:kar diya|bhej diya|ho gaya) (?:transfer|payment)|(?:payment|paisa|paise|transfer) (?:kar diya|kar di|bhej diya|bhej diye|ho gaya|ho gayi)|pls check your (?:account|bank)|please check your (?:account|bank))\b/i,
+    /\b(?:(?:payment |it is |it['’]s )?(?:already )?done from our (?:side|end)|already (?:paid|transferred|sent|processed|released|credited|done)|(?:payment|transfer) (?:is )?completed(?! by)|(?:payment|amount|money|transfer|credit) (?:went|has gone|had gone) (?:out|through)|(?:pls|plz|please|kindly|just)? ?check (?:ur|your|the|apna|with your) (?:bank|account|a\/c|passbook)\b(?! (?:details|number|no))|(?:payment|amount|money|transfer) (?:has been|was|is|have been) (?:already )?(?:paid|made|done|sent|transferred|credited|released|processed)|we(?:['’]ve| have)? (?:paid|transferred)|paid (?:it |you )?(?:yesterday|on|last|this morning)|(?:kar diya|bhej diya|ho gaya) (?:transfer|payment)|(?:payment|paisa|paise|transfer) (?:kar diya|kar di|bhej diya|bhej diye|ho gaya|ho gayi)|pls check your (?:account|bank)|please check your (?:account|bank))\b/i,
   ],
   [
     "agency",
@@ -246,7 +246,7 @@ const patterns: [Kind, RegExp][] = [
   ],
   [
     "cash",
-    /\b(?:(?:quarter|month|business|things|market|season|sales) (?:has been |have been |is |are |was |still )*(?:very |quite |so |thoda |bahut |still )*(?:slow|down|thanda|bad|dull)|burn rate|runway|liquidity|salar(?:y|ies) (?:bhi |are |is )*(?:pending|late|delayed)|investors? (?:ka|ke|money|funds?)|funding (?:round|is)|cash ?flow|no (?:money|funds?)|(?:short|low) (?:of|on) (?:cash|funds)|funds? (?:is |are )?(?:tight|stuck|low|not available)|tight (?:month|situation)|(?:pay|payment|paying|do it) in (?:parts|instal?lments|two|2)|half now|paise nahi (?:hai|hain)|budget (?:khatam|nahi)|still no funds)\b/i,
+    /\b(?:(?:quarter|month|business|things|market|season|sales) (?:has been |have been |is |are |was |still )*(?:very |quite |so |thoda |bahut |still )*(?:slow|down|thanda|bad|dull)|burn rate|runway|liquidity|salar(?:y|ies) (?:bhi |are |is )*(?:pending|late|delayed)|investors? (?:ka|ke|money|funds?)|funding (?:round|is)|cash ?flow|no (?:money|funds?|cash)|(?:cash|funds?|money) (?:is |are )?(?:gone|over|finished|khatam)|(?:do not|don['’]?t|dnt) have (?:the |any )?(?:funds?|money|cash)|(?:until|till|once|after|waiting (?:on|for))\b.{0,25}\b(?:grants?|investors?|tranche|funds?|funding)\b|(?:short|low) (?:of|on) (?:cash|funds)|funds? (?:is |are )?(?:tight|stuck|low|not available)|tight (?:month|situation)|(?:pay|payment|paying|do it) in (?:parts|instal?lments|two|2)|half now|paise nahi (?:hai|hain)|budget (?:khatam|nahi)|still no funds)\b/i,
   ],
   [
     "papers",
@@ -258,7 +258,7 @@ const patterns: [Kind, RegExp][] = [
   ],
   [
     "approval",
-    /\b(?:(?:confirm|check|hear back|loop|align\w*|finalis\w*|finaliz\w*)\b.{0,40}\b(?:partner|co-?(?:owner|founder|partner))|(?:my|our|other) (?:business )?(?:partner|co-?(?:owner|founder))\b.{0,40}\b(?:handles|decides|agree\w*|tied up|busy|away|first)|(?:p\.?o\.?|purchase order)\b.{0,20}\b(?:expired|lapsed|not (?:been )?raised|renew\w*)|without (?:a |the )?(?:new|fresh|valid|renewed) (?:p\.?o\.?|purchase order)|between the two of us|approv(?:al|als|e|er|ed|ing)|sign(?:ed)?[ -]?off|signatory|signature|sign karna|(?:director|founder|boss|sir|ma['’]?am|cfo|ceo|manager) (?:is |are )?(?:travelling|traveling|away|out|busy|on leave|se)|still travelling|(?:has|needs|have) to sign)\b/i,
+    /\b(?:(?:confirm|check|hear back|loop|align\w*|finalis\w*|finaliz\w*)\b.{0,40}\b(?:partner|co-?(?:owner|founder|partner))|(?:my|our|other) (?:business )?(?:partner|co-?(?:owner|founder))\b.{0,40}\b(?:handles|decides|agree\w*|tied up|busy|away|first)|(?:p\.?o\.?|purchase order)\b.{0,20}\b(?:expired|lapsed|not (?:been )?raised|renew\w*)|without (?:a |the )?(?:new|fresh|valid|renewed) (?:p\.?o\.?|purchase order)|between the two of us|approv(?:al|als|e|er|ed|ing)|sign(?:ed)?[ -]?off|signatory|signature|sign karna|(?:director|founder|boss|sir|ma['’]?am|cfo|ceo|manager) (?:is |are )?(?:abroad|overseas|travelling|traveling|away|out|busy|on leave|se)|still travelling|(?:has|needs|have) to sign)\b/i,
   ],
   [
     "new_work",
@@ -284,12 +284,14 @@ const against =
 const settledPast = /\b(?:will|would|to be|going to|by|jaise hi|as soon as|once|when|hote hi)\b/i;
 /** The day is for something else, such as a call, a meeting or someone's return. */
 const otherPlans =
-  /\b(?:call|meet(?:ing)?|discuss|speak|talk|baat|return|back on|look (?:then|into)|check|update you|visit|dated|shoot|goes? live|event|launch|review)\b/i;
+  /\b(?:follow(?:ing)? up|chasing|asking|ask (?:him|her|them)|remind(?:ing)? (?:him|her|them)|call|meet(?:ing)?|discuss|speak|talk|baat|return|back on|look (?:then|into)|check|update you|visit|dated|shoot|goes? live|event|launch|review)\b/i;
 const aboutWork = /\b(?:work|video|reel|post|design|quality|caption|logo|edit|shoot|views)\w*\b/i;
 
 /** The invoice they have is no use to them, so sending the same one again only loses weeks. */
 const wrongInvoice = (text: string) =>
   /\b(?:correct(?:ed)?|revised?|fresh|new|updated) (?:gst )?(?:invoice|bill)\b/i.test(text) ||
+  (/\b(?:invoice|bill)\b/i.test(text) &&
+    /\b(?:sahi|correct|right|proper|registered|legal) (?:company |firm )?(?:naam|name)\b/i.test(text)) ||
   /\b(?:invoice|bill|gst\w*|pan)\b.{0,40}\b(?:wrong|incorrect|galat|mismatch|mistake|doesn['’]?t match|not match\w*)\b/i.test(
     text,
   ) ||
@@ -340,11 +342,14 @@ export function readByRules(raw: string, today: string): Reading {
   const text = freshText(raw);
   const found = new Set<Kind>();
   for (const [kind, pattern] of patterns) if (pattern.test(text)) found.add(kind);
-  if (named(text).length || waitsOnUs(text)) found.add("papers");
+  if (named(text).length || waitsOnUs(text) || wrongInvoice(text)) found.add("papers");
+  // Money that came back hasn't been paid. It needs the right account.
+  const cameBack = named(text).includes("correct bank details");
   if (onTerms.test(text)) found.add("question");
   if (conditions.test(text)) found.add("dispute");
   const extra = wantsExtra(text);
   if (sentPart.test(text) || sentNow.test(text.trim())) found.add("claim");
+  if (cameBack) found.delete("claim");
   for (const hint of reviewReply(text.slice(0, 380))) {
     if (hint.action === "object") found.add("stop");
     if (hint.action === "refusal") found.add("refusal");
@@ -547,6 +552,8 @@ const conditional =
 /** Words that have to be there before anybody is believed to have paid. */
 const paidWords =
   /\b(?:went (?:out|through)|check (?:ur|your)|paid|done|sent|transferr?ed|credited|released|cleared|processed|deposited|utr|check your (?:bank|account)|kar di(?:ya|ye|a)|bhej di(?:ya|ye|a)|ho ga(?:ya|yi)|aa ga(?:ya|yi)|daal di(?:ya|ye))\b/i;
+const unhappy =
+  /\b(?:rate|price|pric\w+|amount|fees?|cost\w*|charg\w*|discount|less|lower|reduce\w*|expect\w*|chang\w*|wrong|agree\w*|brief|like[ds]?|happy|satisf\w*|disappoint\w*|issues?|problems?|deliver\w*|bad|poor|worst|correct\w*|revis\w*|adjust\w*|late|error|mistakes?|redo|fix\w*|spel\w*|pasand|kharab|galat|theek nahi|not (?:good|great|worth|what)|match\w*|missing|views|caption\w*|colou?rs?|draft\w*|quality)\b/i;
 const shortWords =
   /\b(?:funds?|fund(?:ed|ing)|cash\w*|money|budget|slow|tight|short|afford|pais[ae]|salar\w+|investors?|sales|revenue|loss(?:es)?|losing|parts?|half|instal?lments?|emi|declined|broke(?! down)|debts?|loans?|runway|burn|business|market|season|recover\w*|dues|collections?|kharcha|udhaar|mandi|thanda|tangi|nuksaan)\b/i;
 /** Words that ask for a paper, rather than only mention one. */
@@ -559,6 +566,8 @@ const strangerWords =
   /\b(?:who (?:is|are)|kaun|wrong (?:person|email|mail|address|number|id)|galat|(?:don['’]?t|do not|didn['’]?t|did not|never|nahi|nahin|nhi)\b.{0,30}\b(?:know|hired?|ask(?:ed)?|order(?:ed)?|work(?:ed)?|heard?|engaged?|jaant[aei]|pehchaant[aei])|nothing to do with|not (?:ours|mine|us))\b/i;
 const refusing =
   /\b(?:not|won['’]?t|never|refuse|no|nahi|nahin|nhi)\b.{0,30}\b(?:pay|paying|payment|release|due|owe|denge|dunga|dungi|dena|milega|milenge)\b/i;
+const brandWords =
+  /\b(?:brands?|clients?|sponsors?|customers?|agency|third party|vendor|production house|they|them|unka|unki|unke|unse)\b/i;
 const vagueKinds: Kind[] = ["vague", "other", "question"];
 
 /**
@@ -626,12 +635,31 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   )
     drop("call");
   if (onTerms.test(text) && !rules.kinds.includes("dispute")) drop("dispute", "question");
+  if (named(text).includes("correct bank details")) {
+    drop("claim", "papers");
+    if (!rules.kinds.includes("dispute")) drop("dispute", "papers");
+  }
+  // Their own boss or finance person is not a brand they are waiting for.
+  if (!rules.kinds.includes("agency") && rules.kinds.includes("approval") && !brandWords.test(text))
+    drop("agency", "approval");
+  // A cheque that is printed or waiting for a signature hasn't been sent.
+  if (!rules.kinds.includes("claim") && /\bcheque\b.{0,40}\b(?:print|sign|ready|delay)/i.test(text))
+    drop("claim", "approval");
+  // "The accounts head is out" isn't the client being away.
+  if (
+    /\b(?:head|boss|owner|director|manager|finance (?:guy|person)|accountant|sir|ma['’]?am)\b.{0,15}\b(?:is|are)\b.{0,12}\b(?:out|away|abroad|tied up|busy|on leave)\b/i.test(
+      text,
+    )
+  )
+    drop("away", "approval");
   // Two partners sorting out whose job it is have no quarrel with the work.
   if (rules.kinds[0] === "approval" && !aboutWork.test(text)) drop("dispute", "approval");
   // Offering parts to somebody who never said money was short only makes the creator wait longer.
   if (!rules.kinds.includes("cash") && !shortWords.test(text)) drop("cash");
   // Asking which job this was is a fair question, not a complaint.
   if (!rules.kinds.includes("dispute") && asksWhich(text)) drop("dispute", "question");
+  // A quarrel has to be about something: the work, the price, or what was agreed.
+  if (!rules.kinds.includes("dispute") && !aboutWork.test(text) && !unhappy.test(text)) drop("dispute");
   // A purchase order is theirs to raise, so the creator has nothing to send.
   if (rules.kinds[0] === "approval" && /\bp\.?o\b|purchase order/i.test(text))
     drop("papers", "approval");
@@ -736,7 +764,7 @@ const signs: Partial<Record<Kind, RegExp>> = {
     /\b(?:codes?|otp|pin|passwords?|cvv|card|fees?|charges?|deposit|first|verif\w*|qr|scan|links?|click|apps?|install|download|screen|approve|request|₹ ?1)\b/i,
   stop: /\b(?:stop|don['’]?t|do not|no more|never|enough|remove|unsubscribe|spam|report\w*|complain\w*|police|court|cyber|legal|lawyers?|advocate|harass\w*|band|mat|pareshan)\b/i,
   crisis:
-    /\b(?:die|dying|dead|kill\w*|live|living|life|alive|suicid\w*|end it|ends?|hurt|marna|mar jau\w*|khatam|khudkushi|jeena|jaan)\b/i,
+    /\b(?:die|dying|dead|kill\w*|(?:to|not) live|living|(?:my|this) life|alive|suicid\w*|end (?:it|my|everything|this all)|hurt (?:myself|me)|marna|mar jau\w*|khatam|khudkushi|jeena|jaan)\b/i,
 };
 const harmless =
   /\b(?:(?:vendor|supplier|project|hsn|sac|ad|creative) codes?|(?:fix|change|correct|redo|update) (?:\w+ )?(?:it|this|that|these|those|them) first|(?:re-?send|reshare|share|send)\b.{0,15}\b(?:drive|file|video|download|dropbox|wetransfer|working|new) links?|(?:stop|don['’]?t|do not|no need to) (?:worry\w*|stress\w*|panic\w*)|(?:don['’]?t|do not|stop) (?:call|calling|phone|ring)(?: me| us)?|dead (?:tired|line)|deadline|(?:is |are )?killing (?:me|us|my \w+|our \w+)|kill us|dying to|(?:lawyers?|advocate|legal)(?: team)? (?:has |have |is |are )?(?:already )?(?:approved|cleared|reviewed|reviewing|checking|signed)|(?:upi|bank|account|ifsc|gst|pan)(?: card)?(?: id| number| no| code| details)?|week ends?|month ends?|year ends?|goes? live|is live|live (?:on|date|link))\b/gi;

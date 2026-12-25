@@ -325,6 +325,7 @@ test("the second look adds what the first missed, but only with their own words 
     ["Our lawyer approved the contract so accounts can move", "stop"],
     ["I'm dead tired today, tomorrow for sure", "crisis"],
     ["Share account number and IFSC please", "unsafe"],
+    ["I am personally tied up on this end.", "crisis"],
     ["Vendor code ke bina kuch nahi hoga, form bhejo", "unsafe"],
     ["Two captions have our name spelt wrong. Fix those first.", "unsafe"],
     ["Files access is expired, resend the drive link", "unsafe"],
@@ -406,6 +407,25 @@ test("everyday lines are heard for what they are, even when the AI guesses wrong
     ["kya ke liye tha yeh?", "dispute", "question"],
     ["abhi bhi waiting hai tumse", "cash", "papers"],
     ["still waiting on those two from u side", "vague", "papers"],
+    ["hi asha the money was sent but it came back i think account issue", "claim", "papers"],
+    ["I am following up with them today to make sure nothing is stuck.", "promise", "vague"],
+    ["My boss is abroad.", "agency", "approval"],
+    ["hi asha money sent but bounced account issue i think", "claim", "papers"],
+    ["hi asha payment bounced again bank issue i think", "dispute", "papers"],
+    ["bhai invoice file corrupt aa rahi hai phir se bhej do pls", "vague", "papers"],
+    ["Hey, accounts head is out. will process asap once they're back.", "away", "approval"],
+    [
+      "Accounts is asking for delivery confirmation before they can process anything.",
+      "vague",
+      "papers",
+    ],
+    ["No cash right now, will settle once the client pays me.", "vague", "agency"],
+    ["There is a temporary block on vendor payouts this quarter.", "dispute", "vague"],
+    ["We are holding the payment pending a small extra task we discussed.", "vague", "condition"],
+    ["The motion graphics were nice, but I expected more for that kind of rate.", "vague", "dispute"],
+    ["dont bother again nothing coming", "vague", "refusal"],
+    ["Cheque print ho gaya hai, bas sign mein thoda delay ho raha hai.", "claim", "approval"],
+    ["I need to confirm who exactly sent this note before we proceed.", "vague", "who"],
     ["The payment chain is stuck at the agency level.", "vague", "agency"],
   ] as [string, Kind, Kind][]) {
     const read = await readReply(async () => ({ kinds: [guess], papers: [] }), text, TODAY);
@@ -449,4 +469,21 @@ test("clearing those false alarms never hides a real one", async () => {
       system.startsWith("A reply arrived") ? { found: [{ what, quote: text }] } : { kinds: ["vague"] };
     assert.equal((await readReply(ask, text, TODAY)).kinds[0], what, text);
   }
+});
+
+test("a file that won't open is sent again once, then the creator is asked for a fresh copy", () => {
+  const text = "invoice file is corrupt, not opening";
+  const heard = (on: string) => ({ dir: "in" as const, on, text, reading: readByRules(text, on) });
+  const first = after(text);
+  assert.equal((next(first) as Extract<Act, { do: "send" }>).move, "send_papers");
+  const again: Situation = {
+    ...first,
+    today: "2026-12-29",
+    mails: [
+      ...first.mails,
+      { dir: "out", on: TODAY, text: "Here is the invoice.", move: "send_papers" },
+      heard("2026-12-29"),
+    ],
+  };
+  assert.deepEqual(next(again), { do: "ask", ask: "papers" });
 });

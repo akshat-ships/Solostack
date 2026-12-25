@@ -5,7 +5,7 @@ import type { Move } from "./collect-rules";
 import { shortDate } from "./dates";
 import { blockers, money, validateNewAction, type Change, type Deal } from "./model";
 import type { Kind, Reading } from "./reply-reading";
-import { asksWhich, isNod, named as namesIn, ourNames } from "./signals";
+import { unreadable, asksWhich, isNod, named as namesIn, ourNames } from "./signals";
 
 /**
  * Runs an approved case by itself. It only decides: the AI reads replies and writes the plan, but
@@ -674,7 +674,8 @@ function decide(s: Situation): Act {
         ).length;
         // A paper Collectant holds goes out three times before the creator is bothered about it. When
         // they don't say which one, it is probably something else.
-        const enough = reading!.papers.length ? 3 : gave.length ? 2 : 1;
+        // A file that won't open is sent again once, then the creator makes a fresh copy.
+        const enough = unreadable(lastIn!.text) ? 1 : reading!.papers.length ? 3 : gave.length ? 2 : 1;
         const need = missing.length > 0 || !s.set.papers.length || sends >= enough;
         if (need && !already("papers")) return gave.length < 3 ? { do: "ask", ask: "papers" } : ended;
         if (allowed("send_papers")) return send("send_papers");
