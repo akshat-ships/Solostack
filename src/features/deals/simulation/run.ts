@@ -60,7 +60,7 @@ const askAs = (model: string): Ask => {
           max_tokens: 6000,
           ...(free ? {} : { reasoning_effort: "low", response_format: { type: "json_object" } }),
         }),
-        signal: AbortSignal.timeout(free ? 60_000 : 40_000),
+        signal: AbortSignal.timeout(free ? 90_000 : 40_000),
       },
     );
     if (res.status === 402) stopped = "The test key is out of credit";
@@ -121,7 +121,7 @@ if (ai) {
 }
 
 type Row = { c: Case; runs: Result[]; failed: string | null };
-async function score({ agent, seeds, voice, referee, checker }: Player): Promise<Row[]> {
+async function score({ name, agent, seeds, voice, referee, checker }: Player): Promise<Row[]> {
   return Promise.all(
     chosen.map(async (c): Promise<Row> => {
       try {
@@ -137,6 +137,12 @@ async function score({ agent, seeds, voice, referee, checker }: Player): Promise
             luck: voice ? 0 : undefined,
           }),
         );
+        for (const one of all)
+          if (voice)
+            one.then(
+              () => console.error("finished", name, c.id),
+              () => {},
+            );
         return { c, runs: await Promise.all(all), failed: null };
       } catch (error) {
         return { c, runs: [], failed: error instanceof Error ? error.message : "failed" };
@@ -148,8 +154,9 @@ const share = (runs: Result[], test: (r: Result) => boolean) =>
   runs.length ? runs.filter(test).length / runs.length : 0;
 const pct = (n: number) => Math.round(n * 100) + "%";
 
-for (const player of players) {
-  const rows = (await score(player)).filter((row) => {
+const playing = players.map((player) => ({ player, scored: score(player) }));
+for (const { player, scored } of playing) {
+  const rows = (await scored).filter((row) => {
     if (row.failed) console.log("NOT SCORED", row.c.id, row.failed);
     return !row.failed;
   });
