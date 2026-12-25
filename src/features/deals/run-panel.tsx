@@ -25,6 +25,7 @@ const heard: Record<string, string> = {
   refusal: "They said no",
   stop: "They asked us to stop",
   denies: "They say they don’t know you",
+  personal: "They have trouble at home",
   closed: "They’ve shut down",
   forgot: "They forgot",
   new_work: "They want more work first",

@@ -1,27 +1,10 @@
 import { checkClaim } from "../claim-check";
-import { replay, type Entry } from "../model";
-import { claims, type ClaimCase } from "./claims";
+import { claimDeal } from "./claim-deal";
+import { claims } from "./claims";
 import { freeAi } from "./free-ai";
 
 /** npm run eval:claims -- <model>. Scores the check that decides whether Collectant may write at all. */
 const today = "2026-12-25";
-export const claimDeal = (c: ClaimCase) =>
-  replay({
-    id: c.id,
-    entries: [
-      {
-        on: today,
-        change: {
-          type: "start",
-          payer: c.payer,
-          name: c.work,
-          source: "Chat",
-          offer: { fee: c.amount * 100, scope: c.work, usage: "", terms: "" },
-          opening: { due: "2026-11-20", blocker: "unknown" },
-        },
-      } as Entry,
-    ],
-  });
 const model = process.argv.slice(2).find((a) => a.includes("/"));
 if (!model) throw new Error("Name the model to score, such as nvidia/…");
 const ai = freeAi(model);

@@ -70,7 +70,9 @@ export function badRewrite(text: string, act: Send, s: Situation): string[] {
   const draft = act.message;
   if (rupees(draft).some((n) => !rupees(text).includes(n))) found.push("leaves out the amount");
   const days = daysNamed(text, s.today);
-  if (daysNamed(draft, s.today).some((d) => !days.includes(d))) found.push("leaves out a date");
+  // The old due date can go unsaid. A day that is still coming can't.
+  if (daysNamed(draft, s.today).some((d) => d > s.today && !days.includes(d)))
+    found.push("leaves out a date");
   if (days.some((d) => !daysNamed(draft, s.today).includes(d))) found.push("adds a date");
   const known = new Set(numbers([draft, ...s.mails.map((m) => m.text)].join("\n")));
   if (numbers(text).some((n) => !known.has(n))) found.push("adds a number");

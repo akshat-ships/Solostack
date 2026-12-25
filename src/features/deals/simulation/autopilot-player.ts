@@ -6,7 +6,9 @@ import {
   toRecord,
   type Asked,
   type Mail,
+  type Act,
   type Settings,
+  type Situation,
 } from "../autopilot";
 import { fixedPlan, type Plan } from "../case-plan";
 import { mustNotSend } from "../guard";
@@ -25,6 +27,8 @@ type Tools = {
   /** The right reading of every line, to test the decisions apart from the reading. */
   truth?: Record<string, Partial<Reading>>;
   plan?: (deal: Deal, today: string, chat: string) => Promise<Plan>;
+  /** Better words for a message, or null to keep the plain ones. */
+  write?: (act: Extract<Act, { do: "send" }>, now: Situation) => Promise<string | null>;
 };
 /** What they said in the shared chat, oldest first. */
 const theirs = (chat: string) =>
@@ -38,7 +42,7 @@ const theirs = (chat: string) =>
  * to do: approve the plan, answer a question, make a call.
  */
 export function autopilot(c: Case, tools: Tools = {}) {
-  const work = { creator: 1, asked: [] as string[], blocked: [] as string[] };
+  const work = { creator: 1, asked: [] as string[], blocked: [] as string[], written: [] as boolean[] };
   const rules = (text: string, today: string): Reading => {
     const read = readByRules(text, today);
     const known = tools.truth?.[text];
@@ -128,10 +132,14 @@ export function autopilot(c: Case, tools: Tools = {}) {
             : 60,
         };
       if (act.do === "send") {
-        mails.push({ dir: "out", on: today, text: act.message, move: act.move, to: act.to });
+        const own = act.planned || asks.some((a) => a.answer && act.message.includes(a.answer));
+        const text = (!own && tools.write && (await tools.write(act, now))) || act.message;
+        if (!own) work.written.push(text !== act.message);
+        const draft = text === act.message ? {} : { draft: act.message };
+        mails.push({ dir: "out", on: today, text, move: act.move, to: act.to, ...draft });
         if (act.planned && plan) plan = sentStep(plan, act.move, today);
         seen++;
-        return { move: act.move, to: act.to, text: act.message, checkIn: 1 };
+        return { move: act.move, to: act.to, text, checkIn: 1 };
       }
       work.creator++;
       work.asked.push(act.ask);

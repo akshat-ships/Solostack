@@ -68,6 +68,8 @@ export function updateFor(mail: Mail, act: Act, deal: Deal, set: Settings): Upda
       return say(`${who} isn’t happy with something`);
     case "new_work":
       return say(`${who} asked for more work while this is unpaid`);
+    case "personal":
+      return say(`${who} is dealing with a family or health problem`);
     case "forgot":
       return say(`${who} says they forgot`);
     // These move nothing, so they wait in the app and don't fill the creator's inbox.

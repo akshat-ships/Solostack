@@ -159,6 +159,14 @@ export const practice: ReplyCase[] = [
 
 /** Harder ones: two things at once, half promises, sarcasm, spelling and traps. */
 export const harder: ReplyCase[] = [
+  // A stranger must never be chased, and somebody in trouble gets kindness first.
+  r("Who is this? We never hired anyone called Asha.", "denies"),
+  r("Sorry, I don't know you. Please check who you are writing to.", "denies"),
+  r("Bhai galat address pe mail kar rahe ho, main nahi jaanta kisi Asha ko", "denies"),
+  r("Wrong email, payments ke liye accounts@mango.example pe likho", "wrong_person"),
+  r("My father passed away last week. I'm not in office.", "personal", "away"),
+  r("mummy hospital mein hai, abhi baat nahi kar sakta", "personal"),
+  r("Had an accident on Sunday, on bed rest. Will get to it when I'm back.", "personal", "vague"),
   // Two things in one message. The one that changes what happens next comes first.
   r("Invoice ka GST number galat hai, sahi wala bhejo", "papers"),
   r("The GST number on your invoice is wrong, please send a corrected one.", "papers"),

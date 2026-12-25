@@ -194,7 +194,8 @@ export const aiClient =
         () =>
           ask(
             `You play a person at ${c.payer}, who owes a freelancer money. Style: ${c.voice}
-Rewrite the given line as their real reply to the latest message. Keep its meaning exactly. Add no new promise, reason, name or date, and keep any date it has. Sound like a busy person in India typing quickly, not like an AI.
+Rewrite the given line as their real reply to the latest message. Keep its meaning exactly. Add no new promise, reason, name or date, and keep any date it has.
+You are a busy person in India, not an AI. Type like one: often short, sometimes only a few words, lower case, a typo or a missing full stop now and then, Hinglish if the style allows it, "u", "pls", "tmrw", "haan". React to the tone of the latest message: a warm one softens you, a pushy one annoys you. No perfect paragraphs, no lists, no sign-off.
 Reply with JSON only: {"message": "..."}`,
             `Conversation:\n${story(view)}\n\nLine to rewrite: ${line}`,
           ),

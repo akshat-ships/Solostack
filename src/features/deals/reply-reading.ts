@@ -4,6 +4,7 @@ import { reviewReply } from "./reply";
 /** Everything a client's reply can mean for an unpaid balance. */
 export const kinds = {
   promise: "They name the day they will pay",
+  personal: "They are dealing with illness, a death or an emergency, their own or in the family",
   forgot: "They admit they forgot or it slipped, and name no day and no problem",
   vague: "They say it is coming or being looked at, but name no day",
   claim: "They say the money has already been sent to the creator",
@@ -246,6 +247,10 @@ const patterns: [Kind, RegExp][] = [
     /\b(?:new (?:brief|campaign|project|reel|video|shoot|one)|another (?:brief|campaign|project|reel|video)|next (?:campaign|project|brief)|(?:send|share|lock) (?:the |your )?(?:script|concept|dates|availability)|script kab)\b/i,
   ],
   [
+    "personal",
+    /\b(?:hospital(?:i[sz]ed)?|passed away|expired|demise|funeral|death in|surgery|operation (?:hai|hua|is)|accident|(?:family|medical|health) (?:emergency|issue|problem|matter)|(?:mother|father|mom|mum|dad|papa|mummy|wife|husband|son|daughter|baby|sister|brother|i am|i['’]?m)\b.{0,20}\b(?:unwell|ill|sick|serious)|tabiyat|beemar|bimar|guzar ga(?:ye|yi|ya)|icu)\b/i,
+  ],
+  [
     "forgot",
     /\b(?:slipped my mind|i forgot|forgot (?:to|about)|totally forgot|completely forgot|bhool ga(?:ya|yi|ye))\b/i,
   ],
@@ -360,6 +365,7 @@ export function readByRules(raw: string, today: string): Reading {
     "agency",
     "approval",
     "new_work",
+    "personal",
     "forgot",
     "vague",
   ];
@@ -428,6 +434,7 @@ Rules:
 - dispute includes asking for a lower amount or more changes before paying, also when they say they will pay after that. refusal is only a clear no to paying at all, not to late fees or to paying this week.
 - A mistake on the invoice, or a form, certificate, screenshot or proof they need, is papers, not dispute.
 - cash includes slow business, delayed salaries, or waiting for investors.
+- personal is for illness, death or a family emergency. If they also give a real day to pay, list promise first.
 - closed is only for a business that has ended, not one that is slow.
 - denies is for a stranger: they don't know the creator, never hired them, or have nothing to do with this. If they know the work but another person or company pays, it is wrong_person or agency. If they can't find a record, it is papers.
 - stop is only for no more messages at all. Preferring email to calls is not stop.

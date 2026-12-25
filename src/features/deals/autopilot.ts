@@ -233,6 +233,7 @@ const ladder: Record<
   wrong_person: ["contact_finance", "ask_who", "contact_finance", "ask_who"],
   new_work: ["hold_work", "hold_work", "ask_date", "hold_work", "contact_finance"],
   forgot: ["ask_date", "remind", "ask_date", "remind", "contact_finance"],
+  personal: ["ask_who", "contact_finance", "ask_date", "ask_who"],
 };
 type Blocker = keyof typeof blockers;
 type Known = keyof typeof ladder | "dispute";
@@ -387,6 +388,11 @@ function decide(s: Situation): Act {
     return answers("dispute").length < 2 ? { do: "ask", ask: "dispute" } : ended;
   }
 
+  // Someone in trouble gets one kind note, then real time. It is still asked about, just not of them.
+  const kind = `We’re sorry to hear that. Please look after things at home first. Is there someone else who could handle ${words().what} meanwhile? If not, we’ll check in with you in a while.`;
+  if (fresh && main === "personal" && !out.some((m) => plain(m).startsWith("We’re sorry to hear that")))
+    return send("ask_who", kind);
+
   if (fresh && given && !known(given) && !already("contact")) return { do: "ask", ask: "contact" };
 
   // A paper the creator has just handed over goes out before anything else.
@@ -475,7 +481,7 @@ function decide(s: Situation): Act {
   // Nobody has answered the last message.
   const quiet = out.filter((m) => position(m) > position(lastIn)).length;
   // The longer they stay silent, the longer the wait.
-  const gap = quiet < 3 ? GAP : 7;
+  const gap = main === "personal" && quiet < 2 ? 10 : quiet < 3 ? GAP : 7;
   if (tooSoon(gap)) return { do: "wait", until: plus(lastOut!.on, gap) };
   if (quiet >= 2 && !isAsked(s, "call")) return { do: "ask", ask: "call" };
   const step = s.plan.steps.find(

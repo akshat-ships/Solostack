@@ -1,8 +1,10 @@
 import { writeFileSync } from "node:fs";
 import { parseGroqJson } from "@/features/ai-workflows/groq";
 import { aiChecker, aiClient, aiCollectant, aiReferee, type Ask } from "./ai-players";
+import { freeAi } from "../evals/free-ai";
 import { makePlan } from "../make-plan";
 import { readReply } from "../reply-reading";
+import { writeReply } from "../write-reply";
 import { autopilot } from "./autopilot-player";
 import { cases, type Case } from "./cases";
 import { collectantToday, weeklyReminder } from "./players";
@@ -27,80 +29,50 @@ const spent = () => (tokensIn * 0.06 + tokensOut * 0.39) / 1e6;
 const cap = Number(process.argv.find((a) => a.startsWith("--cap="))?.slice(6) ?? 0.5);
 let stopped = "";
 
-/**
- * NVIDIA's free limit is about 40 requests a minute, and lower for busy models. Each model starts
- * at that pace, slows down whenever it is refused, and speeds up again slowly.
- */
-const pace = new Map<string, { next: number; gap: number }>();
-async function slot(model: string) {
-  const p = pace.get(model) ?? { next: 0, gap: 60_000 / 20 };
-  pace.set(model, p);
-  const at = Math.max(Date.now(), p.next);
-  p.next = at + p.gap;
-  await new Promise((r) => setTimeout(r, Math.max(1, at - Date.now())));
-  return p;
-}
-class Busy extends Error {}
 /** Model names with a slash are NVIDIA's free trial; the others go to Isoquant. */
 const askAs = (model: string): Ask => {
-  const free = model.includes("/");
-  const key = free ? process.env.NVIDIA_TEST_KEY : process.env.ISOQUANT_TEST_KEY;
-  if (!key) throw new Error(`Add ${free ? "NVIDIA" : "ISOQUANT"}_TEST_KEY to .env.test.local first.`);
+  if (model.includes("/")) return freeAi(model, Date.now() + 40 * 60_000).ask;
+  const key = process.env.ISOQUANT_TEST_KEY;
+  if (!key) throw new Error("Add ISOQUANT_TEST_KEY to .env.test.local first.");
   const once: Ask = async (system, user) => {
     if (!stopped && spent() >= cap) stopped = `The $${cap} spending cap was reached`;
     if (stopped) throw new Error(stopped);
-    const mine = free ? await slot(model) : null;
-    const res = await fetch(
-      free
-        ? "https://integrate.api.nvidia.com/v1/chat/completions"
-        : "https://api.isoquant.ai/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + key,
-          "Content-Type": "application/json",
-          ...(free ? {} : { "Isoquant-ZDR": "required" }),
-        },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: user },
-          ],
-          max_tokens: 6000,
-          ...(free ? {} : { reasoning_effort: "low", response_format: { type: "json_object" } }),
-        }),
-        signal: AbortSignal.timeout(free ? 90_000 : 40_000),
+    const res = await fetch("https://api.isoquant.ai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + key,
+        "Content-Type": "application/json",
+        "Isoquant-ZDR": "required",
       },
-    );
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+        max_tokens: 6000,
+        reasoning_effort: "low",
+        response_format: { type: "json_object" },
+      }),
+      signal: AbortSignal.timeout(40_000),
+    });
     if (res.status === 402) stopped = "The test key is out of credit";
     if ([401, 403, 404].includes(res.status)) stopped = `This key cannot use ${model}`;
-    if (res.status === 429 && mine) {
-      mine.gap = Math.min(15_000, mine.gap * 1.3);
-      mine.next = Math.max(mine.next, Date.now() + mine.gap);
-      throw new Busy(`${model} is over its free limit`);
-    }
-    if (res.ok && mine) mine.gap = Math.max(60_000 / 20, mine.gap * 0.97);
     if (!res.ok) throw new Error(stopped || `${model} answered ${res.status}`);
     const data = (await res.json()) as {
       choices?: { message?: { content?: string | null } }[];
       usage?: { prompt_tokens?: number; completion_tokens?: number };
     };
     calls++;
-    if (!free) {
-      tokensIn += data.usage?.prompt_tokens ?? 0;
-      tokensOut += data.usage?.completion_tokens ?? 0;
-    }
+    tokensIn += data.usage?.prompt_tokens ?? 0;
+    tokensOut += data.usage?.completion_tokens ?? 0;
     return parseGroqJson(data.choices?.[0]?.message?.content ?? "");
   };
   return async (system, user) => {
-    let refused = 0;
     for (let attempt = 1; ; attempt++) {
       try {
         return await once(system, user);
       } catch (error) {
-        // Being told to slow down isn't a failure, so it doesn't use up an attempt.
-        if (error instanceof Busy && ++refused < 60) attempt--;
         if (stopped || attempt === 6) throw error;
         await new Promise((r) => setTimeout(r, attempt * 2000));
       }
@@ -139,6 +111,7 @@ if (ai) {
           ? autopilot(c, {
               read: (text, today, last) => readReply(mine, text, today, last),
               plan: (deal, today, chat) => makePlan(mine, deal, today, chat, []),
+              write: async (act, now) => (await writeReply(mine, act, now)).text,
             })
           : { agent: aiCollectant(mine) },
       ready: has("--auto"),
