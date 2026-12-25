@@ -515,3 +515,14 @@ test("a promise is kept to when the same line also names today", () => {
   for (const day of ["Friday", "today sir", "by 5 January"])
     assert.equal(readByRules(day, TODAY).kinds[0], "promise", day);
 });
+
+test("an address they gave is kept even when the AI leaves it out", async () => {
+  const ask = async (system: string) =>
+    system.startsWith("A reply arrived") ? { found: [] } : { kinds: ["wrong_person"] };
+  const read = await readReply(
+    ask,
+    "I don't handle this. Contact accounts@hexa.example for payments.",
+    TODAY,
+  );
+  assert.equal(read.contact?.email, "accounts@hexa.example");
+});
