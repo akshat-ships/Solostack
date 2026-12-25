@@ -9,6 +9,8 @@ import {
   dealReviewRole,
   reviewDealReply,
   listPlans,
+  listRuns,
+  changeRun,
   savePlan,
 } from "@/features/deals/server";
 import { z } from "zod";
@@ -18,6 +20,8 @@ import { upcoming, clientLinks } from "@/features/deals/native-server";
 import { isoquantReady } from "@/features/deals/isoquant";
 import { DealDesk } from "@/features/deals/desk";
 import type { Plan, SavedPlan } from "@/features/deals/case-plan";
+import type { AskId } from "@/features/deals/autopilot";
+import type { RunSettings } from "@/features/deals/run-store";
 import type { ReviewRequest } from "@/features/deals/reply";
 import type { Entry, RecordSet } from "@/features/deals/model";
 import { istDateOf } from "@/features/compliance/msme/claim";
@@ -31,10 +35,11 @@ export async function DealWorkspace({
 }) {
   const scope = await identity();
   if (!scope) notFound();
-  const [records, invoices, plans] = await Promise.all([
+  const [records, invoices, plans, runs] = await Promise.all([
     listDeals(scope).catch(() => null),
     upcoming(scope.organization_id).catch(() => null),
     listPlans(scope).catch(() => null),
+    listRuns(scope).catch(() => null),
   ]);
   if (!records)
     return (
@@ -79,6 +84,18 @@ export async function DealWorkspace({
     "use server";
     return savePlan(scope!, id, revision, plan, status).catch(() => null);
   }
+  async function startRun(id: string, settings: RunSettings) {
+    "use server";
+    return changeRun(scope!, id, { do: "start", settings }).catch(() => null);
+  }
+  async function stopRun(id: string) {
+    "use server";
+    return changeRun(scope!, id, { do: "stop" }).catch(() => null);
+  }
+  async function answerRun(id: string, ask: AskId, text: string) {
+    "use server";
+    return changeRun(scope!, id, { do: "answer", ask, text }).catch(() => null);
+  }
   return (
     <DealDesk
       mode={mode}
@@ -95,6 +112,8 @@ export async function DealWorkspace({
       save={save}
       plans={plans}
       savePlan={storePlan}
+      runs={runs}
+      runActions={{ start: startRun, stop: stopRun, answer: answerRun }}
       reader={isoquantReady()}
       review={!records.incomplete && (await dealReviewRole(scope)) ? review : undefined}
     />

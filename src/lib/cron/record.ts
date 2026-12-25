@@ -16,6 +16,7 @@ export type CronStatus = "ok" | "error";
 /** Canonical job ids — keep in sync with the GitHub Actions workflow. */
 export type CronJob =
   | "collectant-reviews"
+  | "collectant-follow-ups"
   | "invoices-due-soon"
   | "invoices-overdue"
   | "meeting-reminders"

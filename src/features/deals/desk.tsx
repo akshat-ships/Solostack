@@ -7,7 +7,9 @@ import { connectionHold, type LinkedClient } from "./connections";
 import { saveOnce, type ReadBack } from "./save-confirmation";
 import { fixedPlan, planSchema, type Plan, type SavedPlan } from "./case-plan";
 import { PlanDesk } from "./plan-desk";
+import type { AskId } from "./autopilot";
 import type { Plans } from "./plan-store";
+import type { Run, RunSettings } from "./run-store";
 import { CopyCheck } from "./draft-card";
 import { OutcomePanel } from "./outcome-panel";
 import { ImportPanel } from "./import-panel";
@@ -77,6 +79,14 @@ type Props = {
     plan: Plan,
     status: SavedPlan["status"],
   ) => Promise<number | null>;
+  /** Null while automatic emails are switched off for the site. */
+  runs?: Record<string, Run> | null;
+  /** Each returns the saved case, or null when it couldn't be saved. */
+  runActions?: {
+    start: (id: string, settings: RunSettings) => Promise<Run | null>;
+    stop: (id: string) => Promise<Run | null>;
+    answer: (id: string, ask: AskId, text: string) => Promise<Run | null>;
+  };
 };
 export function DealDesk({
   mode = "collectant",
@@ -94,7 +104,10 @@ export function DealDesk({
   importRows,
   plans: loaded,
   savePlan,
+  runs: loadedRuns,
+  runActions,
 }: Props) {
+  const [runs, setRuns] = useState(loadedRuns ?? {});
   const [plans, setPlans] = useState<Plans>(loaded ?? {});
   const [records, setRecords] = useState(() => initial.map(replay));
   const [added, setAdded] = useState(0);
@@ -279,8 +292,36 @@ export function DealDesk({
     setRecords((old) => [next, ...old.filter((d) => d.id !== key)]);
     if (!current && window.location.href === originalUrl) select(key, true);
   };
+  const keepRun = async (id: string, saved: Promise<Run | null>) => {
+    const run = await saved;
+    if (!run) throw Error("I couldn’t save that. Reload the page and try again.");
+    updates.current?.postMessage("refresh");
+    setRuns((old) => ({ ...old, [id]: run }));
+  };
+  const sampleRun = async (id: string, change: Partial<Run>): Promise<Run> => {
+    const none = { token: "sample", state: "on", settings: {}, mails: [], asks: [], next_on: null };
+    const revision = (runs[id]?.revision ?? 0) + 1;
+    return { ...none, ...runs[id], ...change, deal_id: id, revision } as Run;
+  };
+  const planned: Plans = Object.fromEntries(
+    Object.entries(plans).map(([id, plan]) => [id, { ...plan, run: runs[id] }]),
+  );
   const planDesk = (!save || (loaded && savePlan)) && {
-    plans,
+    plans: planned,
+    runs:
+      save && !(loadedRuns && runActions)
+        ? null
+        : {
+            start: (d: Deal, settings: RunSettings) =>
+              keepRun(
+                d.id,
+                save ? runActions!.start(d.id, settings) : sampleRun(d.id, { settings, state: "on" }),
+              ),
+            stop: (d: Deal) =>
+              keepRun(d.id, save ? runActions!.stop(d.id) : sampleRun(d.id, { state: "off" })),
+            answer: (d: Deal, ask: AskId, text: string) =>
+              keepRun(d.id, save ? runActions!.answer(d.id, ask, text) : sampleRun(d.id, {})),
+          },
     demo: !save,
     make: async (deal: Deal, chat: string) => {
       const sent = plans[deal.id]?.plan.steps.filter((s) => s.state === "sent") ?? [];
@@ -559,7 +600,14 @@ export function DealDesk({
             <CollectantLimits records={records} open={select} />
           ) : overview || outcomes ? (
             <>
-              {overview && <CollectantBoard rows={rows} today={today} title={title} plans={planDesk ? plans : null} />}
+              {overview && (
+                <CollectantBoard
+                  rows={rows}
+                  today={today}
+                  title={title}
+                  plans={planDesk ? planned : null}
+                />
+              )}
               {outcomes &&
                 !incomplete &&
                 (records.some((d) => d.recovery) ? (

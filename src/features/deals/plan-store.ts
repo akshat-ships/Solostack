@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { planSchema, savedSchema, type Plan, type SavedPlan } from "./case-plan";
 import type { DealDb, Scope } from "./repository";
+import type { Run } from "./run-store";
 
-export type Plans = Record<string, SavedPlan>;
+/** `run` is there once the case is followed up by email automatically. */
+export type Plans = Record<string, SavedPlan & { run?: Run }>;
 
 /** Every plan in the workspace, by case. Null when they can't be read, so nothing is offered. */
 export async function readPlans(db: DealDb, scope: Scope): Promise<Plans | null> {

@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
+import { collectantWork } from "./agent-work";
 import { fixedPlan } from "./case-plan";
 import { replay, type Entry } from "./model";
 import { readPlans, writePlan } from "./plan-store";
 import { readByRules } from "./reply-reading";
 import { readWorkspace, writeDeal } from "./repository";
 import { receive, runCase, type Tools } from "./run-case";
+import { caseStory } from "./story";
 import { answerRun, openAsk, readRun, readRuns, startRun, type RunSettings } from "./run-store";
 import { deal as dealId, indiaDay, org, other, prepareDatabase, user } from "./testing/fixture";
 import { testClient } from "./testing/transport";
@@ -66,6 +68,7 @@ async function setup() {
     },
     tell: async (_, ask) => void told.push(ask),
     links: none,
+    invoices: none,
     ...over,
   });
   return { db, day, today: weekday(day), scope, key, mine: mine.client, server, sent, told, tools };
@@ -195,6 +198,10 @@ test("the creator's answer goes to the client, and switching off stops everythin
     assert.equal(await runCase(server, key, tools(later)), "sent");
     assert.match(sent[1].text, /nl-08/);
 
+    // A second round starts clean, with the first one still there to read.
+    assert.equal(await startRun(mine, key, settings, later), true);
+    const again = (await readRun(mine, key))!;
+    assert.deepEqual([again.settings.skip, again.asks.length, again.mails.length], [3, 0, 3]);
     await db.query("update collectant_runs set state='off'");
     assert.equal(await runCase(server, key, tools(plus(later, 20))), "off");
     assert.equal(sent.length, 2);
@@ -216,6 +223,58 @@ test("only the owner sees a case's messages, and nobody can write their own hist
       .match({ ...key, revision: 3 })
       .select("revision");
     assert.ok(error);
+  } finally {
+    await db.close();
+  }
+});
+
+test("nothing goes out while an open invoice or a new objection covers the same money", async () => {
+  const { db, day, today, scope, key, mine, server, sent, tools } = await setup();
+  try {
+    await startRun(mine, key, settings, day);
+    const invoices = async () => ["the october reel"];
+    assert.equal(await runCase(server, key, tools(today, { invoices })), "waiting");
+    // An email that was written, but never confirmed as sent, isn't finished once they object.
+    const crash = async () => {
+      throw new Error("stopped");
+    };
+    await assert.rejects(runCase(server, key, tools(today, { send: crash })), /stopped/);
+    assert.equal((await readRun(server, key))!.mails[0].state, "sending");
+    const no = { on: day, change: { type: "update", action: "object", source: "Phone call" } } as Entry;
+    assert.equal(await writeDeal(mine, scope, dealId, 2, no, day, none), true);
+    await runCase(server, key, tools(today));
+    assert.equal(sent.length, 0);
+    assert.equal((await readRun(server, key))!.mails[0].state, "failed");
+  } finally {
+    await db.close();
+  }
+});
+
+test("the case page says what the emails did, and never asks the creator to send one", async () => {
+  const { db, day, today, scope, key, mine, server, tools } = await setup();
+  try {
+    await startRun(mine, key, settings, day);
+    await runCase(server, key, tools(today));
+    await runCase(server, key, tools(today));
+    const look = async () => {
+      const deal = replay((await readWorkspace(mine, scope, day)).records[0]);
+      const plan = (await readPlans(mine, scope))![dealId];
+      const plans = { [dealId]: { ...plan, run: (await readRun(mine, key))! } };
+      return [caseStory(deal, today, null, plans), collectantWork(deal, today, null, plans)] as const;
+    };
+    const [story, work] = await look();
+    assert.equal(story.lane, "working");
+    assert.match(story.say, /^I’ve written once\. I’ll look again on/);
+    assert.equal(story.cta, undefined);
+    assert.ok(work.some((s) => s.title === "1 email sent" && s.state === "done"));
+
+    const mail = { id: "<q@x>", from: settings.email, text: "Which studio lights did you use?" };
+    await receive(server, key, mail, today);
+    const read: Tools["read"] = async (text) => ({ ...readByRules(text, today), kinds: ["question"] });
+    await runCase(server, key, tools(today, { read }));
+    const [asked, open] = await look();
+    assert.deepEqual([asked.lane, asked.cta], ["move", "Answer"]);
+    assert.equal(open.at(-1)!.state, "need");
   } finally {
     await db.close();
   }

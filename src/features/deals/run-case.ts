@@ -1,7 +1,8 @@
 import { daysBetween } from "../collections/ageing";
 import { MOST, next, sameOffice, sentStep, toRecord, type AskId, type Mail } from "./autopilot";
-import type { LinkedClient } from "./connections";
-import { payerContext, replay, type Deal } from "./model";
+import { connectionHold, type LinkedClient } from "./connections";
+import { remainingCash } from "../collections/collectant-workflow";
+import { payerContext, payerKey, replay, type Deal } from "./model";
 import { readPlans, writePlan } from "./plan-store";
 import { freshText, type Reading } from "./reply-reading";
 import { readWorkspace, writeDeal, type DealDb } from "./repository";
@@ -21,6 +22,8 @@ export type Tools = {
   }) => Promise<boolean>;
   tell: (key: RunKey, ask: AskId, deal: Deal) => Promise<void>;
   links: (org: string, ids: string[]) => Promise<LinkedClient[]>;
+  /** References on open Stackivo invoices, which have their own reminders. */
+  invoices: (org: string) => Promise<string[]>;
 };
 
 /** A client's message for one case, saved once however many times it arrives. */
@@ -72,7 +75,12 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
     const deal = deals.find((d) => d.id === deal_id);
     const plan = plans?.[deal_id];
     if (history.incomplete || !deal?.recovery || plan?.status !== "approved") return null;
-    return { deal, plan, restricted: payerContext(deals, deal).restricted };
+    // A client paused anywhere in Stackivo is left alone here too.
+    const paused =
+      !!deal.clientId &&
+      !!connectionHold(deal, await tools.links(scope.organization_id, [deal.clientId]));
+    const twice = (await tools.invoices(scope.organization_id)).includes(payerKey(deal.name));
+    return { deal, plan, restricted: paused || twice || payerContext(deals, deal).restricted };
   };
   /** Safe to repeat: the sender ignores an id it has already sent. */
   const deliver = async (mail: RunMail, deal: Deal) => {
@@ -131,7 +139,13 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
 
   // A run that stopped before the email left finishes that first.
   const half = run.mails.find((m) => m.state === "sending");
-  if (half) return (await deliver(half, now.deal)) ? "sent" : "failed";
+  if (half) {
+    const c = now.deal.recovery!;
+    if (!now.restricted && c.contact === "authorized" && !c.policy.paused && remainingCash(c) > 0)
+      return (await deliver(half, now.deal)) ? "sent" : "failed";
+    // Something changed since it was written, so it isn't sent after all.
+    await save({ mails: run.mails.map((m) => (m === half ? { ...m, state: "failed" } : m)) });
+  }
 
   for (let turn = 0; turn < 4; turn++) {
     const { deal, plan, restricted } = now;
@@ -144,7 +158,7 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
       : next({
           deal,
           plan: plan.plan,
-          mails: run.mails.filter((m) => m.state !== "failed") as Mail[],
+          mails: run.mails.slice(run.settings.skip ?? 0).filter((m) => m.state !== "failed") as Mail[],
           asks: run.asks,
           set: {
             ...run.settings,

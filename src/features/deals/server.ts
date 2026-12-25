@@ -1,7 +1,20 @@
 import "server-only";
+import { z } from "zod";
 import type { Plan, SavedPlan } from "./case-plan";
 import { clientLinks } from "./native-server";
+import type { AskId } from "./autopilot";
 import { readPlans, writePlan } from "./plan-store";
+import {
+  answerRun,
+  readRun,
+  readRuns,
+  startRun,
+  writeRun,
+  type Run,
+  type RunKey,
+  type RunSettings,
+} from "./run-store";
+import { autopilotOn } from "./run-server";
 import {
   canCopyDraft,
   matchesScope,
@@ -105,4 +118,36 @@ export async function savePlan(
   const current = await identity();
   if (!matchesScope(scope, current)) return null;
   return writePlan(await database(), current, id, revision, plan, status);
+}
+
+export async function listRuns(scope: Scope) {
+  return autopilotOn() ? readRuns(await database(), scope) : null;
+}
+/** Every change by the creator to a case that runs by itself. Returns what was saved. */
+export async function changeRun(
+  scope: Scope,
+  id: string,
+  change:
+    { do: "start"; settings: RunSettings } | { do: "stop" } | { do: "answer"; ask: AskId; text: string },
+): Promise<Run | null> {
+  const current = await identity();
+  if (!matchesScope(scope, current)) return null;
+  const db = await database();
+  const key: RunKey = {
+    actor_id: current.actor_id,
+    organization_id: current.organization_id,
+    deal_id: z.string().uuid().parse(id),
+  };
+  const today = istDateOf();
+  if (change.do === "stop") {
+    // Stopping always works, even after automatic emails are switched off for the site.
+    const run = await readRun(db, key);
+    return run && writeRun(db, key, run, { state: "off" });
+  }
+  if (!autopilotOn()) return null;
+  const saved =
+    change.do === "start"
+      ? await startRun(db, key, change.settings, today)
+      : await answerRun(db, key, change.ask, change.text, today);
+  return saved ? readRun(db, key) : null;
 }

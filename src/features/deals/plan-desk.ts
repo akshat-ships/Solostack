@@ -2,7 +2,9 @@
 import { createContext } from "react";
 import type { Plan, SavedPlan } from "./case-plan";
 import type { Deal } from "./model";
+import type { AskId } from "./autopilot";
 import type { Plans } from "./plan-store";
+import type { RunSettings } from "./run-store";
 
 /** Plans for the cases on screen. Null when they can't be stored, and then none are offered. */
 export const PlanDesk = createContext<null | {
@@ -11,6 +13,12 @@ export const PlanDesk = createContext<null | {
   demo: boolean;
   make: (deal: Deal, chat: string) => Promise<Plan>;
   save: (deal: Deal, plan: Plan, status: SavedPlan["status"]) => Promise<void>;
+  /** Automatic emails. Null until they are switched on for the site, and then none are offered. */
+  runs: null | {
+    start: (deal: Deal, settings: RunSettings) => Promise<void>;
+    stop: (deal: Deal) => Promise<void>;
+    answer: (deal: Deal, id: AskId, text: string) => Promise<void>;
+  };
 }>(null);
 
 /**

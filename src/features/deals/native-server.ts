@@ -17,9 +17,15 @@ import type { LinkedClient } from "./connections";
 // Only fetch clients explicitly referenced in this actor's deals or selected
 // in the current workspace. Never send the address book to the browser.
 export async function clientLinks(org: string, ids: string[]): Promise<LinkedClient[]> {
+  if (!ids.length) return [];
+  return readClients(asOrgClient(await getServerSupabase()), org, ids);
+}
+export async function readClients(
+  db: ReturnType<typeof asOrgClient>,
+  org: string,
+  ids: string[],
+): Promise<LinkedClient[]> {
   const requested = [...new Set(ids)];
-  if (!requested.length) return [];
-  const db = asOrgClient(await getServerSupabase());
   const clients: LinkedClient[] = [];
   for (let i = 0; i < requested.length; i += 50) {
     const { data, error } = await db

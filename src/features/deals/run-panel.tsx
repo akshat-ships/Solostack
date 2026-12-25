@@ -1,0 +1,277 @@
+"use client";
+import { useState } from "react";
+import { Loader2, Mail, Reply as ReplyIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { questions, type AskId } from "./autopilot";
+import { stepTitle, strong, type Plan } from "./case-plan";
+import { btn, input, muted, panel, shortDate } from "./form";
+import { openAsk, type Run, type RunSettings } from "./run-store";
+
+/** What each kind of reply means, in the creator's words. */
+const heard: Record<string, string> = {
+  promise: "They gave a date",
+  vague: "They answered, but gave no date",
+  claim: "They say it’s paid",
+  papers: "They need a paper",
+  approval: "Someone still has to approve it",
+  agency: "They’re waiting for the brand",
+  cash: "They’re short of money",
+  wrong_person: "Someone else handles this",
+  away: "They’re away",
+  dispute: "They have a complaint",
+  refusal: "They said no",
+  stop: "They asked us to stop",
+  new_work: "They want more work first",
+  question: "They asked something",
+  other: "They answered",
+};
+/** Answers one tap can give. The others need a few words. */
+const quick: Partial<Record<AskId, string[]>> = {
+  arrived: ["Not yet"],
+  contact: ["Yes, write to them", "No, don’t"],
+  call: ["I called them", "I’d rather not"],
+};
+const help: Partial<Record<AskId, string>> = {
+  arrived:
+    "If it has, record the payment below and I’ll close this. If I don’t hear from you, I’ll check with them tomorrow.",
+  papers: "Paste a link to it, or the details they need. I’ll send it on.",
+  dispute:
+    "Tell me what you’ll fix, or that the work is as agreed. I’ll pass on exactly what you write.",
+  answer: "I’ll pass on exactly what you write.",
+  stopped: "I won’t write to them again. What happens next is your call.",
+  over: "I can’t promise that more emails will change this. You can plan one more round, or write it off and ask them for an advance next time.",
+};
+
+/** The switch shown while approving a plan. */
+export function RunSetup({
+  plan,
+  value,
+  disabled,
+  onChange,
+}: {
+  plan: Plan;
+  value: RunForm;
+  disabled: boolean;
+  onChange: (value: RunForm) => void;
+}) {
+  const set = (change: Partial<RunForm>) => onChange({ ...value, ...change });
+  const brand = plan.steps.some((s) => s.move === "ask_brand" && s.state === "waiting");
+  const field = "grid gap-1.5 text-sm font-medium";
+  return (
+    <fieldset className="space-y-4 rounded-2xl border p-4" disabled={disabled}>
+      <legend className="sr-only">Automatic emails</legend>
+      <label className="flex min-h-11 items-center gap-3 font-semibold">
+        <input
+          type="checkbox"
+          className="size-5 shrink-0 accent-primary"
+          checked={value.on}
+          onChange={(e) => set({ on: e.target.checked })}
+        />
+        Send these for me and handle the replies
+      </label>
+      {value.on && (
+        <>
+          <label className={field}>
+            Email of the person who handles this payment
+            <input
+              type="email"
+              required
+              value={value.email}
+              onChange={(e) => set({ email: e.target.value })}
+              className={input}
+            />
+          </label>
+          <label className={field}>
+            Your name, as they know you
+            <input
+              value={value.creator}
+              maxLength={80}
+              onChange={(e) => set({ creator: e.target.value })}
+              className={input}
+            />
+          </label>
+          {brand && (
+            <label className={field}>
+              Email of your contact at the brand, if you ticked asking them
+              <input
+                type="email"
+                value={value.brand}
+                onChange={(e) => set({ brand: e.target.value })}
+                className={input}
+              />
+            </label>
+          )}
+          <label className={field}>
+            Invoice link and bank details, for when they ask
+            <textarea
+              rows={3}
+              maxLength={1500}
+              value={value.papers}
+              onChange={(e) => set({ papers: e.target.value })}
+              className={cn(input, "py-3")}
+            />
+          </label>
+          <p className={muted}>
+            Emails come from Collectant, for you. I write on weekdays only, leave at least 5 days when
+            they don’t answer, wait for any date they give, and stop if they say no. If they answer in a
+            new way, I’ll choose the next message myself within these limits.
+          </p>
+        </>
+      )}
+    </fieldset>
+  );
+}
+export type RunForm = { on: boolean; email: string; creator: string; brand: string; papers: string };
+export const emptyRun: RunForm = { on: false, email: "", creator: "", brand: "", papers: "" };
+const looksRight = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+/** Null while something is still missing. */
+export function runSettings(form: RunForm, plan: Plan): RunSettings | null {
+  if (!looksRight(form.email) || !form.creator.trim()) return null;
+  const brand = looksRight(form.brand) ? form.brand.trim() : undefined;
+  if (form.brand.trim() && !brand) return null;
+  const consent = plan.steps.filter((s) => s.state === "waiting" && strong.includes(s.move));
+  return {
+    creator: form.creator.trim(),
+    email: form.email.trim(),
+    ...(brand ? { brand } : {}),
+    consent: [...new Set(consent.map((s) => s.move))].filter((m) => m !== "ask_brand" || !!brand),
+    papers: form.papers.trim(),
+  };
+}
+
+/** A case that runs by itself: the one open question first, then everything that was said. */
+export function RunPanel({
+  run,
+  payer,
+  today,
+  demo,
+  held,
+  busy,
+  title,
+  alert,
+  answer,
+  stop,
+}: {
+  run: Run;
+  payer: string;
+  today: string;
+  demo: boolean;
+  /** Something outside these emails blocks them, so none go out. */
+  held: boolean;
+  busy: boolean;
+  title: React.RefObject<HTMLHeadingElement | null>;
+  alert: React.ReactNode;
+  answer: (id: AskId, text: string) => void;
+  stop: () => void;
+}) {
+  const [text, setText] = useState("");
+  const ask = held ? undefined : openAsk(run);
+  const last = run.mails.findLast((m) => m.dir === "in");
+  const over = ask?.id === "over" || ask?.id === "stopped";
+  const next = run.next_on && run.next_on > today ? shortDate(run.next_on) : null;
+  return (
+    <section className={panel}>
+      <div className="space-y-1.5">
+        <h2
+          ref={title}
+          tabIndex={-1}
+          className="font-display text-xl font-bold tracking-tight outline-none sm:text-2xl"
+        >
+          {held ? "The emails are on hold" : ask ? questions[ask.id] : `I’m following up with ${payer}`}
+        </h2>
+        <p className="text-muted-foreground">
+          {held
+            ? "Something else comes first on this case. I won’t write to them until that’s sorted."
+            : ask
+              ? help[ask.id]
+              : next
+                ? `Nothing for you to do. I’ll look at this again on ${next}, or as soon as they reply.`
+                : "Nothing for you to do. The next email goes out on the next working day."}
+        </p>
+      </div>
+      {demo && (
+        <p className="rounded-lg bg-warning-subtle px-4 py-3 text-sm text-warning-strong">
+          This is a sample, so no email is sent and nobody will reply.
+        </p>
+      )}
+      {ask && last && ["contact", "papers", "dispute", "answer", "stopped"].includes(ask.id) && (
+        <blockquote className="whitespace-pre-wrap rounded-lg bg-muted px-4 py-3 leading-relaxed">
+          {last.text}
+        </blockquote>
+      )}
+      {ask && !over && quick[ask.id] && (
+        <div className="flex flex-wrap gap-2">
+          {quick[ask.id]!.map((words) => (
+            <Button
+              key={words}
+              size="lg"
+              variant="outline"
+              className={btn}
+              disabled={busy}
+              onClick={() => answer(ask.id, words)}
+            >
+              {words}
+            </Button>
+          ))}
+        </div>
+      )}
+      {ask && !over && !quick[ask.id] && (
+        <form
+          className="grid gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (text.trim()) answer(ask.id, text);
+          }}
+        >
+          <textarea
+            rows={3}
+            maxLength={1000}
+            aria-label="Your answer"
+            value={text}
+            disabled={busy}
+            onChange={(e) => setText(e.target.value)}
+            className={cn(input, "py-3")}
+          />
+          <div>
+            <Button size="lg" className={btn} disabled={busy || !text.trim()}>
+              {busy && <Loader2 className="motion-safe:animate-spin" />}
+              Send my answer
+            </Button>
+          </div>
+        </form>
+      )}
+      {run.mails.length > 0 && (
+        <details className="rounded-lg border px-3" open={!ask}>
+          <summary className="cursor-pointer py-3 text-sm font-medium">Everything said so far</summary>
+          <ol className="divide-y border-t">
+            {run.mails.map((m) => (
+              <li key={m.id} className="space-y-1 py-4">
+                <p className="flex items-center gap-2 font-semibold">
+                  {m.dir === "out" ? <Mail className="size-4" /> : <ReplyIcon className="size-4" />}
+                  {m.dir === "out"
+                    ? ((m.move && stepTitle[m.move]) ?? "My answer")
+                    : m.reading
+                      ? heard[m.reading.kinds[0]]
+                      : "New reply, not read yet"}
+                </p>
+                <p className={muted}>
+                  {shortDate(m.on)}
+                  {m.dir === "out" &&
+                    ` · to ${m.to} · ${m.state === "sent" ? "sent" : m.state === "failed" ? "couldn’t be sent" : "sending"}`}
+                </p>
+                <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+      {alert}
+      <div>
+        <Button className={btn} variant="ghost" disabled={busy} onClick={stop}>
+          Stop the emails
+        </Button>
+      </div>
+    </section>
+  );
+}

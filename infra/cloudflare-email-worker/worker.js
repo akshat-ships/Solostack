@@ -42,7 +42,11 @@ const worker = {
 
       const fromName = parseFromName(headers.get("from") || from);
 
-      const res = await fetch(env.STACKIVO_INBOUND_URL, {
+      // collectant+<token>@ is a client answering one Collectant case. The rest is support.
+      const url = /^collectant\+/i.test(to)
+        ? new URL("/api/collectant/inbound", env.STACKIVO_INBOUND_URL).href
+        : env.STACKIVO_INBOUND_URL;
+      const res = await fetch(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

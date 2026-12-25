@@ -20,6 +20,8 @@ import { Reply } from "./draft-card";
 import { btn, heading, input, muted, panel, shortDate, type Submit } from "./form";
 import { validateNewAction, type Deal } from "./model";
 import { PlanDesk, recentChat } from "./plan-desk";
+import { emptyRun, RunPanel, runSettings, RunSetup } from "./run-panel";
+import { runOf, type RunSettings } from "./run-store";
 import { LIMITS } from "./work-reading";
 
 type Props = { deal: Deal; today: string; restricted: boolean; save: Submit };
@@ -42,20 +44,45 @@ export function PlanCard({ deal, today, restricted, save }: Props) {
     shown.current = view;
   }, [view]);
 
-  async function run(kind: "making" | "saving", work: () => Promise<void>) {
+  async function work(kind: "making" | "saving", job: () => Promise<void>) {
     if (busy) return;
     setBusy(kind);
     setProblem("");
     try {
-      await work();
+      await job();
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "That didn’t work. Try again.");
     } finally {
       setBusy("");
     }
   }
-  const make = () => run("making", async () => setDraft(await desk.make(deal, chat)));
+  const make = () => work("making", async () => setDraft(await desk.make(deal, chat)));
   const active = saved?.status === "approved" ? saved.plan : null;
+  const run = desk.runs ? runOf(desk.plans, deal.id) : undefined;
+
+  const alert = problem && (
+    <p role="alert" className="text-sm text-destructive-strong">
+      {problem}
+    </p>
+  );
+
+  // A case that runs by itself carries on through replies, so it comes before every other state.
+  if (run && !draft)
+    return (
+      <RunPanel
+        key={run.revision}
+        run={run}
+        payer={deal.payer}
+        today={today}
+        demo={desk.demo}
+        held={restricted || !!deal.recovery?.policy.paused}
+        busy={!!busy}
+        title={title}
+        alert={alert}
+        answer={(id, text) => work("saving", () => desk.runs!.answer(deal, id, text))}
+        stop={() => work("saving", () => desk.runs!.stop(deal))}
+      />
+    );
 
   if (!canPlan(deal, today, restricted))
     return active ? (
@@ -67,12 +94,6 @@ export function PlanCard({ deal, today, restricted, save }: Props) {
       </section>
     ) : null;
 
-  const alert = problem && (
-    <p role="alert" className="text-sm text-destructive-strong">
-      {problem}
-    </p>
-  );
-
   if (draft)
     return (
       <Draft
@@ -83,8 +104,9 @@ export function PlanCard({ deal, today, restricted, save }: Props) {
         busy={!!busy}
         alert={alert}
         again={() => setDraft(undefined)}
-        approve={(plan) =>
-          run("saving", async () => {
+        auto={!!desk.runs}
+        approve={(plan, settings) =>
+          work("saving", async () => {
             await desk.save(deal, plan, "approved");
             // Approving also says this is the right person to ask, so it isn't asked again.
             const permission = {
@@ -93,6 +115,7 @@ export function PlanCard({ deal, today, restricted, save }: Props) {
               source: "Follow-up plan approved",
             } as const;
             if (deal.recovery!.contact !== "authorized") await save(permission);
+            if (settings) await desk.runs!.start(deal, settings);
             setDraft(undefined);
           })
         }
@@ -108,10 +131,10 @@ export function PlanCard({ deal, today, restricted, save }: Props) {
         title={title}
         busy={!!busy}
         alert={alert}
-        stop={() => run("saving", () => desk.save(deal, active, "stopped"))}
+        stop={() => work("saving", () => desk.save(deal, active, "stopped"))}
         again={make}
         sent={() =>
-          run("saving", async () => {
+          work("saving", async () => {
             await desk.save(deal, markSent(active, today), "approved");
             const log = {
               type: "update",
@@ -191,15 +214,17 @@ function Draft({
   title,
   busy,
   alert,
+  auto,
   approve,
   again,
 }: {
   demo: boolean;
+  auto: boolean;
   plan: Plan;
   title: React.RefObject<HTMLHeadingElement | null>;
   busy: boolean;
   alert: React.ReactNode;
-  approve: (plan: Plan) => void;
+  approve: (plan: Plan, settings: RunSettings | null) => void;
   again: () => void;
 }) {
   const [steps, setSteps] = useState(plan.steps);
@@ -207,6 +232,8 @@ function Draft({
   const [yes, setYes] = useState<Move[]>([]);
   const ready = agreed({ ...plan, steps }, yes);
   const blank = steps.some((s) => !s.message.trim());
+  const [form, setForm] = useState(emptyRun);
+  const settings = form.on && ready ? runSettings(form, ready) : null;
   return (
     <section className={panel}>
       <div className="space-y-1.5">
@@ -288,13 +315,14 @@ function Draft({
           ),
         )}
       </ol>
+      {auto && <RunSetup plan={{ ...plan, steps }} value={form} disabled={busy} onChange={setForm} />}
       {alert}
       <div className="flex flex-wrap gap-2">
         <Button
           size="lg"
           className={btn}
-          disabled={busy || blank || !ready}
-          onClick={() => ready && approve(ready)}
+          disabled={busy || blank || !ready || (form.on && !settings)}
+          onClick={() => ready && approve(ready, settings)}
         >
           {busy ? <Loader2 className="motion-safe:animate-spin" /> : <Check />}
           Approve the plan
@@ -304,8 +332,10 @@ function Draft({
         </Button>
       </div>
       <p className={muted}>
-        By approving, you confirm these go to the people who handle this payment. Nothing is sent
-        automatically yet. I’ll have each message ready on its day, and you send it.
+        By approving, you confirm these go to the people who handle this payment.{" "}
+        {form.on
+          ? "The first email goes out on its day."
+          : "Nothing is sent automatically. I’ll have each message ready on its day, and you send it."}
       </p>
     </section>
   );

@@ -17,6 +17,8 @@ export const settingsSchema = z
     consent: z.array(z.enum(moveNames)).max(4),
     /** An invoice link or bank details, added whenever the client asks for them. */
     papers: z.string().trim().max(1500),
+    /** Messages from an earlier round, which the new one starts after. */
+    skip: z.number().int().nonnegative().optional(),
   })
   .strict();
 export type RunSettings = z.infer<typeof settingsSchema>;
@@ -94,7 +96,10 @@ export async function writeRun(
 export async function startRun(db: DealDb, key: RunKey, settings: RunSettings, today: string) {
   const row = { settings: settingsSchema.parse(settings), state: "on" as const };
   const run = await readRun(db, key);
-  if (run) return !!(await writeRun(db, key, run, { ...row, next_on: today }));
+  if (run) {
+    const again = { ...row.settings, skip: run.mails.length };
+    return !!(await writeRun(db, key, run, { ...row, settings: again, asks: [], next_on: today }));
+  }
   const { error } = await db.from("collectant_runs").insert({ ...key, ...row });
   return !error;
 }
@@ -117,3 +122,12 @@ export async function answerRun(
 export const openAsk = (run: Run) =>
   run.asks.findLast((a) => a.answer === undefined && blocking.includes(a.id)) ??
   run.asks.findLast((a) => a.answer === undefined);
+
+/** The run of a case that is switched on and approved. */
+export const runOf = (
+  plans: Record<string, { status: string; run?: Run }> | null | undefined,
+  id: string,
+) => {
+  const plan = plans?.[id];
+  return plan?.status === "approved" && plan.run?.state === "on" ? plan.run : undefined;
+};

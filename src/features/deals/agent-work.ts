@@ -1,6 +1,8 @@
 import { cashReceived } from "../collections/collectant-workflow";
 import { blockers, compare, dealTask, fields, money, openingAmount, type Deal } from "./model";
-import { nextStep, planFor, type SavedPlan } from "./case-plan";
+import { nextStep, planFor } from "./case-plan";
+import type { Plans } from "./plan-store";
+import { openAsk, runOf } from "./run-store";
 import { reviewChecks } from "./terms";
 import { shortDate } from "./dates";
 
@@ -14,7 +16,7 @@ export function collectantWork(
   d: Deal,
   today: string,
   held?: string | null,
-  plans?: Record<string, SavedPlan> | null,
+  plans?: Plans | null,
 ): Step[] {
   const c = d.recovery;
   if (!c) return [];
@@ -49,6 +51,23 @@ export function collectantWork(
     ];
   if (c.contact === "objected")
     return [...steps, { title: "Stopped all contact", detail: "They asked for this", state: "hold" }];
+  const run = held ? undefined : runOf(plans, d.id);
+  if (run) {
+    const out = run.mails.filter((m) => m.dir === "out" && m.state === "sent");
+    const heard = run.mails.filter((m) => m.dir === "in").length;
+    steps.push({ title: "Planned the follow-ups", detail: "You approved them", state: "done" });
+    if (out.length)
+      steps.push({
+        title: out.length + (out.length === 1 ? " email sent" : " emails sent"),
+        detail: "Last on " + shortDate(out[out.length - 1].on),
+        state: "done",
+      });
+    if (heard) steps.push({ title: heard + (heard === 1 ? " reply" : " replies"), state: "done" });
+    if (openAsk(run))
+      return [...steps, { title: "One answer from you", detail: "Then I’ll carry on", state: "need" }];
+    const next = run.next_on && run.next_on > today ? shortDate(run.next_on) : "The next working day";
+    return [...steps, { title: "My next look", detail: next, state: "hold" }];
+  }
   const plan = planFor(d, today, !!held, plans);
   if (plan !== undefined) {
     if (c.policy.blocker !== "unknown")

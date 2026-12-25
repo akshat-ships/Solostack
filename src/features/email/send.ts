@@ -41,6 +41,8 @@ export interface DeliveryDispatchInput {
     | "meeting"
     | "system";
   senderType: EmailSenderType;
+  /** The name people see, when it isn't the sender's usual one. */
+  fromName?: string;
   entityId?: string | null;
   to: { email: string; name?: string };
   cc?: Array<{ email: string; name?: string }>;
@@ -177,7 +179,7 @@ export async function dispatchDelivery(
 
   try {
     const result = await sendEmail({
-      fromName: brand.fromName,
+      fromName: input.fromName ?? brand.fromName,
       type: input.senderType,
       asUserId: GMAIL_SEND_AS_ENTITIES.has(input.entityType)
         ? input.userId

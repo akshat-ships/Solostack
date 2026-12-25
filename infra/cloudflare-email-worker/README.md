@@ -21,6 +21,11 @@ The plus-address `token` is the ticket's `public_token` (Stackivo sets it as the
 back to the sender's most recent open ticket, otherwise it opens a new one.
 De-duplication uses the email `Message-ID`, so retries are safe.
 
+Replies to `collectant+<token>@stackivo.me` go to `/api/collectant/inbound`
+with the same secret. The token belongs to one Collectant case. That address
+answers 404 until `COLLECTANT_AUTOPILOT=on` is set in the app. A routing rule
+for `support+*` alone doesn't catch these, so use the catch-all.
+
 ## One-time setup
 
 ### 1. App side
