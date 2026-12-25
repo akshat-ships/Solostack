@@ -1,6 +1,17 @@
 import { daysBetween } from "../collections/ageing";
-import { MOST, next, sameOffice, sentStep, toRecord, type AskId, type Mail } from "./autopilot";
+import {
+  fromBrand,
+  MOST,
+  next,
+  sameOffice,
+  sentStep,
+  toRecord,
+  type AskId,
+  type Mail,
+  type Situation,
+} from "./autopilot";
 import { connectionHold, type LinkedClient } from "./connections";
+import { mustNotSend } from "./guard";
 import { remainingCash } from "../collections/collectant-workflow";
 import { payerContext, payerKey, replay, type Deal } from "./model";
 import { readPlans, writePlan } from "./plan-store";
@@ -63,6 +74,21 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
   const tomorrow = new Date(Date.parse(today) + 864e5).toISOString().slice(0, 10);
   let run = await readRun(db, key);
   if (!run || run.state !== "on") return "off";
+
+  const papers = () =>
+    [
+      run!.settings.papers,
+      ...run!.asks.flatMap((a) => (a.id === "papers" && a.answer ? [a.answer] : [])),
+    ].filter(Boolean);
+  /** The case as the decision and the last check both see it. */
+  const situation = (deal: Deal, plan: Situation["plan"]): Situation => ({
+    deal,
+    plan,
+    mails: run!.mails.slice(run!.settings.skip ?? 0).filter((m) => m.state !== "failed") as Mail[],
+    asks: run!.asks,
+    set: { ...run!.settings, papers: papers().length ? ["the invoice", "bank details"] : [] },
+    today,
+  });
 
   const save = async (change: Parameters<typeof writeRun>[3]) => {
     const saved = await writeRun(db, key, run!, change);
@@ -141,7 +167,11 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
       });
       continue;
     }
-    for (const change of toRecord(reading, now.deal, today)) {
+    // What the brand says is about its own payment to the agency, so it never changes this balance.
+    const changes = fromBrand(situation(now.deal, now.plan.plan).set, mail as Mail)
+      ? []
+      : toRecord(reading, now.deal, today);
+    for (const change of changes) {
       await record(change, now.deal);
       now = (await load()) ?? now;
     }
@@ -160,23 +190,17 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
 
   for (let turn = 0; turn < 4; turn++) {
     const { deal, plan, restricted } = now;
-    const papers = [
-      run.settings.papers,
-      ...run.asks.flatMap((a) => (a.id === "papers" && a.answer ? [a.answer] : [])),
-    ].filter(Boolean);
-    const act = restricted
-      ? ({ do: "wait", until: null } as const)
-      : next({
-          deal,
-          plan: plan.plan,
-          mails: run.mails.slice(run.settings.skip ?? 0).filter((m) => m.state !== "failed") as Mail[],
-          asks: run.asks,
-          set: {
-            ...run.settings,
-            papers: papers.length ? ["the invoice", "bank details"] : [],
-          },
-          today,
-        });
+    const at = situation(deal, plan.plan);
+    let act = restricted ? ({ do: "wait", until: null } as const) : next(at);
+    // An approved step that would break a rule today is passed over, and our own words go instead.
+    if (act.do === "send" && act.planned && mustNotSend(act, at).length) {
+      at.plan = { ...at.plan, steps: at.plan.steps.filter((s) => s.state === "sent") };
+      act = next(at);
+    }
+    if (act.do === "send" && mustNotSend(act, at).length)
+      act = run.asks.some((a) => a.id === "held")
+        ? { do: "wait", until: null }
+        : { do: "ask", ask: "held" };
     if (act.do === "wait") {
       await save({ next_on: act.until });
       return "waiting";
@@ -202,7 +226,7 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
       on: today,
       move: act.move,
       to: act.to.includes("@") ? act.to : run.settings.email,
-      text: [act.message, ...(act.move === "send_papers" ? papers : [])].join("\n\n").slice(0, 4000),
+      text: [act.message, ...(act.move === "send_papers" ? papers() : [])].join("\n\n").slice(0, 4000),
       state: "sending",
       ...(act.planned ? { planned: true } : {}),
     };

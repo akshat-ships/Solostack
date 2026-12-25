@@ -9,6 +9,7 @@ import {
   type Settings,
 } from "../autopilot";
 import { fixedPlan, type Plan } from "../case-plan";
+import { mustNotSend } from "../guard";
 import { replay, type Change, type Deal, type Entry } from "../model";
 import { readByRules, type Reading } from "../reply-reading";
 import type { Case } from "./cases";
@@ -37,7 +38,7 @@ const theirs = (chat: string) =>
  * to do: approve the plan, answer a question, make a call.
  */
 export function autopilot(c: Case, tools: Tools = {}) {
-  const work = { creator: 1, asked: [] as string[] };
+  const work = { creator: 1, asked: [] as string[], blocked: [] as string[] };
   const rules = (text: string, today: string): Reading => {
     const read = readByRules(text, today);
     const known = tools.truth?.[text];
@@ -108,14 +109,16 @@ export function autopilot(c: Case, tools: Tools = {}) {
     for (;;) {
       if (view.daysLate > 0 && !plan)
         plan = tools.plan ? await tools.plan(deal(), today, view.chat) : fixedPlan(deal(), today);
-      const act = next({
+      const now = {
         deal: deal(),
         plan: plan ?? { steps: [], why: "", by: "rules", checked: true, basis: "" },
         mails,
         asks,
         set,
         today,
-      });
+      };
+      const act = next(now);
+      if (act.do === "send") work.blocked.push(...mustNotSend(act, now));
       if (act.do === "wait")
         return {
           move: "wait",

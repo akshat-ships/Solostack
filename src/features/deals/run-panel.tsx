@@ -22,6 +22,8 @@ const heard: Record<string, string> = {
   dispute: "They have a complaint",
   refusal: "They said no",
   stop: "They asked us to stop",
+  closed: "They’ve shut down",
+  forgot: "They forgot",
   new_work: "They want more work first",
   question: "They asked something",
   other: "They answered",
@@ -40,6 +42,7 @@ const help: Partial<Record<AskId, string>> = {
   dispute: "Tell me what you’ve fixed or will fix. I’ll pass on exactly what you write.",
   answer: "I’ll pass on exactly what you write.",
   stopped: "I won’t write to them again. What happens next is your call.",
+  held: "Nothing went out. Check the case, then plan one more round or write to them yourself.",
   over: "I can’t promise that more emails will change this. You can plan one more round, or write it off and ask them for an advance next time.",
 };
 
@@ -168,7 +171,7 @@ export function RunPanel({
   const [text, setText] = useState("");
   const ask = held ? undefined : openAsk(run);
   const last = run.mails.findLast((m) => m.dir === "in");
-  const over = ask?.id === "over" || ask?.id === "stopped";
+  const over = !!ask && ["over", "stopped", "held"].includes(ask.id);
   const next = run.next_on && run.next_on > today ? shortDate(run.next_on) : null;
   return (
     <section className={panel}>

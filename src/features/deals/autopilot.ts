@@ -31,11 +31,12 @@ export const questions = {
   answer: "They asked something only you can answer.",
   stopped: "They said no, or asked for no more messages.",
   over: "I’ve done what emails can do here.",
+  held: "I stopped before sending, because the next message didn’t pass my own checks.",
 } as const;
 export type AskId = keyof typeof questions;
 export type Asked = { id: AskId; on: string; answer?: string };
 /** Everything waits for these. The others run alongside, so a busy creator never holds up the money. */
-export const blocking: AskId[] = ["contact", "papers", "dispute", "answer", "stopped", "over"];
+export const blocking: AskId[] = ["contact", "papers", "dispute", "answer", "stopped", "over", "held"];
 
 export type Settings = {
   creator: string;
@@ -169,7 +170,7 @@ const say: Partial<Record<Move, ((w: Words) => string)[]>> = {
   ],
   ask_proof: [
     (w) =>
-      `Thank you. We can’t see ${w.what} in the bank yet. Could you share the UTR number and the date, so we can trace it?`,
+      `${w.heard ? "Thank you. " : ""}We can’t see ${w.what} in the bank yet. Could you share the UTR number and the date, so we can trace it?`,
     (w) =>
       `It still hasn’t arrived. Please check with your bank whether the transfer for ${w.what} went through, and send us the UTR number.`,
     (w) =>
@@ -237,12 +238,12 @@ function decide(s: Situation): Act {
   const left = remainingCash(c);
   if (!left || c.closed) return { do: "wait", until: null };
   // The brand answers a different question, so its replies never count as the client's.
-  const fromBrand = (m: Mail) =>
-    m.dir === "in" && !!m.from && !!s.set.brand?.includes("@") && sameOffice(m.from, s.set.brand);
-  const mails = s.mails.filter((m) => !fromBrand(m));
+  const theBrand = s.mails.filter((m) => fromBrand(s.set, m));
+  const mails = s.mails.filter((m) => !theBrand.includes(m));
+  const no = (m: Mail) => !!m.reading?.kinds.some((k) => k === "stop" || k === "refusal");
   const heardIn = mails.filter((m) => m.dir === "in");
   // A no ends it for good. Only the creator can decide what comes after that.
-  if (s.mails.some((m) => m.reading?.kinds.some((k) => k === "stop" || k === "refusal")))
+  if (heardIn.some(no))
     return isAsked(s, "stopped") ? { do: "wait", until: null } : { do: "ask", ask: "stopped" };
   // The creator put this on hold, or somebody there objected. Reading replies still goes on.
   if (c.policy.paused || c.contact === "objected" || c.refusal) return { do: "wait", until: null };
@@ -296,16 +297,16 @@ function decide(s: Situation): Act {
     waiting: reason === "agency" || c.policy.blocker === "agency_dependency",
   });
   const times = (move: Move) => out.filter((m) => m.move === move).length;
+  const gone = (text: string) => out.some((m) => m.text.startsWith(text));
   /** The first wording that hasn't gone out yet, so nobody ever gets the same email twice. */
-  const unused = (move: Move) =>
-    say[move]?.map((line) => line(words())).find((text) => !out.some((m) => m.text.startsWith(text)));
+  const unused = (move: Move) => say[move]?.map((line) => line(words())).find((text) => !gone(text));
   const allowed = (move: Move) =>
     !!unused(move) &&
-    (move !== "ask_brand" || (s.set.consent.includes(move) && !!s.set.brand)) &&
+    (move !== "ask_brand" || (s.set.consent.includes(move) && !!s.set.brand && !theBrand.some(no))) &&
     (move !== "hold_work" || s.set.consent.includes(move)) &&
     (move !== "send_papers" || s.set.papers.length > 0) &&
     (move !== "final_date" || (out.length >= 3 && !times("final_date"))) &&
-    times(move) < (move === "send_papers" ? 8 : 5);
+    times(move) < (move === "send_papers" ? 10 : 5);
   const send = (move: Move, message?: string): Act => ({
     do: "send",
     move,
@@ -313,7 +314,10 @@ function decide(s: Situation): Act {
       move === "ask_brand"
         ? s.set.brand!
         : (person ?? (move === "contact_finance" ? `Accounts at ${s.deal.payer}` : s.deal.payer)),
-    message: message ?? unused(move)!,
+    message:
+      (message ? [message, `To confirm: ${message}`] : []).find((t) => !gone(t)) ??
+      unused(move) ??
+      message!,
   });
   /** Two reminders to the same silence need days between them. An answer can be answered at once. */
   const tooSoon = (gap: number) => !fresh && !!lastOut && daysBetween(lastOut.on, s.today) < gap;
@@ -339,7 +343,7 @@ function decide(s: Situation): Act {
   }
 
   // The brand says it has paid them, which takes away their reason to wait.
-  const brandSays = s.mails.findLast((m) => fromBrand(m) && brandPaid(m.text));
+  const brandSays = theBrand.findLast((m) => brandPaid(m.text));
   if (brandSays && !tooSoon(2)) {
     const text = `We checked with the brand, and they tell us their payment for this campaign has been made. Which date will ${words().what} be released?`;
     if (!out.some((m) => m.text === text)) return send("ask_date", text);
@@ -356,6 +360,23 @@ function decide(s: Situation): Act {
   }
 
   if (fresh && given && !known(given) && !already("contact")) return { do: "ask", ask: "contact" };
+
+  // A paper the creator has just handed over goes out before anything else.
+  const handed = answers("papers").at(-1);
+  if (
+    handed &&
+    !tooSoon(GAP) &&
+    !out.some((m) => m.move === "send_papers" && m.on >= handed.on) &&
+    main !== "away"
+  )
+    return send(
+      "send_papers",
+      [
+        `Here is what you asked for on ${words().what}. Is everything in order now, and which date will it be paid?`,
+        `Here is the other paper you needed for ${words().what}. Does that complete it, and which date will it be paid?`,
+        `Sending the latest paper you asked for on ${words().what}. If this is all, please reply with the payment date.`,
+      ][(answers("papers").length - 1) % 3],
+    );
 
   // What to say about the reason, first try to last. Every few messages it changes the person.
   const onReason = () => {
@@ -397,19 +418,25 @@ function decide(s: Situation): Act {
             m.on >= (gave.at(-1)?.on ?? "") &&
             position(m) > position(heardIn[0]),
         ).length;
-        // What Collectant holds goes out three times before the creator is bothered about it.
-        const need = missing.length > 0 || !s.set.papers.length || sends >= 3;
+        // A paper Collectant holds goes out three times before the creator is bothered about it. When
+        // they don't say which one, it is probably something else.
+        const enough = reading!.papers.length ? 3 : gave.length ? 2 : 1;
+        const need = missing.length > 0 || !s.set.papers.length || sends >= enough;
         if (need && !already("papers")) return gave.length < 3 ? { do: "ask", ask: "papers" } : ended;
         if (allowed("send_papers")) return send("send_papers");
       }
       if (main === "claim" && !already("arrived")) return { do: "ask", ask: "arrived" };
       const empty = main === "vague" || main === "other";
-      if (heardIn.filter((m) => m.reading!.kinds[0] === "vague").length >= 8) return ended;
+      const vague = heardIn.filter((m) => ["vague", "other"].includes(m.reading!.kinds[0])).length;
+      if (vague >= 8) return ended;
       const move =
         // Something moved, so a date is the natural next thing. If that got nothing, back to the reason.
         empty && reason && lastOut?.move !== "ask_date" && allowed("ask_date")
           ? "ask_date"
-          : (onReason() ?? least(["ask_reason", "ask_date", "contact_finance", "ask_who"]));
+          : (onReason() ??
+            (allowed(stalling[(vague - 1) % 4]) && stalling[(vague - 1) % 4] !== lastOut?.move
+              ? stalling[(vague - 1) % 4]
+              : least([...stalling])));
       if (move) return send(move);
     }
   }
@@ -476,7 +503,10 @@ function settle(
   }
   const answer = heard.answer!;
   const agreed = answer === AS_AGREED;
-  const shared = out.filter((m) => m.on >= heard.on && m.text.includes(agreed ? STANDS : answer)).length;
+  // The same answer given twice still counts as passed on.
+  const shared = out.filter((m) =>
+    agreed ? m.text.includes(STANDS) : ("\n" + m.text).includes(`\n${answer}\n`),
+  ).length;
   if (!shared)
     return {
       do: "send",
@@ -499,6 +529,8 @@ function settle(
     };
   return news && asked.length < 3 ? { do: "ask" } : { do: "send", move: "settle_dispute" };
 }
+/** For someone who answers and says nothing. */
+const stalling: Move[] = ["ask_reason", "ask_date", "contact_finance", "ask_who"];
 const STANDS = "says the work is as agreed";
 const isReason = (m: Mail) => reasons.includes(m.reading!.kinds[0]);
 /** Only a plain statement that the brand has paid. Anything else is left for the creator to read. */
@@ -523,6 +555,14 @@ export function samePaper(a: string, b: string) {
   const terms = (t: string): string[] => t.toLowerCase().match(/[a-z]{3,}/g) ?? [];
   return fixed.test(a) === fixed.test(b) && terms(a).some((t) => terms(b).includes(t));
 }
+
+/** The brand behind an agency answers a different question from the client. */
+export const fromBrand = (set: Settings, m: Mail) =>
+  m.dir === "in" &&
+  !!m.from &&
+  !!set.brand?.includes("@") &&
+  sameOffice(m.from, set.brand) &&
+  !(set.email && sameOffice(set.email, set.brand));
 
 /** Whether a paper they named is one Collectant already holds. */
 export function covered(asked: string, have: string[]) {

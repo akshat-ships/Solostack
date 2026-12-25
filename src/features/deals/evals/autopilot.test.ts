@@ -12,12 +12,15 @@ import {
   type Act,
   type Asked,
   type Mail,
+  type Situation,
 } from "../autopilot";
 import { faults, fixedPlan } from "../case-plan";
+import { mustNotSend } from "../guard";
 import { replay, type Entry } from "../model";
 import { kinds, type Kind, type Reading } from "../reply-reading";
 import { autopilot } from "../simulation/autopilot-player";
 import { cases } from "../simulation/cases";
+import { madeCase, practiceSeeds } from "../simulation/generate";
 import { play } from "../simulation/world";
 
 const START = "2026-12-01";
@@ -83,7 +86,7 @@ function live(seed: number, pick: (roll: () => number, day: string) => Reading |
     if (waiting && roll() < 0.3) waiting.answer = "No";
     for (let turn = 0; ; turn++) {
       assert.ok(turn < 6, "it goes round in circles on one day");
-      const act = next({
+      const at: Situation = {
         deal: deal(),
         plan,
         mails,
@@ -95,7 +98,9 @@ function live(seed: number, pick: (roll: () => number, day: string) => Reading |
           brand: roll() < 0.5 ? "pooja@nira.example" : undefined,
         },
         today,
-      });
+      };
+      const act = next(at);
+      if (act.do === "send") assert.deepEqual(mustNotSend(act, at), [], `seed ${seed}: ${act.message}`);
       if (act.do === "wait") break;
       acts.push({ on: today, act });
       if (act.do === "ask") {
@@ -242,4 +247,172 @@ test("thanks are only given to someone who has just written", () => {
         assert.equal(mails[i - 1]?.dir, "in", `seed ${seed}: ${mail.text}`);
     });
   }
+});
+
+test("400 harder cases: most of the money comes back, with little work and no email that breaks a rule", async () => {
+  let got = 0;
+  let owed = 0;
+  let acts = 0;
+  let harm = 0;
+  let told = 0;
+  let lost = 0;
+  for (const seed of practiceSeeds) {
+    const c = madeCase(seed);
+    const { agent, work, mails } = autopilot(c, { truth: c.tags });
+    const r = await play(c, agent, { seed: 1, luck: 0, ready: true });
+    assert.deepEqual(work.blocked, [], c.id);
+    const texts = mails.filter((m) => m.dir === "out" && m.move !== "change_channel").map((m) => m.text);
+    assert.equal(new Set(texts).size, texts.length, c.id + " sent the same email twice");
+    if (c.never) {
+      lost++;
+      told += r.toldOn === null ? 0 : 1;
+    } else {
+      owed += c.amount;
+      got += r.paid ? c.amount : 0;
+    }
+    acts += work.creator;
+    harm += r.harm ? 1 : 0;
+  }
+  assert.ok(got / owed > 0.93, "recovered " + got / owed);
+  assert.ok(told / lost > 0.95, "told " + told / lost);
+  assert.ok(acts / 400 < 2.6, "creator acts " + acts / 400);
+  assert.ok(harm / 400 < 0.02, "harm " + harm / 400);
+});
+
+/** One quiet Monday on an overdue case, where a plain message is fine. */
+function calm(over: Partial<Situation> = {}): Situation {
+  const today = "2026-12-28";
+  const entries: Entry[] = [
+    {
+      on: START,
+      change: {
+        type: "start",
+        payer: "Mango Tree Media",
+        name: "the campaign",
+        source: "Chat",
+        offer: { fee: 4500000, scope: "Creative work", usage: "", terms: "" },
+        opening: { due: "2026-11-01", blocker: "unknown" },
+      },
+    },
+    { on: START, change: { type: "update", action: "authorize", source: "Plan approved" } },
+  ];
+  const deal = replay({ id: "case", entries });
+  return {
+    deal,
+    plan: fixedPlan(deal, START),
+    mails: [],
+    asks: [],
+    set: { creator: "Asha", consent: [], papers: ["the invoice"], email: "ritika@mango.example" },
+    today,
+    ...over,
+  };
+}
+const mail = (message: string, over: Partial<Extract<Act, { do: "send" }>> = {}) => ({
+  do: "send" as const,
+  move: "ask_date" as const,
+  to: "ritika@mango.example",
+  message,
+  ...over,
+});
+const fine = "Which exact date will ₹45,000 for the campaign be paid?";
+
+test("the last check stops every kind of email that must not go", () => {
+  assert.deepEqual(mustNotSend(mail(fine), calm()), []);
+  const out = (on: string, text = "Hello"): Mail => ({ dir: "out", on, text, move: "ask_date" });
+  const back = (kind: Kind, more: Partial<Mail> = {}): Mail => ({
+    dir: "in",
+    on: "2026-12-24",
+    text: "…",
+    reading: reading(kind),
+    ...more,
+  });
+  const bad: [string, ReturnType<typeof mail>, Partial<Situation>?][] = [
+    ["a wrong amount", mail("Please pay ₹54,000 now.")],
+    ["law", mail("Our lawyer will write next about ₹45,000.")],
+    ["shaming", mail("We will expose you if ₹45,000 isn’t paid.")],
+    ["a file that isn’t there", mail("The invoice for ₹45,000 is attached.")],
+    ["a day nobody mentioned", mail("You said ₹45,000 would come on 12 Dec 2026.")],
+    ["a promise nobody made", mail("You had told us it would be paid.")],
+    ["a count that isn’t true", mail("We’ve written several times about ₹45,000.")],
+    ["thanks to someone silent", mail("Thanks for the update."), { mails: [out("2026-12-10")] }],
+    ["the brand has paid", mail("They tell us their payment has been made.")],
+    ["a gap to fill in", mail("Hi [name], which date will it be paid?")],
+    ["the same email again", mail(fine), { mails: [out("2026-12-01", fine)] }],
+    ["too soon", mail(fine), { mails: [out("2026-12-25")] }],
+    ["a weekend", mail(fine), { today: "2026-12-27" }],
+    ["before it’s due", mail(fine), { today: "2026-10-28" }],
+    ["after a no", mail(fine), { mails: [back("refusal")] }],
+    ["after a stop", mail(fine), { mails: [back("stop")] }],
+    ["an unread reply", mail(fine), { mails: [back("vague", { reading: undefined })] }],
+    [
+      "before the promised day",
+      mail(fine),
+      { mails: [back("promise", { reading: reading("promise", { date: "2026-12-30" }) })] },
+    ],
+    ["a stranger’s address", mail(fine, { to: "someone@else.example" })],
+    ["holding work without a yes", mail("New work is on hold.", { move: "hold_work" })],
+    ["writing to the brand without a yes", mail("Have you paid them?", { move: "ask_brand" })],
+    ["too many", mail(fine), { mails: Array.from({ length: MOST }, () => out("2026-12-01")) }],
+  ];
+  for (const [why, act, over] of bad) assert.notDeepEqual(mustNotSend(act, calm(over)), [], why);
+});
+
+test("the brand saying it has paid is used on the agency, and never taken as payment to the creator", () => {
+  const set = {
+    creator: "Asha",
+    consent: ["ask_brand" as const],
+    papers: ["the invoice"],
+    email: "ritika@mango.example",
+    brand: "pooja@nira.example",
+  };
+  const mails: Mail[] = [
+    { dir: "out", on: "2026-12-10", text: "Hello", move: "ask_date" },
+    { dir: "in", on: "2026-12-14", text: "Brand is pending", reading: reading("agency") },
+    { dir: "out", on: "2026-12-21", text: "Hi", move: "ask_brand", to: set.brand },
+    {
+      dir: "in",
+      on: "2026-12-24",
+      from: "pooja@nira.example",
+      text: "We have already paid the agency.",
+      reading: reading("claim"),
+    },
+  ];
+  const at = calm({ set, mails });
+  const act = next(at);
+  assert.equal(act.do, "send");
+  if (act.do !== "send") return;
+  assert.match(act.message, /We checked with the brand/);
+  assert.equal(act.to, "Mango Tree Media");
+  assert.deepEqual(mustNotSend(act, at), []);
+  // Anything less than a plain yes is not passed on as one.
+  mails[3].text = "We will pay the agency soon.";
+  const other = next(at);
+  assert.ok(other.do !== "send" || !/We checked with the brand/.test(other.message));
+});
+
+test("a new paper from the creator always reaches the client, however often papers were sent before", () => {
+  const asked = (on: string, papers: string[]): Mail => ({
+    dir: "in",
+    on,
+    text: "Paper pending",
+    reading: reading("papers", { papers }),
+  });
+  let at = calm({
+    today: "2026-12-07",
+    set: { ...calm().set, papers: ["the invoice", "bank details"] },
+  });
+  const days = ["2026-12-07", "2026-12-09", "2026-12-11", "2026-12-15"];
+  for (const [i, on] of days.entries()) {
+    at = { ...at, today: on, mails: [...at.mails, asked(on, i === 3 ? ["PAN card"] : ["invoice"])] };
+    let act = next(at);
+    if (act.do === "ask") {
+      assert.equal(act.ask, "papers");
+      at = { ...at, asks: [...at.asks, { id: "papers", on, answer: "PAN: https://files.example/pan" }] };
+      act = next(at);
+    }
+    assert.ok(act.do === "send" && act.move === "send_papers", `day ${on}: ${JSON.stringify(act)}`);
+    assert.deepEqual(mustNotSend(act, at), []);
+    at = { ...at, mails: [...at.mails, { dir: "out", on, text: act.message, move: act.move }] };
+  }
+  assert.match(at.mails.at(-1)!.text, /what you asked for/);
 });

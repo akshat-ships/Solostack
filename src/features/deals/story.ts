@@ -98,7 +98,7 @@ function runStory(run: Run, today: string, promised: boolean): Story | null {
       status: "Needs an answer",
       say: questions[ask.id],
       line: questions[ask.id],
-      cta: ask.id === "over" || ask.id === "stopped" ? "Decide" : "Answer",
+      cta: ["over", "stopped", "held"].includes(ask.id) ? "Decide" : "Answer",
     };
   if (promised) return null;
   const sent = run.mails.filter((m) => m.dir === "out" && m.state === "sent").length;

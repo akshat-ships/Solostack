@@ -282,3 +282,41 @@ test("the case page says what the emails did, and never asks the creator to send
     await db.close();
   }
 });
+
+test("an approved message that breaks a rule never leaves, and Collectant's own words go instead", async () => {
+  const { db, today, scope, key, mine, server, sent, tools } = await setup();
+  try {
+    const { plan, revision } = (await readPlans(mine, scope))![dealId];
+    const bad = {
+      ...plan,
+      steps: plan.steps.map((s) => ({ ...s, message: "Pay ₹99,000 now or our lawyer will call." })),
+    };
+    assert.ok(await writePlan(mine, scope, dealId, revision, bad, "approved"));
+    await startRun(mine, key, settings, today);
+    assert.equal(await runCase(server, key, tools(today)), "sent");
+    assert.equal(sent.length, 1);
+    assert.doesNotMatch(sent[0].text, /lawyer|99,000/);
+    assert.match(sent[0].text, /₹45,000/);
+  } finally {
+    await db.close();
+  }
+});
+
+test("the brand's answer never changes what the creator is owed", async () => {
+  const { db, today, scope, key, mine, server, sent, tools } = await setup();
+  try {
+    const brand = "pooja@nira.example";
+    await startRun(mine, key, { ...settings, brand, consent: ["ask_brand"] }, today);
+    await runCase(server, key, tools(today));
+    const later = weekday(plus(today, 6));
+    const text = "We have already paid the agency.";
+    assert.equal(await receive(server, key, { id: "<b@n>", from: brand, text }, later), "saved");
+    assert.equal(await runCase(server, key, tools(later)), "sent");
+    assert.match(sent[1].text, /We checked with the brand/);
+    assert.equal(sent[1].to, settings.email);
+    const { records } = await readWorkspace(mine, scope, today);
+    assert.ok(!replay(records.find((r) => r.id === dealId)!).recovery!.pendingClaim);
+  } finally {
+    await db.close();
+  }
+});
