@@ -157,6 +157,7 @@ export function badRewrite(text: string, act: Send, s: Situation): string[] {
   if ((text.match(/\?/g) ?? []).length > 2) found.push("asks too much");
   const size = words(text).length;
   if (size < 10 || size > 95) found.push("is the wrong length");
+  if (/^\s*\p{Ll}/u.test(text)) found.push("starts without a capital");
   if (/https?:|www\.|\*\*|^\s*[-•]/m.test(text)) found.push("has a link or formatting");
   if (/\p{Extended_Pictographic}/u.test(text)) found.push("has an emoji");
   if (/\b(?:kindly|gentle reminder|hope this (?:email )?finds|earliest convenience)\b/i.test(text))
