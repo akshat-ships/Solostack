@@ -57,7 +57,12 @@ ${story(view) || "Nothing yet."}`,
       ),
       "Collectant",
     );
-    return { move: answer.move, text: answer.message ?? "", checkIn: answer.check_in_days };
+    return {
+      move: answer.move,
+      text: answer.message ?? "",
+      checkIn: answer.check_in_days,
+      why: answer.why,
+    };
   };
 
 /** Reads the message alone, so Collectant can't earn a move it only claimed to make. */

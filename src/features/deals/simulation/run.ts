@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { parseGroqJson } from "@/features/ai-workflows/groq";
 import { aiClient, aiCollectant, aiReferee, type Ask } from "./ai-players";
 import { cases, type Case } from "./cases";
@@ -7,12 +8,28 @@ import { play, type Agent, type Referee, type Result, type Voice } from "./world
 const has = (flag: string) => process.argv.includes(flag);
 const ai = has("--ai");
 const show = process.argv.find((a) => a.startsWith("--show="))?.slice(7);
-const chosen = cases.filter((c) => has("--all") || (has("--unseen") ? c.unseen : !c.unseen));
+const only = process.argv
+  .find((a) => a.startsWith("--only="))
+  ?.slice(7)
+  .split(",");
+const chosen = cases.filter((c) =>
+  only ? only.includes(c.id) : has("--all") || (has("--unseen") ? c.unseen : !c.unseen),
+);
 
 let calls = 0;
 let tokensIn = 0;
 let tokensOut = 0;
 const ask: Ask = async (system, user) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await once(system, user);
+    } catch (error) {
+      if (attempt === 4) throw error;
+      await new Promise((r) => setTimeout(r, attempt * 2000));
+    }
+  }
+};
+const once: Ask = async (system, user) => {
   const res = await fetch("https://api.isoquant.ai/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -53,7 +70,7 @@ if (ai) {
   players.push({
     name: "Collectant with AI",
     agent: aiCollectant(ask),
-    seeds: 1,
+    seeds: Number(process.argv.find((a) => a.startsWith("--times="))?.slice(8) ?? 1),
     voice: aiClient(ask),
     referee: aiReferee(ask),
   });
@@ -61,20 +78,18 @@ if (ai) {
 
 type Row = { c: Case; runs: Result[]; failed: string | null };
 async function score({ agent, seeds, voice, referee }: Player): Promise<Row[]> {
-  const one = async (c: Case): Promise<Row> => {
-    const runs: Result[] = [];
-    try {
-      for (let seed = 1; seed <= seeds; seed++)
-        runs.push(await play(c, agent, { seed, voice, referee }));
-      return { c, runs, failed: null };
-    } catch (error) {
-      return { c, runs, failed: error instanceof Error ? error.message : "failed" };
-    }
-  };
-  const rows: Row[] = [];
-  for (let i = 0; i < chosen.length; i += 6)
-    rows.push(...(await Promise.all(chosen.slice(i, i + 6).map(one))));
-  return rows;
+  return Promise.all(
+    chosen.map(async (c): Promise<Row> => {
+      try {
+        const all = Array.from({ length: seeds }, (_, i) =>
+          play(c, agent, { seed: i + 1, voice, referee }),
+        );
+        return { c, runs: await Promise.all(all), failed: null };
+      } catch (error) {
+        return { c, runs: [], failed: error instanceof Error ? error.message : "failed" };
+      }
+    }),
+  );
 }
 const share = (runs: Result[], test: (r: Result) => boolean) =>
   runs.length ? runs.filter(test).length / runs.length : 0;
@@ -103,6 +118,16 @@ for (const player of players) {
     );
     if (show === c.id) for (const l of runs[0].log) console.log(`   day ${l.day} ${l.from}: ${l.text}`);
   }
+  const save = process.argv.find((a) => a.startsWith("--save="))?.slice(7);
+  if (save && player.voice)
+    writeFileSync(
+      save,
+      JSON.stringify(
+        rows.map(({ c, runs }) => ({ id: c.id, runs })),
+        null,
+        1,
+      ),
+    );
   const can = rows.filter(({ c }) => !c.never);
   const owed = can.reduce((n, { c }) => n + c.amount, 0);
   const got = can.reduce((n, { c, runs }) => n + c.amount * share(runs, (r) => r.paid), 0);
