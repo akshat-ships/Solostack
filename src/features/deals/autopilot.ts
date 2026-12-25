@@ -151,8 +151,9 @@ export const NO_PAPER = "I don’t have that";
 export const emptyHanded = (answer: string) =>
   answer === AS_AGREED ||
   answer === NO_PAPER ||
-  (answer.length < 40 &&
-    /^(?:no|nope|none|nothing|nahi|n\/?a|i (?:don['’]?t|do not) have)\b/i.test(answer.trim()));
+  /^(?:no|nope|none|nothing(?: more to add)?|nahi|n\/?a|(?:i )?(?:don['’]?t|do not) have (?:it|that|this|one|any))[\s.!]*$/i.test(
+    answer.trim(),
+  );
 /** After one of these, nobody is written to again until the creator has decided. */
 const handsOff = ["crisis", "unsafe", "bounced", "direct"] as const;
 /** Several wordings each. One is never used twice, so no message reads like the same reminder again. */
@@ -510,13 +511,11 @@ function decide(s: Situation): Act {
     }
   }
   // They want to talk, or have just sent the number and time we asked for.
+  const offered = (m?: Mail) => !!m && plain(m).includes(" will call you about ");
   const calling = (m: Mail) =>
     m.reading!.kinds[0] === "call" ||
     (["other", "vague", "question"].includes(m.reading!.kinds[0]) &&
-      !!mails
-        .slice(0, position(m))
-        .findLast((x) => x.dir === "out")
-        ?.text.includes(` will call you about `));
+      offered(mails.slice(0, position(m)).findLast((x) => x.dir === "out")));
   if (fresh && calling(fresh)) {
     const wishes = heardIn.filter(calling).length;
     const said = answers("wants_call");
@@ -536,19 +535,26 @@ function decide(s: Situation): Act {
       );
   }
 
-  // Free work or a good review was never part of this. Said kindly twice, then the creator decides.
+  // Free work or a good review was never part of this. Said kindly, with one word from the creator,
+  // and then somebody else is asked. The same demand is never argued about for weeks.
   if (fresh && main === "condition") {
     const lines = [
       `Could we keep the two apart? ${words().what} is for work that was agreed earlier, so let’s close that first. ${s.set.creator} can look at your idea separately after that. Which date works for the payment?`,
       `We understand, and ${s.set.creator} sees every reply here. ${words().what} doesn’t depend on anything new, though. Is something about the original work still open? If not, which date can we note?`,
+      `We hear you, and we’d like to keep this simple. ${words().what} stays due for the original work either way. Could you give us a date, or tell us who can decide this today?`,
     ];
-    const line = lines.find((t) => !gone(t.slice(0, 28)));
-    if (line) return send("settle_dispute", line);
-    if (!already("answer")) return { do: "ask", ask: "answer" };
-    return send(
-      "ask_reason",
-      `${answers("answer").at(-1)!.answer}\n\nWith that cleared up, which date will ${words().what} be paid?`,
-    );
+    const said = lines.filter((t) => out.some((m) => plain(m).includes(t.slice(0, 28)))).length;
+    const heard = answers("answer").at(-1)?.answer;
+    if (said === 2 && heard === undefined) return { do: "ask", ask: "answer" };
+    if (said < lines.length) {
+      const act = send(
+        "settle_dispute",
+        said === 2 && heard && !emptyHanded(heard) ? `${heard}\n\n${lines[2]}` : lines[said],
+      );
+      return act.do === "send" ? { ...act, exact: true } : act;
+    }
+    if (allowed("contact_finance")) return send("contact_finance");
+    return ended;
   }
 
   // The paper doesn't exist, so say that, and ask what else would do.
@@ -664,7 +670,7 @@ function decide(s: Situation): Act {
   // The longer they stay silent, the longer the wait.
   const gap = main === "personal" && quiet < 2 ? 10 : quiet < 3 ? GAP : 7;
   if (tooSoon(gap)) return { do: "wait", until: plus(lastOut!.on, gap) };
-  if (quiet && lastOut?.text.includes(" will call you about ") && allowed("ask_date"))
+  if (quiet && lastOut && plain(lastOut).includes(" will call you about ") && allowed("ask_date"))
     return send(
       "ask_date",
       `Did you and ${s.set.creator} get to speak? If yes, which date was agreed for ${words().what}? If not, please share a number and a time that suit you.`,
@@ -734,10 +740,11 @@ function settle(
       text: (w) =>
         agreed
           ? `We checked with ${w.who}, who ${STANDS}. We do want to get this right before ${w.what} is settled. Could you name the one or two things that don’t match?`
-          : `${answer}\n\nPlease confirm this settles it, and the date ${w.what} will be paid.`,
+          : `${answer}\n\nCould you take a look and tell us if this settles it, so ${w.what} can be closed?`,
     };
   // They have already said exactly what is wrong. Asking again would only show nobody listened.
-  const clear = !!last && last.reading!.papers.length > 0;
+  const clear =
+    !agreed || heardIn.some((m) => m.reading!.kinds.includes("dispute") && m.reading!.papers.length > 0);
   if (agreed) {
     if (exact) return asked.length < 3 ? { do: "ask" } : "ended";
     return clear && news ? "ended" : { do: "send", move: "settle_dispute" };

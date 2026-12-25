@@ -21,7 +21,7 @@ const list: [Kind, RegExp][] = [
   ],
   [
     "stop",
-    /\b(?:stop (?:sending|with|these|this|the|all|bothering|chasing|troubling)\b.{0,30}\b(?:mails?|e-?mails?|messages?|reminders?|me|us)|(?:this is|it['’]?s) harass\w*|harassing (?:me|us)|(?:will|going to|to) (?:complain|file a complaint|report you)|(?:my|our) (?:lawyer|advocate|solicitor)|legal (?:notice|action)|go to (?:the )?(?:court|police)|see you in court|take (?:me|us) to court|(?:tell|warn) every(?:one|body)|blacklist)\b/i,
+    /\b(?:stop (?:sending|with|these|this|the|all|bothering|chasing|troubling)\b.{0,30}\b(?:mails?|e-?mails?|messages?|reminders?|me|us)|(?:this is|it['’]?s) harass\w*|harassing (?:me|us)|(?:will|going to|to) (?:complain|file a complaint|report you)|(?:my|our) (?:lawyer|advocate|solicitor)(?! (?:has |have |is |are )?(?:already )?(?:approved|cleared|reviewed|reviewing|checking|signed))|legal (?:notice|action)|go to (?:the )?(?:court|police)|see you in court|take (?:me|us) to court|(?:tell|warn) every(?:one|body)|blacklist)\b/i,
   ],
   [
     "direct",

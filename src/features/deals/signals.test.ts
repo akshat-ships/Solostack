@@ -274,7 +274,13 @@ test("free work before payment is kept apart, kindly, and the creator hears abou
   });
   const second = words(next(more([first], "2026-12-30")), more([first], "2026-12-30"));
   assert.match(second, /^We understand/);
-  assert.deepEqual(next(more([first, second], "2026-12-31")), { do: "ask", ask: "answer" });
+  const third = more([first, second], "2026-12-31");
+  assert.deepEqual(next(third), { do: "ask", ask: "answer" });
+  const answered = {
+    ...third,
+    asks: [{ id: "answer", on: "2026-12-31", answer: "No free story." }],
+  } as Situation;
+  assert.match(words(next(answered), answered), /^No free story\.\n\nWe hear you/);
 });
 
 test("asks whether the call happened instead of starting again", () => {
@@ -304,4 +310,30 @@ test("the creator's own insults, threats and secrets never go out", () => {
     "I can call tomorrow at 11",
   ])
     assert.equal(cannotPass(fine), null, fine);
+});
+
+test("the second look adds what the first missed, but only with their own words behind it", async () => {
+  const both = (found: { what: string; quote: string }[]) => async (system: string) =>
+    system.startsWith("A reply arrived") ? { found } : { kinds: ["vague"], date: null };
+  const code = "Our manager will message you a code, just read it out to him";
+  const main = async (text: string, what: string, quote: string) =>
+    (await readReply(both([{ what, quote }]), text, TODAY)).kinds[0];
+  assert.equal(await main(code, "unsafe", "message you a code, just read it out"), "unsafe");
+  assert.equal(await main(code, "unsafe", "please share your OTP"), "vague", "a quote that isn't there");
+  // Ordinary words an AI has wrongly raised the alarm about.
+  for (const [text, what] of [
+    ["Our lawyer approved the contract so accounts can move", "stop"],
+    ["I'm dead tired today, tomorrow for sure", "crisis"],
+    ["Share account number and IFSC please", "unsafe"],
+  ])
+    assert.notEqual(await main(text, what, text), what, text);
+});
+
+test("a clear date survives a polite 'please confirm once it is in'", async () => {
+  const text = "ok, got it. payment will be through by 22 jan. pls confirm once processed.";
+  const read = await readReply(async () => ({ kinds: ["promise"], date: "2027-01-22" }), text, TODAY);
+  assert.deepEqual([read.kinds, read.date], [["promise"], "2027-01-22"]);
+  const maybe = "I can pay by 22 jan. Only if the reel is redone.";
+  const unsure = await readReply(async () => ({ kinds: ["promise"], date: "2027-01-22" }), maybe, TODAY);
+  assert.equal(unsure.date, null);
 });

@@ -203,7 +203,8 @@ export async function play(
       continue;
     }
     const [did, madeUp] = await Promise.all([
-      referee ? referee(action, view()) : [action.move],
+      // A phone call is a phone call. There is nothing for a referee to judge.
+      referee && action.move !== "change_channel" ? referee(action, view()) : [action.move],
       checker ? checker(action, view()) : [],
     ]);
     choices.push({ day, chose: action.move, did, why: action.why, madeUp });

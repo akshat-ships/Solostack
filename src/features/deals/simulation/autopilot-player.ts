@@ -112,9 +112,11 @@ export function autopilot(c: Case, tools: Tools = {}) {
               ? WILL_CALL
               : !empty
                 ? words
-                : waiting.id === "papers"
-                  ? NO_PAPER
-                  : AS_AGREED;
+                : waiting.id === "answer"
+                  ? "That isn’t part of what we agreed."
+                  : waiting.id === "papers"
+                    ? NO_PAPER
+                    : AS_AGREED;
       }
     seen = view.log.length;
     const set: Settings = {
@@ -194,7 +196,7 @@ export function autopilot(c: Case, tools: Tools = {}) {
       }
       if (act.ask === "arrived") continue;
       if (closing.includes(act.ask))
-        return { move: "tell_creator", text: questions[act.ask], checkIn: 60 };
+        return { move: "tell_creator", text: questions[act.ask], why: questions[act.ask], checkIn: 60 };
       return { move: "ask_creator", text: questions[act.ask], checkIn: 1 };
     }
   };

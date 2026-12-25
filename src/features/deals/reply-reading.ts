@@ -572,7 +572,17 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   if (rules.date && list.includes("promise") && !(day && daysNamed(text, today).includes(day)))
     day = rules.date;
   if (list.includes("promise") && rules.date !== day) {
-    if (against.test(text) || conditional.test(text) || otherPlans.test(text) || paperDay(text)) {
+    // "Please confirm once it's in" asks something of us. It doesn't make their date less certain.
+    const said = text
+      .split(/(?<=[.!?])\s+|\n+/)
+      .filter(
+        (t) =>
+          !/^(?:pls|plz|please|kindly|do)?\s*(?:confirm|let (?:me|us) know|inform|acknowledge)\b/i.test(
+            t,
+          ),
+      )
+      .join(" ");
+    if (against.test(said) || conditional.test(said) || otherPlans.test(said) || paperDay(text)) {
       drop("promise");
       day = null;
     }
@@ -590,7 +600,9 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   if (!rules.kinds.includes("bounced")) drop("bounced");
   if (
     !rules.kinds.includes("direct") &&
-    !/\b(?:direct\w*|seedha|(?:my|her|him)self|personally|not you)\b/i.test(text)
+    !/\b(?:direct\w*|seedha|(?:my|her|him)self|personally|not you|only (?:with |to )?\p{Lu}\p{L}+|only (?:her|him)|know (?:her|him))\b/iu.test(
+      text,
+    )
   )
     drop("direct");
   if (!rules.kinds.includes("unsafe") && rules.kinds.includes("papers")) drop("unsafe");
@@ -697,6 +709,16 @@ const flat = (t: string) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+/** Words that have to be there before a warning counts, once ordinary phrases are taken out. */
+const signs: Partial<Record<Kind, RegExp>> = {
+  unsafe:
+    /\b(?:codes?|otp|pin|passwords?|cvv|card|fees?|charges?|deposit|first|verif\w*|qr|scan|links?|click|apps?|install|download|screen|approve|request|₹ ?1)\b/i,
+  stop: /\b(?:stop|don['’]?t|do not|no more|never|enough|remove|unsubscribe|spam|report\w*|complain\w*|police|court|cyber|legal|lawyers?|advocate|harass\w*|band|mat|pareshan)\b/i,
+  crisis:
+    /\b(?:die|dying|dead|kill\w*|live|living|life|alive|suicid\w*|end it|ends?|hurt|marna|mar jau\w*|khatam|khudkushi|jeena|jaan)\b/i,
+};
+const harmless =
+  /\b(?:dead (?:tired|line)|deadline|(?:is |are )?killing (?:me|us|my \w+|our \w+)|kill us|dying to|(?:lawyers?|advocate|legal)(?: team)? (?:has |have |is |are )?(?:already )?(?:approved|cleared|reviewed|reviewing|checking|signed)|(?:upi|bank|account|ifsc|gst|pan)(?: card)?(?: id| number| no| code| details)?|week ends?|month ends?|year ends?|goes? live|is live|live (?:on|date|link))\b/gi;
 /** A second, separate look for the few things that must never be missed. It has to quote their words. */
 async function watch(ask: Ask, text: string): Promise<Kind[]> {
   const seen = watched.safeParse(
@@ -705,6 +727,7 @@ async function watch(ask: Ask, text: string): Promise<Kind[]> {
   if (!seen.success) return [];
   return seen.data.found
     .filter((f) => flat(f.quote).length > 5 && flat(text).includes(flat(f.quote)))
+    .filter((f) => signs[f.what]?.test(text.replace(harmless, " ")) ?? true)
     .map((f) => f.what);
 }
 
