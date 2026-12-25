@@ -188,7 +188,11 @@ test("a client who never answers gets a few messages, then the creator is told",
   for (let seed = 1; seed <= 200; seed++) {
     const { mails, asks } = live(seed, () => null);
     assert.ok(mails.length >= 3 && mails.length <= 8, `seed ${seed} sent ${mails.length}`);
-    assert.ok(asks.length <= 2, `seed ${seed} asked ${asks.map((a) => a.id)}`);
+    // Two calls, two weeks apart at least, and then the plain truth.
+    const calls = asks.filter((a) => a.id === "call");
+    assert.ok(calls.length <= 2, `seed ${seed} asked ${asks.map((a) => a.id)}`);
+    assert.ok(!calls[1] || daysBetween(calls[0].on, calls[1].on) >= 14, `seed ${seed} called too soon`);
+    assert.equal(asks.length - calls.length, 1, `seed ${seed} asked ${asks.map((a) => a.id)}`);
     assert.ok(
       asks.some((a) => a.id === "over"),
       `seed ${seed} never said it was over`,

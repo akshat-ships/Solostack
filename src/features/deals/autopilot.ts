@@ -5,7 +5,7 @@ import type { Move } from "./collect-rules";
 import { shortDate } from "./dates";
 import { blockers, money, validateNewAction, type Change, type Deal } from "./model";
 import type { Kind, Reading } from "./reply-reading";
-import { isNod, ourNames } from "./signals";
+import { asksWhich, isNod, ourNames } from "./signals";
 
 /**
  * Runs an approved case by itself. It only decides: the AI reads replies and writes the plan, but
@@ -119,6 +119,8 @@ const plus = (date: string, days: number) => {
 };
 /** Days without an answer before the next message. */
 export const GAP = 5;
+/** Days between one call from the creator and asking for another. Never more than two. */
+const CALL_AGAIN = 14;
 /** Days of trying before Collectant says plainly that it isn't working. */
 export const LONGEST = 56;
 /** While they are still answering, it keeps going a little longer. */
@@ -510,6 +512,18 @@ function decide(s: Situation): Act {
       return honest.do === "send" ? { ...honest, exact: true } : honest;
     }
   }
+  // They can't place it. The record has the answer, so they get it at once and the creator isn't asked.
+  if (fresh && asksWhich(fresh.text) && !["claim", "dispute", "condition", "call"].includes(main!)) {
+    const have = s.set.papers.length > 0;
+    const about = [
+      `This is about ${words().what}, for work ${s.set.creator} did for ${s.deal.payer}. It was due on ${words().due}. ${have ? `Here are ${words().papers} again, so you can match it. ` : ""}Does that help, and which date will it be paid?`,
+      `Sorry if that wasn’t clear. ${s.set.creator} did ${s.deal.name} for ${s.deal.payer}, and ${money(left)} was due on ${words().due}. ${have ? `The details are on ${words().papers}. ` : ""}Is there anything else you need to find it?`,
+    ].find((t) => !gone(t));
+    if (about) {
+      const act = send(have ? "send_papers" : "ask_reason", about);
+      return act.do === "send" ? { ...act, exact: true } : act;
+    }
+  }
   // They want to talk, or have just sent the number and time we asked for.
   const offered = (m?: Mail) => !!m && plain(m).includes(" will call you about ");
   const calling = (m: Mail) =>
@@ -621,10 +635,16 @@ function decide(s: Situation): Act {
       const back = plus(reading!.date ?? plus(fresh.on, 3), 1);
       if (s.today < back) return { do: "wait", until: back };
     } else if (main === "question") {
-      if (!already("answer")) return { do: "ask", ask: "answer" };
+      // Three answers that didn't settle it mean a fourth won't either.
+      if (!already("answer")) return answers("answer").length < 3 ? { do: "ask", ask: "answer" } : ended;
+      const reply = answers("answer").at(-1)!.answer!;
+      if (emptyHanded(reply)) {
+        const move = least([...stalling]);
+        return move ? send(move) : ended;
+      }
       return send(
         "ask_reason",
-        `${answers("answer").at(-1)!.answer}\n\nWith that cleared up, which date will ${words().what} be paid?`,
+        `${reply}\n\nWith that cleared up, which date will ${words().what} be paid?`,
       );
     } else {
       if (main === "papers") {
@@ -667,7 +687,14 @@ function decide(s: Situation): Act {
 
   // Two months without a date is the honest point to tell the creator, unless they are still talking.
   const talking = !!lastIn && daysBetween(lastIn.on, s.today) <= 14;
-  if (out.length && daysBetween(out[0].on, s.today) >= (talking ? LONGER : LONGEST)) return ended;
+  // Friendly replies that never hold a day or a next step are still not a payment.
+  const moving = heardIn.some(
+    (m) =>
+      daysBetween(m.on, s.today) <= 28 &&
+      m.reading!.kinds.some((k) => ["promise", "claim", "papers", "approval", "call"].includes(k)),
+  );
+  if (out.length && daysBetween(out[0].on, s.today) >= (talking && moving ? LONGER : LONGEST))
+    return ended;
   // Nobody has answered the last message.
   const quiet = out.filter((m) => position(m) > position(lastIn)).length;
   // The longer they stay silent, the longer the wait.
@@ -678,7 +705,12 @@ function decide(s: Situation): Act {
       "ask_date",
       `Did you and ${s.set.creator} get to speak? If yes, which date was agreed for ${words().what}? If not, please share a number and a time that suit you.`,
     );
-  if (quiet >= 2 && !isAsked(s, "call")) return { do: "ask", ask: "call" };
+  const calls = s.asks.filter((a) => a.id === "call");
+  if (
+    quiet >= 2 &&
+    (!calls.length || (calls.length === 1 && daysBetween(calls[0].on, s.today) >= CALL_AGAIN))
+  )
+    return { do: "ask", ask: "call" };
   const step = s.plan.steps.find(
     (x) => x.state === "waiting" && x.move !== "change_channel" && allowed(x.move),
   );

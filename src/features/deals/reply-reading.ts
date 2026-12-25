@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { reviewReply } from "./reply";
-import { forced, knowsThem, named, signals, wantsExtra } from "./signals";
+import { forced, knowsThem, named, signals, wantsExtra, waitsOnUs } from "./signals";
 
 /** Everything a client's reply can mean for an unpaid balance. */
 export const kinds = {
@@ -340,7 +340,7 @@ export function readByRules(raw: string, today: string): Reading {
   const text = freshText(raw);
   const found = new Set<Kind>();
   for (const [kind, pattern] of patterns) if (pattern.test(text)) found.add(kind);
-  if (named(text).length) found.add("papers");
+  if (named(text).length || waitsOnUs(text)) found.add("papers");
   if (onTerms.test(text)) found.add("question");
   if (conditions.test(text)) found.add("dispute");
   const extra = wantsExtra(text);

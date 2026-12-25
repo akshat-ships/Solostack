@@ -6,7 +6,7 @@ import { fixedPlan } from "./case-plan";
 import { mustNotSend } from "./guard";
 import { replay } from "./model";
 import { readByRules, readReply, type Kind } from "./reply-reading";
-import { cannotPass, isNod, signals } from "./signals";
+import { asksWhich, cannotPass, isNod, named, signals, waitsOnUs } from "./signals";
 import { spoken } from "./voice";
 
 const TODAY = "2026-12-28";
@@ -348,5 +348,34 @@ test("a wrong account number asks the creator for new details, not the same ones
   assert.equal(read.papers[0], "correct bank details");
   const s = after(text);
   s.mails[1].reading = read;
+  assert.deepEqual(next(s), { do: "ask", ask: "papers" });
+});
+
+test("'which project was this?' is answered from the record, without asking the creator", () => {
+  for (const t of [
+    "Which project was this?",
+    "What was this for again?",
+    "How much is it",
+    "kitna baaki hai?",
+  ])
+    assert.ok(asksWhich(t), t);
+  for (const t of ["Which project are you free for next month?", "Which date works for you?"])
+    assert.ok(!asksWhich(t), t);
+  const s = after("Which project was this?");
+  const act = next(s);
+  assert.match(words(act, s), /^This is about ₹[\d,]+ .*due on .*invoice/);
+  assert.deepEqual(mustNotSend(act as Extract<Act, { do: "send" }>, s), []);
+});
+
+test("papers they list or wait for are heard, and other people's approvals are not", () => {
+  assert.deepEqual(named("Only two things left: the posting date proof and usage period."), [
+    "posting date proof",
+    "usage period",
+  ]);
+  assert.deepEqual(named("Can't process without proof of delivery"), ["proof of delivery"]);
+  for (const t of ["Can't release without director approval", "we can't do this without you"])
+    assert.deepEqual(named(t), [], t);
+  assert.ok(waitsOnUs("Waiting for those two from you"));
+  const s = after("Can't process without proof of delivery");
   assert.deepEqual(next(s), { do: "ask", ask: "papers" });
 });

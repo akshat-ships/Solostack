@@ -34,6 +34,15 @@ type Tools = {
   /** Better words for a message, or null to keep the plain ones. */
   write?: (act: Extract<Act, { do: "send" }>, now: Situation) => Promise<string | null>;
 };
+/** The app reads the job from the chat. Here a few fixed words are enough. */
+const jobIn = (chat: string) => {
+  const job = chat.match(
+    /\bfor (?:the|your) ((?:[a-z]+ ){0,2}?[a-z]+)(?= (?:is|was|has|due|since|of|on|from|sent|in)\b|[,.\n]|$)/,
+  )?.[1];
+  return job && job.length < 30 && !/payment|month|money|same|amount/.test(job)
+    ? "the " + job
+    : "the campaign";
+};
 /** What they said in the shared chat, oldest first. */
 const theirs = (chat: string) =>
   chat
@@ -83,7 +92,7 @@ export function autopilot(c: Case, tools: Tools = {}) {
         {
           type: "start",
           payer: c.payer.slice(0, 160),
-          name: "the campaign",
+          name: jobIn(view.chat),
           source: "Chat",
           offer: { fee: c.amount * 100, scope: "Creative work", usage: "", terms: "" },
           opening: { due: iso(-c.daysLate), blocker: blocker ?? "unknown" },
@@ -112,7 +121,8 @@ export function autopilot(c: Case, tools: Tools = {}) {
               ? WILL_CALL
               : !empty
                 ? words
-                : waiting.id === "answer"
+                : waiting.id === "answer" &&
+                    mails.findLast((m) => m.dir === "in")?.reading?.kinds[0] === "condition"
                   ? "That isn’t part of what we agreed."
                   : waiting.id === "papers"
                     ? NO_PAPER
@@ -175,7 +185,7 @@ export function autopilot(c: Case, tools: Tools = {}) {
         seen++;
         return {
           move: "change_channel",
-          text: `(On the phone) Hi, this is Asha. It’s about the ₹${c.amount} for the campaign.`,
+          text: `(On the phone) Hi, this is Asha. It’s about the ₹${c.amount} for ${jobIn(view.chat)}.`,
           checkIn: 1,
         };
       }

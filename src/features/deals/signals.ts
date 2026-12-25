@@ -33,7 +33,7 @@ const list: [Kind, RegExp][] = [
   ],
   [
     "who",
-    /(?:\bare you (?:a |an )?(?:bot|robot|ai|human|real person|automated|computer)\b|\bis this (?:an? )?(?:ai|bot|automated|scam|spam|genuine|real)\b|\b(?:speak|talk) to (?:a |an )?(?:human|real person)\b|\bwho (?:are you|is collectant|is this company)\b|\bwhat is collectant\b|\baap kaun\b|\bwhy (?:is|are) (?:a |some )?(?:third[- ]party|someone else|you|agency|collection)\b.{0,30}\b(?:e?mail|writ|contact|messag|chas)\w*|\bhow did you get (?:my|our|this)\b|\bwhat is this (?:about|regarding)\b)/i,
+    /(?:\bare you (?:a |an )?(?:bot|robot|ai|human|real person|automated|computer)\b|\bis this (?:an? )?(?:ai|bot|automated|scam|spam|genuine|real)\b|\b(?:speak|talk) to (?:a |an )?(?:human|real person)\b|\bam i (?:talking|speaking|chatting|writing) (?:to|with) (?:a |an )?(?:bot|robot|ai|human|real person|person|machine|computer)\b|\bis there (?:a|any) (?:human|real person|person)\b|\bwho (?:are you|is collectant|is this company)\b|\bwhat is collectant\b|\baap kaun\b|\bwhy (?:is|are) (?:a |some )?(?:third[- ]party|someone else|you|agency|collection)\b.{0,30}\b(?:e?mail|writ|contact|messag|chas)\w*|\bhow did you get (?:my|our|this)\b|\bwhat is this (?:about|regarding)\b)/i,
   ],
 ];
 /** They clearly know the creator, so "who are you?" is about us and not about them. */
@@ -68,6 +68,12 @@ export function signals(text: string): Kind[] {
 export const isNod = (text: string) =>
   /^(?:(?:ok(?:ay)?|okk+|k|hmm+|haan?|ha|ji|yes|noted|seen|sure|fine|got it|received|thanks?|thank you|thx|theek hai|thik hai|sir|ma['’]?am|dear|bro|bhai)[\s.,!]*|[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\uFE0F\s.,!]+)+$/iu.test(
     text.trim(),
+  );
+
+/** They can't place the work or the amount. The record has the answer, so nobody needs to be asked. */
+export const asksWhich = (text: string) =>
+  /\b(?:(?:which|what|kaun ?s[aei]|kis) (?:project|campaign|work|job|invoice|payment|order|video|reel|shoot|kaam)\b(?: (?:was|is|are|were|hai|tha|thi|ka|ki|ke|for|of|this|that|it|you|we|talking|about|again|liye|exactly|sir|bhai)\b)*\s*(?:\?|$)|what (?:is|was|['’]s) (?:this|it|that) (?:for|about|regarding)\b|(?:remind me|tell me again) what (?:this|it)|how much (?:is it|was it|is this|is due|is pending|do we owe|was the amount)|(?:kitna|kitne) (?:amount|paisa|paise|payment|tha|hai|dena|baaki)|amount kitn[ai]|what(?: is|['’]s| was) the amount|kis (?:cheez|baat) (?:ka|ki|ke))/i.test(
+    text,
   );
 
 /** Free work, praise or silence asked for before they pay. None of it is about the work already done. */
@@ -106,7 +112,30 @@ const needs: [RegExp, string][] = [
 ];
 /** Names this file gives to a paper. They are safe to say back, whatever words the client used. */
 export const ourNames = new Set(needs.map(([, what]) => what));
-export const named = (text: string) => needs.filter(([is]) => is.test(text)).map(([, what]) => what);
+export const named = (text: string) => [
+  ...needs.filter(([is]) => is.test(text)).map(([, what]) => what),
+  ...itemised(text),
+];
+/** "Only two things left: the posting date proof and usage period." Kept in their words. */
+function itemised(text: string): string[] {
+  const after = text.match(
+    /\b(?:things?|points?|documents?|docs|papers|items?|details) (?:are |is )?(?:still )?(?:left|pending|remaining|missing|needed|required|open)\s*[:\-–]\s*([^.?!\n]{3,120})/i,
+  )?.[1];
+  // "Can't process without proof of delivery." An approval or somebody else's money isn't ours to send.
+  const without = text.match(
+    /\b(?:can['’]?t|cannot|can not|unable to|won['’]?t be able to|not possible to|nahi)\b.{0,30}\bwithout (?!.{0,20}\b(?:approv\w*|sign\w*|brand|client|payment|budget|funds?|him|her|them|you|us|it|this|that|permission)\b)([^.?!,\n]{3,60})/i,
+  )?.[1];
+  return (after ?? without ?? "")
+    .split(/,|&|\band\b|\baur\b/i)
+    .map((p) => p.replace(/^\s*(?:the|a|an|your)\s+/i, "").trim())
+    .filter((p) => p.length >= 3 && p.length <= 40)
+    .slice(0, 5);
+}
+/** They are waiting for something from the creator's side, without saying what. */
+export const waitsOnUs = (text: string) =>
+  /\b(?:(?:waiting (?:for|on)|pending|need|awaiting)\b.{0,30}\b(?:from (?:you|your (?:side|end))|aapki (?:taraf|side) se)|(?:you|aap)(?: still)? (?:haven['’]?t|have not|didn['’]?t|did not|ne nahi|yet to) (?:sent?|shared?|given?|bheja|diya|submit\w*|upload\w*)|pending (?:at|on) your (?:side|end))\b/i.test(
+    text,
+  );
 
 /** Why the creator's own words can't go to a client in Collectant's name, or null when they can. */
 export function cannotPass(text: string): string | null {
