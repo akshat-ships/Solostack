@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { reviewReply } from "./reply";
-import { forced, knowsThem, named, signals } from "./signals";
+import { knowsThem, named, signals } from "./signals";
 
 /** Everything a client's reply can mean for an unpaid balance. */
 export const kinds = {

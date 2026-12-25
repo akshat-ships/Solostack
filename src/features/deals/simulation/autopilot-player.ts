@@ -1,5 +1,8 @@
 import {
   AS_AGREED,
+  NO_PAPER,
+  WILL_CALL,
+  closing,
   next,
   questions,
   sentStep,
@@ -102,7 +105,16 @@ export function autopilot(c: Case, tools: Tools = {}) {
         const waiting = asks.findLast((a) => a.answer === undefined);
         // The simulated creator talks to Collectant. Only what is meant for the client is passed on.
         const words = l.text.replace(/ ?And yes, do what you think is right\.?/, "").trim();
-        if (waiting) waiting.answer = /nothing more to add/.test(words) ? AS_AGREED : words;
+        const empty = /nothing more to add/.test(words);
+        if (waiting)
+          waiting.answer =
+            waiting.id === "wants_call"
+              ? WILL_CALL
+              : !empty
+                ? words
+                : waiting.id === "papers"
+                  ? NO_PAPER
+                  : AS_AGREED;
       }
     seen = view.log.length;
     const set: Settings = {
@@ -154,6 +166,17 @@ export function autopilot(c: Case, tools: Tools = {}) {
         return { move: act.move, note: act.note, to: act.to, text, checkIn: 1 };
       }
       work.creator++;
+      // They sent a number, so the creator rings them. The app only sees that nobody writes meanwhile.
+      if (act.ask === "wants_call" && asks.some((x) => x.id === "wants_call")) {
+        asks.push({ id: act.ask, on: today, answer: WILL_CALL });
+        work.asked.push(act.ask);
+        seen++;
+        return {
+          move: "change_channel",
+          text: `(On the phone) Hi, this is Asha. It’s about the ₹${c.amount} for the campaign.`,
+          checkIn: 1,
+        };
+      }
       work.asked.push(act.ask);
       asks.push({
         id: act.ask,
@@ -170,7 +193,7 @@ export function autopilot(c: Case, tools: Tools = {}) {
         };
       }
       if (act.ask === "arrived") continue;
-      if (act.ask === "over" || act.ask === "stopped")
+      if (closing.includes(act.ask))
         return { move: "tell_creator", text: questions[act.ask], checkIn: 60 };
       return { move: "ask_creator", text: questions[act.ask], checkIn: 1 };
     }

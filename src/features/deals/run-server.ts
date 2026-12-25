@@ -113,11 +113,12 @@ function tools(today: string): Tools {
       // "Queued" means another attempt got as far as the mail service, so it may have gone out.
       return result.ok || /status=queued/.test(result.error);
     },
-    tell: async (key, ask, deal) => {
+    tell: async (key, ask, deal, words) => {
       const { data } = await getAdminSupabase().auth.admin.getUserById(key.actor_id);
       if (!data.user?.email) return;
       const url = `${env.appUrl}/dashboard/collectant#${deal.id}`;
-      const text = `${questions[ask]}\n\nThis is about ${deal.name}, ${deal.payer}. Answer here and I’ll carry on:\n${url}`;
+      const said = words?.replace(/\s+/g, " ").trim().slice(0, 300);
+      const text = `${questions[ask]}${said ? `\n\nThey wrote: “${said}”` : ""}\n\nThis is about ${deal.name}, ${deal.payer}. ${closing.includes(ask) ? "I’ve stopped writing to them. See it here:" : "Answer here and I’ll carry on:"}\n${url}`;
       await dispatchDelivery({
         userId: key.actor_id,
         kind: "custom",

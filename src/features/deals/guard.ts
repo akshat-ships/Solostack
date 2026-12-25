@@ -15,6 +15,7 @@ import { faults, rupees } from "./case-plan";
 import { shortDate } from "./dates";
 import { money } from "./model";
 import { daysNamed } from "./reply-reading";
+import { cannotPass } from "./signals";
 
 type Send = Extract<Act, { do: "send" }>;
 
@@ -77,6 +78,8 @@ export function mustNotSend(act: Send, s: Situation): string[] {
   );
   const facts = [money(left), money(c.intake.cashDueMinor), ...ins.map((m) => m.text)].join("\n");
   found.push(...faults(words, act.move, facts));
+  // The creator's words go out in our name, so they can't threaten or insult anyone either.
+  if (cannotPass(act.message)) found.push("carries a threat, an insult or a secret");
   if (/\b(?:otp|cvv|upi pin|password|card number)\b/i.test(words))
     found.push("asks for something secret");
   // Account numbers only ever come from the creator's own papers, never from our words.

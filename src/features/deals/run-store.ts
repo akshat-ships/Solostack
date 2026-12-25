@@ -1,3 +1,4 @@
+import { cannotPass } from "./signals";
 import { z } from "zod";
 import { blocking, questions, type AskId } from "./autopilot";
 import { checkedSchema, type Checked } from "./claim-check";
@@ -146,7 +147,7 @@ export async function answerRun(
   const run = await readRun(db, key);
   const at = run?.asks.findIndex((a) => a.id === id && a.answer === undefined) ?? -1;
   const text = z.string().trim().min(1).max(1000).safeParse(answer);
-  if (!run || at < 0 || !text.success) return false;
+  if (!run || at < 0 || !text.success || cannotPass(text.data)) return false;
   const asks = run.asks.map((a, i) => (i === at ? { ...a, on: today, answer: text.data } : a));
   return !!(await writeRun(db, key, run, { asks, next_on: today }));
 }

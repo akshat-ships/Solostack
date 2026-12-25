@@ -99,3 +99,22 @@ const needs: [RegExp, string][] = [
   ],
 ];
 export const named = (text: string) => needs.filter(([is]) => is.test(text)).map(([, what]) => what);
+
+/** Why the creator's own words can't go to a client in Collectant's name, or null when they can. */
+export function cannotPass(text: string): string | null {
+  if (
+    /\b(?:legal (?:notice|action)|lawyers?|advocate|police|fir|lawsuit|sue (?:you|them)|consumer court|(?:go|take|drag) .{0,15}\bcourt)\b/i.test(
+      text,
+    )
+  )
+    return "I don’t send anything about lawyers, police or courts.";
+  if (
+    /\b(?:shame(?:less|ful)?|expose you|fraud(?:s|ster|iya)?|cheat(?:er|ers|ed|ing)?|thie(?:f|ves)|chor|dhokebaa[zj]|scam(?:mers?|sters?)?|liars?|idiots?|stupid|blacklist|or else|f+u+c+k\w*|bastards?|bitch\w*|sa+la|harami|kamin[ae]|go(?:ing)? public|post (?:this|about you) (?:online|everywhere))\b/i.test(
+      text,
+    )
+  )
+    return "I don’t send insults or threats. They make people pay later, not sooner.";
+  if (/\b(?:otp|cvv|(?:upi|atm) pin|password is)\b/i.test(text))
+    return "Never share an OTP, PIN or password, with anyone.";
+  return null;
+}

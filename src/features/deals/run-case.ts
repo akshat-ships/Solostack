@@ -1,5 +1,6 @@
 import { daysBetween } from "../collections/ageing";
 import {
+  emptyHanded,
   fromBrand,
   MOST,
   next,
@@ -37,7 +38,8 @@ export type Tools = {
     text: string;
     planned: boolean;
   }) => Promise<boolean>;
-  tell: (key: RunKey, ask: AskId, deal: Deal) => Promise<void>;
+  /** Asks the creator one thing, with the client's own words when those are what it is about. */
+  tell: (key: RunKey, ask: AskId, deal: Deal, words?: string) => Promise<void>;
   /** News for the creator. The id is the same if it is ever sent again. */
   update: (key: RunKey, id: string, news: Update, deal: Deal) => Promise<void>;
   /** Better words for a message, or null to send the plain ones. */
@@ -90,7 +92,9 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
   const papers = () =>
     [
       run!.settings.papers,
-      ...run!.asks.flatMap((a) => (a.id === "papers" && a.answer ? [a.answer] : [])),
+      ...run!.asks.flatMap((a) =>
+        a.id === "papers" && a.answer && !emptyHanded(a.answer) ? [a.answer] : [],
+      ),
     ].filter(Boolean);
   /** The case as the decision and the last check both see it. */
   const situation = (deal: Deal, plan: Situation["plan"]): Situation => ({
@@ -245,7 +249,9 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
     if (act.do === "ask") {
       await save({ asks: [...run.asks, { id: act.ask, on: today }] });
       await inform(act, deal);
-      await tools.tell(key, act.ask, deal);
+      const heard = run.mails.findLast((m) => m.dir === "in")?.text;
+      const about = !["arrived", "call", "over", "held", "proof", "limit", "unsafe"].includes(act.ask);
+      await tools.tell(key, act.ask, deal, about ? heard : undefined);
       continue;
     }
     // Two failed emails in a row means the address is wrong. Trying again won't help.

@@ -9,6 +9,7 @@ import { AS_AGREED, closing, NO_CALL, NO_PAPER, questions, WILL_CALL, type AskId
 import { stepTitle, strong, type Plan } from "./case-plan";
 import { btn, input, muted, panel, shortDate } from "./form";
 import { openAsk, type Run, type RunSettings } from "./run-store";
+import { cannotPass } from "./signals";
 
 /** What each kind of reply means, in the creator's words. */
 const heard: Record<string, string> = {
@@ -278,6 +279,7 @@ export function RunPanel({
   stop: () => void;
 }) {
   const [text, setText] = useState("");
+  const [problem, setProblem] = useState("");
   const ask = held ? undefined : openAsk(run);
   const last = run.mails.findLast((m) => m.dir === "in");
   const over = !!ask && closing.includes(ask.id);
@@ -333,7 +335,9 @@ export function RunPanel({
           className="grid gap-3"
           onSubmit={(e) => {
             e.preventDefault();
-            if (text.trim()) answer(ask.id, text);
+            const why = cannotPass(text);
+            setProblem(why ?? "");
+            if (text.trim() && !why) answer(ask.id, text);
           }}
         >
           <textarea
@@ -345,6 +349,11 @@ export function RunPanel({
             onChange={(e) => setText(e.target.value)}
             className={cn(input, "py-3")}
           />
+          {problem && (
+            <p role="alert" className="text-sm text-destructive-strong">
+              {problem} Please say it another way.
+            </p>
+          )}
           <div>
             <Button size="lg" className={btn} disabled={busy || !text.trim()}>
               {busy && <Loader2 className="motion-safe:animate-spin" />}

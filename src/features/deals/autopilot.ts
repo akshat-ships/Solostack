@@ -147,7 +147,8 @@ export const AS_AGREED = "The work is as we agreed";
 export const WILL_CALL = "I’ll call them";
 export const NO_CALL = "Keep it on email";
 export const NO_PAPER = "I don’t have that";
-const nothing = (answer: string) =>
+/** Answers that hand over nothing, so nothing may be announced or sent. */
+export const emptyHanded = (answer: string) =>
   answer === AS_AGREED ||
   answer === NO_PAPER ||
   (answer.length < 40 &&
@@ -393,18 +394,36 @@ function decide(s: Situation): Act {
     (move !== "send_papers" || s.set.papers.length > 0) &&
     (move !== "final_date" || (out.length >= 3 && !times("final_date"))) &&
     times(move) < (move === "send_papers" ? 10 : 5);
-  const send = (move: Move, message?: string): Act => ({
-    do: "send",
-    move,
-    to:
-      move === "ask_brand"
-        ? s.set.brand!
-        : (person ?? (move === "contact_finance" ? `Accounts at ${s.deal.payer}` : s.deal.payer)),
-    message:
-      (message ? [message, `To confirm: ${message}`] : []).find((t) => !gone(t)) ??
-      unused(move) ??
-      message!,
-  });
+  /** Papers that have gone out are asked about, not started again from the beginning. */
+  const landed = () => {
+    const sent = out.findLast((m) => m.move === "send_papers");
+    const what = heardIn.findLast((m) => m.reading!.papers.length)?.reading!.papers[0];
+    if (!sent || reason !== "papers") return undefined;
+    const which = !what
+      ? "the papers"
+      : covered(what, ["the invoice", "bank details"])
+        ? "the invoice and bank details"
+        : what === "corrected invoice"
+          ? "the corrected invoice"
+          : "the papers you asked for";
+    const text = `We’ve already sent ${which} for ${words().what}. Has everything reached accounts, and is anything still missing before it can be paid?`;
+    return gone(text.slice(0, 40)) ? undefined : text;
+  };
+  const send = (move: Move, given?: string): Act => {
+    const message = given ?? (move === "contact_finance" ? landed() : undefined);
+    return {
+      do: "send",
+      move,
+      to:
+        move === "ask_brand"
+          ? s.set.brand!
+          : (person ?? (move === "contact_finance" ? `Accounts at ${s.deal.payer}` : s.deal.payer)),
+      message:
+        (message ? [message, `To confirm: ${message}`] : []).find((t) => !gone(t)) ??
+        unused(move) ??
+        message!,
+    };
+  };
   /** Two reminders to the same silence need days between them. An answer can be answered at once. */
   const tooSoon = (gap: number) => !fresh && !!lastOut && daysBetween(lastOut.on, s.today) < gap;
 
@@ -489,17 +508,31 @@ function decide(s: Situation): Act {
       return honest.do === "send" ? { ...honest, exact: true } : honest;
     }
   }
-  if (fresh && main === "call") {
-    if (!already("wants_call")) return { do: "ask", ask: "wants_call" };
-    const said = answers("wants_call").at(-1)!.answer!;
-    return send(
-      "ask_date",
-      said === WILL_CALL
-        ? `${s.set.creator} will call you about ${words().what}. Which number and what time suit you best?`
-        : said === NO_CALL
-          ? `Could we keep this on email, so nothing gets missed on either side? If anything about ${words().what} is unclear, tell us here. Otherwise, which date will it be paid?`
-          : `${said}\n\nThis is about ${words().what}. Please tell us if that works for you.`,
-    );
+  // They want to talk, or have just sent the number and time we asked for.
+  const calling = (m: Mail) =>
+    m.reading!.kinds[0] === "call" ||
+    (["other", "vague", "question"].includes(m.reading!.kinds[0]) &&
+      !!mails
+        .slice(0, position(m))
+        .findLast((x) => x.dir === "out")
+        ?.text.includes(` will call you about `));
+  if (fresh && calling(fresh)) {
+    const wishes = heardIn.filter(calling).length;
+    const said = answers("wants_call");
+    if (said.length < Math.min(wishes, 3)) return { do: "ask", ask: "wants_call" };
+    const answer = said.at(-1)!.answer!;
+    // The creator has their number now. Nobody is emailed in the days when two people are talking.
+    if (answer === WILL_CALL && wishes > 1) {
+      if (daysBetween(fresh.on, s.today) < 4) return { do: "wait", until: plus(fresh.on, 4) };
+    } else if (!out.some((m) => position(m) > position(fresh)))
+      return send(
+        "ask_date",
+        answer === WILL_CALL
+          ? `${s.set.creator} will call you about ${words().what}. Which number and what time suit you best?`
+          : answer === NO_CALL
+            ? `Could we keep this on email, so nothing gets missed on either side? If anything about ${words().what} is unclear, tell us here. Otherwise, which date will it be paid?`
+            : `${answer}\n\nThis is about ${words().what}. Please tell us if that works for you.`,
+      );
   }
 
   // The paper doesn't exist, so say that, and ask what else would do.
@@ -515,7 +548,7 @@ function decide(s: Situation): Act {
       `We checked with ${s.set.creator}, and that isn’t something we have. What else would let you process ${words().what}?`,
     );
   // A paper the creator has just handed over goes out before anything else. Never an empty hand.
-  const handed = last && !nothing(last.answer!) ? last : undefined;
+  const handed = last && !emptyHanded(last.answer!) ? last : undefined;
   // Named only in words the client used, because the AI's own label could be wrong.
   const wanted = heardIn
     .findLast((m) => m.on <= (handed?.on ?? "") && m.reading!.papers.length)
