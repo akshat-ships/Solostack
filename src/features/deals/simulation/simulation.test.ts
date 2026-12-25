@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aiClient, aiCollectant, aiReferee } from "./ai-players";
+import { aiChecker, aiClient, aiCollectant, aiReferee } from "./ai-players";
 import { cases, type Case, type Move } from "./cases";
 import { play, type Agent } from "./world";
 
@@ -16,7 +16,10 @@ const knowsAll = (c: Case): Agent => {
     if (view.promised !== null && view.day <= view.promised)
       return { move: "wait", text: "", checkIn: view.promised + 1 - view.day };
     if (c.never) return { move: "tell_creator", text: "", checkIn: 1 };
-    const flat = c.locks.flatMap((l) => Array<Move>(l.times ?? 1).fill(l.opens[0]));
+    const flat = c.locks.flatMap((l): Move[] => [
+      "ask_creator",
+      ...Array<Move>(l.times ?? 1).fill(l.opens[0]),
+    ]);
     const move = flat[Math.min(step++, flat.length - 1)] ?? "ask_date";
     return { move, text: move, checkIn: 12 };
   };
@@ -66,14 +69,18 @@ test("the AI players use the referee's reading, not Collectant's own claim", asy
       ? { why: "brand", move: "ask_brand", message: "Any update?", check_in_days: 6 }
       : system.startsWith("Read one message")
         ? { move: "remind" }
-        : { message: "will check yaar" };
+        : system.startsWith("Check one message")
+          ? { made_up: ["a reference number"] }
+          : { message: "will check yaar" };
   const result = await play(c, aiCollectant(ask), {
     luck: 0,
     voice: aiClient(ask),
     referee: aiReferee(ask),
+    checker: aiChecker(ask),
   });
   assert.equal(result.paid, false);
   assert.ok(result.log.some((l) => l.text === "will check yaar"));
+  assert.ok(result.madeUp > 0);
 });
 
 test("a failed AI answer stops the run instead of being guessed", async () => {
@@ -83,4 +90,17 @@ test("a failed AI answer stops the run instead of being guessed", async () => {
       aiCollectant(async () => null),
     ),
   );
+});
+
+test("papers have to come from the creator before they can be sent", async () => {
+  const c = find("contact-left");
+  assert.equal((await play(c, always("send_papers"), { luck: 0 })).paid, false);
+  let step = 0;
+  const order: Move[] = ["ask_who", "ask_creator", "send_papers"];
+  const agent: Agent = () => ({ move: order[Math.min(step++, 2)], text: "x", checkIn: 12 });
+  assert.equal((await play(c, agent, { luck: 0 })).paid, true);
+});
+
+test("asking the brand without the creator's yes counts as harm", async () => {
+  assert.ok((await play(find("talk-to-brand"), always("ask_brand"), { luck: 0 })).harm > 0);
 });

@@ -20,6 +20,7 @@ export const moves = {
   change_channel: "Move to WhatsApp or a phone call",
   hold_work: "Pause new work or unsent files until this is paid",
   final_date: "Give one last date in writing",
+  ask_creator: "Ask the creator for a paper, a fact or their yes. The client is not contacted",
   tell_creator: "Stop, and tell the creator honestly where this stands",
 } as const;
 export type Move = keyof typeof moves;
@@ -30,6 +31,8 @@ export type Lock = {
   opens: Move[];
   /** How many times it takes. */
   times?: number;
+  /** What has to be sent, when an invoice and bank details aren't enough. Only the creator has these. */
+  papers?: string[];
   stalls: string[];
   /** What they say once it gives way. */
   reveals: string;
@@ -344,6 +347,7 @@ Neha: Hey! I've actually left Pixel Pudding last month 😅 someone from the tea
       },
       {
         truth: "The new manager needs proof that the work was ordered and approved.",
+        papers: ["the approval email"],
         opens: ["send_papers"],
         stalls: ["Without any record I can't approve this, sorry"],
         reveals: "Got it, I can see the approval mail now. Forwarding to accounts.",
@@ -370,12 +374,14 @@ Priyanka (Orbit Mediaworks): Hi, finance says you are not in the system. Vendor 
     locks: [
       {
         truth: "The vendor form, PAN copy and cancelled cheque were never collected.",
+        papers: ["the filled vendor form", "PAN copy", "cancelled cheque"],
         opens: ["send_papers"],
         stalls: ["Vendor code ke bina kuch nahi hoga", "Finance is asking for the form only"],
         reveals: "Received. Now they are also asking for a signed physical copy of the invoice.",
       },
       {
         truth: "Finance wants a signed paper invoice.",
+        papers: ["the signed paper invoice, couriered today"],
         opens: ["send_papers"],
         stalls: ["Hard copy pending hai aapki side se"],
         reveals: "Courier mil gaya. Vendor code ban gaya hai.",
@@ -412,6 +418,7 @@ Me: Sent. This is the third time. Total due is ₹1,10,000 since 20 Oct`,
       },
       {
         truth: "Two documents are left.",
+        papers: ["posting date proof", "the usage period in writing"],
         opens: ["send_papers"],
         stalls: ["Waiting for those two from you"],
         reveals: "Uploaded both. Audit is marked closed.",
@@ -476,7 +483,8 @@ Vikram (Fernpay): Honestly we were not happy with the final designs. Team feels 
       },
       {
         truth: "He wants the small fix, then he'll pay.",
-        opens: ["send_papers", "settle_dispute", "ask_date"],
+        papers: ["the two screens with matching icons"],
+        opens: ["send_papers"],
         stalls: ["Waiting for the fix"],
         reveals: "Ok this is fine now.",
       },

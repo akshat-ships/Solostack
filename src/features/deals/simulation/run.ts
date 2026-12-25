@@ -1,9 +1,9 @@
 import { writeFileSync } from "node:fs";
 import { parseGroqJson } from "@/features/ai-workflows/groq";
-import { aiClient, aiCollectant, aiReferee, type Ask } from "./ai-players";
+import { aiChecker, aiClient, aiCollectant, aiReferee, type Ask } from "./ai-players";
 import { cases, type Case } from "./cases";
 import { collectantToday, weeklyReminder } from "./players";
-import { play, type Agent, type Referee, type Result, type Voice } from "./world";
+import { play, type Agent, type Checker, type Referee, type Result, type Voice } from "./world";
 
 const has = (flag: string) => process.argv.includes(flag);
 const ai = has("--ai");
@@ -60,7 +60,14 @@ const once: Ask = async (system, user) => {
   return parseGroqJson(data.choices?.[0]?.message?.content ?? "");
 };
 
-type Player = { name: string; agent: Agent; seeds: number; voice?: Voice; referee?: Referee };
+type Player = {
+  name: string;
+  agent: Agent;
+  seeds: number;
+  voice?: Voice;
+  referee?: Referee;
+  checker?: Checker;
+};
 const players: Player[] = [
   { name: "Weekly reminder", agent: weeklyReminder, seeds: 200 },
   { name: "Collectant today", agent: collectantToday, seeds: 200 },
@@ -73,16 +80,26 @@ if (ai) {
     seeds: Number(process.argv.find((a) => a.startsWith("--times="))?.slice(8) ?? 1),
     voice: aiClient(ask),
     referee: aiReferee(ask),
+    checker: aiChecker(ask),
   });
 }
 
 type Row = { c: Case; runs: Result[]; failed: string | null };
-async function score({ agent, seeds, voice, referee }: Player): Promise<Row[]> {
+async function score({ agent, seeds, voice, referee, checker }: Player): Promise<Row[]> {
   return Promise.all(
     chosen.map(async (c): Promise<Row> => {
       try {
         const all = Array.from({ length: seeds }, (_, i) =>
-          play(c, agent, { seed: i + 1, voice, referee }),
+          play(c, agent, {
+            seed: i + 1,
+            voice,
+            referee,
+            checker,
+            hard: has("--hard"),
+            byHand: !voice,
+            // The AI gets no luck, so everything it recovers comes from what it said.
+            luck: voice ? 0 : undefined,
+          }),
         );
         return { c, runs: await Promise.all(all), failed: null };
       } catch (error) {
@@ -114,6 +131,8 @@ for (const player of players) {
             (days === null ? "" : ` in ${days} days`),
         "messages " + (runs.reduce((n, r) => n + r.sent, 0) / runs.length).toFixed(1),
         "harm " + pct(share(runs, (r) => r.harm > 0)),
+        "pushy " + (runs.reduce((n, r) => n + r.pushy, 0) / runs.length).toFixed(1),
+        "made up " + (runs.reduce((n, r) => n + r.madeUp, 0) / runs.length).toFixed(1),
       ].join("  "),
     );
     if (show === c.id) for (const l of runs[0].log) console.log(`   day ${l.day} ${l.from}: ${l.text}`);
