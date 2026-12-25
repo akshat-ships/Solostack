@@ -117,7 +117,7 @@ test("one approved case runs by itself: sends once, waits, reads the answer and 
 });
 
 test("a run that stops half way finishes the same email and never sends a second one", async () => {
-  const { db, today, key, mine, server, sent, tools } = await setup();
+  const { db, today, scope, key, mine, server, sent, tools } = await setup();
   try {
     await startRun(mine, key, settings, today);
     const crash = tools(today, {
@@ -131,6 +131,9 @@ test("a run that stops half way finishes the same email and never sends a second
     assert.equal(await runCase(server, key, tools(today)), "sent");
     assert.equal(new Set(sent.map((m) => m.id)).size, 1);
     assert.equal(sent.length, 1);
+    // The plan catches up too, so that step isn't written again on a later day.
+    const { plan } = (await readPlans(mine, scope))![dealId];
+    assert.equal(plan.steps.filter((s) => s.state === "sent").length, 1);
   } finally {
     await db.close();
   }

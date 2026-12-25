@@ -65,7 +65,8 @@ function tools(today: string): Tools {
         text: body,
         idempotencyKey: id,
       });
-      return result.ok;
+      // "Queued" means another attempt got as far as the mail service, so it may have gone out.
+      return result.ok || /status=queued/.test(result.error);
     },
     tell: async (key, ask, deal) => {
       const { data } = await getAdminSupabase().auth.admin.getUserById(key.actor_id);

@@ -12,6 +12,7 @@ export type Tools = {
   today: string;
   /** Null when the AI can't answer. The reply then waits, and nothing is sent meanwhile. */
   read: (text: string, lastSent: string) => Promise<Reading | null>;
+  /** False only when the email certainly didn't leave, because then it is written again. */
   send: (mail: {
     run: Run;
     key: RunKey;
@@ -97,7 +98,15 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
       // A failed email is tried again tomorrow, not every few minutes.
       ...(ok ? {} : { next_on: tomorrow }),
     });
-    return ok;
+    if (!ok) return false;
+    const { plan, status, revision } = now!.plan;
+    // The case and the plan keep their own notes. Neither may cause a second email.
+    if (mail.move && plan.steps.some((s) => s.move === mail.move && s.state === "waiting"))
+      await writePlan(db, scope, deal_id, revision, sentStep(plan, mail.move, today), status);
+    await record({ type: "update", action: "sent", source: "Email from Collectant" }, deal).catch(
+      () => {},
+    );
+    return true;
   };
 
   let now = await load();
@@ -195,21 +204,7 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
       state: "sending",
     };
     await save({ mails: [...run.mails, mail], next_on: today });
-    if (!(await deliver(mail, deal))) return "failed";
-    if (act.planned)
-      await writePlan(
-        db,
-        scope,
-        deal_id,
-        plan.revision,
-        sentStep(plan.plan, act.move, today),
-        "approved",
-      );
-    // The case keeps its own count of requests. It may have a reason not to count this one.
-    await record({ type: "update", action: "sent", source: "Email from Collectant" }, deal).catch(
-      () => {},
-    );
-    return "sent";
+    return (await deliver(mail, deal)) ? "sent" : "failed";
   }
   return "waiting";
 }

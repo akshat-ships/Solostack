@@ -150,6 +150,18 @@ if (ai) {
   }
 }
 
+// The scripted client answers, and only Collectant uses AI, to read those answers. Far fewer calls.
+const reader = process.argv.find((a) => a.startsWith("--reader="))?.slice(9);
+if (reader) {
+  const ask = askAs(reader);
+  players.push({
+    name: "Collectant on its own, AI reads the replies: " + reader,
+    start: (c) => autopilot(c, { read: (text, today, last) => readReply(ask, text, today, last) }),
+    ready: true,
+    seeds: Number(process.argv.find((a) => a.startsWith("--times="))?.slice(8) ?? 2),
+  });
+}
+
 type Run = Result & { work: number };
 type Row = { c: Case; runs: Run[]; failed: string | null };
 async function score({ name, start, ready, seeds, voice, referee, checker }: Player): Promise<Row[]> {
