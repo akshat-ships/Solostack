@@ -423,3 +423,16 @@ export async function collectionPreviewLimit(userId: string, organizationId: str
   if (!user.ok) return user;
   return runLimiter({ prefix: "collection-preview-org", limit: 60, windowSeconds: 3600, blockedMessage: "Workspace preview limit reached. Try again later." }, organizationId, true);
 }
+
+/** Reading a chat or screenshots for a new case. Each one spends model tokens. */
+export async function workReadingLimit(userId: string): Promise<LimitResult> {
+  return runLimiter(
+    {
+      prefix: "work-reading",
+      limit: 40,
+      windowSeconds: 3600,
+      blockedMessage: "That’s a lot of reading for one hour. Try again later.",
+    },
+    userId,
+  );
+}

@@ -57,6 +57,8 @@ type Props = {
   invoices?: InvoiceList;
   importRows?: SaveBatch;
   review?: ReviewAction;
+  /** Chats and screenshots can be read by the AI, not only by the rules on this device. */
+  reader?: boolean;
   incomplete?: boolean;
   initial: RecordSet[];
   today: string;
@@ -75,6 +77,7 @@ export function DealDesk({
   readBack,
   verifyCopy,
   review,
+  reader,
   invoices,
   importRows,
 }: Props) {
@@ -457,6 +460,10 @@ export function DealDesk({
             save={submit}
             payer={repeatFrom?.payer}
             demo={!save && !repeatFrom}
+            reader={reader}
+            today={today}
+            cases={records}
+            open={select}
           />
         </>
       ) : (
@@ -473,7 +480,18 @@ export function DealDesk({
             </div>
           )}
           {first && mode === "reviewer" && <AgreementReader />}
-          {first && <AgentIntake mode={mode} startOffer={offers} save={submit} demo={!save} />}
+          {first && (
+            <AgentIntake
+              mode={mode}
+              startOffer={offers}
+              save={submit}
+              demo={!save}
+              reader={reader}
+              today={today}
+              cases={records}
+              open={select}
+            />
+          )}
           {tool ? (
             mode === "negotiator" ? (
               <MyRates />

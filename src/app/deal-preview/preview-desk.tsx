@@ -257,7 +257,7 @@ export function PreviewDesk({
             />
           )}
           <div hidden={catalog}>
-            <DealDesk mode={mode} key={session} initial={empty ? [] : initial} today={date} />
+            <DealDesk reader mode={mode} key={session} initial={empty ? [] : initial} today={date} />
           </div>
           <div className="mt-6 flex justify-center md:hidden">
             <PreviewTheme />

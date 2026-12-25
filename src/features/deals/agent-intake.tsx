@@ -3,9 +3,10 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { AgentPanel } from "./agent-panel";
 import type { Step } from "./agent-work";
 import { shortDate } from "./dates";
-import { blockers, firstResponses, money } from "./model";
+import { blockers, firstResponses, money, type Deal } from "./model";
 import { parseMinor } from "../collections/collectant-workflow";
 import { TermsForm } from "./offer-form";
+import { WorkIntake, type Stage } from "./work-intake";
 import type { Reading } from "./read-message";
 import type { DeskMode } from "./sections";
 
@@ -65,8 +66,21 @@ const hello = {
 /** An agent taking on new work: it says what it found and what it still needs. */
 export function AgentIntake({
   mode,
+  reader,
+  today,
+  cases,
+  open,
   ...form
-}: { mode: DeskMode } & Omit<ComponentProps<typeof TermsForm>, "onRead" | "onTrack">) {
+}: {
+  mode: DeskMode;
+  reader?: boolean;
+  today: string;
+  cases: Deal[];
+  open: (id: string) => void;
+} & Omit<ComponentProps<typeof TermsForm>, "onRead" | "onTrack">) {
+  const [stage, setStage] = useState<Stage>(
+    mode === "collectant" && !form.payer && !form.startOffer ? "give" : "form",
+  );
   const [unpaid, setUnpaid] = useState(!form.startOffer && !form.payer);
   const [values, setValues] = useState<Values>({});
   const [reading, setReading] = useState<Reading>();
@@ -75,23 +89,28 @@ export function AgentIntake({
     const element = area.current?.querySelector("form");
     if (element) setValues(readForm(element));
   };
-  useEffect(sync, [unpaid, reading]);
+  useEffect(sync, [unpaid, reading, stage]);
   const steps = progress(values, unpaid, form.linked?.name);
   const required = steps.filter((s) => s.state === "need" && s.detail === "I need this from you").length;
   const some = steps.some((s) => s.state === "done");
-  const say = !some
-    ? hello[mode]
-    : !required
-      ? mode === "collectant"
-        ? "That’s everything I need. Save it and I’ll work out what to do next."
-        : mode === "negotiator"
-          ? "Got it. Save it and we’ll work out what it’s worth."
-          : "Got it. Save it and I’ll check the terms."
-      : reading?.hint
-        ? reading.hint.line + ". Tell me the rest and I’ll know what to ask."
-        : required === 1
-          ? "Nearly there. I need one more thing."
-          : "Good start. I still need " + required + " things.";
+  const say =
+    stage === "reading"
+      ? "Give me a moment. I’m reading it all."
+      : stage === "check" && !required
+        ? "This is what I understood. Did I get it right?"
+        : !some
+          ? hello[mode]
+          : !required
+            ? mode === "collectant"
+              ? "That’s everything I need. Save it and I’ll work out what to do next."
+              : mode === "negotiator"
+                ? "Got it. Save it and we’ll work out what it’s worth."
+                : "Got it. Save it and I’ll check the terms."
+            : reading?.hint
+              ? reading.hint.line + ". Tell me the rest and I’ll know what to ask."
+              : required === 1
+                ? "Nearly there. I need one more thing."
+                : "Good start. I still need " + required + " things.";
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
       <div className="lg:sticky lg:top-20">
@@ -106,7 +125,8 @@ export function AgentIntake({
               : `${mode}-work`
           }
           say={say}
-          steps={steps}
+          // The card beside it already lists everything.
+          steps={stage === "check" ? [] : steps}
           stepsTitle={some ? "What I have so far" : "What I’m looking for"}
         />
       </div>
@@ -116,7 +136,21 @@ export function AgentIntake({
         onClick={sync}
         className="min-w-0 rounded-2xl border bg-card p-4 sm:p-6"
       >
-        <TermsForm {...form} fixed={mode !== "collectant"} onRead={setReading} onTrack={setUnpaid} />
+        {stage === "form" ? (
+          <TermsForm {...form} fixed={mode !== "collectant"} onRead={setReading} onTrack={setUnpaid} />
+        ) : (
+          <WorkIntake
+            stage={stage}
+            setStage={setStage}
+            reader={!!reader}
+            linked={form.linked}
+            demo={!!form.demo}
+            today={today}
+            cases={cases}
+            open={open}
+            save={form.save}
+          />
+        )}
       </section>
     </div>
   );

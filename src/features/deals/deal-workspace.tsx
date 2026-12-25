@@ -13,6 +13,7 @@ import { z } from "zod";
 import { referencedClients } from "@/features/deals/connections";
 import { upcoming, clientLinks } from "@/features/deals/native-server";
 
+import { isoquantReady } from "@/features/deals/isoquant";
 import { DealDesk } from "@/features/deals/desk";
 import type { ReviewRequest } from "@/features/deals/reply";
 import type { Entry, RecordSet } from "@/features/deals/model";
@@ -84,6 +85,7 @@ export async function DealWorkspace({
       readBack={readBack}
       verifyCopy={verifyCopy}
       save={save}
+      reader={isoquantReady()}
       review={!records.incomplete && (await dealReviewRole(scope)) ? review : undefined}
     />
   );

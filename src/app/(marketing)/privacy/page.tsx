@@ -89,6 +89,12 @@ export default function PrivacyPage() {
           descriptions you write for invoices, contracts, welcome documents, clients, and projects.
         </li>
         <li>
+          When you ask <strong>Collectant</strong> to read a chat, screenshot or PDF, its text or
+          pictures are sent to <strong>Isoquant</strong> to pull out the client, amount, dates and work.
+          We ask Isoquant to keep none of it. Stackivo doesn&rsquo;t save what you gave it to read, only
+          the details you confirm. You can have pasted text read on your own device instead.
+        </li>
+        <li>
           We minimise what is sent: only the text you enter in the AI chat and the workspace context you
           explicitly select (client name, project name) are forwarded.
         </li>
@@ -203,6 +209,10 @@ export default function PrivacyPage() {
         <li>
           <strong>Groq</strong> (USA) — AI inference API used by the Ask AI feature. Your AI prompts and
           the workspace context you select are sent to Groq. No training on your data.
+        </li>
+        <li>
+          <strong>Isoquant</strong> — runs the DeepSeek model that reads what you give Collectant. Each
+          request asks for zero data retention. Isoquant still records usage and billing details.
         </li>
         <li>
           <strong>PostHog</strong> (EU) — product analytics. Anonymised usage events only.
