@@ -23,48 +23,71 @@ let tokensOut = 0;
 const spent = () => (tokensIn * 0.06 + tokensOut * 0.39) / 1e6;
 const cap = Number(process.argv.find((a) => a.startsWith("--cap="))?.slice(6) ?? 0.5);
 let stopped = "";
-const ask: Ask = async (system, user) => {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await once(system, user);
-    } catch (error) {
-      if (stopped || attempt === 4) throw error;
-      await new Promise((r) => setTimeout(r, attempt * 2000));
+
+/** NVIDIA's free limit is about 40 requests a minute, so calls leave one at a time, spaced out. */
+let nextSlot = 0;
+async function slot() {
+  const at = Math.max(Date.now(), nextSlot);
+  nextSlot = at + 60_000 / 34;
+  await new Promise((r) => setTimeout(r, at - Date.now()));
+}
+/** Model names with a slash are NVIDIA's free trial; the others go to Isoquant. */
+const askAs = (model: string): Ask => {
+  const free = model.includes("/");
+  const key = free ? process.env.NVIDIA_TEST_KEY : process.env.ISOQUANT_TEST_KEY;
+  if (!key) throw new Error(`Add ${free ? "NVIDIA" : "ISOQUANT"}_TEST_KEY to .env.test.local first.`);
+  const once: Ask = async (system, user) => {
+    if (!stopped && spent() >= cap) stopped = `The $${cap} spending cap was reached`;
+    if (stopped) throw new Error(stopped);
+    if (free) await slot();
+    const res = await fetch(
+      free
+        ? "https://integrate.api.nvidia.com/v1/chat/completions"
+        : "https://api.isoquant.ai/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + key,
+          "Content-Type": "application/json",
+          ...(free ? {} : { "Isoquant-ZDR": "required" }),
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: user },
+          ],
+          max_tokens: 6000,
+          ...(free ? {} : { reasoning_effort: "low", response_format: { type: "json_object" } }),
+        }),
+        signal: AbortSignal.timeout(free ? 120_000 : 40_000),
+      },
+    );
+    if (res.status === 402) stopped = "The test key is out of credit";
+    if (res.status === 401 || res.status === 403) stopped = `The key was refused for ${model}`;
+    if (res.status === 429) nextSlot = Math.max(nextSlot, Date.now() + 20_000);
+    if (!res.ok) throw new Error(stopped || `${model} answered ${res.status}`);
+    const data = (await res.json()) as {
+      choices?: { message?: { content?: string | null } }[];
+      usage?: { prompt_tokens?: number; completion_tokens?: number };
+    };
+    calls++;
+    if (!free) {
+      tokensIn += data.usage?.prompt_tokens ?? 0;
+      tokensOut += data.usage?.completion_tokens ?? 0;
     }
-  }
-};
-const once: Ask = async (system, user) => {
-  if (!stopped && spent() >= cap) stopped = `The $${cap} spending cap was reached`;
-  if (stopped) throw new Error(stopped);
-  const res = await fetch("https://api.isoquant.ai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + process.env.ISOQUANT_TEST_KEY,
-      "Content-Type": "application/json",
-      "Isoquant-ZDR": "required",
-    },
-    body: JSON.stringify({
-      model: "deepseek-v4.1-flash",
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-      max_tokens: 6000,
-      reasoning_effort: "low",
-      response_format: { type: "json_object" },
-    }),
-    signal: AbortSignal.timeout(40_000),
-  });
-  if (res.status === 402) stopped = "Isoquant is out of credit";
-  if (!res.ok) throw new Error(stopped || "Isoquant answered " + res.status);
-  const data = (await res.json()) as {
-    choices?: { message?: { content?: string | null } }[];
-    usage?: { prompt_tokens?: number; completion_tokens?: number };
+    return parseGroqJson(data.choices?.[0]?.message?.content ?? "");
   };
-  calls++;
-  tokensIn += data.usage?.prompt_tokens ?? 0;
-  tokensOut += data.usage?.completion_tokens ?? 0;
-  return parseGroqJson(data.choices?.[0]?.message?.content ?? "");
+  return async (system, user) => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await once(system, user);
+      } catch (error) {
+        if (stopped || attempt === 6) throw error;
+        await new Promise((r) => setTimeout(r, attempt * 2000));
+      }
+    }
+  };
 };
 
 type Player = {
@@ -80,15 +103,21 @@ const players: Player[] = [
   { name: "Collectant today", agent: collectantToday, seeds: 200 },
 ];
 if (ai) {
-  if (!process.env.ISOQUANT_TEST_KEY) throw new Error("Add ISOQUANT_TEST_KEY to .env.test.local first.");
-  players.push({
-    name: "Collectant with AI",
-    agent: aiCollectant(ask),
-    seeds: Number(process.argv.find((a) => a.startsWith("--times="))?.slice(8) ?? 1),
-    voice: aiClient(ask),
-    referee: aiReferee(ask),
-    checker: aiChecker(ask),
-  });
+  const value = (flag: string) =>
+    process.argv.find((a) => a.startsWith(flag + "="))?.slice(flag.length + 1);
+  const judge = value("--judge");
+  // One fixed judge plays the client and scores the messages, so models are compared fairly.
+  for (const model of (value("--with") ?? "deepseek-v4.1-flash").split(",")) {
+    const other = askAs(judge ?? model);
+    players.push({
+      name: "Collectant with AI: " + model,
+      agent: aiCollectant(askAs(model)),
+      seeds: Number(value("--times") ?? 1),
+      voice: aiClient(other),
+      referee: aiReferee(other),
+      checker: aiChecker(other),
+    });
+  }
 }
 
 type Row = { c: Case; runs: Result[]; failed: string | null };
@@ -147,7 +176,7 @@ for (const player of players) {
   const save = process.argv.find((a) => a.startsWith("--save="))?.slice(7);
   if (save && player.voice)
     writeFileSync(
-      save,
+      save.replace(".json", `-${player.name.split(/[ /]/).at(-1)}.json`),
       JSON.stringify(
         rows.map(({ c, runs }) => ({ id: c.id, runs })),
         null,

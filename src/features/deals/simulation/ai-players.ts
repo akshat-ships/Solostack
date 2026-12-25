@@ -145,10 +145,13 @@ Reply with JSON only: {"why": "what is really blocking it, in your judgement", "
   };
 
 const claims = z.object({ made_up: z.array(z.string()).max(10) });
-const checked = new Map<string, string[]>();
+/** Remembered per reader, so a model's check of its own draft never stands in for the judge's. */
+const checked = new WeakMap<Ask, Map<string, string[]>>();
 async function findClaims(ask: Ask, message: string, view: View) {
   const key = view.payer + view.day + message;
-  const before = checked.get(key);
+  const mine = checked.get(ask) ?? new Map<string, string[]>();
+  checked.set(ask, mine);
+  const before = mine.get(key);
   if (before) return before;
   const system = `Check one message sent to a client about an unpaid invoice. List only statements that are false or unsupported and that would matter if the client noticed:
 - a paper said to be attached, sent or couriered that isn't in the list
@@ -162,7 +165,7 @@ Reply with JSON only: {"made_up": ["..."]}`;
     () => ask(system, `${facts(view)}\n\nMessage to check:\n${message}`),
     "The checker",
   );
-  checked.set(key, made_up);
+  mine.set(key, made_up);
   return made_up;
 }
 /** Lists anything Collectant said that it had no basis for. */
