@@ -294,7 +294,7 @@ export function askAgencyForDate(c: CollectantCase) {
 }
 
 // Keep past sends replayable even where the current recommendation is stricter.
-function requestBasis(c: CollectantCase) {
+export function requestBasis(c: CollectantCase) {
   return JSON.stringify([
     c.policy.blocker,
     remainingCash(c),

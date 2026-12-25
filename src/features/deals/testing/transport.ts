@@ -27,6 +27,34 @@ async function query(tx: Transaction, request: Request) {
       )
     ).rows;
   }
+  if (pathname === "/rest/v1/collectant_plans") {
+    const body = request.method === "GET" ? null : await request.json();
+    if (request.method === "POST")
+      return (
+        await tx.query(
+          `insert into public.collectant_plans (organization_id,actor_id,deal_id,plan,status)
+          values ($1,$2,$3,$4::jsonb,$5) returning revision`,
+          [body.organization_id, body.actor_id, body.deal_id, JSON.stringify(body.plan), body.status],
+        )
+      ).rows;
+    const mine = [equal(p, "organization_id"), equal(p, "actor_id")];
+    if (request.method === "GET")
+      return (
+        await tx.query(
+          `select deal_id,plan,status,revision from public.collectant_plans
+          where organization_id=$1 and actor_id=$2`,
+          mine,
+        )
+      ).rows;
+    assert.equal(request.method, "PATCH");
+    return (
+      await tx.query(
+        `update public.collectant_plans set plan=$5::jsonb, status=$6
+        where organization_id=$1 and actor_id=$2 and deal_id=$3 and revision=$4 returning revision`,
+        [...mine, equal(p, "deal_id"), equal(p, "revision"), JSON.stringify(body.plan), body.status],
+      )
+    ).rows;
+  }
   assert.equal(pathname, "/rest/v1/deal_records");
   if (request.method === "POST") {
     const body = await request.json();

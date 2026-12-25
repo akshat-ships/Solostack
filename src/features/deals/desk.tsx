@@ -5,6 +5,9 @@ import { istDateOf } from "@/features/compliance/msme/claim";
 import { type ReviewAction } from "./reply";
 import { connectionHold, type LinkedClient } from "./connections";
 import { saveOnce, type ReadBack } from "./save-confirmation";
+import { fixedPlan, planSchema, type Plan, type SavedPlan } from "./case-plan";
+import { PlanDesk } from "./plan-desk";
+import type { Plans } from "./plan-store";
 import { CopyCheck } from "./draft-card";
 import { OutcomePanel } from "./outcome-panel";
 import { ImportPanel } from "./import-panel";
@@ -22,6 +25,7 @@ import {
   payerContext,
   creditOwner,
   type Entry,
+  type Deal,
   type RecordSet,
 } from "./model";
 import { shortDate, input, muted, heading, panel, btn, type Submit } from "./form";
@@ -65,6 +69,14 @@ type Props = {
   readBack?: ReadBack;
   verifyCopy?: (id: string, revision: number, day: string) => Promise<boolean>;
   save?: (id: string, revision: number, entry: Entry) => Promise<boolean>;
+  /** Null when plans can't be read. The case page then keeps its older, unsaved plan. */
+  plans?: Plans | null;
+  savePlan?: (
+    id: string,
+    revision: number,
+    plan: Plan,
+    status: SavedPlan["status"],
+  ) => Promise<number | null>;
 };
 export function DealDesk({
   mode = "collectant",
@@ -80,7 +92,10 @@ export function DealDesk({
   reader,
   invoices,
   importRows,
+  plans: loaded,
+  savePlan,
 }: Props) {
+  const [plans, setPlans] = useState<Plans>(loaded ?? {});
   const [records, setRecords] = useState(() => initial.map(replay));
   const [added, setAdded] = useState(0);
   const [stale, setStale] = useState(false);
@@ -264,6 +279,35 @@ export function DealDesk({
     setRecords((old) => [next, ...old.filter((d) => d.id !== key)]);
     if (!current && window.location.href === originalUrl) select(key, true);
   };
+  const planDesk = (!save || (loaded && savePlan)) && {
+    plans,
+    demo: !save,
+    make: async (deal: Deal, chat: string) => {
+      const sent = plans[deal.id]?.plan.steps.filter((s) => s.state === "sent") ?? [];
+      // The sample has nothing to send and nobody signed in, so it shows the standard plan.
+      if (!save) return fixedPlan(deal, today, sent);
+      const res = await fetch("/api/collectant/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: deal.id, chat }),
+      }).catch(() => null);
+      if (res?.status === 429) throw Error("That’s a lot of plans for one hour. Try again later.");
+      const plan = res?.ok ? planSchema.safeParse(await res.json().catch(() => null)) : null;
+      // No connection to the planner still leaves something useful to approve.
+      return plan?.success ? plan.data : fixedPlan(deal, today, sent);
+    },
+    save: async (deal: Deal, plan: Plan, status: SavedPlan["status"]) => {
+      let revision: number | null = (plans[deal.id]?.revision ?? 0) + 1;
+      if (save) {
+        if (today !== istDateOf()) return setStale(true);
+        revision = await savePlan!(deal.id, plans[deal.id]?.revision ?? 0, plan, status);
+        if (!revision) throw Error("I couldn’t save the plan. Reload the page and try again.");
+        updates.current?.postMessage("refresh");
+      }
+      const next = { plan, status, revision };
+      setPlans((old) => ({ ...old, [deal.id]: next }));
+    },
+  };
   if (stale)
     return (
       <section className={panel} role="alert">
@@ -299,7 +343,11 @@ export function DealDesk({
       <div
         className={cn(
           "flex flex-wrap items-center gap-x-5 gap-y-3",
-          id ? "md:hidden" : "md:relative md:z-10 md:-mb-[4.25rem] md:min-h-11",
+          id
+            ? "md:hidden"
+            : overview && !first
+              ? "md:justify-end"
+              : "md:relative md:z-10 md:-mb-[4.25rem] md:min-h-11",
         )}
       >
         <div className="flex items-center gap-3 md:hidden">
@@ -421,25 +469,27 @@ export function DealDesk({
               : null
           }
         >
-          <Workspace
-            mode={mode}
-            opened={arrived.version === version}
-            key={mode + id + ":" + current.entries.length}
-            d={current}
-            save={submit}
-            today={today}
-            review={review}
-            invoiceOverlap={overlap}
-            hold={
-              incomplete
-                ? "Some entries are missing. Keep outreach on hold until the history is complete."
-                : invoices === null
-                  ? "Check Invoices you sent before contacting this payer."
-                  : connectionHold(current, clients)
-            }
-            context={payerContext(records, current)}
-            repeat={() => select("repeat:" + current.id)}
-          />
+          <PlanDesk.Provider value={planDesk || null}>
+            <Workspace
+              mode={mode}
+              opened={arrived.version === version}
+              key={mode + id + ":" + current.entries.length}
+              d={current}
+              save={submit}
+              today={today}
+              review={review}
+              invoiceOverlap={overlap}
+              hold={
+                incomplete
+                  ? "Some entries are missing. Keep outreach on hold until the history is complete."
+                  : invoices === null
+                    ? "Check Invoices you sent before contacting this payer."
+                    : connectionHold(current, clients)
+              }
+              context={payerContext(records, current)}
+              repeat={() => select("repeat:" + current.id)}
+            />
+          </PlanDesk.Provider>
         </CopyCheck.Provider>
       ) : id === "import" ? (
         <ImportPanel
@@ -509,7 +559,7 @@ export function DealDesk({
             <CollectantLimits records={records} open={select} />
           ) : overview || outcomes ? (
             <>
-              {overview && <CollectantBoard rows={rows} today={today} title={title} />}
+              {overview && <CollectantBoard rows={rows} today={today} title={title} plans={planDesk ? plans : null} />}
               {outcomes &&
                 !incomplete &&
                 (records.some((d) => d.recovery) ? (

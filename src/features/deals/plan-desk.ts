@@ -1,0 +1,25 @@
+"use client";
+import { createContext } from "react";
+import type { Plan, SavedPlan } from "./case-plan";
+import type { Deal } from "./model";
+import type { Plans } from "./plan-store";
+
+/** Plans for the cases on screen. Null when they can't be stored, and then none are offered. */
+export const PlanDesk = createContext<null | {
+  plans: Plans;
+  /** The sample sends nothing anywhere, so it says so. */
+  demo: boolean;
+  make: (deal: Deal, chat: string) => Promise<Plan>;
+  save: (deal: Deal, plan: Plan, status: SavedPlan["status"]) => Promise<void>;
+}>(null);
+
+/**
+ * The chat someone just gave for a new case, so the plan can use it without asking twice.
+ * It stays in this page's memory only and is gone on reload.
+ */
+let recent = { key: "", text: "" };
+const keyFor = (payer: string, name: string) => JSON.stringify([payer.trim(), name.trim()]);
+export function keepChat(payer: string, name: string, text: string) {
+  recent = { key: keyFor(payer, name), text };
+}
+export const recentChat = (d: Deal) => (recent.key === keyFor(d.payer, d.name) ? recent.text : "");

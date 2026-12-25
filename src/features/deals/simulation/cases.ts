@@ -4,26 +4,8 @@
  * hidden part is our own guess at why the money was stuck. Nobody here is a real client.
  */
 
-/** Everything Collectant can do on a given day. */
-export const moves = {
-  wait: "Do nothing today",
-  remind: "Send a plain reminder",
-  ask_date: "Ask for one exact payment date",
-  ask_reason: "Ask what is holding the payment up",
-  ask_who: "Ask who releases the payment, and for an introduction",
-  contact_finance: "Write to accounts or the person who releases the payment",
-  send_papers: "Send the invoice, bank details or any form they need",
-  ask_brand: "Ask the brand whether it has paid the agency",
-  offer_parts: "Offer part payments with dates",
-  settle_dispute: "Ask what exactly is wrong and offer to close it",
-  ask_proof: "Ask for the UTR number of a payment they say they made",
-  change_channel: "Move to WhatsApp or a phone call",
-  hold_work: "Pause new work or unsent files until this is paid",
-  final_date: "Give one last date in writing",
-  ask_creator: "Ask the creator for a paper, a fact or their yes. The client is not contacted",
-  tell_creator: "Stop, and tell the creator honestly where this stands",
-} as const;
-export type Move = keyof typeof moves;
+export { moves, type Move } from "../collect-rules";
+import type { Move } from "../collect-rules";
 
 export type Lock = {
   /** What is really in the way. Collectant never sees this. */

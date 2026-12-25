@@ -1,8 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import { languages, paymentDraft, tones, type Language, type Tone } from "./drafts";
 import { ChasePlan } from "./chase-plan";
+import { planFor } from "./case-plan";
+import { PlanCard } from "./plan-card";
+import { PlanDesk } from "./plan-desk";
 import { CaseBrief } from "./case-brief";
 import { progress } from "./recovery";
 
@@ -90,7 +93,12 @@ export function Recovery({
   const left = remainingCash(c);
   const [language, setLanguage] = useState<Language>("English");
   const [tone, setTone] = useState<Tone>("Straight");
-  const draft = editing ? null : paymentDraft(deal, today, restricted, language, tone);
+  const desk = useContext(PlanDesk);
+  // One place to act from: while a plan can run, its message replaces the one-off draft.
+  const plan = planFor(deal, today, restricted, desk?.plans);
+  const planned = plan !== undefined;
+  const following = !!plan;
+  const draft = editing || planned ? null : paymentDraft(deal, today, restricted, language, tone);
   const habits = paymentHabits(deal);
   const total = openingAmount(deal);
   const reviewContact = restricted && (task.kind === "proposal" || task.action === "verify_contact");
@@ -193,19 +201,28 @@ export function Recovery({
           {c.contact === "objected" && <p className="font-medium">Do not contact</p>}
         </div>
       </section>
+      {desk && !editing && <PlanCard deal={deal} today={today} restricted={restricted} save={save} />}
       <section aria-label="Next step" className={panel}>
         <div className="space-y-1.5">
           <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
-            {reviewContact
-              ? "Check whether you can contact them"
-              : task.kind === "closed"
-                ? deal.deduction?.verified
-                  ? "Balance reconciled"
-                  : "All credits recorded"
-                : (story.ask ?? task.title)}
+            {planned
+              ? "Heard from them?"
+              : reviewContact
+                ? "Check whether you can contact them"
+                : task.kind === "closed"
+                  ? deal.deduction?.verified
+                    ? "Balance reconciled"
+                    : "All credits recorded"
+                  : (story.ask ?? task.title)}
           </h2>
-          <p className="text-muted-foreground">{advice(deal, task, reviewContact)}</p>
-          {task.reviewOn && task.reviewOn !== today && (
+          <p className="text-muted-foreground">
+            {following
+              ? "Tell me what they said, or record money that arrived. I’ll plan again if it changes things."
+              : planned
+                ? "If they’ve replied or paid something, record it here first."
+                : advice(deal, task, reviewContact)}
+          </p>
+          {!planned && task.reviewOn && task.reviewOn !== today && (
             <p className="text-sm font-medium">Next check on {shortDate(task.reviewOn)}</p>
           )}
         </div>
@@ -254,7 +271,8 @@ export function Recovery({
           />
         )}
       </section>
-      {!restricted &&
+      {!desk &&
+        !restricted &&
         c.contact !== "objected" &&
         !c.pendingClaim &&
         !c.policy.disputed &&

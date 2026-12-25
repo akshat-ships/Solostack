@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { type ReviewAction } from "./reply";
 import { ArrowRight, Landmark, FileCheck2, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { Negotiator, Reviewer } from "./offer-review";
 import { Recovery } from "./payment-panel";
 import { CorrectCredit } from "./credit-correction";
 import { caseStory, happened } from "./story";
+import { PlanDesk } from "./plan-desk";
 import type { CrewPose } from "../crew/crew";
 import { AgentPanel } from "./agent-panel";
 import { collectantWork, negotiatorWork, reviewerWork } from "./agent-work";
@@ -58,7 +59,8 @@ export function Workspace({
     : context.restricted
       ? "This payer asked for no more contact on another project."
       : hold;
-  const story = d.recovery ? caseStory(d, today, held) : null;
+  const plans = useContext(PlanDesk)?.plans;
+  const story = d.recovery ? caseStory(d, today, held, plans) : null;
   const version = d.draft?.offer ?? d.offer;
   const moved = d.draft ? compare(d.offer, d.draft.offer).length : 0;
   const questions = d.recovery || (d.confirmed && !d.draft) ? 0 : reviewChecks(version).length;
@@ -106,7 +108,7 @@ export function Workspace({
   const who = (["collectant", "reviewer", "negotiator"] as const)[view];
   const steps =
     view === 0
-      ? collectantWork(d, today, held)
+      ? collectantWork(d, today, held, plans)
       : view === 1
         ? reviewerWork(d, !restricted)
         : externalBalance

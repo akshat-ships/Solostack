@@ -1,3 +1,4 @@
+import { canPlan, type SavedPlan } from "./case-plan";
 import { pagesById } from "./paging";
 import { readInvoiceIndex } from "./invoice-index";
 import { asOrgClient } from "@/lib/supabase/org-client";
@@ -17,6 +18,7 @@ import {
 } from "./model";
 
 type Row = RecordSet & { actor_id: string; organization_id: string; revision: number };
+type PlanRow = SavedPlan & { deal_id: string; actor_id: string; organization_id: string };
 type Database = {
   public: {
     Tables: {
@@ -24,6 +26,12 @@ type Database = {
         Row: Row;
         Insert: Omit<Row, "revision">;
         Update: { entries: Entry[] };
+        Relationships: [];
+      };
+      collectant_plans: {
+        Row: PlanRow;
+        Insert: Omit<PlanRow, "revision">;
+        Update: Pick<PlanRow, "plan" | "status">;
         Relationships: [];
       };
     };
@@ -100,7 +108,12 @@ export async function canCopyDraft(
   const deals = history.records.map(replay);
   const d = deals.find((item) => item.id === id);
   if (!d || d.entries.length !== revision || payerContext(deals, d).restricted) return false;
-  if (d.recovery ? !paymentDraft(d, today, false, "English") : d.confirmed && !d.draft) return false;
+  // An approved plan decides its own days, so its message can be copied between suggested requests.
+  const planned = d.recovery?.contact === "authorized" && canPlan(d, today, false);
+  if (
+    d.recovery ? !planned && !paymentDraft(d, today, false, "English") : d.confirmed && !d.draft
+  )
+    return false;
   if (d.clientId && connectionHold(d, await clientLinks(current.organization_id, [d.clientId])))
     return false;
   return !(await overlapsInvoice(db, current, [d.name]));

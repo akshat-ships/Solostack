@@ -1,5 +1,7 @@
 import "server-only";
+import type { Plan, SavedPlan } from "./case-plan";
 import { clientLinks } from "./native-server";
+import { readPlans, writePlan } from "./plan-store";
 import {
   canCopyDraft,
   matchesScope,
@@ -87,4 +89,20 @@ export async function insertBalances(scope: Scope, raw: unknown) {
   const current = await identity();
   if (!matchesScope(scope, current)) return false;
   return writeBalances(await database(), current, raw, istDateOf());
+}
+
+export async function listPlans(scope: Scope) {
+  return readPlans(await database(), scope);
+}
+
+export async function savePlan(
+  scope: Scope,
+  id: string,
+  revision: number,
+  plan: Plan,
+  status: SavedPlan["status"],
+) {
+  const current = await identity();
+  if (!matchesScope(scope, current)) return null;
+  return writePlan(await database(), current, id, revision, plan, status);
 }

@@ -14,10 +14,14 @@ export const isoquantReady = () => Boolean(process.env.ISOQUANT_API_KEY?.trim())
  * One JSON answer from DeepSeek, through Isoquant. Every request asks for zero data
  * retention. Returns null on any failure, and logs never include the content.
  */
-export async function askIsoquant(system: string, content: Part[]): Promise<unknown | null> {
+export async function askIsoquant(
+  system: string,
+  content: Part[],
+  timeout = TIMEOUT_MS,
+): Promise<unknown | null> {
   const key = process.env.ISOQUANT_API_KEY?.trim();
   if (!key) return null;
-  const deadline = Date.now() + TIMEOUT_MS;
+  const deadline = Date.now() + timeout;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const res = await fetch(ENDPOINT, {

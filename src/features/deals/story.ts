@@ -1,5 +1,6 @@
 import { cashReceived, remainingCash } from "../collections/collectant-workflow";
 import { actions, blockers, dealTask, money, type Deal } from "./model";
+import { nextStep, planFor, type Plan, type SavedPlan } from "./case-plan";
 import type { QueueRows } from "./overview-data";
 
 export type Lane = "move" | "working" | "waiting" | "bank";
@@ -47,16 +48,60 @@ const ready: Record<string, [line: string, ask: string]> = {
   ],
 };
 
+/** The story while a plan is the way forward. */
+function planStory(left: string, plan: Plan | null, today: string): Story {
+  const ask = { lane: "move", pose: "collectant-ask" } as const;
+  if (!plan)
+    return {
+      ...ask,
+      status: "Ready to plan",
+      say: "Let’s get your " + left + ". I’ll plan every message, and you approve it once.",
+      line: "I can plan the follow-ups for you.",
+      cta: "Make the plan",
+    };
+  const next = nextStep(plan);
+  if (!next)
+    return {
+      ...ask,
+      status: "Your call",
+      say: "Every message is out and " + left + " is still open. What would you like to do?",
+      line: "The plan has run its course.",
+      cta: "Decide",
+    };
+  if (next.on <= today)
+    return {
+      ...ask,
+      status: "Needs you today",
+      say: "Today’s message is ready. Send it, then tell me it’s done.",
+      line: "Today’s message is ready to send.",
+      cta: "Send it",
+    };
+  return {
+    lane: "working",
+    pose: "collectant-wait",
+    status: "Following the plan",
+    say: "Nothing to do today. The next message is for " + spoken(next.on) + ".",
+    line: "Next message on " + spoken(next.on) + ".",
+  };
+}
+
 /**
  * What Collectant can honestly say about a case. Every line comes from the
  * recorded state. Nothing here claims work that happened outside the record.
  * `held` is the reason outreach is blocked for a cause outside this case.
  */
-export function caseStory(d: Deal, today: string, held?: string | null): Story {
+export function caseStory(
+  d: Deal,
+  today: string,
+  held?: string | null,
+  plans?: Record<string, SavedPlan> | null,
+): Story {
   const c = d.recovery;
   if (!c) throw Error("Only tracked payments have a story.");
   const task = dealTask(d, today);
   const left = money(remainingCash(c));
+  const plan = planFor(d, today, !!held, plans);
+  if (plan !== undefined) return planStory(left, plan, today);
   const move = (status: string, say: string, line: string, cta = "Review", ask?: string): Story => ({
     lane: "move",
     pose: "collectant-ask",
@@ -189,13 +234,13 @@ export function caseStory(d: Deal, today: string, held?: string | null): Story {
 }
 
 /** Adds the story to each tracked case and totals the board. */
-export function caseBoard(rows: QueueRows, today: string) {
+export function caseBoard(rows: QueueRows, today: string, plans?: Record<string, SavedPlan> | null) {
   const cases = rows
     .filter((r) => r.d.recovery)
     .map((r) => {
       // The queue renames a task when something outside the case blocks it.
       const held = r.queue === "Today" && r.title !== dealTask(r.d, today).title ? r.title + "." : null;
-      return { ...r, held, story: caseStory(r.d, today, held) };
+      return { ...r, held, story: caseStory(r.d, today, held, plans) };
     });
   const lane = (name: Lane) => cases.filter((r) => r.story.lane === name);
   const sum = (list: typeof cases) => list.reduce((total, r) => total + r.open, 0);

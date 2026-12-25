@@ -8,6 +8,7 @@ import { cashReceived } from "../collections/collectant-workflow";
 import { money } from "./model";
 import { shortDate } from "./dates";
 import { overviewData, type QueueRows } from "./overview-data";
+import type { Plans } from "./plan-store";
 import { caseBoard, type CaseBoard } from "./story";
 import { navigateDeal as go } from "./use-deal-navigation";
 
@@ -79,13 +80,15 @@ export function CollectantBoard({
   rows,
   today,
   title,
+  plans,
 }: {
+  plans?: Plans | null;
   rows: QueueRows;
   today: string;
   title: TitleRef;
 }) {
   const data = overviewData(rows);
-  const board = caseBoard(rows, today);
+  const board = caseBoard(rows, today, plans);
   const h1 = "page-title outline-none";
   if (!data.tracked.length) return null;
   const { totals, move, working, waiting, received } = board;
@@ -157,7 +160,7 @@ export function CollectantBoard({
           status={lead.story.status}
           say={lead.story.say}
           about={lead.d.payer + ", " + lead.d.name}
-          steps={collectantWork(lead.d, today, lead.held)}
+          steps={collectantWork(lead.d, today, lead.held, plans)}
           stepsTitle="What I’ve worked out"
           action={
             <Button size="lg" onClick={() => go(lead.d.id)}>
@@ -207,7 +210,9 @@ function LaneHead({ name, dot, total }: { name: string; dot: string; total: stri
         <span className={"size-2 rounded-full " + dot} />
         {name}
       </h2>
-      <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-muted-foreground">{total}</span>
+      <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-muted-foreground">
+        {total}
+      </span>
     </div>
   );
 }

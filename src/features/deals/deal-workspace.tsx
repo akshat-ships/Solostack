@@ -8,6 +8,8 @@ import {
   insertBalances,
   dealReviewRole,
   reviewDealReply,
+  listPlans,
+  savePlan,
 } from "@/features/deals/server";
 import { z } from "zod";
 import { referencedClients } from "@/features/deals/connections";
@@ -15,6 +17,7 @@ import { upcoming, clientLinks } from "@/features/deals/native-server";
 
 import { isoquantReady } from "@/features/deals/isoquant";
 import { DealDesk } from "@/features/deals/desk";
+import type { Plan, SavedPlan } from "@/features/deals/case-plan";
 import type { ReviewRequest } from "@/features/deals/reply";
 import type { Entry, RecordSet } from "@/features/deals/model";
 import { istDateOf } from "@/features/compliance/msme/claim";
@@ -28,9 +31,10 @@ export async function DealWorkspace({
 }) {
   const scope = await identity();
   if (!scope) notFound();
-  const [records, invoices] = await Promise.all([
+  const [records, invoices, plans] = await Promise.all([
     listDeals(scope).catch(() => null),
     upcoming(scope.organization_id).catch(() => null),
+    listPlans(scope).catch(() => null),
   ]);
   if (!records)
     return (
@@ -71,6 +75,10 @@ export async function DealWorkspace({
     "use server";
     return reviewDealReply(scope!, request);
   }
+  async function storePlan(id: string, revision: number, plan: Plan, status: SavedPlan["status"]) {
+    "use server";
+    return savePlan(scope!, id, revision, plan, status).catch(() => null);
+  }
   return (
     <DealDesk
       mode={mode}
@@ -85,6 +93,8 @@ export async function DealWorkspace({
       readBack={readBack}
       verifyCopy={verifyCopy}
       save={save}
+      plans={plans}
+      savePlan={storePlan}
       reader={isoquantReady()}
       review={!records.incomplete && (await dealReviewRole(scope)) ? review : undefined}
     />

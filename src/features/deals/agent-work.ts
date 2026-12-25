@@ -1,5 +1,6 @@
 import { cashReceived } from "../collections/collectant-workflow";
 import { blockers, compare, dealTask, fields, money, openingAmount, type Deal } from "./model";
+import { nextStep, planFor, type SavedPlan } from "./case-plan";
 import { reviewChecks } from "./terms";
 import { shortDate } from "./dates";
 
@@ -9,7 +10,12 @@ export type Step = { title: string; detail?: string; state: "done" | "need" | "h
  * What an agent has worked out on a case, and what it still needs. Every line is
  * read from the saved record, so nothing here claims work that didn't happen.
  */
-export function collectantWork(d: Deal, today: string, held?: string | null): Step[] {
+export function collectantWork(
+  d: Deal,
+  today: string,
+  held?: string | null,
+  plans?: Record<string, SavedPlan> | null,
+): Step[] {
   const c = d.recovery;
   if (!c) return [];
   const task = dealTask(d, today);
@@ -43,6 +49,28 @@ export function collectantWork(d: Deal, today: string, held?: string | null): St
     ];
   if (c.contact === "objected")
     return [...steps, { title: "Stopped all contact", detail: "They asked for this", state: "hold" }];
+  const plan = planFor(d, today, !!held, plans);
+  if (plan !== undefined) {
+    if (c.policy.blocker !== "unknown")
+      steps.push({
+        title: "Found what’s holding it up",
+        detail: blockers[c.policy.blocker],
+        state: "done",
+      });
+    if (!plan)
+      return [...steps, { title: "A plan to get it paid", detail: "Ready when you are", state: "need" }];
+    const sent = plan.steps.filter((s) => s.state === "sent").length;
+    const next = nextStep(plan);
+    return [
+      ...steps,
+      { title: "Planned the follow-ups", detail: "You approved them", state: "done" },
+      {
+        title: sent + " of " + plan.steps.length + " messages sent",
+        detail: next ? "Next on " + shortDate(next.on) : undefined,
+        state: next ? "hold" : "done",
+      },
+    ];
+  }
   steps.push(
     c.contact === "authorized"
       ? { title: "Confirmed who to write to", state: "done" }

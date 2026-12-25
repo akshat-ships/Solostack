@@ -21,6 +21,7 @@ import {
 import { blockers, firstResponses, money, payerKey, type Deal } from "./model";
 import { chip } from "./outcome-panel";
 import { keepPaste, readPaste } from "./paste-handoff";
+import { keepChat } from "./plan-desk";
 import { attach, type Attached } from "./work-files";
 import { LIMITS, questions, readHere, type Fact, type FactKey, type WorkReading } from "./work-reading";
 
@@ -133,6 +134,7 @@ export function WorkIntake({ stage, setStage, reader, linked, demo, today, cases
     return (
       <CheckCard
         {...result}
+        chat={words}
         linked={linked}
         cases={cases}
         open={open}
@@ -302,6 +304,7 @@ function show(key: FactKey, value: string) {
 function CheckCard({
   reading,
   source,
+  chat,
   linked,
   cases,
   open,
@@ -309,6 +312,7 @@ function CheckCard({
   back,
 }: {
   reading: WorkReading;
+  chat: string;
   source: string;
   linked?: LinkedClient;
   cases: Deal[];
@@ -337,12 +341,14 @@ function CheckCard({
       submit={async (data) => {
         const scope = read(data, "scope");
         const owed = amount(data, "amount");
+        const name = read(data, "name") || scope;
+        keepChat(linked?.name ?? read(data, "payer"), name, chat);
         await save({
           type: "start",
           source,
           ...(linked ? { clientId: linked.id } : {}),
           payer: linked?.name ?? read(data, "payer"),
-          name: read(data, "name") || scope,
+          name,
           offer: { scope, fee: owed, usage: "", terms: "" },
           opening: opening(data),
         });

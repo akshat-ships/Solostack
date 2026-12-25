@@ -436,3 +436,16 @@ export async function workReadingLimit(userId: string): Promise<LimitResult> {
     userId,
   );
 }
+
+/** Planning a case. One plan can take up to four model calls. */
+export async function casePlanLimit(userId: string): Promise<LimitResult> {
+  return runLimiter(
+    {
+      prefix: "case-plan",
+      limit: 15,
+      windowSeconds: 3600,
+      blockedMessage: "That’s a lot of plans for one hour. Try again later.",
+    },
+    userId,
+  );
+}
