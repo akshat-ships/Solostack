@@ -24,13 +24,20 @@ const spent = () => (tokensIn * 0.06 + tokensOut * 0.39) / 1e6;
 const cap = Number(process.argv.find((a) => a.startsWith("--cap="))?.slice(6) ?? 0.5);
 let stopped = "";
 
-/** NVIDIA's free limit is about 40 requests a minute, so calls leave one at a time, spaced out. */
-let nextSlot = 0;
-async function slot() {
-  const at = Math.max(Date.now(), nextSlot);
-  nextSlot = at + 60_000 / 34;
-  await new Promise((r) => setTimeout(r, at - Date.now()));
+/**
+ * NVIDIA's free limit is about 40 requests a minute, and lower for busy models. Each model starts
+ * at that pace, slows down whenever it is refused, and speeds up again slowly.
+ */
+const pace = new Map<string, { next: number; gap: number }>();
+async function slot(model: string) {
+  const p = pace.get(model) ?? { next: 0, gap: 60_000 / 20 };
+  pace.set(model, p);
+  const at = Math.max(Date.now(), p.next);
+  p.next = at + p.gap;
+  await new Promise((r) => setTimeout(r, Math.max(1, at - Date.now())));
+  return p;
 }
+class Busy extends Error {}
 /** Model names with a slash are NVIDIA's free trial; the others go to Isoquant. */
 const askAs = (model: string): Ask => {
   const free = model.includes("/");
@@ -39,7 +46,7 @@ const askAs = (model: string): Ask => {
   const once: Ask = async (system, user) => {
     if (!stopped && spent() >= cap) stopped = `The $${cap} spending cap was reached`;
     if (stopped) throw new Error(stopped);
-    if (free) await slot();
+    const mine = free ? await slot(model) : null;
     const res = await fetch(
       free
         ? "https://integrate.api.nvidia.com/v1/chat/completions"
@@ -65,7 +72,12 @@ const askAs = (model: string): Ask => {
     );
     if (res.status === 402) stopped = "The test key is out of credit";
     if ([401, 403, 404].includes(res.status)) stopped = `This key cannot use ${model}`;
-    if (res.status === 429) nextSlot = Math.max(nextSlot, Date.now() + 20_000);
+    if (res.status === 429 && mine) {
+      mine.gap = Math.min(15_000, mine.gap * 1.3);
+      mine.next = Math.max(mine.next, Date.now() + mine.gap);
+      throw new Busy(`${model} is over its free limit`);
+    }
+    if (res.ok && mine) mine.gap = Math.max(60_000 / 20, mine.gap * 0.97);
     if (!res.ok) throw new Error(stopped || `${model} answered ${res.status}`);
     const data = (await res.json()) as {
       choices?: { message?: { content?: string | null } }[];
@@ -79,10 +91,13 @@ const askAs = (model: string): Ask => {
     return parseGroqJson(data.choices?.[0]?.message?.content ?? "");
   };
   return async (system, user) => {
+    let refused = 0;
     for (let attempt = 1; ; attempt++) {
       try {
         return await once(system, user);
       } catch (error) {
+        // Being told to slow down isn't a failure, so it doesn't use up an attempt.
+        if (error instanceof Busy && ++refused < 60) attempt--;
         if (stopped || attempt === 6) throw error;
         await new Promise((r) => setTimeout(r, attempt * 2000));
       }
