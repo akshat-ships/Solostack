@@ -5,7 +5,7 @@ import type { Move } from "./collect-rules";
 import { shortDate } from "./dates";
 import { blockers, money, validateNewAction, type Change, type Deal } from "./model";
 import type { Kind, Reading } from "./reply-reading";
-import { isNod } from "./signals";
+import { isNod, ourNames } from "./signals";
 
 /**
  * Runs an approved case by itself. It only decides: the AI reads replies and writes the plan, but
@@ -225,7 +225,7 @@ const say: Partial<Record<Move, ((w: Words) => string)[]>> = {
   ],
   settle_dispute: [
     (w) =>
-      `Thank you for being open about it. What exactly needs to change? Please list the specific points, so we can sort them out and close ${w.what}.`,
+      `${w.heard ? "Thank you for being open about it. " : ""}What exactly needs to change? Please list the specific points, so we can sort them out and close ${w.what}.`,
     (w) =>
       `We want to settle this fairly. Which part of the work is the problem, and is the rest of ${w.what} fine to release now?`,
     (w) =>
@@ -267,6 +267,7 @@ const ladder: Record<
     | "closed"
     | "away"
     | "call"
+    | "condition"
     | "who"
     | "direct"
     | "unsafe"
@@ -535,6 +536,21 @@ function decide(s: Situation): Act {
       );
   }
 
+  // Free work or a good review was never part of this. Said kindly twice, then the creator decides.
+  if (fresh && main === "condition") {
+    const lines = [
+      `Could we keep the two apart? ${words().what} is for work that was agreed earlier, so let’s close that first. ${s.set.creator} can look at your idea separately after that. Which date works for the payment?`,
+      `We understand, and ${s.set.creator} sees every reply here. ${words().what} doesn’t depend on anything new, though. Is something about the original work still open? If not, which date can we note?`,
+    ];
+    const line = lines.find((t) => !gone(t.slice(0, 28)));
+    if (line) return send("settle_dispute", line);
+    if (!already("answer")) return { do: "ask", ask: "answer" };
+    return send(
+      "ask_reason",
+      `${answers("answer").at(-1)!.answer}\n\nWith that cleared up, which date will ${words().what} be paid?`,
+    );
+  }
+
   // The paper doesn't exist, so say that, and ask what else would do.
   const last = answers("papers").at(-1);
   if (
@@ -558,7 +574,10 @@ function decide(s: Situation): Act {
   const named =
     !!wanted?.length &&
     wanted.every((p) => p.length <= 40 && /^[\p{L} .-]+$/u.test(p) && asked.includes(p.toLowerCase()));
-  const paper = named ? list(wanted!.map((p) => "the " + p)) : "";
+  const paper =
+    named || (!!wanted?.length && wanted.every((p) => ourNames.has(p)))
+      ? list(wanted!.map((p) => "the " + p))
+      : "";
   if (
     handed &&
     !tooSoon(GAP) &&
@@ -568,7 +587,7 @@ function decide(s: Situation): Act {
     return send(
       "send_papers",
       [
-        `${paper ? `Here ${wanted!.length > 1 ? "are" : "is"} ${paper}` : "Here is what you asked for"} ${paper ? "for" : "on"} ${words().what}. Is everything in order now, and which date will it be paid?`,
+        `${paper ? `Here ${wanted!.length > 1 || /s$/.test(paper) ? "are" : "is"} ${paper}` : "Here is what you asked for"} ${paper ? "for" : "on"} ${words().what}. Is everything in order now, and which date will it be paid?`,
         `Here is the other paper you needed for ${words().what}. Does that complete it, and which date will it be paid?`,
         `Sending the latest paper you asked for on ${words().what}. If this is all, please reply with the payment date.`,
       ][(answers("papers").length - 1) % 3],
@@ -645,6 +664,11 @@ function decide(s: Situation): Act {
   // The longer they stay silent, the longer the wait.
   const gap = main === "personal" && quiet < 2 ? 10 : quiet < 3 ? GAP : 7;
   if (tooSoon(gap)) return { do: "wait", until: plus(lastOut!.on, gap) };
+  if (quiet && lastOut?.text.includes(" will call you about ") && allowed("ask_date"))
+    return send(
+      "ask_date",
+      `Did you and ${s.set.creator} get to speak? If yes, which date was agreed for ${words().what}? If not, please share a number and a time that suit you.`,
+    );
   if (quiet >= 2 && !isAsked(s, "call")) return { do: "ask", ask: "call" };
   const step = s.plan.steps.find(
     (x) => x.state === "waiting" && x.move !== "change_channel" && allowed(x.move),

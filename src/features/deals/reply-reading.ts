@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { reviewReply } from "./reply";
-import { knowsThem, named, signals } from "./signals";
+import { knowsThem, named, signals, wantsExtra } from "./signals";
 
 /** Everything a client's reply can mean for an unpaid balance. */
 export const kinds = {
@@ -22,6 +22,7 @@ export const kinds = {
     "They say they don't know the creator, never hired them, or that this email reached a stranger",
   closed: "Their business has shut down or gone bankrupt",
   new_work: "They ask for more work while this is unpaid",
+  condition: "They want something extra before they pay, such as free work or a good review",
   question: "They ask something only the creator can answer, or say it isn't due yet under their terms",
   call: "They want to talk on the phone",
   who: "They ask who is writing, whether this is a bot, or why somebody else is asking for the creator",
@@ -318,9 +319,9 @@ function promisedDay(text: string, today: string): string | null {
 
 const onTerms =
   /\b(?:(?:payment |our |your |credit )?terms (?:are|is|say)|net ?\d{2}|\d{2} days?(?: credit| as per| from (?:the )?invoice| policy)|(?:not|isn['’]?t) due yet|due date is|cheque is ready|collect (?:it|the cheque|your cheque) from)\b/i;
-/** Money held back for something that was never part of the deal, or a fault in what was delivered. */
+/** Money held back for a fault in what was delivered. */
 const conditions =
-  /\b(?:(?:free|extra|one more|another) (?:story|stories|reel|post|video|edit)\b.{0,30}\b(?:then|before|and)\b.{0,25}\b(?:pay|release|clear|payment)|(?:pay|release|clear)\b.{0,20}\bif (?:she|he|they|you|\p{Lu}\p{L}+) (?:gives?|posts?|does|do|removes?|deletes?)|\d ?-?star review|breach\w*|exclusivity|(?:deleted|removed|taken down)\b.{0,40}\b(?:reel|post|video|pay)|(?:reel|post|video) (?:was|is|got) (?:deleted|removed|taken down|rejected)|rejected the (?:reel|post|video|work|content)|holding (?:the |your )?payment)\b/iu;
+  /\b(?:breach\w*|exclusivity|(?:deleted|removed|taken down)\b.{0,40}\b(?:reel|post|video|pay)|(?:reel|post|video) (?:was|is|got) (?:deleted|removed|taken down|rejected)|rejected the (?:reel|post|video|work|content)|holding (?:the |your )?payment)\b/iu;
 const sentPart =
   /\b(?:paid|sent|transferred)\s+(?:₹|rs\.? ?)?(?:\d[\d,]*k?|half|part)\b|\b\d[\d,]*k? (?:bhej|kar) di(?:ya|ye)\b|\bcheque (?:has been |is |was )?(?:couriered|sent|dispatched|deposited)\b|\butr\b.{0,12}\d{8,}/i;
 const sentNow =
@@ -342,6 +343,7 @@ export function readByRules(raw: string, today: string): Reading {
   if (named(text).length) found.add("papers");
   if (onTerms.test(text)) found.add("question");
   if (conditions.test(text)) found.add("dispute");
+  const extra = wantsExtra(text);
   if (sentPart.test(text) || sentNow.test(text.trim())) found.add("claim");
   for (const hint of reviewReply(text.slice(0, 380))) {
     if (hint.action === "object") found.add("stop");
@@ -378,7 +380,14 @@ export function readByRules(raw: string, today: string): Reading {
     (paying.test(text) || text.length < 40);
   const angry = serious.some((k) => found.has(k)) || found.has("claim");
   // "Paid 20,000 today" is a part that has gone, not a promise for today.
-  const blocked = angry || found.has("agency") || found.has("new_work") || found.has("wrong_person");
+  // Asking for a favour is no complaint, and "I'll pay today if you add a reel" is no promise.
+  if (extra) {
+    found.add("condition");
+    if (!conditions.test(text)) found.delete("dispute");
+    found.delete("new_work");
+  }
+  const blocked =
+    extra || angry || found.has("agency") || found.has("new_work") || found.has("wrong_person");
   const date = angry ? null : (promisedDay(text, today) ?? (clear && !blocked ? ahead[0] : null));
   if (date) {
     found.add("promise");
@@ -431,6 +440,7 @@ export function readByRules(raw: string, today: string): Reading {
     "refusal",
     "claim",
     "dispute",
+    "condition",
     "promise",
     "call",
     "who",
@@ -516,7 +526,7 @@ Rules:
 - Tax cut at source (TDS) is normal in India. It is not a dispute.
 - claim also covers a part already sent ("sent 20k, rest next month"). Put the part in amount_rupees.
 - question also covers payment terms ("our terms are net 60", "not due yet") and a cheque they want collected.
-- dispute also covers a condition, such as free extra work or a good review before they pay.
+- condition is for free extra work, a good review or a deleted post before they pay. It is not a dispute.
 - who is about us, not the creator. "Who are you? I only deal with Asha" is direct, not denies.
 - stop also covers calling this harassment, a complaint, a lawyer or a court.
 - stop is only for no more messages at all. Preferring email to calls is not stop.
@@ -571,7 +581,32 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   const saysPaid = text
     .split(/[,;.!?\n]+/)
     .some((part) => paidWords.test(part) && !settledPast.test(part));
-  if (!rules.kinds.includes("claim") && !saysPaid) drop("claim");
+  const theirClient =
+    /\b(?:brand|client|sponsor|customer)s?\b.{0,25}\b(?:paid|cleared|released)\b.{0,8}\b(?:us|me)\b/i.test(
+      text,
+    );
+  if (!rules.kinds.includes("claim") && (!saysPaid || theirClient)) drop("claim");
+  // Each of these stops the emails or changes who acts, so an AI's hunch isn't enough.
+  if (!rules.kinds.includes("bounced")) drop("bounced");
+  if (
+    !rules.kinds.includes("direct") &&
+    !/\b(?:direct\w*|seedha|(?:my|her|him)self|personally|not you)\b/i.test(text)
+  )
+    drop("direct");
+  if (!rules.kinds.includes("unsafe") && rules.kinds.includes("papers")) drop("unsafe");
+  if (
+    !rules.kinds.includes("closed") &&
+    !/\b(?:shut\w*|clos(?:ed|ing)|band|bankrupt\w*|insolven\w*|wound|winding|ceased|liquidat\w*|no longer (?:operat\w*|exist\w*))\b/i.test(
+      text,
+    )
+  )
+    drop("closed", "cash");
+  if (
+    !rules.kinds.includes("call") &&
+    !/\b(?:call|phone|ring|talk|baat|speak|cell|mobile|dial)\b/i.test(text)
+  )
+    drop("call");
+  if (onTerms.test(text) && !rules.kinds.includes("dispute")) drop("dispute", "question");
   if (!rules.kinds.includes("denies") && !strangerWords.test(text)) drop("denies", "question");
   // These two end the case, so the words have to be there. "We won't pay late fees" isn't a no.
   if (!rules.kinds.includes("refusal") && (known.length || !refusing.test(text)))
@@ -605,7 +640,22 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   if (list[0] === "cash" && rules.kinds.includes("agency")) list = ["agency", ...list.slice(1)];
   if (knowsThem(text)) drop("denies", "who");
   // These decide who may act next, so the words are enough, whatever the AI heard.
+  // Part of it has gone, or they have named the paper they need. A guess at "vague" would lose that.
+  if (list[0] !== "dispute" && (sentPart.test(text) || sentNow.test(text.trim()))) {
+    list = ["claim", ...list.filter((k) => k !== "claim" && k !== "promise")];
+    day = null;
+  } else if (
+    named(text).length &&
+    (vagueKinds.includes(list[0]) || (list[0] === "promise" && !rules.date))
+  )
+    list = ["papers", ...list.filter((k) => k !== "papers" && k !== "promise")];
+  if (rules.kinds.includes("condition")) {
+    if (!rules.kinds.includes("dispute")) drop("dispute", "condition");
+    drop("promise", "condition");
+    day = null;
+  }
   for (const kind of [
+    "condition",
     "who",
     "call",
     "refusal",

@@ -6,7 +6,7 @@ import { fixedPlan } from "./case-plan";
 import { mustNotSend } from "./guard";
 import { replay } from "./model";
 import { readByRules, readReply, type Kind } from "./reply-reading";
-import { isNod, signals } from "./signals";
+import { cannotPass, isNod, signals } from "./signals";
 import { spoken } from "./voice";
 
 const TODAY = "2026-12-28";
@@ -97,10 +97,13 @@ const heard: [Kind, string[]][] = [
   [
     "dispute",
     [
-      "We'll pay if she gives a 5 star review",
-      "Can Asha do one free story and then we release?",
       "She breached exclusivity so we are holding payment",
+      "Reel was deleted by Asha, we can't pay until it's back up",
     ],
+  ],
+  [
+    "condition",
+    ["We'll pay if she gives a 5 star review", "Can Asha do one free story and then we release?"],
   ],
   ["promise", ["We will deduct 10% TDS and pay the rest by 5 January"]],
 ];
@@ -251,4 +254,54 @@ test("doesn't repeat the full amount and project in every reply", () => {
   const text = spoken(act, s)!;
   assert.match(text, /the ₹45,000/i);
   assert.doesNotMatch(text, /for the reels/);
+});
+
+test("free work before payment is kept apart, kindly, and the creator hears about it the third time", () => {
+  const text = "Can Asha do one free story and then we release?";
+  const s = after(text);
+  const first = words(next(s), s);
+  assert.match(first, /^Could we keep the two apart\?/);
+  const more = (sent: string[], today: string): Situation => ({
+    ...s,
+    today,
+    mails: [
+      ...s.mails,
+      ...sent.flatMap((t, i): Mail[] => [
+        { dir: "out", on: `2026-12-${29 + i}`, text: t, move: "settle_dispute" },
+        { dir: "in", on: `2026-12-${29 + i}`, text, reading: readByRules(text, today) },
+      ]),
+    ],
+  });
+  const second = words(next(more([first], "2026-12-30")), more([first], "2026-12-30"));
+  assert.match(second, /^We understand/);
+  assert.deepEqual(next(more([first, second], "2026-12-31")), { do: "ask", ask: "answer" });
+});
+
+test("asks whether the call happened instead of starting again", () => {
+  const asked = { id: "wants_call", on: TODAY, answer: WILL_CALL } as const;
+  const s = after("call me", { asks: [asked] });
+  const first = words(next(s), s);
+  const later: Situation = {
+    ...s,
+    today: "2027-01-05",
+    mails: [...s.mails, { dir: "out", on: "2026-12-28", text: first, move: "ask_date" }],
+  };
+  assert.match(words(next(later), later), /^Did you and Asha get to speak\?/);
+});
+
+test("the creator's own insults, threats and secrets never go out", () => {
+  for (const bad of [
+    "You people are cheats",
+    "Next stop is the police",
+    "My lawyer will call",
+    "OTP is 4421",
+  ])
+    assert.ok(cannotPass(bad), bad);
+  for (const fine of [
+    "The invoice is here: https://files.example/inv",
+    "Account 50100234567812, IFSC HDFC0001234",
+    "We shot at the basketball court on 3 October",
+    "I can call tomorrow at 11",
+  ])
+    assert.equal(cannotPass(fine), null, fine);
 });

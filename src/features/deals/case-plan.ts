@@ -249,7 +249,7 @@ export function settle(answer: PlanAnswer, d: Deal, today: string, sent: Step[])
 export function fixedPlan(d: Deal, today: string, sent: Step[] = []): Plan {
   const c = d.recovery!;
   const left = money(remainingCash(c));
-  const what = `${left} (${d.offer.scope})`;
+  const what = `${left} for ${d.name}`;
   const due = shortDate(c.intake.dueDate!);
   const first: Partial<Record<keyof typeof blockers, [Move, string]>> = {
     missing_document: [

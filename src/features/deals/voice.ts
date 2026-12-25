@@ -370,6 +370,10 @@ export function spoken(act: Send, s: Situation): string | null {
     return lang === "hi"
       ? `Ye Collectant hai, ek automated assistant. ${w.who} ne humein ${w.it} ke baare mein likhne ko kaha hai, aur har jawab unhe dikhta hai. Aap chahein to ${w.who} se seedha poochh sakte hain. Sab theek lage to payment ke liye kaun si date sahi rahegi?`
       : null;
+  if (act.message.startsWith("Could we keep the two apart") && lang === "hi")
+    return `Kya hum dono cheezein alag rakh sakte hain? ${w.it} pehle tay hue kaam ke hain, to pehle wo close kar lete hain. Aapka idea ${w.who} uske baad alag se dekh sakte hain. Payment ke liye kaun si date sahi rahegi?`;
+  if (act.message.startsWith("We understand, and") && lang === "hi")
+    return `Samajh gaye, aur ${w.who} ko yahan har jawab dikhta hai. Bas ${w.it} kisi nayi cheez par depend nahi karte. Kya pehle wale kaam mein kuch baaki hai? Agar nahi, to kaun si date note kar lein?`;
   if (act.message.includes(" will call you about ") || act.message.includes("This is about "))
     return null;
   const set = act.note
@@ -381,7 +385,7 @@ export function spoken(act: Send, s: Situation): string | null {
       : act.message.startsWith("We’re sorry to hear that")
         ? trouble
         : // Passing on the creator's answer or the brand's word needs its own facts, so it stays plain.
-          /^(?:We checked with|Could we keep this|Here is|Here are|Sending this again|Sending the latest|This is what was changed)|feels the work matches/.test(
+          /^(?:Did you and|Could we keep the two|We understand, and|We’ve already sent|We checked with|Could we keep this|Here is|Here are|Sending this again|Sending the latest|This is what was changed)|feels the work matches/.test(
               act.message,
             ) ||
             (act.move === "send_papers" && !w.papers)

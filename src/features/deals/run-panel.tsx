@@ -30,6 +30,7 @@ const heard: Record<string, string> = {
   closed: "They’ve shut down",
   forgot: "They forgot",
   new_work: "They want more work first",
+  condition: "They want something extra before paying",
   question: "They asked something",
   call: "They want to talk on the phone",
   who: "They asked who I am",

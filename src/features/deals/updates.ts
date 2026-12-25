@@ -80,6 +80,11 @@ export function updateFor(mail: Mail, act: Act, deal: Deal, set: Settings): Upda
         `${who} asked who I am`,
         "I’ve told them I’m an assistant writing for you, and that you see every reply.",
       );
+    case "condition":
+      return say(
+        `${who} wants something extra before paying`,
+        "I’ve said this payment is for work already agreed. You don’t have to give them anything.",
+      );
     case "forgot":
       return say(`${who} says they forgot`);
     // These move nothing, so they wait in the app and don't fill the creator's inbox.

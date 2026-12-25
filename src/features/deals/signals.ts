@@ -70,6 +70,12 @@ export const isNod = (text: string) =>
     text.trim(),
   );
 
+/** Free work, praise or silence asked for before they pay. None of it is about the work already done. */
+export const wantsExtra = (text: string) =>
+  /\b(?:(?:free|extra|bonus|one more|another) (?:story|stories|reel|post|video|edit|creative)\b.{0,40}\b(?:then|before|and|first|pehle|phir)\b.{0,30}\b(?:pay|release|clear|payment|settle)|(?:pay|release|clear|settle)\b.{0,25}\b(?:if|once|after) (?:she|he|they|you|\p{Lu}\p{L}+) (?:gives?|posts?|does|do|adds?|removes?|deletes?|takes? down)\b.{0,30}\b(?:free|extra|bonus|review|rating|story|post)|\d ?-?star (?:review|rating)|(?:good|positive|google) (?:review|rating)\b.{0,30}\b(?:then|before|first)|(?:take down|remove|delete)\b.{0,20}\b(?:negative|bad|complaint) (?:story|post|review|comment))\b/iu.test(
+    text,
+  );
+
 /** The exact thing they need, when they say it in so many words. */
 const needs: [RegExp, string][] = [
   [
@@ -98,6 +104,8 @@ const needs: [RegExp, string][] = [
     "tax certificate",
   ],
 ];
+/** Names this file gives to a paper. They are safe to say back, whatever words the client used. */
+export const ourNames = new Set(needs.map(([, what]) => what));
 export const named = (text: string) => needs.filter(([is]) => is.test(text)).map(([, what]) => what);
 
 /** Why the creator's own words can't go to a client in Collectant's name, or null when they can. */
@@ -109,7 +117,7 @@ export function cannotPass(text: string): string | null {
   )
     return "I don’t send anything about lawyers, police or courts.";
   if (
-    /\b(?:shame(?:less|ful)?|expose you|fraud(?:s|ster|iya)?|cheat(?:er|ers|ed|ing)?|thie(?:f|ves)|chor|dhokebaa[zj]|scam(?:mers?|sters?)?|liars?|idiots?|stupid|blacklist|or else|f+u+c+k\w*|bastards?|bitch\w*|sa+la|harami|kamin[ae]|go(?:ing)? public|post (?:this|about you) (?:online|everywhere))\b/i.test(
+    /\b(?:shame(?:less|ful)?|expose you|fraud(?:s|ster|iya)?|cheat(?:er|ers|ed|ing|s)?|thie(?:f|ves)|chor|dhokebaa[zj]|scam(?:mers?|sters?)?|liars?|idiots?|stupid|blacklist|or else|f+u+c+k\w*|bastards?|bitch\w*|sa+la|harami|kamin[ae]|go(?:ing)? public|post (?:this|about you) (?:online|everywhere))\b/i.test(
       text,
     )
   )
