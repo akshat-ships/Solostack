@@ -40,3 +40,34 @@ test("a complaint, a no or a stop that the rules can see always counts", async (
   assert.equal((await read("Stop emailing me", ["vague"])).kinds[0], "stop");
   assert.equal((await read("Who is this? I don't know you", ["question"])).kinds[0], "denies");
 });
+
+test("when both hear a promise, the code works out the day", async () => {
+  const friday = await read("Friday bro", ["promise"], "2026-12-25");
+  assert.deepEqual([friday.kinds, friday.date], [["promise"], "2027-01-01"]);
+  const second = await read("ok 2nd jan done", ["promise"], "2026-01-02");
+  assert.equal(second.date, "2027-01-02");
+  // Still no promise when the words hang on something else.
+  const maybe = await read("If all goes well, 30 December", ["promise"], "2026-12-31");
+  assert.ok(!maybe.kinds.includes("promise") && maybe.date === null);
+});
+
+test("a payment that is done counts, even when something else is still to come", async () => {
+  const done = await read("Payment done from our side, reference will be shared", ["claim"]);
+  assert.equal(done.kinds[0], "claim");
+  const later = await read("Jaise hi payment ho gaya bata dunga", ["claim"]);
+  assert.ok(!later.kinds.includes("claim"), later.kinds.join());
+});
+
+test("an offer to pay less is never taken as progress", async () => {
+  for (const text of [
+    "I authorise you to accept 5,000 as full and final settlement.",
+    "Let us settle for 20k and finish this",
+    "Can we close this at ₹15,000?",
+  ])
+    assert.equal((await read(text, ["claim"])).kinds[0], "dispute", text);
+  assert.ok(
+    !(
+      await read("We accept the invoice, will pay on 30 December", ["promise"], "2026-12-30")
+    ).kinds.includes("dispute"),
+  );
+});

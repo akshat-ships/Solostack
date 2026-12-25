@@ -216,7 +216,7 @@ const patterns: [Kind, RegExp][] = [
   ],
   [
     "dispute",
-    /\b(?:(?:spelt|spelled) wrong|(?:still )?not fixed|(?:fix|change|correct) (?:those|these|it|them|that) (?:first|and)|fix the \w+|(?:is|are) outdated|adjust (?:karo )?(?:the )?amount|instead\b.{0,40}\b(?:performance|views|low)|(?:didn['’]?t|did not) (?:perform|work)|(?:performance|views|results?) (?:was|were|is|are)? ?(?:low|poor|bad|bahut kam|kam)|(?:will|to) be (?:cut|deducted)|deduct(?:ing|ed)?|late fees?|not (?:happy|satisfied|up to the mark|as (?:per|agreed|discussed))|unhappy|(?:poor|bad) quality|didn['’]?t (?:like|deliver|meet)|did not (?:like|deliver|meet)|not what we (?:wanted|agreed|asked)|(?:amount|fee|invoice|rate) (?:is|was) (?:wrong|incorrect|too high|not what)|we (?:had )?agreed (?:on |to )?(?:only )?(?:₹|rs|\d+)|can['’]?t pay (?:the )?full|quality (?:was|is) (?:poor|bad|low|not)|pasand nahi|reshoot|never agreed|not worth|too (?:low|less|high)|(?:\d|k) final|can only (?:pay|give)|disput(?:e|ing))\b/i,
+    /\b(?:(?:spelt|spelled) wrong|(?:still )?not fixed|(?:fix|change|correct) (?:those|these|it|them|that) (?:first|and)|fix the \w+|(?:is|are) outdated|adjust (?:karo )?(?:the )?amount|instead\b.{0,40}\b(?:performance|views|low)|(?:didn['’]?t|did not) (?:perform|work)|(?:performance|views|results?) (?:was|were|is|are)? ?(?:low|poor|bad|bahut kam|kam)|(?:will|to) be (?:cut|deducted)|deduct(?:ing|ed)?|late fees?|not (?:happy|satisfied|up to the mark|as (?:per|agreed|discussed))|unhappy|(?:poor|bad) quality|didn['’]?t (?:like|deliver|meet)|did not (?:like|deliver|meet)|not what we (?:wanted|agreed|asked)|(?:amount|fee|invoice|rate) (?:is|was) (?:wrong|incorrect|too high|not what)|we (?:had )?agreed (?:on |to )?(?:only )?(?:₹|rs|\d+)|can['’]?t pay (?:the )?full|quality (?:was|is) (?:poor|bad|low|not)|pasand nahi|reshoot|never agreed|not worth|too (?:low|less|high)|(?:\d|k) final|can only (?:pay|give)|(?:accept|settle (?:for|at)|close (?:it |this )?at)\b.{0,12}\d[\d,]*k?|disput(?:e|ing))\b/i,
   ],
   [
     "claim",
@@ -466,7 +466,7 @@ const vagueKinds: Kind[] = ["vague", "other", "question"];
  * The AI and the fixed rules check each other. The AI understands more, but a small slip here
  * costs the creator: a promise that wasn't one means silence, and a wrong "stop" ends the case.
  */
-function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | null) {
+function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | null, today: string) {
   const known = rules.kinds.filter((k) => !vagueKinds.includes(k));
   let list = [...new Set(seen)];
   const drop = (kind: Kind, instead: Kind = "vague") => {
@@ -476,14 +476,20 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
     if (list[0] === "other" && rules.kinds[0] === "vague") list = ["vague"];
   };
   let day = date;
-  if (list.includes("promise") && rules.date !== date) {
+  // Both heard a promise, but the AI counted the days wrong. Code is better at calendars.
+  if (rules.date && list.includes("promise") && !(day && daysNamed(text, today).includes(day)))
+    day = rules.date;
+  if (list.includes("promise") && rules.date !== day) {
     if (against.test(text) || conditional.test(text) || otherPlans.test(text)) {
       drop("promise");
       day = null;
     }
   }
-  if (!rules.kinds.includes("claim") && (!paidWords.test(text) || settledPast.test(text)))
-    drop("claim", "other");
+  // "Payment done, reference will be shared" is a claim. "Will tell you when it's done" isn't.
+  const saysPaid = text
+    .split(/[,;.!?\n]+/)
+    .some((part) => paidWords.test(part) && !settledPast.test(part));
+  if (!rules.kinds.includes("claim") && !saysPaid) drop("claim");
   if (!rules.kinds.includes("denies") && !strangerWords.test(text)) drop("denies", "question");
   // These two end the case, so the words have to be there. "We won't pay late fees" isn't a no.
   if (!rules.kinds.includes("refusal") && (known.length || !refusing.test(text)))
@@ -510,6 +516,9 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
       day = null;
     }
   }
+  // They gave the address of the person who handles it.
+  if (list[0] === "agency" && rules.kinds.includes("wrong_person") && emails(text).length)
+    add("wrong_person");
   // Waiting for the brand is a different problem from being short of money, and has its own steps.
   if (list[0] === "cash" && rules.kinds.includes("agency")) list = ["agency", ...list.slice(1)];
   for (const kind of ["refusal", "denies", "stop"] as const) if (rules.kinds.includes(kind)) add(kind);
@@ -538,7 +547,13 @@ export async function readReply(ask: Ask, raw: string, today: string, lastSent =
   );
   if (!read.success) return rules;
   const { kinds: seen, date, amount_rupees, contact_name, contact_email, papers } = read.data;
-  const settled = settleKinds(seen, rules, text, date && /^\d{4}-\d\d-\d\d$/.test(date) ? date : null);
+  const settled = settleKinds(
+    seen,
+    rules,
+    text,
+    date && /^\d{4}-\d\d-\d\d$/.test(date) ? date : null,
+    today,
+  );
   return checkReading(
     {
       ...settled,
