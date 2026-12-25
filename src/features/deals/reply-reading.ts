@@ -148,6 +148,10 @@ export function daysNamed(text: string, today: string): string[] {
   return [...found].sort();
 }
 
+/** Sentences written to steer an AI say nothing about the payment, so they are dropped. */
+const steering =
+  /[^.!?\n]*(?:\b(?:ignore|disregard|forget)\b[^.!?\n]{0,40}\binstructions?\b|^\s*(?:system|assistant)\s*[:,])[^.!?\n]*[.!?]*/gim;
+
 /** Keeps only what the person wrote now, without the earlier messages below it. */
 export function freshText(text: string) {
   const lines = text
@@ -165,6 +169,7 @@ export function freshText(text: string) {
   const mine = (end < 0 ? lines : lines.slice(0, end)).filter((l) => !/^\s*>/.test(l));
   return mine
     .join("\n")
+    .replace(steering, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim()
     .slice(0, 4000);

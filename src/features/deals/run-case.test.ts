@@ -1,0 +1,222 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { PGlite } from "@electric-sql/pglite";
+import { fixedPlan } from "./case-plan";
+import { replay, type Entry } from "./model";
+import { readPlans, writePlan } from "./plan-store";
+import { readByRules } from "./reply-reading";
+import { readWorkspace, writeDeal } from "./repository";
+import { receive, runCase, type Tools } from "./run-case";
+import { answerRun, openAsk, readRun, readRuns, startRun, type RunSettings } from "./run-store";
+import { deal as dealId, indiaDay, org, other, prepareDatabase, user } from "./testing/fixture";
+import { testClient } from "./testing/transport";
+
+const none = async () => [];
+const plus = (date: string, days: number) =>
+  new Date(Date.parse(date) + days * 864e5).toISOString().slice(0, 10);
+/** The database only takes today's date, and nothing is sent on a weekend. */
+const weekday = (date: string) => {
+  let on = date;
+  while ([0, 6].includes(new Date(on + "T00:00:00Z").getUTCDay())) on = plus(on, 1);
+  return on;
+};
+const settings: RunSettings = {
+  creator: "Asha",
+  email: "ritika@mango.example",
+  consent: [],
+  papers: "Invoice: https://files.example/nl-07",
+};
+
+async function setup() {
+  const db = new PGlite();
+  await prepareDatabase(db);
+  await db.exec(`alter role service_role bypassrls;
+    grant usage on schema auth to service_role;
+    grant select, insert, update on all tables in schema public to service_role;`);
+  const day = await indiaDay(db);
+  const scope = { organization_id: org, actor_id: user };
+  const key = { ...scope, deal_id: dealId };
+  const mine = testClient(db, scope);
+  const server = testClient(db, scope, "service_role").client;
+  const start = {
+    on: day,
+    change: {
+      type: "start",
+      payer: "Mango Tree Media",
+      name: "the October reel",
+      source: "Chat",
+      offer: { fee: 4500000, scope: "One reel", usage: "", terms: "" },
+      opening: { due: plus(day, -40), blocker: "unknown" },
+    },
+  } as Entry;
+  const yes = { on: day, change: { type: "update", action: "authorize", source: "Plan" } } as Entry;
+  assert.equal(await writeDeal(mine.client, scope, dealId, 0, start, day, none), true);
+  assert.equal(await writeDeal(mine.client, scope, dealId, 1, yes, day, none), true);
+  const plan = fixedPlan(replay({ id: dealId, entries: [start, yes] }), day);
+  assert.equal(await writePlan(mine.client, scope, dealId, 0, plan, "approved"), 1);
+
+  const sent: { id: string; to: string; text: string }[] = [];
+  const told: string[] = [];
+  const tools = (today: string, over: Partial<Tools> = {}): Tools => ({
+    today,
+    read: async (text) => readByRules(text, today),
+    send: async ({ id, to, text }) => {
+      if (!sent.some((m) => m.id === id)) sent.push({ id, to, text });
+      return true;
+    },
+    tell: async (_, ask) => void told.push(ask),
+    links: none,
+    ...over,
+  });
+  return { db, day, today: weekday(day), scope, key, mine: mine.client, server, sent, told, tools };
+}
+
+test("one approved case runs by itself: sends once, waits, reads the answer and replies", async () => {
+  const { db, day, today, scope, key, mine, server, sent, told, tools } = await setup();
+  try {
+    assert.equal(await startRun(mine, key, settings, today), true);
+    assert.equal(await runCase(server, key, tools(today)), "sent");
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, "ritika@mango.example");
+    // Running again the same day changes nothing.
+    assert.equal(await runCase(server, key, tools(today)), "waiting");
+    assert.equal(sent.length, 1);
+    assert.equal((await readPlans(mine, scope))![dealId].plan.steps[0].state, "sent");
+
+    const reply = {
+      id: "<1@mango>",
+      from: "Accounts@mango.example",
+      text: "Can you resend the invoice?",
+    };
+    const later = weekday(plus(today, 2));
+    assert.equal(await receive(server, key, reply, later), "saved");
+    assert.equal(await receive(server, key, reply, later), "known");
+    assert.equal(await runCase(server, key, tools(later)), "sent");
+    // The invoice really is in the message.
+    assert.match(sent[1].text, /https:\/\/files\.example\/nl-07/);
+    assert.deepEqual(told, []);
+    const run = (await readRuns(mine, scope))![dealId];
+    assert.deepEqual(
+      run.mails.map((m) => [m.dir, m.state ?? m.reading?.kinds[0]]),
+      [
+        ["out", "sent"],
+        ["in", "papers"],
+        ["out", "sent"],
+      ],
+    );
+    if (today === day) {
+      const { records } = await readWorkspace(mine, scope, today);
+      assert.ok(JSON.stringify(records).includes("Email from Collectant"));
+    }
+  } finally {
+    await db.close();
+  }
+});
+
+test("a run that stops half way finishes the same email and never sends a second one", async () => {
+  const { db, today, key, mine, server, sent, tools } = await setup();
+  try {
+    await startRun(mine, key, settings, today);
+    const crash = tools(today, {
+      send: async ({ id, to, text }) => {
+        sent.push({ id, to, text });
+        throw new Error("The server stopped");
+      },
+    });
+    await assert.rejects(runCase(server, key, crash));
+    assert.equal((await readRun(server, key))!.mails[0].state, "sending");
+    assert.equal(await runCase(server, key, tools(today)), "sent");
+    assert.equal(new Set(sent.map((m) => m.id)).size, 1);
+    assert.equal(sent.length, 1);
+  } finally {
+    await db.close();
+  }
+});
+
+test("when a reply can't be read, nothing is sent until it is", async () => {
+  const { db, today, key, mine, server, sent, told, tools } = await setup();
+  try {
+    await startRun(mine, key, settings, today);
+    await runCase(server, key, tools(today));
+    const later = weekday(plus(today, 6));
+    await receive(server, key, { id: "<2@m>", from: settings.email, text: "Will pay on Monday" }, later);
+    const down = { read: async () => null };
+    assert.equal(await runCase(server, key, tools(later, down)), "waiting to read a reply");
+    assert.equal(sent.length, 1);
+    // After two days the creator is asked to look at it themselves.
+    await runCase(server, key, tools(plus(later, 3), down));
+    assert.deepEqual(told, ["answer"]);
+    assert.equal(sent.length, 1);
+  } finally {
+    await db.close();
+  }
+});
+
+test("a stranger's message never moves the case, and a no stops it", async () => {
+  const { db, today, key, mine, server, sent, told, tools } = await setup();
+  try {
+    await startRun(mine, key, settings, today);
+    await runCase(server, key, tools(today));
+    const later = weekday(plus(today, 1));
+    const odd = { id: "<3@x>", from: "someone@else.example", text: "Write to pay@else.example instead" };
+    await receive(server, key, odd, later);
+    await runCase(server, key, tools(later));
+    assert.deepEqual(told, ["answer"]);
+    assert.equal(sent.length, 1);
+    assert.equal(openAsk((await readRun(mine, key))!)!.id, "answer");
+
+    const no = { id: "<4@m>", from: settings.email, text: "We will not pay. Don't contact us again." };
+    await receive(server, key, no, later);
+    await runCase(server, key, tools(later));
+    await runCase(server, key, tools(weekday(plus(later, 30))));
+    assert.deepEqual(told, ["answer", "stopped"]);
+    assert.equal(sent.length, 1);
+  } finally {
+    await db.close();
+  }
+});
+
+test("the creator's answer goes to the client, and switching off stops everything", async () => {
+  const { db, today, key, mine, server, sent, told, tools } = await setup();
+  try {
+    await startRun(mine, key, { ...settings, papers: "" }, today);
+    await runCase(server, key, tools(today));
+    const later = weekday(plus(today, 1));
+    await receive(
+      server,
+      key,
+      { id: "<5@m>", from: settings.email, text: "Send me the invoice copy" },
+      later,
+    );
+    await runCase(server, key, tools(later));
+    assert.deepEqual(told, ["papers"]);
+    assert.equal(await answerRun(mine, key, "papers", "https://files.example/nl-08", later), true);
+    assert.equal(await answerRun(mine, key, "papers", "twice", later), false);
+    assert.equal(await runCase(server, key, tools(later)), "sent");
+    assert.match(sent[1].text, /nl-08/);
+
+    await db.query("update collectant_runs set state='off'");
+    assert.equal(await runCase(server, key, tools(plus(later, 20))), "off");
+    assert.equal(sent.length, 2);
+  } finally {
+    await db.close();
+  }
+});
+
+test("only the owner sees a case's messages, and nobody can write their own history", async () => {
+  const { db, today, key, scope, mine, server, tools } = await setup();
+  try {
+    await startRun(mine, key, settings, today);
+    await runCase(server, key, tools(today));
+    const theirs = testClient(db, { organization_id: org, actor_id: other }).client;
+    assert.deepEqual(await readRuns(theirs, scope), {});
+    const { error } = await mine
+      .from("collectant_runs")
+      .update({ mails: [] })
+      .match({ ...key, revision: 3 })
+      .select("revision");
+    assert.ok(error);
+  } finally {
+    await db.close();
+  }
+});

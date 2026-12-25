@@ -2,11 +2,21 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { daysBetween } from "../../collections/ageing";
 import { remainingCash } from "../../collections/collectant-workflow";
-import { GAP, MOST, next, questions, toRecord, type Act, type Asked, type Mail } from "../autopilot";
+import {
+  GAP,
+  MOST,
+  next,
+  questions,
+  sentStep,
+  toRecord,
+  type Act,
+  type Asked,
+  type Mail,
+} from "../autopilot";
 import { faults, fixedPlan } from "../case-plan";
 import { replay, type Entry } from "../model";
 import { kinds, type Kind, type Reading } from "../reply-reading";
-import { autopilot, sentStep } from "../simulation/autopilot-player";
+import { autopilot } from "../simulation/autopilot-player";
 import { cases } from "../simulation/cases";
 import { play } from "../simulation/world";
 

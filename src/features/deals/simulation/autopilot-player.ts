@@ -1,5 +1,5 @@
-import { next, questions, toRecord, type Asked, type Mail, type Settings } from "../autopilot";
-import { fixedPlan, markSent, type Plan } from "../case-plan";
+import { next, questions, sentStep, toRecord, type Asked, type Mail, type Settings } from "../autopilot";
+import { fixedPlan, type Plan } from "../case-plan";
 import { replay, type Change, type Deal, type Entry } from "../model";
 import { readByRules, type Reading } from "../reply-reading";
 import type { Case } from "./cases";
@@ -133,12 +133,4 @@ export function autopilot(c: Case, tools: Tools = {}) {
     }
   };
   return { agent, work, mails };
-}
-/** Marks the first waiting step of this kind, wherever it is in the plan. */
-export function sentStep(plan: Plan, move: Plan["steps"][number]["move"], today: string): Plan {
-  const at = plan.steps.findIndex((s) => s.state === "waiting" && s.move === move);
-  if (at < 0) return plan;
-  // Skipped steps before it stay out of the way: markSent always takes the first one waiting.
-  const steps = plan.steps.filter((s, i) => i >= at || s.state === "sent");
-  return markSent({ ...plan, steps }, today);
 }

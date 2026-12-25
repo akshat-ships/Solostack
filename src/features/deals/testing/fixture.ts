@@ -51,6 +51,7 @@ export async function prepareDatabase(db: PGlite) {
     `);
   await db.exec(await readFile("supabase/migrations/0121_private_deal_records.sql", "utf8"));
   await db.exec(await readFile("supabase/migrations/0124_collectant_plans.sql", "utf8"));
+  await db.exec(await readFile("supabase/migrations/0125_collectant_runs.sql", "utf8"));
 }
 export async function indiaDay(db: PGlite) {
   return (

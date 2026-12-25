@@ -1,6 +1,6 @@
 import { daysBetween } from "../collections/ageing";
 import { remainingCash } from "../collections/collectant-workflow";
-import { wording, type Plan } from "./case-plan";
+import { markSent, wording, type Plan } from "./case-plan";
 import type { Move } from "./collect-rules";
 import { shortDate } from "./dates";
 import { money, validateNewAction, type Change, type Deal } from "./model";
@@ -23,6 +23,7 @@ export type Mail = {
 export const questions = {
   arrived: "Has the money reached your bank?",
   papers: "They need a paper I don’t have.",
+  contact: "They gave me a new address. Can I write there?",
   call: "Emails aren’t getting through. One call from you may do it.",
   dispute: "They have a complaint about the work or the amount.",
   answer: "They asked something only you can answer.",
@@ -32,7 +33,7 @@ export const questions = {
 export type AskId = keyof typeof questions;
 export type Asked = { id: AskId; on: string; answer?: string };
 /** Everything waits for these. The others run alongside, so a busy creator never holds up the money. */
-export const blocking: AskId[] = ["papers", "dispute", "answer", "stopped", "over"];
+export const blocking: AskId[] = ["contact", "papers", "dispute", "answer", "stopped", "over"];
 
 export type Settings = {
   creator: string;
@@ -41,6 +42,8 @@ export type Settings = {
   /** What Collectant can send again when asked. */
   papers: string[];
   brand?: string;
+  /** The address the creator approved. */
+  email?: string;
 };
 export type Situation = {
   deal: Deal;
@@ -172,6 +175,10 @@ function decide(s: Situation): Act {
   // A no ends it for good. Only the creator can decide what comes after that.
   if (s.mails.some((m) => m.reading?.kinds.some((k) => k === "stop" || k === "refusal")))
     return isAsked(s, "stopped") ? { do: "wait", until: null } : { do: "ask", ask: "stopped" };
+  // The creator put this on hold, or somebody there objected. Reading replies still goes on.
+  if (c.policy.paused || c.contact === "objected" || c.refusal) return { do: "wait", until: null };
+  // A reply nobody has understood yet might be a promise, so nothing goes out before it's read.
+  if (s.mails.some((m) => m.dir === "in" && !m.reading)) return { do: "wait", until: plus(s.today, 1) };
   const waiting = open(s);
   if (waiting) return { do: "wait", until: null };
   const out = s.mails.filter((m) => m.dir === "out");
@@ -192,13 +199,19 @@ function decide(s: Situation): Act {
     (move !== "send_papers" || s.set.papers.length > 0) &&
     (move !== "final_date" || (out.length >= 3 && !times("final_date"))) &&
     times(move) < (move === "send_papers" ? 8 : 4);
+  const given = lastIn?.reading?.contact?.email;
+  // A new address is fine inside the same office. Anywhere else, the creator decides.
+  const known = (email: string) =>
+    !s.set.email ||
+    sameOffice(email, s.set.email) ||
+    s.asks.some((a) => a.id === "contact" && /^yes/i.test(a.answer ?? ""));
   const send = (move: Move, message?: string): Act => {
     const lines = say[move]!;
     const to =
       move === "ask_brand"
         ? s.set.brand!
         : move === "contact_finance"
-          ? (lastIn?.reading?.contact?.email ?? `Accounts at ${s.deal.payer}`)
+          ? ((given && known(given) ? given : undefined) ?? `Accounts at ${s.deal.payer}`)
           : s.deal.payer;
     return { do: "send", move, to, message: message ?? lines[times(move) % lines.length](words()) };
   };
@@ -255,6 +268,8 @@ function decide(s: Situation): Act {
       "send_papers",
       `${heard.answer}\n\nPlease confirm this settles it, and the date ${words().what} will be paid.`,
     );
+
+  if (fresh && given && !known(given) && !already("contact")) return { do: "ask", ask: "contact" };
 
   if (fresh && main) {
     if (main === "away") {
@@ -346,6 +361,14 @@ function decide(s: Situation): Act {
         return send(move);
   return ended;
 }
+const shared =
+  /@(?:gmail|googlemail|yahoo|ymail|outlook|hotmail|live|icloud|proton|protonmail|rediffmail|zoho)\./i;
+/** The same address, or the same company's domain. Free mailboxes only match exactly. */
+export function sameOffice(a: string, b: string) {
+  const [x, y] = [a.trim().toLowerCase(), b.trim().toLowerCase()];
+  return x === y || (!shared.test(x) && x.split("@")[1] === y.split("@")[1]);
+}
+
 /** Whether a paper they named is one Collectant already holds. */
 export function covered(asked: string, have: string[]) {
   const kinds: [RegExp, RegExp][] = [
@@ -401,4 +424,13 @@ export function toRecord(reading: Reading, deal: Deal, today: string): Change[] 
       return false;
     }
   });
+}
+
+/** Marks the first waiting step of this kind, wherever it is in the plan. */
+export function sentStep(plan: Plan, move: Move, today: string): Plan {
+  const at = plan.steps.findIndex((s) => s.state === "waiting" && s.move === move);
+  if (at < 0) return plan;
+  // Skipped steps before it stay out of the way: markSent always takes the first one waiting.
+  const steps = plan.steps.filter((s, i) => i >= at || s.state === "sent");
+  return markSent({ ...plan, steps }, today);
 }

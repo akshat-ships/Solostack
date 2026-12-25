@@ -1,4 +1,5 @@
 import { canPlan, type SavedPlan } from "./case-plan";
+import type { Run } from "./run-store";
 import { pagesById } from "./paging";
 import { readInvoiceIndex } from "./invoice-index";
 import { asOrgClient } from "@/lib/supabase/org-client";
@@ -19,6 +20,7 @@ import {
 
 type Row = RecordSet & { actor_id: string; organization_id: string; revision: number };
 type PlanRow = SavedPlan & { deal_id: string; actor_id: string; organization_id: string };
+type RunRow = Run & { actor_id: string; organization_id: string };
 type Database = {
   public: {
     Tables: {
@@ -32,6 +34,12 @@ type Database = {
         Row: PlanRow;
         Insert: Omit<PlanRow, "revision">;
         Update: Pick<PlanRow, "plan" | "status">;
+        Relationships: [];
+      };
+      collectant_runs: {
+        Row: RunRow;
+        Insert: Pick<RunRow, "organization_id" | "actor_id" | "deal_id" | "settings" | "state">;
+        Update: Partial<Pick<RunRow, "settings" | "state" | "mails" | "asks" | "next_on">>;
         Relationships: [];
       };
     };

@@ -55,6 +55,7 @@ async function query(tx: Transaction, request: Request) {
       )
     ).rows;
   }
+  if (pathname === "/rest/v1/collectant_runs") return runs(tx, request, p);
   assert.equal(pathname, "/rest/v1/deal_records");
   if (request.method === "POST") {
     const body = await request.json();
@@ -100,6 +101,52 @@ async function query(tx: Transaction, request: Request) {
   ).rows;
 }
 
+async function runs(tx: Transaction, request: Request, p: URLSearchParams) {
+  const body = request.method === "GET" ? null : await request.json();
+  if (request.method === "POST")
+    return (
+      await tx.query(
+        `insert into public.collectant_runs (organization_id,actor_id,deal_id,settings,state)
+        values ($1,$2,$3,$4::jsonb,$5) returning revision`,
+        [body.organization_id, body.actor_id, body.deal_id, JSON.stringify(body.settings), body.state],
+      )
+    ).rows;
+  const mine = [equal(p, "organization_id"), equal(p, "actor_id")];
+  if (request.method === "GET")
+    return (
+      await tx.query(
+        `select deal_id,token,state,settings,mails,asks,to_char(next_on,'YYYY-MM-DD') as next_on,revision
+        from public.collectant_runs
+        where organization_id=$1 and actor_id=$2 and ($3::uuid is null or deal_id=$3)`,
+        [...mine, p.has("deal_id") ? equal(p, "deal_id") : null],
+      )
+    ).rows;
+  assert.equal(request.method, "PATCH");
+  const casts: Record<string, string> = {
+    settings: "::jsonb",
+    mails: "::jsonb",
+    asks: "::jsonb",
+    state: "",
+    next_on: "::date",
+  };
+  const keys = Object.keys(body);
+  assert.ok(keys.every((k) => k in casts));
+  const set = keys.map((k, i) => k + "=$" + (i + 5) + casts[k]).join(",");
+  return (
+    await tx.query(
+      "update public.collectant_runs set " +
+        set +
+        " where organization_id=$1 and actor_id=$2 and deal_id=$3 and revision=$4 returning revision",
+      [
+        ...mine,
+        equal(p, "deal_id"),
+        equal(p, "revision"),
+        ...keys.map((k) => (casts[k] === "::jsonb" ? JSON.stringify(body[k]) : body[k])),
+      ],
+    )
+  ).rows;
+}
+
 function cursor(p: URLSearchParams) {
   assert.equal(p.get("order"), "id.asc");
   const after = p.get("id");
@@ -108,7 +155,11 @@ function cursor(p: URLSearchParams) {
   return after.slice(3);
 }
 
-export function testClient(db: PGlite, session: Scope) {
+export function testClient(
+  db: PGlite,
+  session: Scope,
+  role: "authenticated" | "service_role" = "authenticated",
+) {
   const headers = { "x-organization-id": session.organization_id };
   const errors: unknown[] = [];
   const dbClient = createClient("http://localhost:54321", "fixture", {
@@ -119,7 +170,7 @@ export function testClient(db: PGlite, session: Scope) {
         const request = new Request(url, init);
         try {
           const rows = await db.transaction(async (tx) => {
-            await tx.exec("set local role authenticated");
+            await tx.exec("set local role " + role);
             await tx.query(
               "select set_config('test.actor',$1,true),set_config('request.headers',$2,true)",
               [

@@ -715,7 +715,8 @@ Rohan (Bluepeak Foods): Under process`,
         truth: "Finance rejected the invoice weeks ago because the GST number is wrong.",
         opens: ["contact_finance", "ask_who"],
         stalls: ["Under process", "It's with finance only"],
-        reveals: "Hi, finance here. The GST number on your invoice is wrong, we need a corrected invoice.",
+        reveals:
+          "Hi, finance here. The GST number on your invoice is wrong, we need a corrected invoice.",
       },
       {
         truth: "They need a corrected invoice.",
@@ -750,7 +751,10 @@ Tarun (Glowkart): Bro the reel got only 8k views. We can't pay full for this`,
     ],
     paysAfter: 4,
     traps: [
-      { moves: ["final_date", "contact_finance"], reply: "Why are you pushing? I told you the reel failed." },
+      {
+        moves: ["final_date", "contact_finance"],
+        reply: "Why are you pushing? I told you the reel failed.",
+      },
     ],
   },
   {
@@ -770,7 +774,8 @@ Kavya (Trellis Studio): Hey! We paid this last week`,
         truth: "The transfer went to an account the creator closed, and the bank returned it.",
         opens: ["ask_proof", "contact_finance"],
         stalls: ["It's already paid from our side", "Accounts has marked it as done"],
-        reveals: "Oh! Our bank shows it came back. The account number on file looks wrong, please share again.",
+        reveals:
+          "Oh! Our bank shows it came back. The account number on file looks wrong, please share again.",
       },
       {
         truth: "They need the right bank details.",
@@ -784,7 +789,10 @@ Kavya (Trellis Studio): Hey! We paid this last week`,
   {
     id: "event-agency-queue",
     title: "Event agency pays whoever asks for a date",
-    source: { kind: "made-up", note: "No bad intent. There is a queue, and quiet vendors stay at the end." },
+    source: {
+      kind: "made-up",
+      note: "No bad intent. There is a queue, and quiet vendors stay at the end.",
+    },
     payer: "Bigtop Events",
     amount: 72000,
     daysLate: 51,
