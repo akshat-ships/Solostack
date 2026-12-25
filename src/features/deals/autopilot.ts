@@ -479,6 +479,19 @@ function decide(s: Situation): Act {
     if (!out.some((m) => plain(m) === text)) return send("ask_date", text);
   }
 
+  // They can't place it. The record has the answer, so they get it at once and the creator isn't asked.
+  if (fresh && asksWhich(fresh.text) && !["claim", "dispute", "condition", "call"].includes(main!)) {
+    const have = s.set.papers.length > 0;
+    const about = [
+      `This is about ${words().what}. ${s.set.creator} did this work for ${s.deal.payer}, and the payment was due on ${words().due}. ${have ? `Here are ${words().papers} again, so you can match it. ` : ""}Does that help, and which date will it be paid?`,
+      `Sorry if that wasn’t clear. ${s.set.creator} did ${s.deal.name} for ${s.deal.payer}, and ${money(left)} was due on ${words().due}. ${have ? `The details are on ${words().papers}. ` : ""}Is there anything else you need to find it?`,
+    ].find((t) => !gone(t));
+    if (about) {
+      const act = send(have ? "send_papers" : "ask_reason", about);
+      return act.do === "send" ? { ...act, exact: true } : act;
+    }
+  }
+
   const dispute = settle(s, { heardIn, out, fresh, disputed: c.policy.disputed });
   if (dispute === "ended") return ended;
   if (dispute && main !== "away") {
@@ -503,6 +516,12 @@ function decide(s: Situation): Act {
   // Someone asking who we are gets the truth first, every time.
   if (fresh && main === "who") {
     const told = out.some((m) => plain(m).startsWith("This is Collectant"));
+    // They want a person, and there is one. The creator hears about it, and they are told so.
+    const person = `These emails come from an automated assistant. ${s.set.creator}, who did the work, sees every reply here. If you’d rather speak to ${s.set.creator}, share a number and a time that suit you. If not, which date works for ${words().what}?`;
+    if (told && !gone("These emails come from")) {
+      const act = send("ask_date", person);
+      return act.do === "send" ? { ...act, exact: true } : act;
+    }
     if (told && !already("answer")) return { do: "ask", ask: "answer" };
     if (!told) {
       const honest = send(
@@ -510,18 +529,6 @@ function decide(s: Situation): Act {
         `This is Collectant, an automated assistant. ${s.set.creator} asked us to follow up on ${words().what}, due on ${words().due}, and sees every reply here. You’re welcome to check this with ${s.set.creator} directly. If it all looks right, which date suits you for the payment?`,
       );
       return honest.do === "send" ? { ...honest, exact: true } : honest;
-    }
-  }
-  // They can't place it. The record has the answer, so they get it at once and the creator isn't asked.
-  if (fresh && asksWhich(fresh.text) && !["claim", "dispute", "condition", "call"].includes(main!)) {
-    const have = s.set.papers.length > 0;
-    const about = [
-      `This is about ${words().what}, for work ${s.set.creator} did for ${s.deal.payer}. It was due on ${words().due}. ${have ? `Here are ${words().papers} again, so you can match it. ` : ""}Does that help, and which date will it be paid?`,
-      `Sorry if that wasn’t clear. ${s.set.creator} did ${s.deal.name} for ${s.deal.payer}, and ${money(left)} was due on ${words().due}. ${have ? `The details are on ${words().papers}. ` : ""}Is there anything else you need to find it?`,
-    ].find((t) => !gone(t));
-    if (about) {
-      const act = send(have ? "send_papers" : "ask_reason", about);
-      return act.do === "send" ? { ...act, exact: true } : act;
     }
   }
   // They want to talk, or have just sent the number and time we asked for.
@@ -710,7 +717,10 @@ function decide(s: Situation): Act {
   const calls = s.asks.filter((a) => a.id === "call");
   if (
     quiet >= 2 &&
-    (!calls.length || (calls.length === 1 && daysBetween(calls[0].on, s.today) >= CALL_AGAIN))
+    (!calls.length || // A creator who never got to the first call isn't handed a second one.
+      (calls.length === 1 &&
+        calls[0].answer !== undefined &&
+        daysBetween(calls[0].on, s.today) >= CALL_AGAIN))
   )
     return { do: "ask", ask: "call" };
   const step = s.plan.steps.find(

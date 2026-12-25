@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { reviewReply } from "./reply";
-import { forced, knowsThem, named, signals, wantsExtra, waitsOnUs } from "./signals";
+import { asksWhich, forced, knowsThem, named, signals, wantsExtra, waitsOnUs } from "./signals";
 
 /** Everything a client's reply can mean for an unpaid balance. */
 export const kinds = {
@@ -626,6 +626,8 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   if (onTerms.test(text) && !rules.kinds.includes("dispute")) drop("dispute", "question");
   // Two partners sorting out whose job it is have no quarrel with the work.
   if (rules.kinds[0] === "approval" && !aboutWork.test(text)) drop("dispute", "approval");
+  // Asking which job this was is a fair question, not a complaint.
+  if (!rules.kinds.includes("dispute") && asksWhich(text)) drop("dispute", "question");
   // A purchase order is theirs to raise, so the creator has nothing to send.
   if (rules.kinds[0] === "approval" && /\bp\.?o\b|purchase order/i.test(text))
     drop("papers", "approval");

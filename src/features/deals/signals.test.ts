@@ -356,6 +356,9 @@ test("'which project was this?' is answered from the record, without asking the 
     "Which project was this?",
     "What was this for again?",
     "How much is it",
+    "kya ke liye tha yeh?",
+    "kaunsa project tha yeh?",
+    "yeh kis kaam ka paisa hai?",
     "kitna baaki hai?",
   ])
     assert.ok(asksWhich(t), t);
@@ -391,9 +394,35 @@ test("everyday lines are heard for what they are, even when the AI guesses wrong
     ["I have located the invoice and will process the payment now.", "papers", "vague"],
     ["Our accounts team requires the delivery proof", "vague", "papers"],
     ["I just need to confirm with my business partner first", "dispute", "approval"],
+    ["kya ke liye tha yeh?", "dispute", "question"],
     ["The payment chain is stuck at the agency level.", "vague", "agency"],
   ] as [string, Kind, Kind][]) {
     const read = await readReply(async () => ({ kinds: [guess], papers: [] }), text, TODAY);
     assert.equal(read.kinds[0], want, `${text}: ${read.kinds}`);
   }
+});
+
+test("someone who asks for a person twice is told the truth and offered one", () => {
+  const first = after("Are you a bot?");
+  const told = next(first);
+  const again: Situation = {
+    ...first,
+    today: "2026-12-29",
+    mails: [
+      ...first.mails,
+      { dir: "out", on: TODAY, text: words(told, first), move: "ask_date" },
+      {
+        dir: "in",
+        on: "2026-12-29",
+        text: "Is there a human I can talk to?",
+        reading: readByRules("Is there a human I can talk to?", "2026-12-29"),
+      },
+    ],
+  };
+  const act = next(again);
+  assert.match(
+    words(act, again),
+    /come from an automated assistant\. Asha, who did the work.*share a number/,
+  );
+  assert.deepEqual(mustNotSend(act as Extract<Act, { do: "send" }>, again), []);
 });
