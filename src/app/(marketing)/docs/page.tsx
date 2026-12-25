@@ -187,19 +187,19 @@ export default function DocsPage() {
                   href="/products"
                   className="inline-flex min-h-11 items-center rounded-lg border px-4 font-medium text-foreground hover:bg-muted"
                 >
-                  Explore apps
+                  Explore products
                 </Link>
               </div>
               <H3>Opening your first workspace</H3>
               <P>
-                Choose an app and sign in. If you need an account, choose Sign up on the sign-in
-                screen. The app you chose stays selected. Clients, Projects, Time, Templates,
+                Choose a product and sign in. If you need an account, choose Sign up on the sign-in
+                screen. The product you chose stays selected. Clients, Projects, Time, Templates,
                 Meetings, Questionnaires and Lead Forms can also open before business setup. Invoicing
                 asks for business details when you need them.
               </P>
               <H3>Keep your usual tools close</H3>
               <P>
-                Open My apps to choose the ones you want in your menu. Check the save
+                Open More apps to choose what you want in your menu. Check the save
                 status to see whether the selection is on this device or in your account. Removing a
                 shortcut leaves your work and permissions unchanged.
               </P>
@@ -919,7 +919,7 @@ export default function DocsPage() {
           ══════════════════════════════════════ */}
             <DocSection id="plans-billing" title="Early access and bundles">
               <P>
-                Pricing and subscriptions are paused during early access. A bundle groups your app
+                Pricing and subscriptions are paused during early access. A bundle groups your product
                 shortcuts. Choosing one does not start a subscription or change your team role. Your
                 workspace administrator controls access to shared work.
               </P>

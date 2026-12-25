@@ -107,7 +107,7 @@ export function ItemPage({ product, signedIn }: { product: Product; signedIn: bo
   return (
     <SitePage>
       <div className="space-y-7">
-        <nav aria-label="Apps" className="flex flex-wrap gap-2">
+        <nav aria-label="Products" className="flex flex-wrap gap-2">
           {products.map((p) => (
             <Link
               key={p.slug}

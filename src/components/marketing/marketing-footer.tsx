@@ -7,12 +7,12 @@ import type { MarketingAuthState } from "@/features/marketing/types";
 
 const COLUMNS = [
   {
-    heading: "Apps",
+    heading: "Products",
     links: [
       { label: "Collectant", href: "/products/collectant" },
       { label: "Negotiator", href: "/products/negotiator" },
       { label: "Reviewer", href: "/products/reviewer" },
-      { label: `All ${products.length} apps`, href: "/products" },
+      { label: `All ${products.length} products`, href: "/products" },
     ],
   },
   {

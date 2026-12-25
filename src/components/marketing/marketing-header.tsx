@@ -15,7 +15,7 @@ import type { MarketingAuthState } from "@/features/marketing/types";
 /** Logo left, centred links, one action on the right. */
 const NAV_LINKS = [
   { href: "/products/collectant", label: "Collectant" },
-  { href: "/products", label: "Apps" },
+  { href: "/products", label: "Products" },
   { href: "/tools", label: "Free tools" },
   { href: "/about", label: "About" },
 ];

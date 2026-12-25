@@ -44,8 +44,8 @@ export default async function SignupPage({ searchParams }: PageProps) {
         next && isClientPortalPath(next)
           ? "Use the invited email address to open your client portal."
           : choice
-            ? "Create your Stackivo account. You can use the same login for every app."
-            : "Use one account for your Stackivo apps."
+            ? "Create your Stackivo account. You can use the same login for every product."
+            : "Use one account for your Stackivo products."
       }
       footer={
         <AuthFormFooterLink

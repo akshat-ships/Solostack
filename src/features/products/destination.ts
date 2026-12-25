@@ -45,11 +45,11 @@ export function productChoice(value: unknown) {
   }
   const product = places.find((p) => p.href === value);
   if (product) return { name: product.name, href: product.href };
-  if (value === "/dashboard/products") return { name: "My apps", href: value };
+  if (value === "/dashboard/products") return { name: "My products", href: value };
   const suggestion = places.find((p) => value === "/dashboard/products?product=" + p.slug);
   if (suggestion) return { name: suggestion.name + " bundle", href: value };
   const chosen = value.startsWith(setPath) ? chosenSet(value.slice(setPath.length)) : undefined;
-  if (chosen) return { name: "Your apps", href: setHref(chosen) };
+  if (chosen) return { name: "Your products", href: setHref(chosen) };
 }
 
 // Every product has a membership-only entrance. Setup belongs to the

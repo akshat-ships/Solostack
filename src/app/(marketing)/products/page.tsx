@@ -21,18 +21,18 @@ const groups = [
 const description =
   "Explore Stackivo workspaces for getting paid, agreeing terms and managing client work.";
 export const metadata = {
-  title: "Apps",
+  title: "Products",
   description,
   alternates: { canonical: "/products" },
   openGraph: {
-    title: "Apps · Stackivo",
+    title: "Products · Stackivo",
     description,
     url: "/products",
     images: ["/opengraph-image"],
     siteName: "Stackivo",
   },
   twitter: {
-    title: "Apps · Stackivo",
+    title: "Products · Stackivo",
     description,
     images: ["/twitter-image"],
     card: "summary_large_image" as const,
@@ -43,7 +43,7 @@ export default async function Products() {
   return (
     <SitePage>
       <SiteHeader
-        title={`${products.length} apps. Start with one.`}
+        title={`${products.length} products. Start with one.`}
         lead="Each does one job and works on its own. Add another when the work asks for it."
       />
       <div className="space-y-12">
