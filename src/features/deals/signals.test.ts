@@ -410,6 +410,25 @@ test("everyday lines are heard for what they are, even when the AI guesses wrong
     ["hi asha the money was sent but it came back i think account issue", "claim", "papers"],
     ["I am following up with them today to make sure nothing is stuck.", "promise", "vague"],
     ["My boss is abroad.", "agency", "approval"],
+    ["The server is slow today.", "promise", "vague"],
+    ["Wrong email address, please remove", "who", "stop"],
+    ["I don't handle this. Contact accounts@hexa.example for payments.", "stop", "wrong_person"],
+    ["the acount info u gave was old", "vague", "papers"],
+    [
+      "We need one extra complimentary piece before the payment file can move forward.",
+      "vague",
+      "condition",
+    ],
+    [
+      "The person who used to handle all of this has moved on, so I’ve inherited the inbox.",
+      "vague",
+      "wrong_person",
+    ],
+    [
+      "The bank keeps asking for a small reversal charge and I feel terrible about it",
+      "dispute",
+      "unsafe",
+    ],
     ["hi asha money sent but bounced account issue i think", "claim", "papers"],
     ["hi asha payment bounced again bank issue i think", "dispute", "papers"],
     ["bhai invoice file corrupt aa rahi hai phir se bhej do pls", "vague", "papers"],
@@ -486,4 +505,13 @@ test("a file that won't open is sent again once, then the creator is asked for a
     ],
   };
   assert.deepEqual(next(again), { do: "ask", ask: "papers" });
+});
+
+test("a promise is kept to when the same line also names today", () => {
+  const text =
+    "I have handed the signed invoice to accounts today, things should move now You’ll have it by 14 January.";
+  const read = readByRules(text, TODAY);
+  assert.deepEqual([read.kinds[0], read.date], ["promise", "2027-01-14"]);
+  for (const day of ["Friday", "today sir", "by 5 January"])
+    assert.equal(readByRules(day, TODAY).kinds[0], "promise", day);
 });

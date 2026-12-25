@@ -13,7 +13,7 @@ const list: [Kind, RegExp][] = [
   // The usual ways people are cheated while waiting for money.
   [
     "unsafe",
-    /\b(?:(?:share|send|tell|give|confirm|enter|bata\w*|bhej\w*)\b.{0,40}\b(?:otp|cvv|(?:upi |atm |m)?pin(?! ?code)\b|password|card (?:number|details))|(?:otp|cvv|upi pin|password)\b.{0,30}\b(?:share|send|bata\w*|bhej\w*|required|needed|confirm)|(?:any ?desk|team ?viewer|quick ?support|screen ?shar\w+)|(?:pay|send|transfer|deposit)\b.{0,30}\b(?:processing|release|clearance|verification|registration|security|refundable) (?:fee|charge|deposit|amount)|(?:processing|clearance|release) (?:fee|charge)s?\b.{0,40}\b(?:first|before|to release|advance)|(?:share|send|tell|read)\b.{0,20}\b(?:verification|security|confirmation|6[- ]?digit) code|(?:processing|verification|clearance|release) (?:charge|fee)s?\b.{0,30}\b(?:cover|pay it|send it)|scan (?:this |the )?(?:qr|code)\b.{0,30}\b(?:receive|get|claim|accept)|(?:click|open|tap|visit)\b.{0,40}\b(?:to )?(?:receive|claim|collect|release|unlock)\b.{0,25}\b(?:payment|money|amount|funds)|approve (?:the |this )?(?:collect|upi) request)\b/i,
+    /\b(?:(?:share|send|tell|give|confirm|enter|bata\w*|bhej\w*)\b.{0,40}\b(?:otp|cvv|(?:upi |atm |m)?pin(?! ?code)\b|password|card (?:number|details))|(?:otp|cvv|upi pin|password)\b.{0,30}\b(?:share|send|bata\w*|bhej\w*|required|needed|confirm)|(?:any ?desk|team ?viewer|quick ?support|screen ?shar\w+)|(?:pay|send|transfer|deposit)\b.{0,30}\b(?:processing|release|clearance|verification|registration|security|refundable) (?:fee|charge|deposit|amount)|(?:processing|clearance|release) (?:fee|charge)s?\b.{0,40}\b(?:first|before|to release|advance)|(?:share|send|tell|read)\b.{0,20}\b(?:verification|security|confirmation|6[- ]?digit) code|(?:bank|gateway|system|portal)\b.{0,25}\b(?:asking|asks|wants) (?:you )?(?:for|to pay) a (?:small |tiny )?(?:\w+ )?(?:charge|fee)|(?:processing|verification|clearance|release) (?:charge|fee)s?\b.{0,30}\b(?:cover|pay it|send it)|scan (?:this |the )?(?:qr|code)\b.{0,30}\b(?:receive|get|claim|accept)|(?:click|open|tap|visit)\b.{0,40}\b(?:to )?(?:receive|claim|collect|release|unlock)\b.{0,25}\b(?:payment|money|amount|funds)|approve (?:the |this )?(?:collect|upi) request)\b/i,
   ],
   [
     "bounced",
@@ -84,7 +84,7 @@ export const unreadable = (text: string) =>
 
 /** Free work, praise or silence asked for before they pay. None of it is about the work already done. */
 export const wantsExtra = (text: string) =>
-  /\b(?:(?:waiting (?:on|for)|pending|holding|subject to|after|before)\b.{0,40}\b(?:additional|extra|bonus|free|one more) (?:small |little )?(?:deliverables?|tasks?|work|posts?|stor(?:y|ies)|reels?|videos?|edits?|creatives?)|review (?:likh|daal|de|post kar)\w*\b.{0,60}\b(?:then|phir|uske baad|tab|before)\b)/i.test(
+  /\b(?:(?:waiting (?:on|for)|pending|holding|subject to|after|before)\b.{0,40}\b(?:additional|extra|bonus|free|one more) (?:small |little |complimentary )?(?:pieces?|deliverables?|tasks?|work|posts?|stor(?:y|ies)|reels?|videos?|edits?|creatives?)|need\w*\b.{0,20}\b(?:extra|free|additional|complimentary|bonus) (?:complimentary |free )?(?:piece|post|story|reel|video|edit)\b.{0,30}\bbefore\b|review (?:likh|daal|de|post kar)\w*\b.{0,60}\b(?:then|phir|uske baad|tab|before)\b)/i.test(
     text,
   ) ||
   /\b(?:(?:free|extra|bonus|one more|another) (?:story|stories|reel|post|video|edit|creative)\b.{0,40}\b(?:then|before|and|first|pehle|phir)\b.{0,30}\b(?:pay|release|clear|payment|settle)|(?:pay|release|clear|settle)\b.{0,25}\b(?:if|once|after) (?:she|he|they|you|\p{Lu}\p{L}+) (?:gives?|posts?|does|do|adds?|removes?|deletes?|takes? down)\b.{0,30}\b(?:free|extra|bonus|review|rating|story|post)|\d ?-?star (?:review|rating)|(?:good|positive|google) (?:review|rating)\b.{0,30}\b(?:then|before|first)|(?:take down|remove|delete)\b.{0,20}\b(?:negative|bad|complaint) (?:story|post|review|comment))\b/iu.test(
@@ -94,7 +94,7 @@ export const wantsExtra = (text: string) =>
 /** The exact thing they need, when they say it in so many words. */
 const needs: [RegExp, string][] = [
   [
-    /\b(?:(?:money|payment|transfer|amount|paisa|paise|neft|imps|it)\b.{0,20}\b(?:bounced|failed|returned)\b|payment came back|account (?:number|no\.?|details?)\b.{0,30}\b(?:wrong|invalid|incorrect|galat)|(?:wrong|invalid|incorrect) (?:account|ifsc|bank)|(?:money|payment|amount|transfer|paisa|paise|it)\b.{0,30}\b(?:came back|bounced back|got returned|was returned|got reversed|was reversed|wapas aa ga\w*)|account\b.{0,20}\b(?:is |was )?(?:closed|inactive|frozen))\b/i,
+    /\b(?:(?:money|payment|transfer|amount|paisa|paise|neft|imps|it)\b.{0,20}\b(?:bounced|failed|returned)\b|payment came back|account (?:number|no\.?|details?)\b.{0,30}\b(?:wrong|invalid|incorrect|galat)|(?:wrong|invalid|incorrect|old) (?:account|ifsc|bank)|(?:acc?ount|bank) (?:info\w*|details?|number)\b.{0,20}\b(?:old|outdated|not valid)|(?:money|payment|amount|transfer|paisa|paise|it)\b.{0,30}\b(?:came back|bounced back|got returned|was returned|got reversed|was reversed|wapas aa ga\w*)|account\b.{0,20}\b(?:is |was )?(?:closed|inactive|frozen))\b/i,
     "correct bank details",
   ],
   [
