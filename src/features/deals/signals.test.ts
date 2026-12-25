@@ -379,3 +379,21 @@ test("papers they list or wait for are heard, and other people's approvals are n
   const s = after("Can't process without proof of delivery");
   assert.deepEqual(next(s), { do: "ask", ask: "papers" });
 });
+
+/** Said by clients an AI wrote, and first read wrongly. The second reading is what a hasty AI might say. */
+test("everyday lines are heard for what they are, even when the AI guesses wrong", async () => {
+  for (const [text, guess, want] of [
+    ["pls check ur account again maybe credit came late", "vague", "claim"],
+    ["i asked finance, they said a transfer went out last month", "vague", "claim"],
+    ["my phone fell in water so i could not see your mail", "personal", "vague"],
+    ["accounts told me they cant book it without a new PO", "papers", "approval"],
+    ["We have receipts from many vendors this quarter", "papers", "vague"],
+    ["I have located the invoice and will process the payment now.", "papers", "vague"],
+    ["Our accounts team requires the delivery proof", "vague", "papers"],
+    ["I just need to confirm with my business partner first", "dispute", "approval"],
+    ["The payment chain is stuck at the agency level.", "vague", "agency"],
+  ] as [string, Kind, Kind][]) {
+    const read = await readReply(async () => ({ kinds: [guess], papers: [] }), text, TODAY);
+    assert.equal(read.kinds[0], want, `${text}: ${read.kinds}`);
+  }
+});

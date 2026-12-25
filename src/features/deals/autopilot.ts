@@ -5,7 +5,7 @@ import type { Move } from "./collect-rules";
 import { shortDate } from "./dates";
 import { blockers, money, validateNewAction, type Change, type Deal } from "./model";
 import type { Kind, Reading } from "./reply-reading";
-import { asksWhich, isNod, ourNames } from "./signals";
+import { asksWhich, isNod, named as namesIn, ourNames } from "./signals";
 
 /**
  * Runs an approved case by itself. It only decides: the AI reads replies and writes the plan, but
@@ -598,7 +598,9 @@ function decide(s: Situation): Act {
     !!wanted?.length &&
     wanted.every((p) => p.length <= 40 && /^[\p{L} .-]+$/u.test(p) && asked.includes(p.toLowerCase()));
   const paper =
-    named || (!!wanted?.length && wanted.every((p) => ourNames.has(p)))
+    named ||
+    (!!wanted?.length &&
+      wanted.every((p) => ourNames.has(p) && heardIn.some((m) => namesIn(m.text).includes(p))))
       ? list(wanted!.map((p) => "the " + p))
       : "";
   if (

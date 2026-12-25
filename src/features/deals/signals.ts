@@ -72,7 +72,7 @@ export const isNod = (text: string) =>
 
 /** They can't place the work or the amount. The record has the answer, so nobody needs to be asked. */
 export const asksWhich = (text: string) =>
-  /\b(?:(?:which|what|kaun ?s[aei]|kis) (?:project|campaign|work|job|invoice|payment|order|video|reel|shoot|kaam)\b(?: (?:was|is|are|were|hai|tha|thi|ka|ki|ke|for|of|this|that|it|you|we|talking|about|again|liye|exactly|sir|bhai)\b)*\s*(?:\?|$)|what (?:is|was|['’]s) (?:this|it|that) (?:for|about|regarding)\b|(?:remind me|tell me again) what (?:this|it)|how much (?:is it|was it|is this|is due|is pending|do we owe|was the amount)|(?:kitna|kitne) (?:amount|paisa|paise|payment|tha|hai|dena|baaki)|amount kitn[ai]|what(?: is|['’]s| was) the amount|kis (?:cheez|baat) (?:ka|ki|ke))/i.test(
+  /\b(?:(?:which|what|kaun ?s[aei]|kis) (?:project|campaign|work|job|invoice|payment|order|video|reel|shoot|kaam)\b(?: (?:was|is|are|were|hai|tha|thi|ka|ki|ke|for|of|this|that|it|you|we|talking|about|again|liye|exactly|sir|bhai)\b)*\s*(?:\?|$)|what (?:is|was|['’]s) (?:this|it|that) (?:for|about|regarding)\b|(?:remind me|tell me again) what (?:this|it)|how much (?:is it|was it|is this|is due|is pending|do we owe|was the amount)|(?:kitna|kitne) (?:amount|paisa|paise|payment|tha|hai|dena|baaki)|amount kitn[ai]|what(?: is|['’]s| was) the amount|kis (?:cheez|baat) (?:ka|ki|ke)|(?:confirm|share|tell us|send|clarify)\b.{0,12}\b(?:deliverables|scope|project (?:name|details)|work details|which (?:project|work|job))|(?:trace|find|locate|identify)\b.{0,12}\b(?:engagement|project|job|work order))/i.test(
     text,
   );
 
@@ -100,9 +100,21 @@ const needs: [RegExp, string][] = [
     /\b(?:link|files?|drive|folder|access)\b.{0,25}\b(?:expired|not (?:opening|working)|denied|resend)|\bresend\b.{0,15}\b(?:link|files?|drive)/i,
     "working link to the files",
   ],
+  [
+    /\bform\b.{0,15}\b(?:not (?:ready|filled|received|complete|submitted|there)|pending|incomplete|empty|blank|missing)\b/i,
+    "filled form",
+  ],
   [/\b(?:send|share|show|need)\b.{0,15}\b(?:signed )?(?:contract|agreement)\b/i, "agreement"],
   [
-    /\b(?:need|send|share|what is|without|missing|where is)\b.{0,15}\b(?:p\.?o\.?|purchase order)\b(?! box)/i,
+    /\b(?:need\w*|requir\w*|submit|share|send|provide|attach\w*|missing|awaiting|waiting for|bhej\w*)\b.{0,40}\b(?:(?:proof|confirmation|certificate) of (?:delivery|completion)|(?:delivery|completion|work done) (?:proof|confirmation|certificate|note|receipt))\b/i,
+    "proof of delivery",
+  ],
+  [
+    /\b(?:need\w*|requir\w*|submit|share|send|provide|missing|awaiting|waiting (?:for|on)|bhej\w*|without)\b.{0,25}\bpan\b|\bpan\b.{0,20}\b(?:needed|required|missing|pending|chahiye|bhej\w*|do|de)\b/i,
+    "PAN card",
+  ],
+  [
+    /\b(?:need|send|share|what is|without|missing|where is)\b(?! (?:a |the )?(?:new|fresh|valid|renewed)\b).{0,15}\b(?:p\.?o\.?|purchase order)\b(?! box)/i,
     "purchase order",
   ],
   [
@@ -123,7 +135,7 @@ function itemised(text: string): string[] {
   )?.[1];
   // "Can't process without proof of delivery." An approval or somebody else's money isn't ours to send.
   const without = text.match(
-    /\b(?:can['’]?t|cannot|can not|unable to|won['’]?t be able to|not possible to|nahi)\b.{0,30}\bwithout (?!.{0,20}\b(?:approv\w*|sign\w*|brand|client|payment|budget|funds?|him|her|them|you|us|it|this|that|permission)\b)([^.?!,\n]{3,60})/i,
+    /\b(?:can['’]?t|cannot|can not|unable to|won['’]?t be able to|not possible to|nahi)\b.{0,30}\bwithout (?!.{0,20}\b(?:p\.?o|purchase order|approv\w*|sign\w*|brand|client|payment|budget|funds?|him|her|them|you|us|it|this|that|permission)\b)([^.?!,\n]{3,60})/i,
   )?.[1];
   return (after ?? without ?? "")
     .split(/,|&|\band\b|\baur\b/i)

@@ -95,5 +95,6 @@ test("a wrong invoice is asked for again, never sent again", async () => {
     assert.deepEqual(readByRules(text, TODAY).papers, ["corrected invoice"], text);
     assert.deepEqual((await read(text, ["papers"])).papers, ["corrected invoice"], text);
   }
-  assert.deepEqual(readByRules("Please send your PAN copy", TODAY).papers, []);
+  // A PAN is a paper of its own, and only the creator has it.
+  assert.deepEqual(readByRules("Please send your PAN copy", TODAY).papers, ["PAN card"]);
 });
