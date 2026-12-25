@@ -131,7 +131,7 @@ export const named = (text: string) => [
 /** "Only two things left: the posting date proof and usage period." Kept in their words. */
 function itemised(text: string): string[] {
   const after = text.match(
-    /\b(?:things?|points?|documents?|docs|papers|items?|details) (?:are |is )?(?:still )?(?:left|pending|remaining|missing|needed|required|open)\s*[:\-–]\s*([^.?!\n]{3,120})/i,
+    /\b(?:(?:one|two|three|four|\d) (?:things? |points? |documents? |docs |papers |items? |details )?|(?:things?|points?|documents?|docs|papers|items?|details) )(?:are |is )?(?:still )?(?:left|pending|remaining|missing|needed|required|open)\s*[:,\-–]\s*([^.?!\n]{3,120})/i,
   )?.[1];
   // "Can't process without proof of delivery." An approval or somebody else's money isn't ours to send.
   const without = text.match(
@@ -145,7 +145,7 @@ function itemised(text: string): string[] {
 }
 /** They are waiting for something from the creator's side, without saying what. */
 export const waitsOnUs = (text: string) =>
-  /\b(?:(?:waiting (?:for|on)|pending|need|awaiting)\b.{0,30}\b(?:from (?:you|your (?:side|end))|aapki (?:taraf|side) se)|(?:you|aap)(?: still)? (?:haven['’]?t|have not|didn['’]?t|did not|ne nahi|yet to) (?:sent?|shared?|given?|bheja|diya|submit\w*|upload\w*)|pending (?:at|on) your (?:side|end))\b/i.test(
+  /\b(?:(?:waiting (?:for|on|hai)|pending|need|awaiting)\b.{0,30}\b(?:from (?:you|u|ya|(?:your|ur|u) (?:side|end))|aapki (?:taraf|side) se|(?:tum|aap) ?se)|(?:you|aap)(?: still)? (?:haven['’]?t|have not|didn['’]?t|did not|ne nahi|yet to) (?:sent?|shared?|given?|bheja|diya|submit\w*|upload\w*)|pending (?:at|on) your (?:side|end))\b/i.test(
     text,
   );
 

@@ -375,6 +375,10 @@ test("papers they list or wait for are heard, and other people's approvals are n
     "posting date proof",
     "usage period",
   ]);
+  assert.deepEqual(named("only two left, posting date proof and usage period"), [
+    "posting date proof",
+    "usage period",
+  ]);
   assert.deepEqual(named("Can't process without proof of delivery"), ["proof of delivery"]);
   for (const t of ["Can't release without director approval", "we can't do this without you"])
     assert.deepEqual(named(t), [], t);
@@ -395,6 +399,8 @@ test("everyday lines are heard for what they are, even when the AI guesses wrong
     ["Our accounts team requires the delivery proof", "vague", "papers"],
     ["I just need to confirm with my business partner first", "dispute", "approval"],
     ["kya ke liye tha yeh?", "dispute", "question"],
+    ["abhi bhi waiting hai tumse", "cash", "papers"],
+    ["still waiting on those two from u side", "vague", "papers"],
     ["The payment chain is stuck at the agency level.", "vague", "agency"],
   ] as [string, Kind, Kind][]) {
     const read = await readReply(async () => ({ kinds: [guess], papers: [] }), text, TODAY);

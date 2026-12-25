@@ -291,7 +291,8 @@ const ladder: Record<
   cash: ["offer_parts", "offer_parts", "ask_date", "offer_parts", "contact_finance"],
   wrong_person: ["contact_finance", "ask_who", "contact_finance", "ask_who"],
   new_work: ["hold_work", "hold_work", "ask_date", "hold_work", "contact_finance"],
-  forgot: ["ask_date", "remind", "ask_date", "remind", "contact_finance"],
+  // Forgetting three times usually means something else, so it asks what.
+  forgot: ["ask_date", "remind", "ask_reason", "offer_parts", "contact_finance", "ask_date"],
   personal: ["ask_who", "contact_finance", "ask_date", "ask_who"],
 };
 type Blocker = keyof typeof blockers;

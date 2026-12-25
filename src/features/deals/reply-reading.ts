@@ -547,6 +547,8 @@ const conditional =
 /** Words that have to be there before anybody is believed to have paid. */
 const paidWords =
   /\b(?:went (?:out|through)|check (?:ur|your)|paid|done|sent|transferr?ed|credited|released|cleared|processed|deposited|utr|check your (?:bank|account)|kar di(?:ya|ye|a)|bhej di(?:ya|ye|a)|ho ga(?:ya|yi)|aa ga(?:ya|yi)|daal di(?:ya|ye))\b/i;
+const shortWords =
+  /\b(?:funds?|fund(?:ed|ing)|cash\w*|money|budget|slow|tight|short|afford|pais[ae]|salar\w+|investors?|sales|revenue|loss(?:es)?|losing|parts?|half|instal?lments?|emi|declined|broke(?! down)|debts?|loans?|runway|burn|business|market|season|recover\w*|dues|collections?|kharcha|udhaar|mandi|thanda|tangi|nuksaan)\b/i;
 /** Words that ask for a paper, rather than only mention one. */
 const wantsPaper =
   /\b(?:need\w*|requir\w*|shar(?:e|ing)|send|resend|submit\w*|provid\w*|attach\w*|missing|pending|incomplete|not (?:ready|received|complete|filled|there|found|attached|signed)|await\w*|waiting|without|can['’]?t find|cannot find|upload\w*|fill|asking|wants?|expired|wrong|mismatch|chahiye|bhej\w*|do|dijiye|nahi (?:mila|mili|hai|aaya|aayi)|ask us|mandatory|first|before|until)\b/i;
@@ -626,6 +628,8 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   if (onTerms.test(text) && !rules.kinds.includes("dispute")) drop("dispute", "question");
   // Two partners sorting out whose job it is have no quarrel with the work.
   if (rules.kinds[0] === "approval" && !aboutWork.test(text)) drop("dispute", "approval");
+  // Offering parts to somebody who never said money was short only makes the creator wait longer.
+  if (!rules.kinds.includes("cash") && !shortWords.test(text)) drop("cash");
   // Asking which job this was is a fair question, not a complaint.
   if (!rules.kinds.includes("dispute") && asksWhich(text)) drop("dispute", "question");
   // A purchase order is theirs to raise, so the creator has nothing to send.
