@@ -336,12 +336,27 @@ export function spoken(act: Send, s: Situation): string | null {
   const amount = /₹\s?\d[\d,]*(?:\.\d+)?/.exec(act.message)?.[0];
   if (!amount) return null;
   const job = s.deal.name;
+  // Two people already talking about one payment don't spell it out in full each time.
+  const talking =
+    s.mails.at(-1)?.dir === "in" && s.mails.some((m) => m.dir === "out" && m.text.includes(amount));
   const w: W = {
-    it: lang === "en" ? `${amount} for ${job}` : `${job.replace(/^the\s+/i, "")} ke ${amount}`,
+    it: talking
+      ? lang === "en"
+        ? `the ${amount}`
+        : amount
+      : lang === "en"
+        ? `${amount} for ${job}`
+        : `${job.replace(/^the\s+/i, "")} ke ${amount}`,
     who: s.set.creator,
     papers: tidy(/^(?:Sending|Sharing) (.+?) (?:for|once more)\b/.exec(act.message)?.[1] ?? "", lang),
     due: /\bdue (?:on|since) (\d.+?\d{4})/.exec(act.message)?.[1] ?? "",
-    day: /^(?:You had told us|Thank you\. We’ve noted) (.+?) for /.exec(act.message)?.[1] ?? "",
+    day: (
+      /^(?:You had told us|Thank you\. We’ve noted) (.+?) for /.exec(act.message)?.[1] ?? ""
+    ).replace(
+      // The year only matters when it isn't the one we are in, or the next few weeks.
+      act.note ? / \d{4}$/ : /$^/,
+      "",
+    ),
   };
   const last = s.mails.at(-1);
   const kind = last?.dir === "in" ? last.reading?.kinds[0] : undefined;
@@ -351,6 +366,12 @@ export function spoken(act: Send, s: Situation): string | null {
     if (!usual || !close) return usual ?? null;
     return { en: [...close.en, ...usual.en], hi: [...close.hi, ...usual.hi] };
   };
+  if (act.exact)
+    return lang === "hi"
+      ? `Ye Collectant hai, ek automated assistant. ${w.who} ne humein ${w.it} ke baare mein likhne ko kaha hai, aur har jawab unhe dikhta hai. Aap chahein to ${w.who} se seedha poochh sakte hain. Sab theek lage to payment ke liye kaun si date sahi rahegi?`
+      : null;
+  if (act.message.includes(" will call you about ") || act.message.includes("This is about "))
+    return null;
   const set = act.note
     ? act.message.includes(" for the first part of ")
       ? notedPart
@@ -360,7 +381,7 @@ export function spoken(act: Send, s: Situation): string | null {
       : act.message.startsWith("We’re sorry to hear that")
         ? trouble
         : // Passing on the creator's answer or the brand's word needs its own facts, so it stays plain.
-          /^(?:We checked with the brand|Here is|Here are|Sending this again|Sending the latest|This is what was changed)|says the work is as agreed/.test(
+          /^(?:We checked with|Could we keep this|Here is|Here are|Sending this again|Sending the latest|This is what was changed)|feels the work matches/.test(
               act.message,
             ) ||
             (act.move === "send_papers" && !w.papers)

@@ -5,6 +5,7 @@ import type { Move } from "./collect-rules";
 import { shortDate } from "./dates";
 import { blockers, money, validateNewAction, type Change, type Deal } from "./model";
 import type { Kind, Reading } from "./reply-reading";
+import { isNod } from "./signals";
 
 /**
  * Runs an approved case by itself. It only decides: the AI reads replies and writes the plan, but
@@ -38,6 +39,11 @@ export const questions = {
   denied: "They say they don’t know you or this work.",
   proof: "I need something that backs up this claim before I can write to them.",
   limit: "I can’t start this one yet.",
+  wants_call: "They’d like to talk on the phone.",
+  direct: "They want to sort this out with you directly.",
+  unsafe: "Be careful. This reply looks like a scam.",
+  crisis: "Please check on this person yourself.",
+  bounced: "That email address doesn’t work.",
   held: "I stopped before sending, because the next message didn’t pass my own checks.",
 } as const;
 export type AskId = keyof typeof questions;
@@ -52,8 +58,27 @@ export const blocking: AskId[] = [
   "over",
   "held",
   "denied",
+  "wants_call",
+  "direct",
+  "unsafe",
+  "crisis",
+  "bounced",
   "proof",
   "limit",
+];
+
+/** After these there is nothing to type. The creator decides what happens to the case. */
+export const closing: AskId[] = [
+  "over",
+  "stopped",
+  "held",
+  "denied",
+  "proof",
+  "limit",
+  "direct",
+  "unsafe",
+  "crisis",
+  "bounced",
 ];
 
 export type Settings = {
@@ -75,7 +100,15 @@ export type Situation = {
   today: string;
 };
 export type Act =
-  | { do: "send"; move: Move; to: string; message: string; planned?: boolean; note?: boolean }
+  | {
+      do: "send";
+      move: Move;
+      to: string;
+      message: string;
+      planned?: boolean;
+      note?: boolean;
+      exact?: boolean;
+    }
   | { do: "ask"; ask: AskId }
   | { do: "wait"; until: string | null };
 
@@ -110,6 +143,17 @@ type Words = {
 };
 /** The creator's quick answer to a complaint. */
 export const AS_AGREED = "The work is as we agreed";
+/** The creator's quick answers when somebody wants to talk, or wants a paper that doesn't exist. */
+export const WILL_CALL = "I’ll call them";
+export const NO_CALL = "Keep it on email";
+export const NO_PAPER = "I don’t have that";
+const nothing = (answer: string) =>
+  answer === AS_AGREED ||
+  answer === NO_PAPER ||
+  (answer.length < 40 &&
+    /^(?:no|nope|none|nothing|nahi|n\/?a|i (?:don['’]?t|do not) have)\b/i.test(answer.trim()));
+/** After one of these, nobody is written to again until the creator has decided. */
+const handsOff = ["crisis", "unsafe", "bounced", "direct"] as const;
 /** Several wordings each. One is never used twice, so no message reads like the same reminder again. */
 const say: Partial<Record<Move, ((w: Words) => string)[]>> = {
   ask_date: [
@@ -184,7 +228,7 @@ const say: Partial<Record<Move, ((w: Words) => string)[]>> = {
     (w) =>
       `We want to settle this fairly. Which part of the work is the problem, and is the rest of ${w.what} fine to release now?`,
     (w) =>
-      `Is anything still open apart from what we’ve covered? If so, please name it. If not, which date will ${w.what} be paid?`,
+      `Is anything still open apart from what we’ve covered? If so, please name it, so ${w.what} can be closed properly.`,
     (w) =>
       `We don’t want this to drag on for either side. What is the one thing that would let you release ${w.what}? We’ll take it to ${w.who} today.`,
   ],
@@ -221,6 +265,12 @@ const ladder: Record<
     | "denies"
     | "closed"
     | "away"
+    | "call"
+    | "who"
+    | "direct"
+    | "unsafe"
+    | "crisis"
+    | "bounced"
     | "promise"
     | "question"
     | "dispute"
@@ -272,6 +322,9 @@ function decide(s: Situation): Act {
   const mails = s.mails.filter((m) => !theBrand.includes(m) && !m.note);
   const no = (m: Mail) => !!m.reading?.kinds.some((k) => k === "stop" || k === "refusal");
   const heardIn = mails.filter((m) => m.dir === "in");
+  for (const kind of handsOff)
+    if (s.mails.some((m) => m.reading?.kinds.includes(kind)))
+      return isAsked(s, kind) ? { do: "wait", until: null } : { do: "ask", ask: kind };
   // A no ends it for good. Only the creator can decide what comes after that.
   if (heardIn.some(no))
     return isAsked(s, "stopped") ? { do: "wait", until: null } : { do: "ask", ask: "stopped" };
@@ -420,8 +473,49 @@ function decide(s: Situation): Act {
 
   if (fresh && given && !known(given) && !already("contact")) return { do: "ask", ask: "contact" };
 
-  // A paper the creator has just handed over goes out before anything else.
-  const handed = answers("papers").at(-1);
+  // "Ok" is not an answer, but it isn't silence either. A person would give it a day or two.
+  if (fresh && isNod(fresh.text) && main !== "claim" && daysBetween(fresh.on, s.today) < 2)
+    return { do: "wait", until: plus(fresh.on, 2) };
+
+  // Someone asking who we are gets the truth first, every time.
+  if (fresh && main === "who") {
+    const told = out.some((m) => plain(m).startsWith("This is Collectant"));
+    if (told && !already("answer")) return { do: "ask", ask: "answer" };
+    if (!told) {
+      const honest = send(
+        "ask_date",
+        `This is Collectant, an automated assistant. ${s.set.creator} asked us to follow up on ${words().what}, due on ${words().due}, and sees every reply here. You’re welcome to check this with ${s.set.creator} directly. If it all looks right, which date suits you for the payment?`,
+      );
+      return honest.do === "send" ? { ...honest, exact: true } : honest;
+    }
+  }
+  if (fresh && main === "call") {
+    if (!already("wants_call")) return { do: "ask", ask: "wants_call" };
+    const said = answers("wants_call").at(-1)!.answer!;
+    return send(
+      "ask_date",
+      said === WILL_CALL
+        ? `${s.set.creator} will call you about ${words().what}. Which number and what time suit you best?`
+        : said === NO_CALL
+          ? `Could we keep this on email, so nothing gets missed on either side? If anything about ${words().what} is unclear, tell us here. Otherwise, which date will it be paid?`
+          : `${said}\n\nThis is about ${words().what}. Please tell us if that works for you.`,
+    );
+  }
+
+  // The paper doesn't exist, so say that, and ask what else would do.
+  const last = answers("papers").at(-1);
+  if (
+    last?.answer === NO_PAPER &&
+    main === "papers" &&
+    !tooSoon(GAP) &&
+    !out.some((m) => m.on >= last.on)
+  )
+    return send(
+      "ask_reason",
+      `We checked with ${s.set.creator}, and that isn’t something we have. What else would let you process ${words().what}?`,
+    );
+  // A paper the creator has just handed over goes out before anything else. Never an empty hand.
+  const handed = last && !nothing(last.answer!) ? last : undefined;
   // Named only in words the client used, because the AI's own label could be wrong.
   const wanted = heardIn
     .findLast((m) => m.on <= (handed?.on ?? "") && m.reading!.papers.length)
@@ -582,10 +676,15 @@ function settle(
       move: agreed ? "settle_dispute" : "send_papers",
       text: (w) =>
         agreed
-          ? `${w.who} ${STANDS}. If one specific thing doesn’t match, please name it. If not, which date will ${w.what} be paid?`
+          ? `We checked with ${w.who}, who ${STANDS}. We do want to get this right before ${w.what} is settled. Could you name the one or two things that don’t match?`
           : `${answer}\n\nPlease confirm this settles it, and the date ${w.what} will be paid.`,
     };
-  if (agreed) return exact && asked.length < 3 ? { do: "ask" } : { do: "send", move: "settle_dispute" };
+  // They have already said exactly what is wrong. Asking again would only show nobody listened.
+  const clear = !!last && last.reading!.papers.length > 0;
+  if (agreed) {
+    if (exact) return asked.length < 3 ? { do: "ask" } : "ended";
+    return clear && news ? "ended" : { do: "send", move: "settle_dispute" };
+  }
   // The fix may have been missed, so it goes twice more before the creator is asked again.
   if (shared < 3)
     return {
@@ -593,14 +692,15 @@ function settle(
       move: "send_papers",
       text: (w) =>
         shared === 1
-          ? `Sending this again in case it was missed:\n${answer}\n\nCould you check it, and tell us if anything is still not right? If it’s fine, which date will ${w.what} be paid?`
-          : `This is what was changed for you:\n${answer}\n\nIs it settled now? Please reply with a yes and the date for ${w.what}, or the one thing that is still open.`,
+          ? `Sending this again in case it was missed:\n${answer}\n\nCould you check it, and tell us if anything is still not right? If it’s fine, we can close ${w.what}.`
+          : `This is what was changed for you:\n${answer}\n\nIs it settled now? A yes is enough, or tell us the one thing that is still open, so we can close ${w.what}.`,
     };
-  return news && asked.length < 3 ? { do: "ask" } : { do: "send", move: "settle_dispute" };
+  if (news && asked.length < 3) return { do: "ask" };
+  return clear ? "ended" : { do: "send", move: "settle_dispute" };
 }
 /** For someone who answers and says nothing. */
 const stalling: Move[] = ["ask_reason", "ask_date", "contact_finance", "ask_who"];
-const STANDS = "says the work is as agreed";
+const STANDS = "feels the work matches what was agreed";
 const plain = (m: Mail) => m.draft ?? m.text;
 const isReason = (m: Mail) => reasons.includes(m.reading!.kinds[0]);
 /** Only a plain statement that the brand has paid. Anything else is left for the creator to read. */

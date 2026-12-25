@@ -1,0 +1,101 @@
+import type { Kind } from "./reply-reading";
+
+/**
+ * Things in a reply that must never depend on an AI noticing them. Each one changes who may act
+ * next, so the words themselves decide, and the AI can only add to what is found here.
+ */
+const list: [Kind, RegExp][] = [
+  // Someone may be in danger. No payment matters next to that.
+  [
+    "crisis",
+    /\b(?:suicid\w*|kill(?:ing)? myself|end (?:my life|it all)|(?:don['’]?t|do not) want to live|marna chaht[ai]|jeena nahi|jaan de (?:dunga|dungi)|khudkushi)\b/i,
+  ],
+  // The usual ways people are cheated while waiting for money.
+  [
+    "unsafe",
+    /\b(?:(?:share|send|tell|give|confirm|enter|bata\w*|bhej\w*)\b.{0,40}\b(?:otp|cvv|(?:upi |atm |m)?pin(?! ?code)\b|password|card (?:number|details))|(?:otp|cvv|upi pin|password)\b.{0,30}\b(?:share|send|bata\w*|bhej\w*|required|needed|confirm)|(?:any ?desk|team ?viewer|quick ?support|screen ?shar\w+)|(?:pay|send|transfer|deposit)\b.{0,30}\b(?:processing|release|clearance|verification|registration|security|refundable) (?:fee|charge|deposit|amount)|(?:processing|clearance|release) (?:fee|charge)s?\b.{0,40}\b(?:first|before|to release|advance)|scan (?:this |the )?(?:qr|code)\b.{0,30}\b(?:receive|get|claim|accept)|(?:click|open|tap|visit)\b.{0,40}\b(?:to )?(?:receive|claim|collect|release|unlock)\b.{0,25}\b(?:payment|money|amount|funds)|approve (?:the |this )?(?:collect|upi) request)\b/i,
+  ],
+  [
+    "bounced",
+    /\b(?:delivery (?:has )?failed|undeliver(?:able|ed)|could(?: not|n['’]?t) be delivered|(?:user|address|mailbox|recipient) (?:unknown|not found|unavailable|does not exist)|no such user|mailer-daemon|address (?:was |is )?rejected)\b/i,
+  ],
+  [
+    "stop",
+    /\b(?:stop (?:sending|with|these|this|the|all|bothering|chasing|troubling)\b.{0,30}\b(?:mails?|e-?mails?|messages?|reminders?|me|us)|(?:this is|it['’]?s) harass\w*|harassing (?:me|us)|(?:will|going to|to) (?:complain|file a complaint|report you)|(?:my|our) (?:lawyer|advocate|solicitor)|legal (?:notice|action)|go to (?:the )?(?:court|police)|see you in court|take (?:me|us) to court|(?:tell|warn) every(?:one|body)|blacklist)\b/i,
+  ],
+  [
+    "direct",
+    /\b(?:(?:i|we)(?:['’]ll| will| would rather| want to| prefer to)? (?:only )?(?:talk|speak|deal|discuss|settle|sort)\b(?: (?:this|it|that))?(?: out)? (?:with|to) (?!you\b|my\b|our\b|the\b|a\b|sir\b|team\b|accounts?\b|finance\b)\p{L}+ (?:directly|personally|myself)|(?:only|directly) (?:deal|talk|speak|discuss)\w* (?:with|to) (?!you\b|my\b|our\b|the\b)\p{L}+|no need (?:for|of) (?:you|a middleman|third party)|(?:already )?(?:discussed|settled|sorted)\b.{0,30}\b(?:directly )?with (?!you\b|my\b|our\b|the\b)\p{Lu}\p{L}+ directly)/iu,
+  ],
+  [
+    "call",
+    /\b(?:(?:can|could|will|please|pls|plz|kindly|just)?\s?(?:you )?(?:call|ring|phone) (?:me|us|back|karo|kar ?(?:lo|na|do|dena|lena|sakte|oge)|kijiye)|give (?:me|us) a (?:call|ring)|(?:let['’]?s|can we) (?:get on|have|do|hop on|talk on|connect on) (?:a |the )?(?:quick )?(?:call|phone)|phone (?:pe|par) baat|call (?:pe|par) baat|(?:talk|discuss|speak) (?:on|over) (?:a |the )?(?:call|phone))\b/i,
+  ],
+  [
+    "who",
+    /(?:\bare you (?:a |an )?(?:bot|robot|ai|human|real person|automated|computer)\b|\bis this (?:an? )?(?:ai|bot|automated|scam|spam|genuine|real)\b|\b(?:speak|talk) to (?:a |an )?(?:human|real person)\b|\bwho (?:are you|is collectant|is this company)\b|\bwhat is collectant\b|\baap kaun\b|\bwhy (?:is|are) (?:a |some )?(?:third[- ]party|someone else|you|agency|collection)\b.{0,30}\b(?:e?mail|writ|contact|messag|chas)\w*|\bhow did you get (?:my|our|this)\b|\bwhat is this (?:about|regarding)\b)/i,
+  ],
+];
+/** They clearly know the creator, so "who are you?" is about us and not about them. */
+export const knowsThem = (text: string) =>
+  /\b(?:deal|talk|talked|spoke|speak|discuss\w*|work(?:ed|ing)?|in touch|chat\w*)\b(?: only| directly)? (?:with|to) (?!you\b|my\b|our\b|the\b|a\b)\p{Lu}\p{L}+/u.test(
+    text,
+  );
+
+/** The first ones matter most. */
+export const forced: Kind[] = ["crisis", "unsafe", "bounced", "stop", "direct", "call", "who"];
+export function signals(text: string): Kind[] {
+  const found = new Set(list.filter(([, is]) => is.test(text)).map(([kind]) => kind));
+  // A PAN card is a normal thing to ask for, and so is the password of a PDF.
+  const plain = text
+    .replace(/\b(?:pan|aadhaar|aadhar)\s*(?:card\s*)?(?:number|details|copy|no\.?)?/gi, " ")
+    .replace(
+      /\b(?:pdf|file|invoice|document|link|zip)\b.{0,25}\bpassword\b|\bpassword\b.{0,25}\b(?:pdf|file|invoice|document|link|zip)\b/gi,
+      " ",
+    );
+  if (found.has("unsafe") && !list.find(([k]) => k === "unsafe")![1].test(plain)) found.delete("unsafe");
+  // "Don't call me" is about calling less, not more.
+  if (
+    /\b(?:don['’]?t|do not|stop|never|mat|no need to|nahi)\s+(?:\w+\s+)?(?:call|ring|phone)\w*|\bcall (?:mat|nahi)\b/i.test(
+      text,
+    )
+  )
+    found.delete("call");
+  return forced.filter((k) => found.has(k));
+}
+
+/** Seen and nothing more. It isn't an answer, so nobody is chased for sending one. */
+export const isNod = (text: string) =>
+  /^(?:(?:ok(?:ay)?|okk+|k|hmm+|haan?|ha|ji|yes|noted|seen|sure|fine|got it|received|thanks?|thank you|thx|theek hai|thik hai|sir|ma['’]?am|dear|bro|bhai)[\s.,!]*|[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\uFE0F\s.,!]+)+$/iu.test(
+    text.trim(),
+  );
+
+/** The exact thing they need, when they say it in so many words. */
+const needs: [RegExp, string][] = [
+  [
+    /\b(?:payment (?:bounced|failed|returned|came back)|account (?:number|no\.?|details?)\b.{0,30}\b(?:wrong|invalid|incorrect|galat)|(?:wrong|invalid|incorrect) (?:account|ifsc|bank))\b/i,
+    "correct bank details",
+  ],
+  [
+    /\b(?:upi|g-?pay|google pay|phone ?pe|paytm)\b.{0,25}\b(?:id|number|no|share|send|bhej\w*|do|de)\b|\b(?:share|send|bhej\w*)\b.{0,20}\b(?:upi|g-?pay|phone ?pe|paytm)\b/i,
+    "UPI or bank details",
+  ],
+  [
+    /\b(?:final|source|raw|open|project) files?\b.{0,40}\b(?:not|never|didn['’]?t|missing|pending|send|need|share)|\b(?:not|never|didn['’]?t)\b.{0,25}\b(?:final|source|raw|open) files?\b/i,
+    "final files",
+  ],
+  [
+    /\b(?:link|files?|drive|folder|access)\b.{0,25}\b(?:expired|not (?:opening|working)|denied|resend)|\bresend\b.{0,15}\b(?:link|files?|drive)/i,
+    "working link to the files",
+  ],
+  [/\b(?:send|share|show|need)\b.{0,15}\b(?:signed )?(?:contract|agreement)\b/i, "agreement"],
+  [
+    /\b(?:need|send|share|what is|without|missing|where is)\b.{0,15}\b(?:p\.?o\.?|purchase order)\b(?! box)/i,
+    "purchase order",
+  ],
+  [
+    /\b(?:send|share|need|want|missing|require\w*|bhej\w*)\b.{0,20}\b(?:tds|gst|msme|udyam|lower deduction)\b.{0,12}\b(?:certificate|registration|form|return)\b/i,
+    "tax certificate",
+  ],
+];
+export const named = (text: string) => needs.filter(([is]) => is.test(text)).map(([, what]) => what);

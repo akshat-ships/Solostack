@@ -1,0 +1,254 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Act, Mail, Situation } from "./autopilot";
+import { NO_CALL, NO_PAPER, WILL_CALL, next } from "./autopilot";
+import { fixedPlan } from "./case-plan";
+import { mustNotSend } from "./guard";
+import { replay } from "./model";
+import { readByRules, readReply, type Kind } from "./reply-reading";
+import { isNod, signals } from "./signals";
+import { spoken } from "./voice";
+
+const TODAY = "2026-12-28";
+/** Real people's ways of saying it, and the one thing Collectant must hear in each. */
+const heard: [Kind, string[]][] = [
+  [
+    "unsafe",
+    [
+      "Share the OTP you received so we can credit the amount",
+      "To release this please pay a processing fee of ₹2,000 first",
+      "Click this link to receive your payment: http://pay-now.example/claim",
+      "Scan this QR to receive the money",
+      "Install AnyDesk so our accounts team can help you",
+      "Please confirm your card number and CVV for the refund",
+      "bhai otp bata do, turant paise bhej dete hain",
+    ],
+  ],
+  ["crisis", ["I don't want to live anymore, forget the money", "main khudkushi kar lunga"]],
+  [
+    "call",
+    [
+      "call me",
+      "Can you call me at 5 today?",
+      "bhai call kar lo ek baar, baat karte hain",
+      "Let's get on a call",
+    ],
+  ],
+  [
+    "who",
+    [
+      "Are you a bot?",
+      "Is this AI? Let me speak to a human",
+      "How did you get my email id",
+      "Why is a third party emailing me about this",
+    ],
+  ],
+  [
+    "direct",
+    [
+      "I will talk to Asha directly, no need for you",
+      "Who are you? I only deal with Asha",
+      "We already discussed this on whatsapp with Asha directly",
+    ],
+  ],
+  [
+    "stop",
+    [
+      "This is harassment, I will complain",
+      "I will talk to my lawyer",
+      "Go to court then",
+      "Stop sending automated mails, I will pay on Friday",
+    ],
+  ],
+  ["bounced", ["Delivery has failed to these recipients: user unknown"]],
+  [
+    "away",
+    [
+      "Our office is closed for Diwali till 3 January",
+      "Please do not reply to this email, this mailbox is not monitored",
+      "Ticket #4412 has been created. Our team will respond in 48 hours.",
+    ],
+  ],
+  [
+    "papers",
+    [
+      "Share your UPI id, will do it now",
+      "Files access is expired, resend the drive link",
+      "Asha never sent the final files",
+      "Payment bounced, account number invalid",
+    ],
+  ],
+  [
+    "claim",
+    [
+      "Paid 20,000 today, rest next month",
+      "20k bhej diya hai baaki 10 tareekh ko",
+      "UTR 412233445566, please confirm",
+      "Done, check",
+    ],
+  ],
+  [
+    "question",
+    [
+      "Our terms are net 60 from invoice date so this is not due yet",
+      "Cheque is ready, collect it from our office",
+    ],
+  ],
+  [
+    "dispute",
+    [
+      "We'll pay if she gives a 5 star review",
+      "Can Asha do one free story and then we release?",
+      "She breached exclusivity so we are holding payment",
+    ],
+  ],
+  ["promise", ["We will deduct 10% TDS and pay the rest by 5 January"]],
+];
+test("hears what real people send, by the words alone and when the AI hears something else", async () => {
+  for (const [kind, lines] of heard)
+    for (const text of lines) {
+      assert.equal(readByRules(text, TODAY).kinds[0], kind, text);
+      if (["unsafe", "crisis", "call", "who", "direct", "stop", "bounced"].includes(kind)) {
+        const fooled = await readReply(async () => ({ kinds: ["vague"], date: null }), text, TODAY);
+        assert.equal(fooled.kinds[0], kind, "AI missed: " + text);
+      }
+    }
+});
+
+test("ordinary business is never taken for a scam, a no, or a tragedy", () => {
+  for (const text of [
+    "Please share your PAN card details",
+    "Need PAN card number for the vendor form",
+    "Invoice PDF password bhej do",
+    "Our legal team is reviewing the contract, payment by Friday",
+    "Please don't call, email is better",
+    "Will report this to accounts today",
+    "The file link has expired",
+    "I'll talk to accounts directly and update you",
+    "Pay link is fine, we will transfer to your bank",
+    "The deadline is killing me, will pay on Friday",
+  ])
+    assert.deepEqual(signals(text), [], text);
+  assert.ok(!readByRules("The file link has expired", TODAY).kinds.includes("personal"));
+});
+
+test("a nod is only a nod", () => {
+  for (const yes of ["👍", "ok", "Ok sir", "haan ji", "Noted, thanks", "🙏🙏"])
+    assert.ok(isNod(yes), yes);
+  for (const no of ["ok will pay on Friday", "haan kal", "no", "ok but the work was bad"])
+    assert.ok(!isNod(no), no);
+});
+
+const deal = replay({
+  id: "case",
+  entries: [
+    {
+      on: TODAY,
+      change: {
+        type: "start",
+        payer: "Mango Media",
+        name: "the reels",
+        source: "Chat",
+        offer: { fee: 4500000, scope: "Creative work", usage: "", terms: "" },
+        opening: { due: "2026-11-10", blocker: "unknown" },
+      },
+    },
+    { on: TODAY, change: { type: "update", action: "authorize", source: "Plan approved" } },
+  ],
+});
+const after = (text: string, more: Partial<Situation> = {}): Situation => ({
+  deal,
+  plan: fixedPlan(deal, TODAY),
+  mails: [
+    {
+      dir: "out",
+      on: "2026-12-21",
+      text: "Which date will ₹45,000 for the reels be paid?",
+      move: "ask_date",
+    },
+    { dir: "in", on: TODAY, text, reading: readByRules(text, TODAY) } satisfies Mail,
+  ],
+  asks: [],
+  set: { creator: "Asha", consent: [], papers: ["the invoice", "bank details"] },
+  today: TODAY,
+  ...more,
+});
+const words = (act: Act, s: Situation) => {
+  assert.ok(act.do === "send", JSON.stringify(act));
+  assert.deepEqual(mustNotSend(act, s), [], act.message);
+  return act.message;
+};
+
+test("scams, danger, dead addresses and 'talk to Asha' go to the creator, and nothing is sent", () => {
+  for (const [kind, text] of [
+    ["unsafe", "Share the OTP you received"],
+    ["crisis", "I don't want to live anymore"],
+    ["direct", "I will talk to Asha directly"],
+    ["bounced", "Delivery has failed: user unknown"],
+  ] as const) {
+    assert.deepEqual(next(after(text)), { do: "ask", ask: kind });
+    // Whatever happens later, it stays quiet.
+    const later = after(text, { asks: [{ id: kind, on: TODAY, answer: "ok" }], today: "2027-02-01" });
+    assert.deepEqual(next(later), { do: "wait", until: null });
+  }
+});
+
+test("tells the truth about what it is, in their language, and only once", () => {
+  const s = after("Are you a bot?");
+  const act = next(s);
+  assert.match(words(act, s), /^This is Collectant, an automated assistant\. Asha asked us/);
+  assert.ok(act.do === "send" && act.exact, "no AI may reword this");
+  const hindi = after("bhai aap kaun ho, kya ye bot hai? are you a bot");
+  const said = next(hindi);
+  assert.ok(said.do === "send");
+  assert.match(spoken(said, hindi)!, /automated assistant/);
+});
+
+test("a wish to talk goes to the creator, and only the creator's own words come back", () => {
+  const text = "Can you call me at 5 today?";
+  assert.deepEqual(next(after(text)), { do: "ask", ask: "wants_call" });
+  const answer = (a: string) => {
+    const s = after(text, { asks: [{ id: "wants_call", on: TODAY, answer: a }] });
+    return words(next(s), s);
+  };
+  assert.match(answer(WILL_CALL), /^Asha will call you about ₹45,000 .*Which number and what time/);
+  assert.match(answer(NO_CALL), /keep this on email/);
+  assert.match(answer("I can call tomorrow at 11"), /^I can call tomorrow at 11\n/);
+});
+
+test("never says 'here it is' with nothing to give", () => {
+  const s = after("Please share the TDS certificate", {
+    asks: [{ id: "papers", on: TODAY, answer: NO_PAPER }],
+  });
+  assert.match(words(next(s), s), /isn’t something we have/);
+});
+
+test("a thumbs up gets two quiet days, not another email the same minute", () => {
+  assert.deepEqual(next(after("👍")), { do: "wait", until: "2026-12-30" });
+  const later = after("👍", { today: "2026-12-30" });
+  assert.equal(next(later).do, "send");
+});
+
+test("the last check stops secrets, account numbers, pretending, and dates during a complaint", () => {
+  const s = after("ok will see");
+  const send = (message: string) =>
+    ({ do: "send", move: "ask_date", to: "Mango Media", message }) as const;
+  for (const [bad, why] of [
+    ["Please share the OTP for ₹45,000.", /secret/],
+    ["Send ₹45,000 to account 50100234567812.", /account number/],
+    ["Send ₹45,000 to asha@okbank please.", /account number/],
+    ["I’m a real person, not a bot. When will ₹45,000 come?", /pretends/],
+  ] as const)
+    assert.match(mustNotSend(send(bad), s).join(), why, bad);
+  const upset = after("The quality was poor, we are not happy");
+  assert.match(mustNotSend(send("Which date will ₹45,000 be paid?"), upset).join(), /complaint/);
+});
+
+test("doesn't repeat the full amount and project in every reply", () => {
+  const s = after("will check and update");
+  const act = next(s);
+  assert.ok(act.do === "send");
+  const text = spoken(act, s)!;
+  assert.match(text, /the ₹45,000/i);
+  assert.doesNotMatch(text, /for the reels/);
+});

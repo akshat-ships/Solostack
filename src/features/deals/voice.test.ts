@@ -56,7 +56,7 @@ test("the same words never go out twice on one case", () => {
 test("facts from the creator or the brand are never reworded", () => {
   const { act, now } = at("unhappy");
   for (const message of [
-    "Asha says the work is as agreed. If one specific thing doesn’t match, please name it. If not, which date will ₹32,000 for the photo set be paid?",
+    "We checked with Asha, who feels the work matches what was agreed. We do want to get this right before ₹32,000 for the photo set is settled. Could you name the one or two things that don’t match?",
     "We checked with the brand, and they tell us their payment for this campaign has been made. Which date will ₹32,000 for the photo set be released?",
   ])
     assert.equal(spoken({ ...act, message } as Extract<Act, { do: "send" }>, now), null);

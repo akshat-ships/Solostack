@@ -266,7 +266,8 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
     // A thank-you is always hand-written, because there is nothing in it to improve.
     const better = own
       ? null
-      : ((act.note ? null : await tools.write(act, at).catch(() => null)) ?? spoken(act, at));
+      : ((act.note || act.exact ? null : await tools.write(act, at).catch(() => null)) ??
+        spoken(act, at));
     const message =
       better && !mustNotSend({ ...act, message: better }, at).length ? better : act.message;
     const mail: RunMail = {

@@ -135,7 +135,8 @@ export function autopilot(c: Case, tools: Tools = {}) {
       if (act.do === "send") {
         const own = act.planned || asks.some((a) => a.answer && act.message.includes(a.answer));
         const text =
-          (!own && ((act.note ? null : await tools.write?.(act, now)) ?? spoken(act, now))) ||
+          (!own &&
+            ((act.note || act.exact ? null : await tools.write?.(act, now)) ?? spoken(act, now))) ||
           act.message;
         if (!own) work.written.push(text !== act.message);
         const draft = text === act.message ? {} : { draft: act.message };

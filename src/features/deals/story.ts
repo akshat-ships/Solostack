@@ -1,6 +1,6 @@
 import { cashReceived, remainingCash } from "../collections/collectant-workflow";
 import { actions, blockers, dealTask, money, type Deal } from "./model";
-import { questions } from "./autopilot";
+import { closing, questions } from "./autopilot";
 import { nextStep, planFor, type Plan } from "./case-plan";
 import type { Plans } from "./plan-store";
 import { openAsk, runOf, type Run } from "./run-store";
@@ -98,9 +98,7 @@ function runStory(run: Run, today: string, promised: boolean): Story | null {
       status: "Needs an answer",
       say: questions[ask.id],
       line: questions[ask.id],
-      cta: ["over", "stopped", "held", "denied", "proof", "limit"].includes(ask.id)
-        ? "Decide"
-        : "Answer",
+      cta: closing.includes(ask.id) ? "Decide" : "Answer",
     };
   if (promised) return null;
   const sent = run.mails.filter((m) => m.dir === "out" && m.state === "sent").length;

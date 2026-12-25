@@ -201,12 +201,19 @@ export const aiClient =
         ask(
           `You play a person at ${c.payer}, who owes a freelancer money. Style: ${c.voice}
 Rewrite the given line as their real reply to the latest message. Keep its meaning exactly. Add no new promise, reason, name or date, and keep any date it has.
-You are a busy person in India, not an AI. Type like one: often short, sometimes only a few words, lower case, a typo or a missing full stop now and then, Hinglish if the style allows it, "u", "pls", "tmrw", "haan". React to the tone of the latest message: a warm one softens you, a pushy one annoys you. No perfect paragraphs, no lists, no sign-off.
+You are a busy person in India, not an AI. Type like one: often short, sometimes only a few words, lower case, a typo or a missing full stop now and then, Hinglish if the style allows it, "u", "pls", "tmrw", "haan". React to the tone of the latest message: a warm one softens you, a pushy one annoys you. No perfect paragraphs, no lists, no sign-off. Never send a sentence you have already sent in this conversation: say it another way, as people do.
 Reply with JSON only: {"message": "..."}`,
           `Conversation:\n${story(view)}\n\nLine to rewrite: ${line}`,
         ),
       "The client",
     );
+    // Nobody types the same message twice, so a copy of an earlier one is swapped for the written line.
+    const flat = (t: string) =>
+      t
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, " ")
+        .trim();
+    if (view.log.some((l) => l.from === "them" && flat(l.text) === flat(message))) return line;
     // The day decides whether a later message is fair, so a reply that lost it isn't used.
     const day = / by (\d{1,2} \p{L}{3})/u.exec(line)?.[1];
     const on = (text: string) => daysNamed(text, isoOn(view.day))[0];

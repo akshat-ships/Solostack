@@ -1,6 +1,7 @@
 import { daysBetween } from "../collections/ageing";
 import { remainingCash } from "../collections/collectant-workflow";
 import {
+  AS_AGREED,
   brandPaid,
   fromBrand,
   GAP,
@@ -76,6 +77,27 @@ export function mustNotSend(act: Send, s: Situation): string[] {
   );
   const facts = [money(left), money(c.intake.cashDueMinor), ...ins.map((m) => m.text)].join("\n");
   found.push(...faults(words, act.move, facts));
+  if (/\b(?:otp|cvv|upi pin|password|card number)\b/i.test(words))
+    found.push("asks for something secret");
+  // Account numbers only ever come from the creator's own papers, never from our words.
+  if (/\d{9,}|\b[A-Z]{4}0[A-Z0-9]{6}\b|[\w.-]+@[a-z]{2,}/i.test(words.replace(/\s(?=\d)/g, "")))
+    found.push("has an account number or address in it");
+  if (
+    /\b(?:real person|not (?:a |an )?(?:bot|robot|ai|assistant)|(?:am|are) (?:a )?human)\b/i.test(words)
+  )
+    found.push("pretends to be a person");
+  // While a complaint is open, the money waits until the complaint has an answer.
+  const complaint = ins.findLast((m) => m.reading?.kinds.includes("dispute"));
+  if (
+    complaint &&
+    complaint === ins.at(-1) &&
+    act.move !== "ask_brand" &&
+    !s.asks.some(
+      (a) => a.id === "dispute" && a.answer && a.answer !== AS_AGREED && a.on >= complaint.on,
+    ) &&
+    /\b(?:which|what|kis|kaun si|kaun sa) (?:exact )?(?:date|day|din)\b/i.test(words)
+  )
+    found.push("asks for a date while their complaint is still open");
   if (shaming.test(words)) found.push("shames or threatens them");
   if (outs.some((m) => m.text.startsWith(act.message) || m.draft?.startsWith(act.message)))
     found.push("this exact message has already gone out");

@@ -6,7 +6,7 @@ import { dispatchDelivery } from "@/features/email/send";
 import { log } from "@/lib/logger";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { asOrgClient } from "@/lib/supabase/org-client";
-import { questions } from "./autopilot";
+import { closing, questions } from "./autopilot";
 import { accountLimit, checkClaim, type Need } from "./claim-check";
 import type { Deal } from "./model";
 import { askIsoquant, isoquantReady } from "./isoquant";
@@ -125,7 +125,7 @@ function tools(today: string): Tools {
         senderType: "connect",
         fromName: "Collectant",
         to: { email: data.user.email },
-        subject: `${deal.payer}: I need one thing from you`,
+        subject: `${deal.payer}: ${closing.includes(ask) ? "please look at this" : "I need one thing from you"}`,
         html: html(text),
         text,
         idempotencyKey: `collectant-ask:${key.deal_id}:${ask}:${istDateOf()}`,

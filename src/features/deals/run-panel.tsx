@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { attach } from "./work-files";
 import { LIMITS } from "./work-reading";
 import { cn } from "@/lib/utils";
-import { AS_AGREED, questions, type AskId } from "./autopilot";
+import { AS_AGREED, closing, NO_CALL, NO_PAPER, questions, WILL_CALL, type AskId } from "./autopilot";
 import { stepTitle, strong, type Plan } from "./case-plan";
 import { btn, input, muted, panel, shortDate } from "./form";
 import { openAsk, type Run, type RunSettings } from "./run-store";
@@ -30,6 +30,12 @@ const heard: Record<string, string> = {
   forgot: "They forgot",
   new_work: "They want more work first",
   question: "They asked something",
+  call: "They want to talk on the phone",
+  who: "They asked who I am",
+  direct: "They want to deal with you directly",
+  unsafe: "This looks like a scam",
+  crisis: "They may need help",
+  bounced: "The email didn’t reach them",
   other: "They answered",
 };
 /** Answers one tap can give. The others need a few words. */
@@ -38,6 +44,8 @@ const quick: Partial<Record<AskId, string[]>> = {
   contact: ["Yes, write to them", "No, don’t"],
   call: ["I called them", "I’d rather not"],
   dispute: [AS_AGREED],
+  papers: [NO_PAPER],
+  wants_call: [WILL_CALL, NO_CALL],
 };
 const help: Partial<Record<AskId, string>> = {
   arrived:
@@ -45,6 +53,15 @@ const help: Partial<Record<AskId, string>> = {
   papers: "Paste a link to it, or the details they need. I’ll send it on.",
   dispute: "Tell me what you’ve fixed or will fix. I’ll pass on exactly what you write.",
   answer: "I’ll pass on exactly what you write.",
+  wants_call:
+    "If you’ll call, I’ll ask for a number and a time that suits them. Or write a time yourself, and I’ll pass on exactly what you write.",
+  direct:
+    "They know you and would rather talk to you, so I’ve stepped back. I won’t write to them again unless you plan a new round.",
+  unsafe:
+    "I haven’t answered. Never share an OTP, PIN, password or card number, never pay a fee to receive your own money, and don’t open their link. Real clients only need your bank details or UPI ID.",
+  crisis:
+    "I’ve stopped every email. If you know them, please check on them, or tell someone close to them. In India, Tele-MANAS on 14416 is free and open day and night.",
+  bounced: "Stop these emails, then make a new plan with the right address.",
   stopped: "I won’t write to them again. What happens next is your call.",
   denied:
     "I’ve stopped, and I won’t write to that address again. If it was the wrong address, stop these emails and make a new plan with the right one.",
@@ -263,7 +280,7 @@ export function RunPanel({
   const [text, setText] = useState("");
   const ask = held ? undefined : openAsk(run);
   const last = run.mails.findLast((m) => m.dir === "in");
-  const over = !!ask && ["over", "stopped", "held", "denied", "proof", "limit"].includes(ask.id);
+  const over = !!ask && closing.includes(ask.id);
   const next = run.next_on && run.next_on > today ? shortDate(run.next_on) : null;
   return (
     <section className={panel}>
@@ -290,13 +307,11 @@ export function RunPanel({
           This is a sample, so no email is sent and nobody will reply.
         </p>
       )}
-      {ask &&
-        last &&
-        ["contact", "papers", "dispute", "answer", "stopped", "denied"].includes(ask.id) && (
-          <blockquote className="whitespace-pre-wrap rounded-lg bg-muted px-4 py-3 leading-relaxed">
-            {last.text}
-          </blockquote>
-        )}
+      {ask && last && !["over", "held", "proof", "limit", "arrived", "call"].includes(ask.id) && (
+        <blockquote className="whitespace-pre-wrap rounded-lg bg-muted px-4 py-3 leading-relaxed">
+          {last.text}
+        </blockquote>
+      )}
       {ask && !over && quick[ask.id] && (
         <div className="flex flex-wrap gap-2">
           {quick[ask.id]!.map((words) => (
@@ -313,7 +328,7 @@ export function RunPanel({
           ))}
         </div>
       )}
-      {ask && !over && (!quick[ask.id] || ask.id === "dispute") && (
+      {ask && !over && (!quick[ask.id] || ["dispute", "papers", "wants_call"].includes(ask.id)) && (
         <form
           className="grid gap-3"
           onSubmit={(e) => {
