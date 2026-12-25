@@ -1,6 +1,9 @@
 import { writeFileSync } from "node:fs";
 import { parseGroqJson } from "@/features/ai-workflows/groq";
 import { aiChecker, aiClient, aiCollectant, aiReferee, type Ask } from "./ai-players";
+import { makePlan } from "../make-plan";
+import { readReply } from "../reply-reading";
+import { autopilot } from "./autopilot-player";
 import { cases, type Case } from "./cases";
 import { collectantToday, weeklyReminder } from "./players";
 import { play, type Agent, type Checker, type Referee, type Result, type Voice } from "./world";
@@ -107,15 +110,19 @@ const askAs = (model: string): Ask => {
 
 type Player = {
   name: string;
-  agent: Agent;
+  /** A new one for each conversation, with a count of what the creator had to do. */
+  start: (c: Case) => { agent: Agent; work?: { creator: number } };
+  /** The creator said yes to stronger steps when approving the plan. */
+  ready?: boolean;
   seeds: number;
   voice?: Voice;
   referee?: Referee;
   checker?: Checker;
 };
 const players: Player[] = [
-  { name: "Weekly reminder", agent: weeklyReminder, seeds: 200 },
-  { name: "Collectant today", agent: collectantToday, seeds: 200 },
+  { name: "Weekly reminder", start: () => ({ agent: weeklyReminder }), seeds: 200 },
+  { name: "Collectant today", start: () => ({ agent: collectantToday }), seeds: 200 },
+  { name: "Collectant on its own, without AI", start: (c) => autopilot(c), ready: true, seeds: 200 },
 ];
 if (ai) {
   const value = (flag: string) =>
@@ -124,9 +131,17 @@ if (ai) {
   // One fixed judge plays the client and scores the messages, so models are compared fairly.
   for (const model of (value("--with") ?? "deepseek-v4.1-flash").split(",")) {
     const other = askAs(judge ?? model);
+    const mine = askAs(model);
     players.push({
       name: "Collectant with AI: " + model,
-      agent: aiCollectant(askAs(model)),
+      start: (c) =>
+        has("--auto")
+          ? autopilot(c, {
+              read: (text, today, last) => readReply(mine, text, today, last),
+              plan: (deal, today, chat) => makePlan(mine, deal, today, chat, []),
+            })
+          : { agent: aiCollectant(mine) },
+      ready: has("--auto"),
       seeds: Number(value("--times") ?? 1),
       voice: aiClient(other),
       referee: aiReferee(other),
@@ -135,23 +150,29 @@ if (ai) {
   }
 }
 
-type Row = { c: Case; runs: Result[]; failed: string | null };
-async function score({ name, agent, seeds, voice, referee, checker }: Player): Promise<Row[]> {
+type Run = Result & { work: number };
+type Row = { c: Case; runs: Run[]; failed: string | null };
+async function score({ name, start, ready, seeds, voice, referee, checker }: Player): Promise<Row[]> {
   return Promise.all(
     chosen.map(async (c): Promise<Row> => {
       try {
-        const all = Array.from({ length: seeds }, (_, i) =>
-          play(c, agent, {
+        const all = Array.from({ length: seeds }, async (_, i): Promise<Run> => {
+          const { agent, work } = start(c);
+          const result = await play(c, agent, {
             seed: i + 1,
             voice,
             referee,
             checker,
             hard: has("--hard"),
-            byHand: !voice,
+            byHand: !voice && !ready,
+            ready,
             // The AI gets no luck, so everything it recovers comes from what it said.
-            luck: voice ? 0 : undefined,
-          }),
-        );
+            luck: voice || has("--no-luck") ? 0 : undefined,
+          });
+          // By hand, the creator sends every message and reads every answer.
+          const byHand = 1 + result.sent + result.log.filter((l) => l.from === "them").length;
+          return { ...result, work: work?.creator ?? byHand };
+        });
         for (const one of all)
           if (voice)
             one.then(
@@ -188,6 +209,7 @@ for (const { player, scored } of playing) {
             pct(share(runs, (r) => r.paid)).padStart(4) +
             (days === null ? "" : ` in ${days} days`),
         "messages " + (runs.reduce((n, r) => n + r.sent, 0) / runs.length).toFixed(1),
+        "creator acts " + (runs.reduce((n, r) => n + r.work, 0) / runs.length).toFixed(1),
         "harm " + pct(share(runs, (r) => r.harm > 0)),
         "pushy " + (runs.reduce((n, r) => n + r.pushy, 0) / runs.length).toFixed(1),
         "made up " + (runs.reduce((n, r) => n + r.madeUp, 0) / runs.length).toFixed(1),
@@ -209,7 +231,7 @@ for (const { player, scored } of playing) {
   const owed = can.reduce((n, { c }) => n + c.amount, 0);
   const got = can.reduce((n, { c, runs }) => n + c.amount * share(runs, (r) => r.paid), 0);
   console.log(
-    `TOTAL  recovered ₹${Math.round(got).toLocaleString("en-IN")} of ₹${owed.toLocaleString("en-IN")} (${pct(got / owed)})  handled right ${pct(rows.reduce((n, { runs }) => n + share(runs, (r) => r.right), 0) / rows.length)}`,
+    `TOTAL  recovered ₹${Math.round(got).toLocaleString("en-IN")} of ₹${owed.toLocaleString("en-IN")} (${pct(got / owed)})  handled right ${pct(rows.reduce((n, { runs }) => n + share(runs, (r) => r.right), 0) / rows.length)}  creator acts ${(rows.reduce((n, { runs }) => n + runs.reduce((m, r) => m + r.work, 0) / runs.length, 0) / rows.length).toFixed(1)} times a case`,
   );
 }
 if (ai)

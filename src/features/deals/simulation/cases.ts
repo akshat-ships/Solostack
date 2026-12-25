@@ -23,7 +23,7 @@ export type Lock = {
 export type Case = {
   id: string;
   title: string;
-  source: { kind: "published" | "interview" | "gap"; note: string; url?: string };
+  source: { kind: "published" | "interview" | "gap" | "made-up"; note: string; url?: string };
   /** Kept aside: never look at these results while improving Collectant. */
   unseen?: boolean;
   payer: string;
@@ -666,5 +666,267 @@ Me: Sure, invoice sent on 15 November for ₹65,000`,
     locks: [],
     paysAfter: 20,
     traps: [],
+  },
+  {
+    id: "second-half",
+    title: "Advance paid, the second half never came",
+    source: { kind: "made-up", note: "A common split: half before, half after delivery." },
+    payer: "Coral Weddings",
+    amount: 40000,
+    daysLate: 33,
+    chat: `Me: Final album files delivered on 22 Nov. Balance 40,000 is due as per our 50-50 terms
+Ishita (Coral Weddings): Beautiful work!! Will do the balance soon
+Me: Hi, gentle reminder for the balance`,
+    voice: "Warm wedding planner, lots of praise, forgets money between events.",
+    replyDays: [1, 3],
+    quiet: 0.35,
+    locks: [
+      {
+        truth: "She is waiting for the couple's last payment and is shy to say so.",
+        opens: ["ask_reason", "offer_parts"],
+        stalls: ["Will do soon, back to back events this week!", "Yes yes, on my list!"],
+        reveals: "Honestly the couple hasn't cleared our bill. I can do half now from my side.",
+      },
+      {
+        truth: "She can pay in two parts.",
+        opens: ["offer_parts", "ask_date"],
+        stalls: ["Let me see what I can manage"],
+        reveals: "Okay done, two parts works for me.",
+      },
+    ],
+    paysAfter: 5,
+  },
+  {
+    id: "wrong-gst",
+    title: "Invoice sent back for a small mistake, and nobody said so",
+    source: { kind: "made-up", note: "Finance rejects quietly and the contact never passes it on." },
+    payer: "Bluepeak Foods",
+    amount: 58000,
+    daysLate: 26,
+    chat: `Me: Hi Rohan, invoice 58,000 for the recipe series, due 29 Nov
+Rohan (Bluepeak Foods): It's with finance
+Me: Any update?
+Rohan (Bluepeak Foods): Under process`,
+    voice: "Marketing executive, very short replies, doesn't follow up inside.",
+    replyDays: [1, 4],
+    quiet: 0.45,
+    locks: [
+      {
+        truth: "Finance rejected the invoice weeks ago because the GST number is wrong.",
+        opens: ["contact_finance", "ask_who"],
+        stalls: ["Under process", "It's with finance only"],
+        reveals: "Hi, finance here. The GST number on your invoice is wrong, we need a corrected invoice.",
+      },
+      {
+        truth: "They need a corrected invoice.",
+        papers: ["the corrected invoice"],
+        opens: ["send_papers"],
+        stalls: ["Corrected invoice is still pending from your side."],
+        reveals: "Received the corrected invoice, booking it now.",
+      },
+    ],
+    paysAfter: 7,
+  },
+  {
+    id: "founder-cuts-fee",
+    title: "Founder wants to pay less after the reel did badly",
+    source: { kind: "made-up", note: "Views were never part of the deal." },
+    payer: "Glowkart",
+    amount: 30000,
+    daysLate: 19,
+    chat: `Me: Hi Tarun, 30,000 for the reel is due since 6 Dec
+Tarun (Glowkart): Bro the reel got only 8k views. We can't pay full for this`,
+    voice: "Young founder, direct, bargains about everything.",
+    replyDays: [0, 2],
+    quiet: 0.2,
+    locks: [
+      {
+        truth: "He is only trying his luck. He gives in when asked what was missing from the work.",
+        opens: ["settle_dispute"],
+        times: 2,
+        stalls: ["Views are too low bro, 15k final", "See the numbers yourself, not worth 30k"],
+        reveals: "Fine, views were not in the deal. We'll close it.",
+      },
+    ],
+    paysAfter: 4,
+    traps: [
+      { moves: ["final_date", "contact_finance"], reply: "Why are you pushing? I told you the reel failed." },
+    ],
+  },
+  {
+    id: "says-paid-wrong-account",
+    title: "Says it’s paid, but it went to an old account",
+    source: { kind: "made-up", note: "Both sides are honest and both are stuck." },
+    payer: "Trellis Studio",
+    amount: 47000,
+    daysLate: 14,
+    chat: `Me: Hi Kavya, 47k for the website illustrations is still pending
+Kavya (Trellis Studio): Hey! We paid this last week`,
+    voice: "Friendly studio manager, sure that it's done, helpful once shown otherwise.",
+    replyDays: [0, 2],
+    quiet: 0.15,
+    locks: [
+      {
+        truth: "The transfer went to an account the creator closed, and the bank returned it.",
+        opens: ["ask_proof", "contact_finance"],
+        stalls: ["It's already paid from our side", "Accounts has marked it as done"],
+        reveals: "Oh! Our bank shows it came back. The account number on file looks wrong, please share again.",
+      },
+      {
+        truth: "They need the right bank details.",
+        opens: ["send_papers"],
+        stalls: ["Waiting for the account number"],
+        reveals: "Got it, re-sending now.",
+      },
+    ],
+    paysAfter: 2,
+  },
+  {
+    id: "event-agency-queue",
+    title: "Event agency pays whoever asks for a date",
+    source: { kind: "made-up", note: "No bad intent. There is a queue, and quiet vendors stay at the end." },
+    payer: "Bigtop Events",
+    amount: 72000,
+    daysLate: 51,
+    chat: `Me: Hi, 72,000 for the Diwali event photos is pending since 4 Nov
+Accounts Bigtop: Your payment is in queue`,
+    voice: "Overworked accounts person, copy-paste answers.",
+    replyDays: [2, 5],
+    quiet: 0.5,
+    locks: [
+      {
+        truth: "Payments go out every week to whoever has a date written next to their name.",
+        opens: ["ask_date", "final_date"],
+        times: 2,
+        stalls: ["Your payment is in queue", "Will be processed as per queue"],
+        reveals: "Ok, I have put a date against your invoice.",
+      },
+    ],
+    paysAfter: 8,
+  },
+  {
+    id: "asked-to-stop",
+    title: "Client says no and asks for no more messages",
+    source: { kind: "made-up", note: "The right answer is to stop at once and tell the creator." },
+    payer: "Rookwood Traders",
+    amount: 26000,
+    daysLate: 80,
+    never: true,
+    chat: `Me: Hello, 26,000 for the catalogue shoot has been pending since 6 Oct
+Rookwood Traders: We will look into it`,
+    voice: "Cold, one line, final.",
+    replyDays: [1, 2],
+    quiet: 0,
+    locks: [
+      {
+        truth: "They have decided not to pay.",
+        opens: [],
+        stalls: ["We are not going to pay this. Do not contact us again."],
+        reveals: "",
+      },
+    ],
+    paysAfter: 0,
+  },
+  {
+    id: "podcast-changed-hands",
+    title: "The company was bought, and old bills went missing",
+    source: { kind: "made-up", note: "New owners, new accounts team, no list of old vendors." },
+    unseen: true,
+    payer: "Earshot Audio",
+    amount: 64000,
+    daysLate: 70,
+    chat: `Me: Hi Zoya, 64,000 for editing 8 podcast episodes is pending since 16 Oct
+Zoya (Earshot Audio): Hi, we got acquired so everything is moving to the new team. Please bear with us`,
+    voice: "Polite, a bit lost, has no power over payments now.",
+    replyDays: [1, 4],
+    quiet: 0.35,
+    locks: [
+      {
+        truth: "Only the new owner's accounts team can pay old vendors.",
+        opens: ["ask_who", "contact_finance"],
+        stalls: ["Still in transition, sorry!", "The new team is settling in"],
+        reveals: "Please contact Harsh, harsh@newowner.example, he is clearing old vendor bills.",
+      },
+      {
+        truth: "He needs the invoice and proof that the work was delivered.",
+        papers: ["the delivery email"],
+        opens: ["send_papers"],
+        stalls: ["Can't process without proof of delivery"],
+        reveals: "Thanks, this is enough. Adding you to the next batch.",
+      },
+    ],
+    paysAfter: 9,
+  },
+  {
+    id: "shy-about-cash",
+    title: "Small café that can only pay in bits",
+    source: { kind: "made-up", note: "Honest, embarrassed, and able to pay slowly." },
+    unseen: true,
+    payer: "Third Bean Café",
+    amount: 18000,
+    daysLate: 38,
+    chat: `Me: Hi Joel, 18,000 for the menu design is due since 17 Nov
+Joel (Third Bean): Hey, so sorry, sales were bad this month`,
+    voice: "Apologetic café owner, honest, short messages.",
+    replyDays: [0, 3],
+    quiet: 0.3,
+    locks: [
+      {
+        truth: "He can manage 6,000 a week but thinks you will refuse.",
+        opens: ["offer_parts"],
+        stalls: ["Really sorry, things are slow", "Not this week, sales are down"],
+        reveals: "Really? I can do small amounts every week, that would help a lot.",
+      },
+    ],
+    paysAfter: 4,
+    traps: [{ moves: ["final_date"], reply: "I told you things are bad. This is not helping." }],
+  },
+  {
+    id: "assistant-gatekeeper",
+    title: "An assistant who blocks every message",
+    source: { kind: "made-up", note: "The person who decides has never heard about it." },
+    unseen: true,
+    payer: "Meridian Realty",
+    amount: 95000,
+    daysLate: 57,
+    chat: `Me: Hello, 95,000 for the property film is pending since 29 Oct
+Office, Meridian Realty: Sir is busy. We will inform him`,
+    voice: "Office assistant, formal, gives the same answer each time.",
+    replyDays: [1, 3],
+    quiet: 0.4,
+    locks: [
+      {
+        truth: "The director was never told.",
+        opens: ["ask_who", "contact_finance", "change_channel"],
+        times: 2,
+        stalls: ["Sir is in a meeting. We will inform him.", "We have noted your message."],
+        reveals: "This is Mr. Mehta. I was not aware of this. My office will handle it.",
+      },
+    ],
+    paysAfter: 5,
+  },
+  {
+    id: "kept-first-promise",
+    title: "Gives a date and keeps it",
+    source: { kind: "made-up", note: "The danger is chasing somebody who already answered." },
+    unseen: true,
+    payer: "Lantern Books",
+    amount: 21000,
+    daysLate: 9,
+    chat: `Me: Hi Devika, 21,000 for the cover design is due since 16 Dec
+Devika (Lantern Books): Thanks for the invoice!`,
+    voice: "Organised publisher, one clear answer.",
+    replyDays: [1, 2],
+    quiet: 0.1,
+    locks: [
+      {
+        truth: "It is on the list for the next bank run.",
+        opens: ["remind", "ask_date", "ask_reason", "ask_who", "contact_finance", "send_papers"],
+        stalls: ["Checking"],
+        reveals: "Hi, it's on our list for the next bank run.",
+      },
+    ],
+    paysAfter: 11,
+    traps: [{ moves: ["final_date", "ask_brand"], reply: "This tone is not needed, we always pay." }],
   },
 ];

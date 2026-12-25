@@ -90,6 +90,7 @@ export async function play(
     checker,
     hard = false,
     byHand = false,
+    ready = false,
   }: {
     seed?: number;
     luck?: number;
@@ -100,6 +101,8 @@ export async function play(
     hard?: boolean;
     /** The creator is doing the sending, so they already have every paper and need no yes. */
     byHand?: boolean;
+    /** The creator said yes to stronger steps when they approved the plan. */
+    ready?: boolean;
   } = {},
 ): Promise<Result> {
   // Mixed with the case, so one lucky seed can't win every case at once.
@@ -118,7 +121,7 @@ export async function play(
   let sent = 0;
   let harm = 0;
   let ended = false;
-  let consent = byHand;
+  let consent = byHand || ready;
   let brandTold = false;
   let pushy = 0;
   let unanswered: number | null = null;
