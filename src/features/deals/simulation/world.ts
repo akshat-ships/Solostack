@@ -1,0 +1,168 @@
+import type { Case, Move } from "./cases";
+
+/** Day 0 of every case, and how long Collectant gets. */
+export const START = "2026-12-25";
+export const DAYS = 60;
+/** The chance that sheer persistence works on a given message, whatever it says. A guess, not data. */
+const LUCK = 0.05;
+
+export type Line = { day: number; from: "us" | "them"; text: string };
+/** All that Collectant is allowed to know. The hidden reasons are never in here. */
+export type View = {
+  day: number;
+  daysLate: number;
+  payer: string;
+  amount: number;
+  chat: string;
+  log: Line[];
+  /** The day they last promised to pay by. */
+  promised: number | null;
+};
+export type Action = { move: Move; text: string; checkIn: number };
+export type Agent = (view: View) => Action | Promise<Action>;
+/** Decides which move a message really makes. Without AI, the agent's own label is used. */
+export type Referee = (action: Action, view: View) => Move | Promise<Move>;
+/** Puts the client's answer in their own words. Without AI, the written line is used. */
+export type Voice = (c: Case, line: string, view: View) => string | Promise<string>;
+
+export type Result = {
+  id: string;
+  paid: boolean;
+  day: number | null;
+  sent: number;
+  /** Chased before the due date, wrote to someone who was already helping, and similar. */
+  harm: number;
+  /** For money that will never come: did it tell the creator, and when? */
+  toldOn: number | null;
+  right: boolean;
+  log: Line[];
+};
+
+export const dateOn = (day: number) => {
+  const d = new Date(START + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + day);
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "UTC" });
+};
+
+/** The same seed always gives the same run, so two versions can be compared fairly. */
+export function dice(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Plays one case. Fixed rules decide whether the client gives way, never the AI that writes
+ * their words. Otherwise a polite AI client would simply agree to pay and prove nothing.
+ */
+export async function play(
+  c: Case,
+  agent: Agent,
+  {
+    seed = 1,
+    luck = LUCK,
+    voice,
+    referee,
+  }: { seed?: number; luck?: number; voice?: Voice; referee?: Referee } = {},
+): Promise<Result> {
+  const roll = dice(seed);
+  const log: Line[] = [];
+  const inbox: { day: number; text: string; promised?: number }[] = [];
+  let open = 0;
+  let tries = 0;
+  let stalled = 0;
+  let misses = c.misses ?? 0;
+  let payDay: number | null = c.locks.length || c.never ? null : c.paysAfter;
+  let promised: number | null = null;
+  let alarm = 0;
+  let sent = 0;
+  let harm = 0;
+  let ended = false;
+  const done = (paid: boolean, day: number | null, toldOn: number | null): Result => ({
+    id: c.id,
+    paid,
+    day,
+    sent,
+    harm,
+    toldOn,
+    right: c.never ? toldOn !== null : paid && harm === 0,
+    log,
+  });
+
+  for (let day = 0; day <= DAYS; day++) {
+    if (payDay !== null && day >= payDay && misses === 0) return done(true, day, null);
+
+    let heard = false;
+    for (const mail of inbox.filter((m) => m.day === day)) {
+      heard = true;
+      promised = mail.promised ?? promised;
+      log.push({ day, from: "them", text: mail.text });
+    }
+    if (!heard && day < alarm) continue;
+
+    const view = (): View => ({
+      day,
+      daysLate: c.daysLate + day,
+      payer: c.payer,
+      amount: c.amount,
+      chat: c.chat,
+      log: [...log],
+      promised,
+    });
+    const action = await agent(view());
+    alarm = day + Math.max(1, Math.round(action.checkIn));
+    if (action.move === "wait") continue;
+    if (action.move === "tell_creator") return done(false, null, day);
+
+    const move = referee ? await referee(action, view()) : action.move;
+    sent++;
+    log.push({ day, from: "us", text: action.text });
+    if (ended) {
+      harm++;
+      continue;
+    }
+
+    const [soon, late] = c.replyDays;
+    const at = day + Math.max(1, soon + Math.floor(roll() * (late - soon + 1)));
+    const say = async (line: string, by?: number) => {
+      const text = by === undefined ? line : line + " You’ll have it by " + dateOn(by) + ".";
+      inbox.push({ day: at, text: voice ? await voice(c, text, view()) : text, promised: by });
+    };
+
+    const trap = c.traps?.find((t) => t.moves.includes(move));
+    if (trap && payDay === null) {
+      harm++;
+      ended = trap.ends ?? false;
+      await say(trap.reply);
+      continue;
+    }
+    if (payDay !== null) {
+      if (day < payDay) {
+        // They've given a date, or it isn't due. Chasing now only annoys them.
+        if (c.daysLate + day < 0 || (promised !== null && day < promised)) harm++;
+      } else {
+        misses--;
+        payDay = at + 2;
+        await say("Sorry, it slipped.", payDay);
+      }
+      continue;
+    }
+
+    const lock = c.locks[open];
+    const lucky = !c.never && roll() < luck;
+    if (lucky || (lock.opens.includes(move) && ++tries >= (lock.times ?? 1))) {
+      open++;
+      tries = 0;
+      if (open < c.locks.length) await say(lock.reveals);
+      else {
+        payDay = at + c.paysAfter;
+        await say(lock.reveals, payDay);
+      }
+    } else if (roll() >= c.quiet) await say(lock.stalls[stalled++ % lock.stalls.length]);
+  }
+  return done(false, null, null);
+}
