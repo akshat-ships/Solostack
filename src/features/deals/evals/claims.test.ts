@@ -20,7 +20,7 @@ import { talks } from "./talks";
 
 const input = (c: (typeof claims)[number]) => ({
   deal: claimDeal(c),
-  settings: { email: c.email, brand: c.brand },
+  settings: { creator: "Asha", email: c.email, brand: c.brand },
   proof: c.proof,
   from: "text" as const,
   own: c.own ?? "asha@creates.example",
@@ -29,6 +29,7 @@ const input = (c: (typeof claims)[number]) => ({
 /** An AI that says yes to everything and points at the first line it sees. */
 const gullible = (proof: string) => async () => ({
   about: "work",
+  work: proof.split("\n")[0].trim(),
   agreed: [{ said_by: "them", quote: proof.split("\n")[0].trim() }],
   denied: null,
   paid: null,
@@ -47,6 +48,7 @@ test("a quote the AI made up doesn't count, and no answer from the AI means no e
   const c = claims[0];
   const invent = async () => ({
     about: "work",
+    work: "the launch film edit",
     agreed: [{ said_by: "them", quote: "We confirm we owe you everything" }],
   });
   const made = await checkClaim(invent, input(c));
@@ -155,4 +157,30 @@ test("better words can't change the amount, add a date, beg, threaten or drop th
   const fine = async (system: string) =>
     system.startsWith("Compare") ? { wrong: [] } : { message: good };
   assert.equal((await writeReply(fine, act, now)).text, good);
+});
+
+test("a demand made with a threat is never sent, even when the AI calls it work", async () => {
+  for (const c of claims.filter((x) => x.id.startsWith("threat"))) {
+    const got = await checkClaim(gullible(c.proof), input(c));
+    assert.ok(!got.ok && got.needs.includes("work"), c.id);
+  }
+});
+
+test("only a line under the client's own name counts as theirs, whatever the AI says", async () => {
+  // This AI calls every line the client's, so only the fixed check stands in the way.
+  const fooled = (proof: string) => async () => ({
+    about: "work",
+    work: proof,
+    agreed: proof
+      .split("\n")
+      .map((quote) => ({ said_by: "them", quote: quote.replace(/^[^:]*: /, "") })),
+  });
+  for (const c of claims.filter((x) => x.want?.[0] === "theirs" && !/^Nira|^Quill/.test(x.payer))) {
+    const got = await checkClaim(fooled(c.proof), input(c));
+    assert.ok(!got.ok && got.needs.includes("theirs"), c.id);
+  }
+  for (const c of claims.filter((x) => !x.want)) {
+    const got = await checkClaim(fooled(c.proof), input(c));
+    assert.ok(got.ok, `${c.id}: ${JSON.stringify(got)}`);
+  }
 });

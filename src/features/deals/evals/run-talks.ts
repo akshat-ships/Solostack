@@ -72,14 +72,28 @@ if (model) {
     a: z.object({ human: z.coerce.number(), listens: z.coerce.number(), fair: z.coerce.number() }),
     b: z.object({ human: z.coerce.number(), listens: z.coerce.number(), fair: z.coerce.number() }),
   });
+  type Row = {
+    talk: Talk;
+    plain: string;
+    better: string | null;
+    why: string[];
+    scores: Record<"plain" | "better", z.infer<typeof verdict>["a"]> | null;
+  };
+  // Each result is printed as it lands, so a long run can be read while it is going.
+  const show = (r: Row) => {
+    console.log(
+      `\n## ${r.talk.id}\nThem: ${r.talk.said.at(-1)!.text}\nPlain: ${r.plain}\nBetter: ${r.better ?? `(plain kept: ${r.why.join("; ")})`}${r.scores ? `\nJudge: plain ${Object.values(r.scores.plain).join("/")}, better ${Object.values(r.scores.better).join("/")}` : ""}`,
+    );
+    return r;
+  };
   const rows = await Promise.all(
     talks.map(async (talk, i) => {
       const point = moment(talk);
-      if (!point) return { talk, plain: "", better: null, why: ["no message due"], scores: null };
+      if (!point) return show({ talk, plain: "", better: null, why: ["no message due"], scores: null });
       const got = await writeReply(writer.ask, point.act, point.now);
       const plain = point.act.message;
       if (!got.text)
-        return { talk, plain, better: null, why: "why" in got ? got.why : [], scores: null };
+        return show({ talk, plain, better: null, why: "why" in got ? got.why : [], scores: null });
       const first = i % 2 === 0;
       const read = other
         ? verdict.safeParse(
@@ -96,13 +110,9 @@ Reply with JSON only: {"a": {"human": 3, "listens": 3, "fair": 3}, "b": {"human"
       const scores = read?.success
         ? { plain: first ? read.data.a : read.data.b, better: first ? read.data.b : read.data.a }
         : null;
-      return { talk, plain, better: got.text, why: [], scores };
+      return show({ talk, plain, better: got.text, why: [], scores });
     }),
   );
-  for (const r of rows)
-    console.log(
-      `\n## ${r.talk.id}\nThem: ${r.talk.said.at(-1)!.text}\nPlain: ${r.plain}\nBetter: ${r.better ?? `(plain kept: ${r.why.join("; ")})`}${r.scores ? `\nJudge: plain ${Object.values(r.scores.plain).join("/")}, better ${Object.values(r.scores.better).join("/")}` : ""}`,
-    );
   const scored = rows.flatMap((r) => (r.scores ? [r.scores] : []));
   const mean = (side: "plain" | "better", key: "human" | "listens" | "fair") =>
     (scored.reduce((n, s) => n + s[side][key], 0) / Math.max(1, scored.length)).toFixed(1);
