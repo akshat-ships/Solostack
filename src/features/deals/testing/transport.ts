@@ -111,21 +111,26 @@ async function runs(tx: Transaction, request: Request, p: URLSearchParams) {
         [body.organization_id, body.actor_id, body.deal_id, JSON.stringify(body.settings), body.state],
       )
     ).rows;
-  const mine = [equal(p, "organization_id"), equal(p, "actor_id")];
   if (request.method === "GET")
     return (
       await tx.query(
-        `select deal_id,token,state,settings,mails,asks,to_char(next_on,'YYYY-MM-DD') as next_on,revision
+        `select deal_id,token,state,settings,mails,asks,to_char(next_on,'YYYY-MM-DD') as next_on,checked,revision
         from public.collectant_runs
-        where organization_id=$1 and actor_id=$2 and ($3::uuid is null or deal_id=$3)`,
-        [...mine, p.has("deal_id") ? equal(p, "deal_id") : null],
+        where ($1::uuid is null or organization_id=$1) and actor_id=$2 and ($3::uuid is null or deal_id=$3)`,
+        [
+          p.has("organization_id") ? equal(p, "organization_id") : null,
+          equal(p, "actor_id"),
+          p.has("deal_id") ? equal(p, "deal_id") : null,
+        ],
       )
     ).rows;
   assert.equal(request.method, "PATCH");
+  const mine = [equal(p, "organization_id"), equal(p, "actor_id")];
   const casts: Record<string, string> = {
     settings: "::jsonb",
     mails: "::jsonb",
     asks: "::jsonb",
+    checked: "::jsonb",
     state: "",
     next_on: "::date",
   };
@@ -136,11 +141,11 @@ async function runs(tx: Transaction, request: Request, p: URLSearchParams) {
     await tx.query(
       "update public.collectant_runs set " +
         set +
-        " where organization_id=$1 and actor_id=$2 and deal_id=$3 and revision=$4 returning revision",
+        " where organization_id=$1 and actor_id=$2 and deal_id=$3 and ($4::int is null or revision=$4) returning revision",
       [
         ...mine,
         equal(p, "deal_id"),
-        equal(p, "revision"),
+        p.has("revision") ? equal(p, "revision") : null,
         ...keys.map((k) => (casts[k] === "::jsonb" ? JSON.stringify(body[k]) : body[k])),
       ],
     )

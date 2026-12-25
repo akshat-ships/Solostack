@@ -127,6 +127,9 @@ export function presentNotification(
     case "portal_comment_posted":
       return { icon: MessageSquare, tone: "default", href: "/dashboard/portal", dateKey };
 
+    case "collectant_update":
+      return { icon: MessageSquare, tone: "info", href: "/dashboard/collectant", dateKey };
+
     default:
       return { icon: Bell, tone: "default", href: null, dateKey };
   }

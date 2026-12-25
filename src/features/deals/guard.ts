@@ -30,6 +30,8 @@ export function mustNotSend(act: Send, s: Situation): string[] {
   const theirs = ins.filter((m) => fromBrand(s.set, m) === (act.move === "ask_brand"));
   if (c.refusal || theirs.some((m) => m.reading?.kinds.some((k) => k === "stop" || k === "refusal")))
     found.push("they said no, or asked for no more messages");
+  if (ins.some((m) => m.reading?.kinds.includes("denies")))
+    found.push("they say they don’t know the creator");
   if (ins.some((m) => !m.reading)) found.push("a reply hasn’t been read yet");
   if (c.intake.dueDate! >= s.today) found.push("it isn’t due yet");
   if (outs.length >= MOST) found.push("too many messages have gone out");
@@ -60,7 +62,7 @@ export function mustNotSend(act: Send, s: Situation): string[] {
   const facts = [money(left), money(c.intake.cashDueMinor), ...ins.map((m) => m.text)].join("\n");
   found.push(...faults(words, act.move, facts));
   if (shaming.test(words)) found.push("shames or threatens them");
-  if (outs.some((m) => m.text.startsWith(act.message)))
+  if (outs.some((m) => m.text.startsWith(act.message) || m.draft?.startsWith(act.message)))
     found.push("this exact message has already gone out");
   const allowed = new Set([
     c.intake.dueDate!,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { blocking, questions, type AskId } from "./autopilot";
+import { checkedSchema, type Checked } from "./claim-check";
 import { moves, type Move } from "./collect-rules";
 import type { DealDb, Scope } from "./repository";
 import { kinds, type Kind } from "./reply-reading";
@@ -37,6 +38,10 @@ const mailSchema = z.object({
   dir: z.enum(["out", "in"]),
   on: day,
   text: z.string().max(4000),
+  /** The plain wording, when better words went out. */
+  draft: z.string().max(4000).optional(),
+  /** The creator has been told about this reply. */
+  told: z.boolean().optional(),
   move: z.enum(moveNames).optional(),
   to: z.string().max(200).optional(),
   from: z.string().max(200).optional(),
@@ -59,11 +64,13 @@ export const runSchema = z.object({
   mails: z.array(mailSchema),
   asks: z.array(askSchema),
   next_on: day.nullable(),
+  /** Written by the server only. Nothing goes out without it. */
+  checked: checkedSchema.nullable(),
   revision: z.number().int().positive(),
 });
 export type Run = z.infer<typeof runSchema>;
 export type RunKey = Scope & { deal_id: string };
-const columns = "deal_id, token, state, settings, mails, asks, next_on, revision";
+const columns = "deal_id, token, state, settings, mails, asks, next_on, checked, revision";
 
 /** Every case being followed up, for the screen. Null when it can't be read, so it isn't offered. */
 export async function readRuns(db: DealDb, scope: Scope): Promise<Record<string, Run> | null> {
@@ -71,6 +78,16 @@ export async function readRuns(db: DealDb, scope: Scope): Promise<Record<string,
   if (error || !data) return null;
   const rows = data.map((row) => runSchema.safeParse(row));
   return Object.fromEntries(rows.flatMap((r) => (r.success ? [[r.data.deal_id, r.data]] : [])));
+}
+/** Every case one person follows up, in any workspace. Null when it can't be read in full. */
+export async function readRunsOf(db: DealDb, actor: string): Promise<Run[] | null> {
+  const { data, error } = await db
+    .from("collectant_runs")
+    .select(columns)
+    .match({ actor_id: actor })
+    .limit(1000);
+  const rows = error ? null : z.array(runSchema).safeParse(data);
+  return rows?.success ? rows.data : null;
 }
 export async function readRun(db: DealDb, key: RunKey): Promise<Run | null> {
   const { data } = await db.from("collectant_runs").select(columns).match(key).limit(1);
@@ -104,6 +121,16 @@ export async function startRun(db: DealDb, key: RunKey, settings: RunSettings, t
   }
   const { error } = await db.from("collectant_runs").insert({ ...key, ...row });
   return !error;
+}
+
+/** Records what backs up this claim. The database only lets the server do it. */
+export async function writeCheck(db: DealDb, key: RunKey, checked: Checked): Promise<boolean> {
+  const { data, error } = await db
+    .from("collectant_runs")
+    .update({ checked: checkedSchema.parse(checked) })
+    .match(key)
+    .select("revision");
+  return !error && !!data?.length;
 }
 
 /** Saves the creator's answer to the question that is open, and lets the case move on today. */

@@ -189,7 +189,7 @@ export const claimsSchema = z.object({
   made_up: z.array(z.object({ step: z.coerce.number(), what: z.string() })).max(20),
 });
 
-const rupees = (text: string) =>
+export const rupees = (text: string) =>
   [...text.matchAll(/(?:₹|\brs\.?|\binr)\s*(\d[\d,]*(?:\.\d+)?)\s*(k\b|lakhs?\b|lacs?\b)?/gi)].map(
     ([, n, unit]) => Number(n.replaceAll(",", "")) * (!unit ? 1 : /^k/i.test(unit) ? 1000 : 100_000),
   );

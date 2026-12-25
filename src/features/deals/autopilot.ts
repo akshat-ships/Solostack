@@ -15,6 +15,8 @@ export type Mail = {
   dir: "out" | "in";
   on: string;
   text: string;
+  /** The plain wording behind a message that was put in better words. */
+  draft?: string;
   move?: Move;
   to?: string;
   /** The address a reply came from. */
@@ -31,12 +33,26 @@ export const questions = {
   answer: "They asked something only you can answer.",
   stopped: "They said no, or asked for no more messages.",
   over: "I’ve done what emails can do here.",
+  denied: "They say they don’t know you or this work.",
+  proof: "I need something that backs up this claim before I can write to them.",
+  limit: "I can’t start this one yet.",
   held: "I stopped before sending, because the next message didn’t pass my own checks.",
 } as const;
 export type AskId = keyof typeof questions;
 export type Asked = { id: AskId; on: string; answer?: string };
 /** Everything waits for these. The others run alongside, so a busy creator never holds up the money. */
-export const blocking: AskId[] = ["contact", "papers", "dispute", "answer", "stopped", "over", "held"];
+export const blocking: AskId[] = [
+  "contact",
+  "papers",
+  "dispute",
+  "answer",
+  "stopped",
+  "over",
+  "held",
+  "denied",
+  "proof",
+  "limit",
+];
 
 export type Settings = {
   creator: string;
@@ -196,7 +212,16 @@ const broken = (w: Words, on: string) =>
 const ladder: Record<
   Exclude<
     Kind,
-    "stop" | "refusal" | "closed" | "away" | "promise" | "question" | "dispute" | "vague" | "other"
+    | "stop"
+    | "refusal"
+    | "denies"
+    | "closed"
+    | "away"
+    | "promise"
+    | "question"
+    | "dispute"
+    | "vague"
+    | "other"
   >,
   Move[]
 > = {
@@ -245,6 +270,9 @@ function decide(s: Situation): Act {
   // A no ends it for good. Only the creator can decide what comes after that.
   if (heardIn.some(no))
     return isAsked(s, "stopped") ? { do: "wait", until: null } : { do: "ask", ask: "stopped" };
+  // Writing again to somebody who says it isn't theirs would be harassment, whoever is right.
+  if (s.mails.some((m) => m.reading?.kinds.includes("denies")))
+    return isAsked(s, "denied") ? { do: "wait", until: null } : { do: "ask", ask: "denied" };
   // The creator put this on hold, or somebody there objected. Reading replies still goes on.
   if (c.policy.paused || c.contact === "objected" || c.refusal) return { do: "wait", until: null };
   // A reply nobody has understood yet might be a promise, so nothing goes out before it's read.
@@ -297,7 +325,7 @@ function decide(s: Situation): Act {
     waiting: reason === "agency" || c.policy.blocker === "agency_dependency",
   });
   const times = (move: Move) => out.filter((m) => m.move === move).length;
-  const gone = (text: string) => out.some((m) => m.text.startsWith(text));
+  const gone = (text: string) => out.some((m) => plain(m).startsWith(text));
   /** The first wording that hasn't gone out yet, so nobody ever gets the same email twice. */
   const unused = (move: Move) => say[move]?.map((line) => line(words())).find((text) => !gone(text));
   const allowed = (move: Move) =>
@@ -346,7 +374,7 @@ function decide(s: Situation): Act {
   const brandSays = theBrand.findLast((m) => brandPaid(m.text));
   if (brandSays && !tooSoon(2)) {
     const text = `We checked with the brand, and they tell us their payment for this campaign has been made. Which date will ${words().what} be released?`;
-    if (!out.some((m) => m.text === text)) return send("ask_date", text);
+    if (!out.some((m) => plain(m) === text)) return send("ask_date", text);
   }
 
   const dispute = settle(s, { heardIn, out, fresh, disputed: c.policy.disputed });
@@ -505,7 +533,7 @@ function settle(
   const agreed = answer === AS_AGREED;
   // The same answer given twice still counts as passed on.
   const shared = out.filter((m) =>
-    agreed ? m.text.includes(STANDS) : ("\n" + m.text).includes(`\n${answer}\n`),
+    agreed ? plain(m).includes(STANDS) : ("\n" + plain(m)).includes(`\n${answer}\n`),
   ).length;
   if (!shared)
     return {
@@ -532,6 +560,7 @@ function settle(
 /** For someone who answers and says nothing. */
 const stalling: Move[] = ["ask_reason", "ask_date", "contact_finance", "ask_who"];
 const STANDS = "says the work is as agreed";
+const plain = (m: Mail) => m.draft ?? m.text;
 const isReason = (m: Mail) => reasons.includes(m.reading!.kinds[0]);
 /** Only a plain statement that the brand has paid. Anything else is left for the creator to read. */
 export const brandPaid = (text: string) =>
@@ -543,6 +572,7 @@ const list = (items: string[]) =>
   items.length < 3 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 const shared =
   /@(?:gmail|googlemail|yahoo|ymail|outlook|hotmail|live|icloud|proton|protonmail|rediffmail|zoho)\./i;
+export const sharedMailbox = (email: string) => shared.test(email);
 /** The same address, or the same company's domain. Free mailboxes only match exactly. */
 export function sameOffice(a: string, b: string) {
   const [x, y] = [a.trim().toLowerCase(), b.trim().toLowerCase()];

@@ -6,10 +6,12 @@ import {
   sameOffice,
   sentStep,
   toRecord,
+  type Act,
   type AskId,
   type Mail,
   type Situation,
 } from "./autopilot";
+import { covers, type Limit } from "./claim-check";
 import { connectionHold, type LinkedClient } from "./connections";
 import { mustNotSend } from "./guard";
 import { remainingCash } from "../collections/collectant-workflow";
@@ -17,6 +19,7 @@ import { payerContext, payerKey, replay, type Deal } from "./model";
 import { readPlans, writePlan } from "./plan-store";
 import { freshText, type Reading } from "./reply-reading";
 import { readWorkspace, writeDeal, type DealDb } from "./repository";
+import { firstUpdate, updateFor, type Update } from "./updates";
 import { readRun, writeRun, type Run, type RunKey, type RunMail } from "./run-store";
 
 export type Tools = {
@@ -34,6 +37,12 @@ export type Tools = {
     planned: boolean;
   }) => Promise<boolean>;
   tell: (key: RunKey, ask: AskId, deal: Deal) => Promise<void>;
+  /** News for the creator. The id is the same if it is ever sent again. */
+  update: (key: RunKey, id: string, news: Update, deal: Deal) => Promise<void>;
+  /** Better words for a message, or null to send the plain ones. */
+  write: (act: Extract<Act, { do: "send" }>, at: Situation) => Promise<string | null>;
+  /** What the creator's other cases mean for this one. */
+  limit: (run: Run, key: RunKey) => Promise<Limit | null>;
   links: (org: string, ids: string[]) => Promise<LinkedClient[]>;
   /** References on open Stackivo invoices, which have their own reminders. */
   invoices: (org: string) => Promise<string[]>;
@@ -58,6 +67,8 @@ export async function receive(
   return "failed";
 }
 
+const without = (text: string, papers: string[]) =>
+  papers.reduce((t, p) => t.replace(p, "").trim(), text);
 const known = (run: Run, from = "") =>
   [run.settings.email, run.settings.brand ?? "", ...run.mails.map((m) => m.to ?? "")].some(
     (a) => a.includes("@") && sameOffice(a, from),
@@ -84,7 +95,11 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
   const situation = (deal: Deal, plan: Situation["plan"]): Situation => ({
     deal,
     plan,
-    mails: run!.mails.slice(run!.settings.skip ?? 0).filter((m) => m.state !== "failed") as Mail[],
+    mails: run!.mails
+      .slice(run!.settings.skip ?? 0)
+      .filter((m) => m.state !== "failed")
+      // Bank details went out with a message, but they aren't part of the conversation.
+      .map((m) => ({ ...m, text: m.dir === "out" ? without(m.text, papers()) : m.text })) as Mail[],
     asks: run!.asks,
     set: { ...run!.settings, papers: papers().length ? ["the invoice", "bank details"] : [] },
     today,
@@ -135,6 +150,18 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
       () => {},
     );
     return true;
+  };
+
+  /** Tells the creator what each new reply meant and what was done about it. */
+  const inform = async (act: Act, deal: Deal) => {
+    const fresh = run!.mails.filter((m) => m.dir === "in" && m.reading && !m.told);
+    if (!fresh.length) return;
+    for (const mail of fresh) {
+      const news = updateFor(mail as Mail, act, deal, run!.settings as unknown as Situation["set"]);
+      // Missing one update must never hold up the money.
+      if (news) await tools.update(key, mail.id, news, deal).catch(() => {});
+    }
+    await save({ mails: run!.mails.map((m) => (fresh.includes(m) ? { ...m, told: true } : m)) });
   };
 
   let now = await load();
@@ -201,12 +228,22 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
       act = run.asks.some((a) => a.id === "held")
         ? { do: "wait", until: null }
         : { do: "ask", ask: "held" };
+    if (act.do === "send") {
+      // The claim is checked again every time, so changing the address or amount later stops it.
+      const limit = covers(run.checked, deal, run.settings) ? await tools.limit(run, key) : "proof";
+      if (limit === "queue") act = { do: "wait", until: tomorrow };
+      else if (limit) act = { do: "ask", ask: limit === "proof" ? "proof" : "limit" };
+      if (act.do === "ask" && run.asks.some((a) => a.id === (act as { ask: AskId }).ask))
+        act = { do: "wait", until: null };
+    }
     if (act.do === "wait") {
+      await inform(act, deal);
       await save({ next_on: act.until });
       return "waiting";
     }
     if (act.do === "ask") {
       await save({ asks: [...run.asks, { id: act.ask, on: today }] });
+      await inform(act, deal);
       await tools.tell(key, act.ask, deal);
       continue;
     }
@@ -220,18 +257,30 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
       await tools.tell(key, "over", deal);
       return "failed";
     }
+    // Words the creator wrote stay exactly as they are.
+    const own =
+      act.planned ||
+      run.asks.some((a) => a.answer && act.do === "send" && act.message.includes(a.answer));
+    const better = own ? null : await tools.write(act, at).catch(() => null);
+    const message =
+      better && !mustNotSend({ ...act, message: better }, at).length ? better : act.message;
     const mail: RunMail = {
       id: `collectant:${deal_id}:${run.mails.length + 1}`,
       dir: "out",
       on: today,
       move: act.move,
       to: act.to.includes("@") ? act.to : run.settings.email,
-      text: [act.message, ...(act.move === "send_papers" ? papers() : [])].join("\n\n").slice(0, 4000),
+      text: [message, ...(act.move === "send_papers" ? papers() : [])].join("\n\n").slice(0, 4000),
       state: "sending",
+      ...(message === act.message ? {} : { draft: act.message }),
       ...(act.planned ? { planned: true } : {}),
     };
+    const first = !at.mails.some((m) => m.dir === "out");
     await save({ mails: [...run.mails, mail], next_on: today });
-    return (await deliver(mail, deal)) ? "sent" : "failed";
+    if (!(await deliver(mail, deal))) return "failed";
+    if (first) await tools.update(key, mail.id, firstUpdate(deal, mail.to!), deal).catch(() => {});
+    await inform(act, deal);
+    return "sent";
   }
   return "waiting";
 }

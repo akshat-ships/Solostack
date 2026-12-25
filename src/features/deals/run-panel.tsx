@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
-import { Loader2, Mail, Reply as ReplyIcon } from "lucide-react";
+import { ImagePlus, Loader2, Mail, Reply as ReplyIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { attach } from "./work-files";
+import { LIMITS } from "./work-reading";
 import { cn } from "@/lib/utils";
 import { AS_AGREED, questions, type AskId } from "./autopilot";
 import { stepTitle, strong, type Plan } from "./case-plan";
@@ -22,6 +24,7 @@ const heard: Record<string, string> = {
   dispute: "They have a complaint",
   refusal: "They said no",
   stop: "They asked us to stop",
+  denies: "They say they don’t know you",
   closed: "They’ve shut down",
   forgot: "They forgot",
   new_work: "They want more work first",
@@ -42,6 +45,12 @@ const help: Partial<Record<AskId, string>> = {
   dispute: "Tell me what you’ve fixed or will fix. I’ll pass on exactly what you write.",
   answer: "I’ll pass on exactly what you write.",
   stopped: "I won’t write to them again. What happens next is your call.",
+  denied:
+    "I’ve stopped, and I won’t write to that address again. If it was the wrong address, stop these emails and make a new plan with the right one.",
+  proof:
+    "Nothing went out. Stop these emails, make a new plan, and add a message from them that shows the amount and the work.",
+  limit:
+    "Someone I wrote to for you asked me to stop, or said they don’t know you. You can still write to this client yourself.",
   held: "Nothing went out. Check the case, then plan one more round or write to them yourself.",
   over: "I can’t promise that more emails will change this. You can plan one more round, or write it off and ask them for an advance next time.",
 };
@@ -50,15 +59,30 @@ const help: Partial<Record<AskId, string>> = {
 export function RunSetup({
   plan,
   value,
+  demo,
   disabled,
   onChange,
 }: {
   plan: Plan;
   value: RunForm;
+  demo: boolean;
   disabled: boolean;
   onChange: (value: RunForm) => void;
 }) {
   const set = (change: Partial<RunForm>) => onChange({ ...value, ...change });
+  const [problem, setProblem] = useState("");
+  async function add(files: File[]) {
+    setProblem("");
+    try {
+      const added = await Promise.all(files.map((f) => attach(f, true)));
+      const images = [...value.images, ...added.flatMap((f) => f.images)];
+      if (images.length > LIMITS.images) throw Error(`I can read ${LIMITS.images} pictures at a time.`);
+      const words = [value.proof, ...added.map((f) => f.text)].filter(Boolean).join("\n\n");
+      set({ images, proof: words.slice(0, LIMITS.text) });
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "I couldn’t open that file.");
+    }
+  }
   const brand = plan.steps.some((s) => s.move === "ask_brand" && s.state === "waiting");
   const field = "grid gap-1.5 text-sm font-medium";
   return (
@@ -115,18 +139,85 @@ export function RunSetup({
               className={cn(input, "py-3")}
             />
           </label>
+          <div className="grid gap-1.5">
+            <label className={field}>
+              What shows that they owe you this?
+              <textarea
+                rows={5}
+                maxLength={LIMITS.text}
+                value={value.proof}
+                onChange={(e) => set({ proof: e.target.value })}
+                placeholder="Paste the messages where they agreed to the work or the payment."
+                className={cn(input, "py-3")}
+              />
+            </label>
+            {!demo && (
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium focus-within:ring-2 focus-within:ring-ring">
+                  <ImagePlus className="size-4" aria-hidden />
+                  Add screenshots or a PDF
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*,application/pdf"
+                    className="sr-only"
+                    onChange={(e) => {
+                      void add([...(e.target.files ?? [])]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {value.images.length > 0 && (
+                  <button
+                    type="button"
+                    className="min-h-11 text-sm font-medium underline underline-offset-4"
+                    onClick={() => set({ images: [] })}
+                  >
+                    Remove{" "}
+                    {value.images.length === 1 ? "the picture" : `${value.images.length} pictures`}
+                  </button>
+                )}
+              </div>
+            )}
+            {problem && (
+              <p role="alert" className="text-sm text-destructive-strong">
+                {problem}
+              </p>
+            )}
+            <p className={muted}>
+              I check this before I write to anyone. It should show the amount, who they are, and a
+              message from their side. I keep only the few lines that back up your claim.
+            </p>
+          </div>
           <p className={muted}>
             Emails come from Collectant, for you. I write on weekdays only, leave at least 5 days when
             they don’t answer, wait for any date they give, and stop if they say no. If they answer in a
-            new way, I’ll choose the next message myself within these limits.
+            new way, I’ll choose the next message myself within these limits. If they say they don’t know
+            you, I stop for good. I’ll tell you whenever something changes.
           </p>
         </>
       )}
     </fieldset>
   );
 }
-export type RunForm = { on: boolean; email: string; creator: string; brand: string; papers: string };
-export const emptyRun: RunForm = { on: false, email: "", creator: "", brand: "", papers: "" };
+export type RunForm = {
+  on: boolean;
+  email: string;
+  creator: string;
+  brand: string;
+  papers: string;
+  proof: string;
+  images: string[];
+};
+export const emptyRun: RunForm = {
+  on: false,
+  email: "",
+  creator: "",
+  brand: "",
+  papers: "",
+  proof: "",
+  images: [],
+};
 const looksRight = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 /** Null while something is still missing. */
 export function runSettings(form: RunForm, plan: Plan): RunSettings | null {
@@ -171,7 +262,7 @@ export function RunPanel({
   const [text, setText] = useState("");
   const ask = held ? undefined : openAsk(run);
   const last = run.mails.findLast((m) => m.dir === "in");
-  const over = !!ask && ["over", "stopped", "held"].includes(ask.id);
+  const over = !!ask && ["over", "stopped", "held", "denied", "proof", "limit"].includes(ask.id);
   const next = run.next_on && run.next_on > today ? shortDate(run.next_on) : null;
   return (
     <section className={panel}>
@@ -198,11 +289,13 @@ export function RunPanel({
           This is a sample, so no email is sent and nobody will reply.
         </p>
       )}
-      {ask && last && ["contact", "papers", "dispute", "answer", "stopped"].includes(ask.id) && (
-        <blockquote className="whitespace-pre-wrap rounded-lg bg-muted px-4 py-3 leading-relaxed">
-          {last.text}
-        </blockquote>
-      )}
+      {ask &&
+        last &&
+        ["contact", "papers", "dispute", "answer", "stopped", "denied"].includes(ask.id) && (
+          <blockquote className="whitespace-pre-wrap rounded-lg bg-muted px-4 py-3 leading-relaxed">
+            {last.text}
+          </blockquote>
+        )}
       {ask && !over && quick[ask.id] && (
         <div className="flex flex-wrap gap-2">
           {quick[ask.id]!.map((words) => (

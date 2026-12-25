@@ -19,7 +19,7 @@ import type { Move } from "./collect-rules";
 import { Reply } from "./draft-card";
 import { btn, heading, input, muted, panel, shortDate, type Submit } from "./form";
 import { validateNewAction, type Deal } from "./model";
-import { PlanDesk, recentChat } from "./plan-desk";
+import { PlanDesk, recentChat, type Proof } from "./plan-desk";
 import { emptyRun, RunPanel, runSettings, RunSetup } from "./run-panel";
 import { runOf, type RunSettings } from "./run-store";
 import { LIMITS } from "./work-reading";
@@ -105,7 +105,8 @@ export function PlanCard({ deal, today, restricted, save }: Props) {
         alert={alert}
         again={() => setDraft(undefined)}
         auto={!!desk.runs}
-        approve={(plan, settings) =>
+        chat={chat}
+        approve={(plan, settings, proof) =>
           work("saving", async () => {
             await desk.save(deal, plan, "approved");
             // Approving also says this is the right person to ask, so it isn't asked again.
@@ -115,7 +116,7 @@ export function PlanCard({ deal, today, restricted, save }: Props) {
               source: "Follow-up plan approved",
             } as const;
             if (deal.recovery!.contact !== "authorized") await save(permission);
-            if (settings) await desk.runs!.start(deal, settings);
+            if (settings) await desk.runs!.start(deal, settings, proof);
             setDraft(undefined);
           })
         }
@@ -215,6 +216,7 @@ function Draft({
   busy,
   alert,
   auto,
+  chat,
   approve,
   again,
 }: {
@@ -224,7 +226,9 @@ function Draft({
   title: React.RefObject<HTMLHeadingElement | null>;
   busy: boolean;
   alert: React.ReactNode;
-  approve: (plan: Plan, settings: RunSettings | null) => void;
+  /** The chat used for the plan, which often backs up the claim too. */
+  chat: string;
+  approve: (plan: Plan, settings: RunSettings | null, proof: Proof) => void;
   again: () => void;
 }) {
   const [steps, setSteps] = useState(plan.steps);
@@ -232,7 +236,7 @@ function Draft({
   const [yes, setYes] = useState<Move[]>([]);
   const ready = agreed({ ...plan, steps }, yes);
   const blank = steps.some((s) => !s.message.trim());
-  const [form, setForm] = useState(emptyRun);
+  const [form, setForm] = useState({ ...emptyRun, proof: chat });
   const settings = form.on && ready ? runSettings(form, ready) : null;
   return (
     <section className={panel}>
@@ -315,17 +319,25 @@ function Draft({
           ),
         )}
       </ol>
-      {auto && <RunSetup plan={{ ...plan, steps }} value={form} disabled={busy} onChange={setForm} />}
+      {auto && (
+        <RunSetup
+          plan={{ ...plan, steps }}
+          value={form}
+          demo={demo}
+          disabled={busy}
+          onChange={setForm}
+        />
+      )}
       {alert}
       <div className="flex flex-wrap gap-2">
         <Button
           size="lg"
           className={btn}
           disabled={busy || blank || !ready || (form.on && !settings)}
-          onClick={() => ready && approve(ready, settings)}
+          onClick={() => ready && approve(ready, settings, { text: form.proof, images: form.images })}
         >
           {busy ? <Loader2 className="motion-safe:animate-spin" /> : <Check />}
-          Approve the plan
+          {busy && form.on ? "Checking your claim…" : "Approve the plan"}
         </Button>
         <Button size="lg" variant="ghost" className={btn} disabled={busy} onClick={again}>
           Start over

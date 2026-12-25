@@ -88,7 +88,7 @@ const tidy = (s: string) =>
     .trim();
 
 /** Every amount written in a piece of text, in rupees. */
-function written(text: string) {
+export function written(text: string) {
   const found = new Set<number>();
   for (const [, digits, unit] of text.matchAll(
     /(\d[\d,]*(?:\.\d+)?)\s*(k\b|thousand\b|hazaa?r\b|lakhs?\b|lacs?\b|l\b)?/gi,

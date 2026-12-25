@@ -4,16 +4,7 @@ import type { Plan, SavedPlan } from "./case-plan";
 import { clientLinks } from "./native-server";
 import type { AskId } from "./autopilot";
 import { readPlans, writePlan } from "./plan-store";
-import {
-  answerRun,
-  readRun,
-  readRuns,
-  startRun,
-  writeRun,
-  type Run,
-  type RunKey,
-  type RunSettings,
-} from "./run-store";
+import { answerRun, readRun, readRuns, writeRun, type Run, type RunKey } from "./run-store";
 import { autopilotOn } from "./run-server";
 import {
   canCopyDraft,
@@ -127,8 +118,7 @@ export async function listRuns(scope: Scope) {
 export async function changeRun(
   scope: Scope,
   id: string,
-  change:
-    { do: "start"; settings: RunSettings } | { do: "stop" } | { do: "answer"; ask: AskId; text: string },
+  change: { do: "stop" } | { do: "answer"; ask: AskId; text: string },
 ): Promise<Run | null> {
   const current = await identity();
   if (!matchesScope(scope, current)) return null;
@@ -145,9 +135,6 @@ export async function changeRun(
     return run && writeRun(db, key, run, { state: "off" });
   }
   if (!autopilotOn()) return null;
-  const saved =
-    change.do === "start"
-      ? await startRun(db, key, change.settings, today)
-      : await answerRun(db, key, change.ask, change.text, today);
+  const saved = await answerRun(db, key, change.ask, change.text, today);
   return saved ? readRun(db, key) : null;
 }

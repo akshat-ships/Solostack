@@ -6,6 +6,9 @@ import type { AskId } from "./autopilot";
 import type { Plans } from "./plan-store";
 import type { RunSettings } from "./run-store";
 
+/** What the creator shares to show the claim is real. It is checked once and not kept. */
+export type Proof = { text: string; images: string[] };
+
 /** Plans for the cases on screen. Null when they can't be stored, and then none are offered. */
 export const PlanDesk = createContext<null | {
   plans: Plans;
@@ -15,7 +18,7 @@ export const PlanDesk = createContext<null | {
   save: (deal: Deal, plan: Plan, status: SavedPlan["status"]) => Promise<void>;
   /** Automatic emails. Null until they are switched on for the site, and then none are offered. */
   runs: null | {
-    start: (deal: Deal, settings: RunSettings) => Promise<void>;
+    start: (deal: Deal, settings: RunSettings, proof: Proof) => Promise<void>;
     stop: (deal: Deal) => Promise<void>;
     answer: (deal: Deal, id: AskId, text: string) => Promise<void>;
   };

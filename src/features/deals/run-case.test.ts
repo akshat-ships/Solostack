@@ -9,7 +9,18 @@ import { readByRules } from "./reply-reading";
 import { readWorkspace, writeDeal } from "./repository";
 import { receive, runCase, type Tools } from "./run-case";
 import { caseStory } from "./story";
-import { answerRun, openAsk, readRun, readRuns, startRun, type RunSettings } from "./run-store";
+import {
+  answerRun,
+  openAsk,
+  readRun,
+  readRuns,
+  readRunsOf,
+  startRun as begin,
+  writeCheck,
+  type RunSettings,
+} from "./run-store";
+import { accountLimit, type Checked } from "./claim-check";
+import type { Update } from "./updates";
 import { deal as dealId, indiaDay, org, other, prepareDatabase, user } from "./testing/fixture";
 import { testClient } from "./testing/transport";
 
@@ -59,6 +70,7 @@ async function setup() {
 
   const sent: { id: string; to: string; text: string }[] = [];
   const told: string[] = [];
+  const news: Update[] = [];
   const tools = (today: string, over: Partial<Tools> = {}): Tools => ({
     today,
     read: async (text) => readByRules(text, today),
@@ -67,15 +79,50 @@ async function setup() {
       return true;
     },
     tell: async (_, ask) => void told.push(ask),
+    update: async (_, __, item) => void news.push(item),
+    write: async () => null,
+    limit: async (run) => accountLimit(run, (await readRunsOf(server, user)) ?? []),
     links: none,
     invoices: none,
     ...over,
   });
-  return { db, day, today: weekday(day), scope, key, mine: mine.client, server, sent, told, tools };
+  /** Switches a case on the way the app does: the server checks the claim first. */
+  const startRun = async (
+    client: typeof mine.client,
+    at: typeof key,
+    set: RunSettings,
+    today: string,
+    over: Partial<Checked> = {},
+  ) =>
+    (await begin(client, at, set, today)) &&
+    writeCheck(server, at, {
+      on: today,
+      payer: "mango tree media",
+      email: set.email,
+      brand: set.brand ?? null,
+      upTo: 4500000,
+      quotes: ["45k final"],
+      from: "text",
+      ...over,
+    });
+  return {
+    db,
+    day,
+    today: weekday(day),
+    scope,
+    key,
+    mine: mine.client,
+    server,
+    sent,
+    told,
+    news,
+    tools,
+    startRun,
+  };
 }
 
 test("one approved case runs by itself: sends once, waits, reads the answer and replies", async () => {
-  const { db, day, today, scope, key, mine, server, sent, told, tools } = await setup();
+  const { db, day, today, scope, key, mine, server, sent, told, tools, startRun } = await setup();
   try {
     assert.equal(await startRun(mine, key, settings, today), true);
     assert.equal(await runCase(server, key, tools(today)), "sent");
@@ -117,7 +164,7 @@ test("one approved case runs by itself: sends once, waits, reads the answer and 
 });
 
 test("a run that stops half way finishes the same email and never sends a second one", async () => {
-  const { db, today, scope, key, mine, server, sent, tools } = await setup();
+  const { db, today, scope, key, mine, server, sent, tools, startRun } = await setup();
   try {
     await startRun(mine, key, settings, today);
     const crash = tools(today, {
@@ -140,7 +187,7 @@ test("a run that stops half way finishes the same email and never sends a second
 });
 
 test("when a reply can't be read, nothing is sent until it is", async () => {
-  const { db, today, key, mine, server, sent, told, tools } = await setup();
+  const { db, today, key, mine, server, sent, told, tools, startRun } = await setup();
   try {
     await startRun(mine, key, settings, today);
     await runCase(server, key, tools(today));
@@ -159,7 +206,7 @@ test("when a reply can't be read, nothing is sent until it is", async () => {
 });
 
 test("a stranger's message never moves the case, and a no stops it", async () => {
-  const { db, today, key, mine, server, sent, told, tools } = await setup();
+  const { db, today, key, mine, server, sent, told, tools, startRun } = await setup();
   try {
     await startRun(mine, key, settings, today);
     await runCase(server, key, tools(today));
@@ -183,7 +230,7 @@ test("a stranger's message never moves the case, and a no stops it", async () =>
 });
 
 test("the creator's answer goes to the client, and switching off stops everything", async () => {
-  const { db, today, key, mine, server, sent, told, tools } = await setup();
+  const { db, today, key, mine, server, sent, told, tools, startRun } = await setup();
   try {
     await startRun(mine, key, { ...settings, papers: "" }, today);
     await runCase(server, key, tools(today));
@@ -214,7 +261,7 @@ test("the creator's answer goes to the client, and switching off stops everythin
 });
 
 test("only the owner sees a case's messages, and nobody can write their own history", async () => {
-  const { db, today, key, scope, mine, server, tools } = await setup();
+  const { db, today, key, scope, mine, server, tools, startRun } = await setup();
   try {
     await startRun(mine, key, settings, today);
     await runCase(server, key, tools(today));
@@ -232,7 +279,7 @@ test("only the owner sees a case's messages, and nobody can write their own hist
 });
 
 test("nothing goes out while an open invoice or a new objection covers the same money", async () => {
-  const { db, day, today, scope, key, mine, server, sent, tools } = await setup();
+  const { db, day, today, scope, key, mine, server, sent, tools, startRun } = await setup();
   try {
     await startRun(mine, key, settings, day);
     const invoices = async () => ["the october reel"];
@@ -254,7 +301,7 @@ test("nothing goes out while an open invoice or a new objection covers the same 
 });
 
 test("the case page says what the emails did, and never asks the creator to send one", async () => {
-  const { db, day, today, scope, key, mine, server, tools } = await setup();
+  const { db, day, today, scope, key, mine, server, tools, startRun } = await setup();
   try {
     await startRun(mine, key, settings, day);
     await runCase(server, key, tools(today));
@@ -284,7 +331,7 @@ test("the case page says what the emails did, and never asks the creator to send
 });
 
 test("an approved message that breaks a rule never leaves, and Collectant's own words go instead", async () => {
-  const { db, today, scope, key, mine, server, sent, tools } = await setup();
+  const { db, today, scope, key, mine, server, sent, tools, startRun } = await setup();
   try {
     const { plan, revision } = (await readPlans(mine, scope))![dealId];
     const bad = {
@@ -303,7 +350,7 @@ test("an approved message that breaks a rule never leaves, and Collectant's own 
 });
 
 test("the brand's answer never changes what the creator is owed", async () => {
-  const { db, today, scope, key, mine, server, sent, tools } = await setup();
+  const { db, today, scope, key, mine, server, sent, tools, startRun } = await setup();
   try {
     const brand = "pooja@nira.example";
     await startRun(mine, key, { ...settings, brand, consent: ["ask_brand"] }, today);
@@ -316,6 +363,101 @@ test("the brand's answer never changes what the creator is owed", async () => {
     assert.equal(sent[1].to, settings.email);
     const { records } = await readWorkspace(mine, scope, today);
     assert.ok(!replay(records.find((r) => r.id === dealId)!).recovery!.pendingClaim);
+  } finally {
+    await db.close();
+  }
+});
+
+test("nothing goes out until the server has checked the claim, and nobody can check their own", async () => {
+  const { db, today, key, mine, server, sent, told, tools, startRun } = await setup();
+  try {
+    await begin(mine, key, settings, today);
+    const mineOnly: Checked = {
+      on: today,
+      payer: "mango tree media",
+      email: settings.email,
+      brand: null,
+      upTo: 4500000,
+      quotes: ["Trust me"],
+      from: "text",
+    };
+    assert.equal(await writeCheck(mine, key, mineOnly), false);
+    await runCase(server, key, tools(today));
+    assert.equal(sent.length, 0);
+    assert.deepEqual(told, ["proof"]);
+    // A new round with a real check goes out.
+    await startRun(mine, key, settings, today);
+    assert.equal(await runCase(server, key, tools(today)), "sent");
+    // Changing the address afterwards stops it again.
+    const run = (await readRun(mine, key))!;
+    const other = { ...run.settings, email: "stranger@else.example" };
+    await db.query("update public.collectant_runs set settings=$1::jsonb", [JSON.stringify(other)]);
+    const later = weekday(plus(today, 6));
+    await runCase(server, key, tools(later));
+    assert.equal(sent.length, 1);
+    assert.equal(openAsk((await readRun(mine, key))!)?.id, "proof");
+  } finally {
+    await db.close();
+  }
+});
+
+test("a stranger who says it isn't theirs is never written to again, not even in a new round", async () => {
+  const { db, today, key, mine, server, sent, told, tools, startRun } = await setup();
+  try {
+    await startRun(mine, key, settings, today);
+    await runCase(server, key, tools(today));
+    const later = weekday(plus(today, 1));
+    const reply = { id: "<s@1>", from: settings.email, text: "Who is this? I don't know any Asha." };
+    await receive(server, key, reply, later);
+    await runCase(server, key, tools(later));
+    assert.deepEqual(told, ["denied"]);
+    await startRun(mine, key, settings, later);
+    await runCase(server, key, tools(weekday(plus(later, 6))));
+    assert.equal(sent.length, 1);
+    assert.deepEqual(told, ["denied", "limit"]);
+  } finally {
+    await db.close();
+  }
+});
+
+test("the creator hears about every reply once, without being asked anything", async () => {
+  const { db, today, key, mine, server, news, told, tools, startRun } = await setup();
+  try {
+    await startRun(mine, key, settings, today);
+    await runCase(server, key, tools(today));
+    assert.match(news[0].title, /^I’ve written to Mango Tree Media/);
+    const later = weekday(plus(today, 2));
+    const reply = { id: "<n@1>", from: settings.email, text: "Our director has to approve it first" };
+    await receive(server, key, reply, later);
+    await runCase(server, key, tools(later));
+    await runCase(server, key, tools(later));
+    assert.equal(news.length, 2);
+    assert.match(news[1].title, /still has to approve/);
+    assert.match(news[1].message, /Nothing for you to do/);
+    assert.deepEqual(told, []);
+  } finally {
+    await db.close();
+  }
+});
+
+test("better words go out only when they pass, and the plain ones are remembered", async () => {
+  const { db, today, key, mine, server, sent, tools, startRun } = await setup();
+  try {
+    await startRun(mine, key, settings, today);
+    await runCase(server, key, tools(today));
+    const later = weekday(plus(today, 2));
+    const text = "Haan dekhte hain, thoda time do";
+    await receive(server, key, { id: "<w@1>", from: settings.email, text }, later);
+    const nice = "Samajh sakte hain. ₹45,000 ke liye kaunsi date pakki rakhein?";
+    await runCase(server, key, tools(later, { write: async () => nice }));
+    assert.equal(sent[1].text, nice);
+    const again = weekday(plus(later, 6));
+    const bad = "Pay ₹99,000 today or we go to court.";
+    await runCase(server, key, tools(again, { write: async () => bad }));
+    assert.equal(sent.length, 3);
+    assert.doesNotMatch(sent[2].text, /99,000|court/);
+    const outs = (await readRun(server, key))!.mails.filter((m) => m.dir === "out");
+    assert.ok(outs[1].draft && outs[1].draft !== outs[2].text);
   } finally {
     await db.close();
   }

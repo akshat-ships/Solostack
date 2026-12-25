@@ -21,7 +21,6 @@ import { isoquantReady } from "@/features/deals/isoquant";
 import { DealDesk } from "@/features/deals/desk";
 import type { Plan, SavedPlan } from "@/features/deals/case-plan";
 import type { AskId } from "@/features/deals/autopilot";
-import type { RunSettings } from "@/features/deals/run-store";
 import type { ReviewRequest } from "@/features/deals/reply";
 import type { Entry, RecordSet } from "@/features/deals/model";
 import { istDateOf } from "@/features/compliance/msme/claim";
@@ -84,10 +83,6 @@ export async function DealWorkspace({
     "use server";
     return savePlan(scope!, id, revision, plan, status).catch(() => null);
   }
-  async function startRun(id: string, settings: RunSettings) {
-    "use server";
-    return changeRun(scope!, id, { do: "start", settings }).catch(() => null);
-  }
   async function stopRun(id: string) {
     "use server";
     return changeRun(scope!, id, { do: "stop" }).catch(() => null);
@@ -113,7 +108,7 @@ export async function DealWorkspace({
       plans={plans}
       savePlan={storePlan}
       runs={runs}
-      runActions={{ start: startRun, stop: stopRun, answer: answerRun }}
+      runActions={{ stop: stopRun, answer: answerRun }}
       reader={isoquantReady()}
       review={!records.incomplete && (await dealReviewRole(scope)) ? review : undefined}
     />

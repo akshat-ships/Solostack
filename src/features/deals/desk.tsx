@@ -6,9 +6,10 @@ import { type ReviewAction } from "./reply";
 import { connectionHold, type LinkedClient } from "./connections";
 import { saveOnce, type ReadBack } from "./save-confirmation";
 import { fixedPlan, planSchema, type Plan, type SavedPlan } from "./case-plan";
-import { PlanDesk } from "./plan-desk";
+import { PlanDesk, type Proof } from "./plan-desk";
 import type { AskId } from "./autopilot";
 import type { Plans } from "./plan-store";
+import { needs, type Need } from "./claim-check";
 import type { Run, RunSettings } from "./run-store";
 import { CopyCheck } from "./draft-card";
 import { OutcomePanel } from "./outcome-panel";
@@ -83,7 +84,6 @@ type Props = {
   runs?: Record<string, Run> | null;
   /** Each returns the saved case, or null when it couldn't be saved. */
   runActions?: {
-    start: (id: string, settings: RunSettings) => Promise<Run | null>;
     stop: (id: string) => Promise<Run | null>;
     answer: (id: string, ask: AskId, text: string) => Promise<Run | null>;
   };
@@ -312,11 +312,21 @@ export function DealDesk({
       save && !(loadedRuns && runActions)
         ? null
         : {
-            start: (d: Deal, settings: RunSettings) =>
-              keepRun(
-                d.id,
-                save ? runActions!.start(d.id, settings) : sampleRun(d.id, { settings, state: "on" }),
-              ),
+            start: async (d: Deal, settings: RunSettings, proof: Proof) => {
+              if (!save) return keepRun(d.id, sampleRun(d.id, { settings, state: "on" }));
+              const res = await fetch("/api/collectant/start", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: d.id, settings, proof: proof.text, images: proof.images }),
+              }).catch(() => null);
+              if (res?.status === 429)
+                throw Error("That’s a lot of tries for one hour. Try again later.");
+              const got = (res?.ok ? await res.json().catch(() => null) : null) as
+                { run: Run } | { needs: Need[] } | null;
+              // Saying exactly what is missing, so nobody has to guess what to add.
+              if (got && "needs" in got) throw Error(got.needs.map((n) => needs[n]).join(" "));
+              return keepRun(d.id, Promise.resolve(got?.run ?? null));
+            },
             stop: (d: Deal) =>
               keepRun(d.id, save ? runActions!.stop(d.id) : sampleRun(d.id, { state: "off" })),
             answer: (d: Deal, ask: AskId, text: string) =>

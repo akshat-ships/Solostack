@@ -39,7 +39,7 @@ type Database = {
       collectant_runs: {
         Row: RunRow;
         Insert: Pick<RunRow, "organization_id" | "actor_id" | "deal_id" | "settings" | "state">;
-        Update: Partial<Pick<RunRow, "settings" | "state" | "mails" | "asks" | "next_on">>;
+        Update: Partial<Pick<RunRow, "settings" | "state" | "mails" | "asks" | "next_on" | "checked">>;
         Relationships: [];
       };
     };
