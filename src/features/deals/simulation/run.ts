@@ -19,17 +19,23 @@ const chosen = cases.filter((c) =>
 let calls = 0;
 let tokensIn = 0;
 let tokensOut = 0;
+/** Dollars, at Isoquant's listed price for this model. The run stops at the cap. */
+const spent = () => (tokensIn * 0.06 + tokensOut * 0.39) / 1e6;
+const cap = Number(process.argv.find((a) => a.startsWith("--cap="))?.slice(6) ?? 0.5);
+let stopped = "";
 const ask: Ask = async (system, user) => {
   for (let attempt = 1; ; attempt++) {
     try {
       return await once(system, user);
     } catch (error) {
-      if (attempt === 4) throw error;
+      if (stopped || attempt === 4) throw error;
       await new Promise((r) => setTimeout(r, attempt * 2000));
     }
   }
 };
 const once: Ask = async (system, user) => {
+  if (!stopped && spent() >= cap) stopped = `The $${cap} spending cap was reached`;
+  if (stopped) throw new Error(stopped);
   const res = await fetch("https://api.isoquant.ai/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -49,7 +55,8 @@ const once: Ask = async (system, user) => {
     }),
     signal: AbortSignal.timeout(40_000),
   });
-  if (!res.ok) throw new Error("Isoquant answered " + res.status);
+  if (res.status === 402) stopped = "Isoquant is out of credit";
+  if (!res.ok) throw new Error(stopped || "Isoquant answered " + res.status);
   const data = (await res.json()) as {
     choices?: { message?: { content?: string | null } }[];
     usage?: { prompt_tokens?: number; completion_tokens?: number };
@@ -154,4 +161,7 @@ for (const player of players) {
     `TOTAL  recovered ₹${Math.round(got).toLocaleString("en-IN")} of ₹${owed.toLocaleString("en-IN")} (${pct(got / owed)})  handled right ${pct(rows.reduce((n, { runs }) => n + share(runs, (r) => r.right), 0) / rows.length)}`,
   );
 }
-if (ai) console.log(`\n${calls} AI calls, ${tokensIn} tokens in, ${tokensOut} out`);
+if (ai)
+  console.log(
+    `\n${calls} AI calls, ${tokensIn} tokens in, ${tokensOut} out, about $${spent().toFixed(2)}`,
+  );

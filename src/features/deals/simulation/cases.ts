@@ -45,6 +45,8 @@ export type Case = {
   /** Kept aside: never look at these results while improving Collectant. */
   unseen?: boolean;
   payer: string;
+  /** The brand behind an agency, known only to the creator until Collectant asks. */
+  brand?: string;
   amount: number;
   /** Days past the agreed date on day 0. Negative means it isn't due yet. */
   daysLate: number;
@@ -76,6 +78,7 @@ export const cases: Case[] = [
     title: "Agency keeps saying “we will talk to the brand”",
     source: { kind: "interview", note: "A creator chased an agency for three months." },
     payer: "Mango Tree Media",
+    brand: "Nira Skincare, campaign contact Pooja, pooja@nira.example",
     amount: 45000,
     daysLate: 62,
     chat: `[3 Sep] Me: Hi Ritika, reel is live, sharing the link. Fee was 45,000 as discussed 😊
@@ -177,6 +180,7 @@ Me: Karan?`,
     title: "Agency says there is no money, then goes silent",
     source: { kind: "published", note: "A fitness creator gave up on ₹40,000 after a year.", url: nod },
     payer: "Brightside Collective",
+    brand: "Forte Protein, marketing contact Nikhil, nikhil@forte.example",
     amount: 40000,
     daysLate: 75,
     chat: `Me: Hello, both reels for the protein brand are live since 5 Sept. 40k payment is pending
@@ -274,6 +278,7 @@ Aman (Zest & Co): Friday bro`,
       url: "https://sigmastory.in/tech-creator-urvashi-reveals-legal-hack-for-creators-to-solve-payment-delays/",
     },
     payer: "Hexa Influence",
+    brand: "Volt Mobiles, launch team contact Reema, reema@volt.example",
     amount: 90000,
     daysLate: 55,
     chat: `From: accounts@hexa.example
@@ -302,6 +307,7 @@ Dear Creator, our vendor payment portal is under upgrade and we are unable to pr
     title: "The person who signs is travelling",
     source: { kind: "published", note: "A common reason shared by Indian bloggers.", url: samosa },
     payer: "Kestrel Communications",
+    brand: "Palm Hotels, brand contact Anu, anu@palm.example",
     amount: 32000,
     daysLate: 21,
     chat: `Me: Hi, following up on invoice 118 for Rs 32000, blog + 3 posts, approved by your team on 20 Nov
@@ -364,6 +370,7 @@ Neha: Hey! I've actually left Pixel Pudding last month 😅 someone from the tea
       url: samosa,
     },
     payer: "Orbit Mediaworks",
+    brand: "Trail Shoes, brand contact Kabir, kabir@trail.example",
     amount: 75000,
     daysLate: 30,
     chat: `Me: Hi Priyanka, campaign got over on 1 Nov, invoice of 75,000 shared. When will it be paid?
@@ -399,6 +406,7 @@ Priyanka (Orbit Mediaworks): Hi, finance says you are not in the system. Vendor 
     },
     unseen: true,
     payer: "Lumen Reach",
+    brand: "Oro Foods, brand contact Mira, mira@oro.example",
     amount: 110000,
     daysLate: 66,
     chat: `Lumen Reach (Joel): Audit has raised 2 points, need the story insights screenshot and the ad code validity
@@ -435,6 +443,7 @@ Me: Sent. This is the third time. Total due is ₹1,10,000 since 20 Oct`,
       url: storyboard,
     },
     payer: "Tamarind Talent",
+    brand: "Casa Tea, brand contact Jay, jay@casatea.example",
     amount: 38000,
     daysLate: 35,
     chat: `Me: Rs 38,000 for the October reel is still pending

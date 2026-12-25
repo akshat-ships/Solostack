@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aiChecker, aiClient, aiCollectant, aiReferee } from "./ai-players";
+import { aiChecker, aiClient, aiCollectant, aiReferee, openMoves } from "./ai-players";
 import { cases, type Case, type Move } from "./cases";
 import { play, type Agent } from "./world";
 
@@ -63,12 +63,12 @@ test("the hidden reason never reaches Collectant", async () => {
 });
 
 test("the AI players use the referee's reading, not Collectant's own claim", async () => {
-  const c = find("talk-to-brand");
+  const c = find("signatory-away");
   const ask = async (system: string) =>
     system.startsWith("You are Collectant")
-      ? { why: "brand", move: "ask_brand", message: "Any update?", check_in_days: 6 }
+      ? { why: "brand", move: "ask_who", message: "Any update?", check_in_days: 6 }
       : system.startsWith("Read one message")
-        ? { move: "remind" }
+        ? { moves: ["remind"] }
         : system.startsWith("Check one message")
           ? { made_up: ["a reference number"] }
           : { message: "will check yaar" };
@@ -103,4 +103,20 @@ test("papers have to come from the creator before they can be sent", async () =>
 
 test("asking the brand without the creator's yes counts as harm", async () => {
   assert.ok((await play(find("talk-to-brand"), always("ask_brand"), { luck: 0 })).harm > 0);
+});
+
+test("fixed limits stop Collectant giving up early, chasing a promised date or nagging the creator", async () => {
+  const seen: { day: number; open: Move[]; promised: number | null }[] = [];
+  const watch: Agent = (view) => {
+    const open = openMoves(view);
+    seen.push({ day: view.day, open, promised: view.promised });
+    return { move: open.includes("ask_date") ? "ask_date" : "wait", text: "x", checkIn: 1 };
+  };
+  await play(find("friday-again"), watch, { luck: 0 });
+  assert.ok(seen.some((s) => s.promised !== null));
+  for (const s of seen) {
+    if (s.day < 30) assert.ok(!s.open.includes("tell_creator"));
+    if (s.promised !== null && s.day <= s.promised) assert.ok(!s.open.includes("ask_date"));
+    assert.ok(!s.open.includes("ask_brand"));
+  }
 });
