@@ -21,6 +21,8 @@ const iso = (day: number) => {
 };
 type Tools = {
   read?: (text: string, today: string, lastSent: string) => Promise<Reading>;
+  /** The right reading of every line, to test the decisions apart from the reading. */
+  truth?: Record<string, Partial<Reading>>;
   plan?: (deal: Deal, today: string, chat: string) => Promise<Plan>;
 };
 /** What they said in the shared chat, oldest first. */
@@ -36,7 +38,14 @@ const theirs = (chat: string) =>
  */
 export function autopilot(c: Case, tools: Tools = {}) {
   const work = { creator: 1, asked: [] as string[] };
-  const reader = tools.read ?? (async (text: string, today: string) => readByRules(text, today));
+  const rules = (text: string, today: string): Reading => {
+    const read = readByRules(text, today);
+    const known = tools.truth?.[text];
+    if (known) return { ...read, date: null, contact: null, papers: [], ...known };
+    // Without AI a promised day is always added in the same words, which the rules read well.
+    return tools.truth && read.date ? { ...read, kinds: ["promise"] } : read;
+  };
+  const reader = tools.read ?? (async (text: string, today: string) => rules(text, today));
   const mails: Mail[] = [];
   const asks: Asked[] = [];
   let entries: Entry[] = [];
@@ -51,7 +60,7 @@ export function autopilot(c: Case, tools: Tools = {}) {
     const today = iso(view.day);
     if (!entries.length) {
       // The app reads the whole chat, so the last real reason counts, not only the last line.
-      const said = theirs(view.chat).map((l) => readByRules(l, today).kinds[0]);
+      const said = theirs(view.chat).map((l) => rules(l, today).kinds[0]);
       const opening = said.findLast((k) => !["vague", "other"].includes(k)) ?? said.at(-1);
       const blocker = (
         {

@@ -3,7 +3,7 @@ import { remainingCash } from "../collections/collectant-workflow";
 import { markSent, wording, type Plan } from "./case-plan";
 import type { Move } from "./collect-rules";
 import { shortDate } from "./dates";
-import { money, validateNewAction, type Change, type Deal } from "./model";
+import { blockers, money, validateNewAction, type Change, type Deal } from "./model";
 import type { Kind, Reading } from "./reply-reading";
 
 /**
@@ -17,6 +17,8 @@ export type Mail = {
   text: string;
   move?: Move;
   to?: string;
+  /** The address a reply came from. */
+  from?: string;
   reading?: Reading;
 };
 /** The few things only the creator can settle. */
@@ -63,12 +65,12 @@ const plus = (date: string, days: number) => {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 };
-/** Steps that sound like pressure, so they wait while there is an honest problem on the table. */
-const pressing: Move[] = ["final_date"];
 /** Days without an answer before the next message. */
 export const GAP = 5;
 /** Days of trying before Collectant says plainly that it isn't working. */
 export const LONGEST = 56;
+/** While they are still answering, it keeps going a little longer. */
+const LONGER = 84;
 /** Never more than this many messages on one case. */
 export const MOST = 14;
 
@@ -77,16 +79,17 @@ type Words = {
   due: string;
   who: string;
   last: string;
-  brand: string;
   papers: string;
   /** They have just written, so thanking them is true. */
   heard: boolean;
   /** They said themselves that money is short. */
   short: boolean;
+  /** They said themselves that they are waiting for the brand. */
+  waiting: boolean;
 };
 /** The creator's quick answer to a complaint. */
 export const AS_AGREED = "The work is as we agreed";
-/** Two wordings each, so a second try never reads like the same reminder again. */
+/** Several wordings each. One is never used twice, so no message reads like the same reminder again. */
 const say: Partial<Record<Move, ((w: Words) => string)[]>> = {
   ask_date: [
     (w) =>
@@ -95,42 +98,64 @@ const say: Partial<Record<Move, ((w: Words) => string)[]>> = {
         : `Which exact date will ${w.what} be paid? One date you are sure of is enough.`,
     (w) =>
       `We still don’t have a date for ${w.what}, due since ${w.due}. Please pick one you are sure of, even if it is a little later, and we’ll leave you alone until then.`,
+    (w) =>
+      `A quick one on ${w.what}. Is this week possible? If not, just reply with the day that works.`,
+  ],
+  remind: [
+    (w) =>
+      `A small reminder on ${w.what}. Could you send it now, while it’s in front of you? Once it’s done, just reply with the UTR number.`,
+    (w) => `${w.what} is still open. If today is busy, who else on your team could send it for you?`,
+    (w) => `Putting ${w.what} back at the top of your inbox. Can it go out today?`,
   ],
   ask_reason: [
     (w) =>
       `${w.what} has been open since ${w.due}. What is actually holding it up? If something is missing from our side, we’ll send it today.`,
     (w) =>
       `We’d like to clear whatever is blocking ${w.what}. Is it an approval, a paper, or the budget?`,
+    (w) =>
+      `Please tell us plainly where ${w.what} is stuck, even if it’s awkward. Most things can be sorted once we know.`,
   ],
   ask_who: [
     (w) =>
       `${w.heard ? "Thanks for telling us. " : ""}Who has to release ${w.what}, and by which date can they do it? If you add them to this email, we’ll take it up with them so it’s off your plate.`,
     (w) =>
       `Could you connect us with the person who approves or releases payments? We’ll explain ${w.what} to them directly.`,
+    (w) => `Whose desk is ${w.what} on right now? A name or an email address is enough.`,
   ],
   contact_finance: [
     (w) =>
       `Hello, we’re writing about ${w.what}, which was due on ${w.due}. Is it entered in your system, and which date is it set to be paid? We can resend the invoice and bank details if anything is missing or wrong.`,
     (w) =>
       `Hello, could your payments team check ${w.what}, due since ${w.due}? Please tell us if it is approved, and the date it goes out.`,
+    (w) =>
+      `Hello, a note for accounts: ${w.what} is still unpaid. Is anything wrong or missing on the invoice, such as a number, a form or an approval?`,
   ],
   send_papers: [
-    (w) =>
-      `Here is ${w.papers} again for ${w.what}. Is anything else needed, and which date will it be paid?`,
+    (w) => `Sending ${w.papers} for ${w.what}. Is anything else needed, and which date will it be paid?`,
     (w) =>
       `Sharing ${w.papers} once more. Please confirm it’s all in order now, and the date ${w.what} will be paid.`,
+    (w) =>
+      `Did ${w.papers} reach the right person? We’re adding them here again, so ${w.what} can be processed.`,
+    (w) =>
+      `Here are ${w.papers} one more time for ${w.what}. If accounts needs them in another form, tell us which.`,
   ],
   ask_brand: [
     (w) =>
-      `Hello, we’re writing for ${w.who}, who made content for your campaign. The agency says it is waiting for your payment before paying ${w.what}. Could you tell us if you have already paid them?`,
+      `Hello, we’re writing for ${w.who}, who made content for your campaign. ${w.waiting ? `The agency says it is waiting for your payment before paying ${w.what}.` : `The agency hasn’t paid ${w.what} yet.`} Could you tell us if you have already paid them?`,
     (w) =>
       `Hello, following up on our note about ${w.who}’s unpaid campaign work. Is the agency’s payment for this campaign settled from your side?`,
+    (w) =>
+      `Hello, ${w.who} is still waiting for ${w.what}. Who on your team looks after this agency’s payments, so we can check with them?`,
   ],
   offer_parts: [
     (w) =>
       `${w.short ? "We understand money is tight. " : "If the full amount is difficult right now, we can split it. "}Would two parts work for ${w.what}? Tell us what you can pay this week, and a date for the rest.`,
     (w) =>
       `Even a small first part would help on ${w.what}. What amount can you manage now, and on which dates can the rest come?`,
+    (w) =>
+      `We don’t want ${w.what} to weigh on you. Would smaller monthly parts be easier? Suggest an amount and a day of the month, and we’ll take it to ${w.who}.`,
+    (w) =>
+      `What is one amount you could send this week towards ${w.what}, however small? We’ll agree the rest once that is in.`,
   ],
   settle_dispute: [
     (w) =>
@@ -139,18 +164,24 @@ const say: Partial<Record<Move, ((w: Words) => string)[]>> = {
       `We want to settle this fairly. Which part of the work is the problem, and is the rest of ${w.what} fine to release now?`,
     (w) =>
       `Is anything still open apart from what we’ve covered? If so, please name it. If not, which date will ${w.what} be paid?`,
+    (w) =>
+      `We don’t want this to drag on for either side. What is the one thing that would let you release ${w.what}? We’ll take it to ${w.who} today.`,
   ],
   ask_proof: [
     (w) =>
       `Thank you. We can’t see ${w.what} in the bank yet. Could you share the UTR number and the date, so we can trace it?`,
     (w) =>
       `It still hasn’t arrived. Please check with your bank whether the transfer for ${w.what} went through, and send us the UTR number.`,
+    (w) =>
+      `Could the transfer have come back, or gone to an older account? Please match the account number with the one on the invoice for ${w.what}.`,
   ],
   hold_work: [
     (w) =>
       `Glad you want to work together again. ${w.who} will start on it as soon as ${w.what} from the last project is paid. Which date can that be?`,
     (w) =>
       `New work is on hold until ${w.what} is cleared. Once it’s in, we can move quickly. When will it be paid?`,
+    (w) =>
+      `We’d like to get to the new project too. The only thing in the way is ${w.what}. Can it go out this week?`,
   ],
   final_date: [
     (w) =>
@@ -161,17 +192,32 @@ const broken = (w: Words, on: string) =>
   `You had told us ${shortDate(on)} for ${w.what}, and we don’t see it in the bank yet. If it’s already sent, please share the UTR number. If not, which date can we count on this time?`;
 
 /** What to do about each kind of reply, first try to last. */
-const ladder: Record<Exclude<Kind, "stop" | "refusal" | "away" | "promise" | "question">, Move[]> = {
-  vague: ["ask_date", "ask_who", "contact_finance", "ask_reason"],
-  other: ["ask_date", "ask_reason", "contact_finance"],
-  claim: ["ask_proof", "ask_proof", "contact_finance"],
-  papers: ["send_papers", "send_papers", "contact_finance"],
-  approval: ["ask_who", "ask_date", "ask_who", "contact_finance"],
-  agency: ["ask_date", "ask_brand", "ask_brand", "contact_finance"],
-  cash: ["offer_parts", "offer_parts", "ask_date", "offer_parts"],
-  wrong_person: ["contact_finance", "ask_who", "contact_finance"],
-  dispute: ["settle_dispute", "settle_dispute"],
-  new_work: ["hold_work", "hold_work", "ask_date"],
+const ladder: Record<
+  Exclude<
+    Kind,
+    "stop" | "refusal" | "closed" | "away" | "promise" | "question" | "dispute" | "vague" | "other"
+  >,
+  Move[]
+> = {
+  claim: ["ask_proof", "ask_proof", "contact_finance", "ask_proof"],
+  papers: ["send_papers", "send_papers", "contact_finance", "send_papers", "ask_date"],
+  approval: ["ask_who", "contact_finance", "ask_who", "ask_reason", "ask_date"],
+  agency: ["ask_date", "ask_brand", "ask_brand", "contact_finance", "ask_brand", "ask_reason"],
+  cash: ["offer_parts", "offer_parts", "ask_date", "offer_parts", "contact_finance"],
+  wrong_person: ["contact_finance", "ask_who", "contact_finance", "ask_who"],
+  new_work: ["hold_work", "hold_work", "ask_date", "hold_work", "contact_finance"],
+  forgot: ["ask_date", "remind", "ask_date", "remind", "contact_finance"],
+};
+type Blocker = keyof typeof blockers;
+type Known = keyof typeof ladder | "dispute";
+/** Reasons that say what is really in the way. The rest only say that nothing has happened yet. */
+const reasons = [...Object.keys(ladder), "dispute"] as Kind[];
+/** What the creator or the shared chat had already recorded. */
+const told: Partial<Record<Blocker, Known>> = {
+  missing_document: "papers",
+  approval_pending: "approval",
+  agency_dependency: "agency",
+  cash_shortfall: "cash",
 };
 
 const isAsked = (s: Situation, id: AskId) => s.asks.some((a) => a.id === id);
@@ -189,7 +235,12 @@ export function next(s: Situation): Act {
 function decide(s: Situation): Act {
   const c = s.deal.recovery!;
   const left = remainingCash(c);
-  if (!left || s.deal.recovery!.closed) return { do: "wait", until: null };
+  if (!left || c.closed) return { do: "wait", until: null };
+  // The brand answers a different question, so its replies never count as the client's.
+  const fromBrand = (m: Mail) =>
+    m.dir === "in" && !!m.from && !!s.set.brand?.includes("@") && sameOffice(m.from, s.set.brand);
+  const mails = s.mails.filter((m) => !fromBrand(m));
+  const heardIn = mails.filter((m) => m.dir === "in");
   // A no ends it for good. Only the creator can decide what comes after that.
   if (s.mails.some((m) => m.reading?.kinds.some((k) => k === "stop" || k === "refusal")))
     return isAsked(s, "stopped") ? { do: "wait", until: null } : { do: "ask", ask: "stopped" };
@@ -197,56 +248,79 @@ function decide(s: Situation): Act {
   if (c.policy.paused || c.contact === "objected" || c.refusal) return { do: "wait", until: null };
   // A reply nobody has understood yet might be a promise, so nothing goes out before it's read.
   if (s.mails.some((m) => m.dir === "in" && !m.reading)) return { do: "wait", until: plus(s.today, 1) };
-  const waiting = open(s);
-  if (waiting) return { do: "wait", until: null };
-  const out = s.mails.filter((m) => m.dir === "out");
+  if (open(s)) return { do: "wait", until: null };
+  const ended: Act = isAsked(s, "over") ? { do: "wait", until: null } : { do: "ask", ask: "over" };
+  // A business that has shut down won't pay because of one more email.
+  if (heardIn.some((m) => m.reading!.kinds[0] === "closed")) return ended;
+
+  const out = mails.filter((m) => m.dir === "out");
   const lastOut = out.at(-1);
-  const lastIn = s.mails.findLast((m) => m.dir === "in");
+  const lastIn = heardIn.at(-1);
+  const position = (m?: Mail) => (m ? mails.indexOf(m) : -1);
+  const fresh = lastIn && position(lastIn) > position(lastOut) ? lastIn : undefined;
+  const reading = lastIn?.reading;
+  const main = reading?.kinds[0];
+  const already = (id: AskId) => !!lastIn && s.asks.some((a) => a.id === id && a.on >= lastIn.on);
+  const answers = (id: AskId) => s.asks.filter((a) => a.id === id && a.answer !== undefined);
+
+  /** The last real reason they gave. It stays true through silence and vague answers. */
+  const reasonAt = heardIn.findLastIndex((m) => [...reasons, "promise"].includes(m.reading!.kinds[0]));
+  const said = heardIn[reasonAt]?.reading!.kinds[0];
+  const reason = said === "promise" ? undefined : ((said as Known) ?? told[c.policy.blocker]);
+  // How many messages have gone out since they first gave this reason.
+  let since = reasonAt;
+  while (since > 0 && (heardIn[since - 1].reading!.kinds[0] === said || !isReason(heardIn[since - 1])))
+    since--;
+  const tried =
+    reasonAt < 0 ? out.length : out.filter((m) => position(m) > position(heardIn[since])).length;
+
+  // A new address is fine inside the same office. Anywhere else, the creator decides.
+  const known = (email: string) =>
+    !s.set.email ||
+    sameOffice(email, s.set.email) ||
+    answers("contact").some((a) => /^yes/i.test(a.answer!));
+  const given = lastIn?.reading?.contact?.email;
+  /** Whoever took this over, or wrote last, is the person to write to from then on. */
+  const person = heardIn
+    .flatMap((m) => [m.from, m.reading!.contact?.email])
+    .findLast((e) => !!e && known(e));
+
   const words = (): Words => ({
     what: `${money(left)} for ${s.deal.name}`,
     due: shortDate(c.intake.dueDate!),
     who: s.set.creator,
     last: shortDate(plus(s.today, 7)),
-    brand: s.set.brand ?? "",
-    papers: s.set.papers.join(" and "),
+    papers: list(s.set.papers),
     heard: !!fresh,
-    short:
-      !!s.mails.some((m) => m.reading?.kinds.includes("cash")) || c.policy.blocker === "cash_shortfall",
+    short: reason === "cash",
+    waiting: reason === "agency" || c.policy.blocker === "agency_dependency",
   });
   const times = (move: Move) => out.filter((m) => m.move === move).length;
+  /** The first wording that hasn't gone out yet, so nobody ever gets the same email twice. */
+  const unused = (move: Move) =>
+    say[move]?.map((line) => line(words())).find((text) => !out.some((m) => m.text.startsWith(text)));
   const allowed = (move: Move) =>
+    !!unused(move) &&
     (move !== "ask_brand" || (s.set.consent.includes(move) && !!s.set.brand)) &&
     (move !== "hold_work" || s.set.consent.includes(move)) &&
     (move !== "send_papers" || s.set.papers.length > 0) &&
     (move !== "final_date" || (out.length >= 3 && !times("final_date"))) &&
-    times(move) < (move === "send_papers" ? 8 : 4);
-  const given = lastIn?.reading?.contact?.email;
-  // A new address is fine inside the same office. Anywhere else, the creator decides.
-  const known = (email: string) =>
-    !s.set.email ||
-    sameOffice(email, s.set.email) ||
-    s.asks.some((a) => a.id === "contact" && /^yes/i.test(a.answer ?? ""));
-  const send = (move: Move, message?: string): Act => {
-    const lines = say[move]!;
-    const to =
+    times(move) < (move === "send_papers" ? 8 : 5);
+  const send = (move: Move, message?: string): Act => ({
+    do: "send",
+    move,
+    to:
       move === "ask_brand"
         ? s.set.brand!
-        : move === "contact_finance"
-          ? ((given && known(given) ? given : undefined) ?? `Accounts at ${s.deal.payer}`)
-          : s.deal.payer;
-    return { do: "send", move, to, message: message ?? lines[times(move) % lines.length](words()) };
-  };
+        : (person ?? (move === "contact_finance" ? `Accounts at ${s.deal.payer}` : s.deal.payer)),
+    message: message ?? unused(move)!,
+  });
+  /** Two reminders to the same silence need days between them. An answer can be answered at once. */
+  const tooSoon = (gap: number) => !fresh && !!lastOut && daysBetween(lastOut.on, s.today) < gap;
 
-  if (out.length >= MOST)
-    return isAsked(s, "over") ? { do: "wait", until: null } : { do: "ask", ask: "over" };
+  if (out.length >= MOST) return ended;
   // Nothing is chased before it is due.
   if (c.intake.dueDate! >= s.today) return { do: "wait", until: plus(c.intake.dueDate!, 1) };
-
-  const position = (m?: Mail) => (m ? s.mails.indexOf(m) : -1);
-  const fresh = lastIn && position(lastIn) > position(lastOut) ? lastIn : undefined;
-  const reading = lastIn?.reading;
-  const main = reading?.kinds[0];
-  const already = (id: AskId) => !!lastIn && s.asks.some((a) => a.id === id && a.on >= lastIn.on);
 
   // A promise is left alone until the day after it, then checked at once.
   const promised = main === "promise" ? reading!.date : null;
@@ -258,51 +332,44 @@ function decide(s: Situation): Act {
     const asked = s.asks.findLast((a) => a.id === "arrived")!;
     if (asked.answer === undefined && s.today <= asked.on)
       return { do: "wait", until: plus(asked.on, 1) };
-    const misses = s.mails.filter((m) => m.reading?.kinds[0] === "promise").length;
+    const misses = heardIn.filter((m) => m.reading!.kinds[0] === "promise").length;
     if (misses >= 3 && allowed("final_date")) return send("final_date");
-    if (misses === 2) return send("contact_finance");
+    if (misses === 2 && allowed("contact_finance")) return send("contact_finance");
     return send("ask_date", broken(words(), promised));
   }
 
-  // While they are unhappy with the work, asking for a date only makes it worse.
-  const quarrel = s.mails.findLastIndex((m) => m.dir === "in" && m.reading?.kinds.includes("dispute"));
-  const heard = s.asks.findLast((a) => a.id === "dispute" && a.answer !== undefined);
-  const disputed = quarrel >= 0 ? !heard || heard.on < s.mails[quarrel].on : c.policy.disputed && !heard;
-  const ended: Act = isAsked(s, "over") ? { do: "wait", until: null } : { do: "ask", ask: "over" };
-  if (disputed && main !== "away") {
-    const tries = times("settle_dispute");
-    if (lastOut && !fresh && daysBetween(lastOut.on, s.today) < GAP)
-      return { do: "wait", until: plus(lastOut.on, GAP) };
-    // Ask what is wrong. Once they answer that, only the creator can put it right or say it's fine as
-    // it is, so the same question never goes to the client twice in a row.
-    const rounds = s.asks.filter((a) => a.id === "dispute").length;
-    // When the creator stands by the work, Collectant holds that line once before asking them again.
-    const stands = heard?.answer === AS_AGREED && lastOut?.move !== "settle_dispute";
-    if (tries && (!rounds || (fresh && rounds < 3 && !already("dispute") && !stands)))
-      return { do: "ask", ask: "dispute" };
-    return tries < 3 ? send("settle_dispute") : ended;
+  // The brand says it has paid them, which takes away their reason to wait.
+  const brandSays = s.mails.findLast((m) => fromBrand(m) && brandPaid(m.text));
+  if (brandSays && !tooSoon(2)) {
+    const text = `We checked with the brand, and they tell us their payment for this campaign has been made. Which date will ${words().what} be released?`;
+    if (!out.some((m) => m.text === text)) return send("ask_date", text);
   }
-  // The creator has just answered, so pass it on.
-  const soon = !fresh && !!lastOut && daysBetween(lastOut.on, s.today) < GAP;
-  if (
-    heard &&
-    !soon &&
-    heard.on >= (lastOut?.on ?? "") &&
-    !s.mails.some(
-      (m) =>
-        m.dir === "out" &&
-        m.on >= heard.on &&
-        m.text.includes(heard.answer === AS_AGREED ? "says the work is as agreed" : heard.answer!),
-    )
-  )
-    return send(
-      "send_papers",
-      heard.answer === AS_AGREED
-        ? `${s.set.creator} says the work is as agreed. If one specific thing doesn’t match, please name it. If not, which date will ${words().what} be paid?`
-        : `${heard.answer}\n\nPlease confirm this settles it, and the date ${words().what} will be paid.`,
-    );
+
+  const dispute = settle(s, { heardIn, out, fresh, disputed: c.policy.disputed });
+  if (dispute === "ended") return ended;
+  if (dispute && main !== "away") {
+    if (tooSoon(GAP)) return { do: "wait", until: plus(lastOut!.on, GAP) };
+    if (dispute.do === "ask") return { do: "ask", ask: "dispute" };
+    if (dispute.text) return send(dispute.move, dispute.text(words()));
+    if (allowed("settle_dispute")) return send("settle_dispute");
+    return answers("dispute").length < 2 ? { do: "ask", ask: "dispute" } : ended;
+  }
 
   if (fresh && given && !known(given) && !already("contact")) return { do: "ask", ask: "contact" };
+
+  // What to say about the reason, first try to last. Every few messages it changes the person.
+  const onReason = () => {
+    if (!reason || reason === "dispute") return undefined;
+    const steps =
+      reason === "wrong_person" && !person ? (["ask_who", ...ladder[reason]] as Move[]) : ladder[reason];
+    const from = tried % steps.length;
+    return [...steps.slice(from), ...steps.slice(0, from)].find(allowed);
+  };
+  /** The step used least so far, in this order when several are level. */
+  const least = (moves: Move[]) =>
+    moves
+      .filter((m) => allowed(m) && m !== lastOut?.move)
+      .sort((a, b) => times(a) - times(b) || moves.indexOf(a) - moves.indexOf(b))[0];
 
   if (fresh && main) {
     if (main === "away") {
@@ -310,64 +377,59 @@ function decide(s: Situation): Act {
       if (s.today < back) return { do: "wait", until: back };
     } else if (main === "question") {
       if (!already("answer")) return { do: "ask", ask: "answer" };
-      const told = s.asks.findLast((a) => a.id === "answer")!.answer!;
       return send(
         "ask_reason",
-        `${told}\n\nWith that cleared up, which date will ${words().what} be paid?`,
+        `${answers("answer").at(-1)!.answer}\n\nWith that cleared up, which date will ${words().what} be paid?`,
       );
     } else {
       if (main === "papers") {
-        const missing = reading!.papers.filter((p) => !covered(p, s.set.papers));
-        const given = s.asks.filter((a) => a.id === "papers" && a.answer !== undefined);
+        const gave = answers("papers");
+        // Papers they asked for before the creator's last answer have been dealt with.
+        const before = heardIn
+          .filter((m) => m.on <= (gave.at(-1)?.on ?? "") && m !== lastIn)
+          .flatMap((m) => m.reading!.papers);
+        const missing = reading!.papers.filter(
+          (p) => !covered(p, s.set.papers) && !before.some((b) => samePaper(p, b)),
+        );
         const sends = out.filter(
-          (m) => m.move === "send_papers" && m.on >= (given.at(-1)?.on ?? ""),
+          (m) =>
+            m.move === "send_papers" &&
+            m.on >= (gave.at(-1)?.on ?? "") &&
+            position(m) > position(heardIn[0]),
         ).length;
-        // What the creator already gave is sent twice before they are bothered again.
-        const need = given.length
-          ? sends >= 2
-          : missing.length > 0 || !s.set.papers.length || sends >= 1;
-        if (need && !already("papers")) return given.length < 3 ? { do: "ask", ask: "papers" } : ended;
+        // What Collectant holds goes out three times before the creator is bothered about it.
+        const need = missing.length > 0 || !s.set.papers.length || sends >= 3;
+        if (need && !already("papers")) return gave.length < 3 ? { do: "ask", ask: "papers" } : ended;
+        if (allowed("send_papers")) return send("send_papers");
       }
       if (main === "claim" && !already("arrived")) return { do: "ask", ask: "arrived" };
-      // The same excuse again means the last step didn't work, so take the next one.
-      const seen = s.mails.filter((m) => m.dir === "in" && m.reading?.kinds[0] === main).length;
-      // Once there was a complaint, go back to it. Pressure would only restart the argument.
-      const steps =
-        (quarrel >= 0 || c.policy.disputed) && (main === "vague" || main === "other")
-          ? (["ask_date", "settle_dispute", "ask_date", "settle_dispute"] as Move[])
-          : ladder[main as keyof typeof ladder].filter(allowed);
-      if (main === "vague" && seen >= 6 && !isAsked(s, "over")) return { do: "ask", ask: "over" };
+      const empty = main === "vague" || main === "other";
+      if (heardIn.filter((m) => m.reading!.kinds[0] === "vague").length >= 8) return ended;
       const move =
-        main === "wrong_person" && !reading!.contact && !times("ask_who") && allowed("ask_who")
-          ? "ask_who"
-          : steps[(seen - 1) % Math.max(1, steps.length)];
+        // Something moved, so a date is the natural next thing. If that got nothing, back to the reason.
+        empty && reason && lastOut?.move !== "ask_date" && allowed("ask_date")
+          ? "ask_date"
+          : (onReason() ?? least(["ask_reason", "ask_date", "contact_finance", "ask_who"]));
       if (move) return send(move);
     }
   }
 
-  // Two months without a date is the honest point to tell the creator.
-  if (out.length && daysBetween(out[0].on, s.today) >= LONGEST && !(promised && s.today <= promised))
-    return ended;
+  // Two months without a date is the honest point to tell the creator, unless they are still talking.
+  const talking = !!lastIn && daysBetween(lastIn.on, s.today) <= 14;
+  if (out.length && daysBetween(out[0].on, s.today) >= (talking ? LONGER : LONGEST)) return ended;
   // Nobody has answered the last message.
-  const quiet = out.slice(
-    position(lastIn) < 0 ? 0 : out.findIndex((m) => position(m) > position(lastIn)),
-  ).length;
+  const quiet = out.filter((m) => position(m) > position(lastIn)).length;
   // The longer they stay silent, the longer the wait.
-  const gap = quiet < 3 ? GAP : quiet < 5 ? 7 : 10;
-  if (lastOut && daysBetween(lastOut.on, s.today) < gap)
-    return { do: "wait", until: plus(lastOut.on, gap) };
+  const gap = quiet < 3 ? GAP : 7;
+  if (tooSoon(gap)) return { do: "wait", until: plus(lastOut!.on, gap) };
   if (quiet >= 2 && !isAsked(s, "call")) return { do: "ask", ask: "call" };
-  const last = main === "cash" || main === "approval" || quarrel >= 0 || c.policy.disputed;
   const step = s.plan.steps.find(
-    (x) =>
-      x.state === "waiting" &&
-      x.move !== "change_channel" &&
-      allowed(x.move) &&
-      !(last && pressing.includes(x.move)),
+    (x) => x.state === "waiting" && x.move !== "change_channel" && allowed(x.move),
   );
-  if (step) {
+  // The approved messages were written for a client who says nothing. Once they've talked, they're stale.
+  if (step && !lastIn) {
     // The creator approved these days, so they hold until a reply changes things.
-    if (!lastIn && step.on > s.today) return { do: "wait", until: step.on };
+    if (step.on > s.today) return { do: "wait", until: step.on };
     return {
       do: "send",
       move: step.move,
@@ -376,24 +438,77 @@ function decide(s: Situation): Act {
       planned: true,
     };
   }
-  if (quiet < 6)
-    for (const move of [
-      "ask_who",
-      "contact_finance",
-      "ask_brand",
-      "offer_parts",
-      "ask_date",
-      "final_date",
-    ] as Move[])
-      if (
-        allowed(move) &&
-        times(move) < 3 &&
-        lastOut?.move !== move &&
-        !(last && pressing.includes(move))
-      )
-        return send(move);
-  return ended;
+  if (quiet >= 6) return ended;
+  const move =
+    onReason() ??
+    least(["ask_reason", "contact_finance", "ask_who", "offer_parts", "ask_brand", "ask_date"]) ??
+    (allowed("final_date") ? "final_date" : undefined);
+  // One clear last date is fair when nobody has named a problem.
+  if (!reason && quiet >= 4 && allowed("final_date")) return send("final_date");
+  return move ? send(move) : ended;
 }
+
+/**
+ * While they are unhappy with the work, asking for a date only makes it worse. This finds out what
+ * is wrong, takes it to the creator once, and passes the answer on.
+ */
+function settle(
+  s: Situation,
+  now: { heardIn: Mail[]; out: Mail[]; fresh?: Mail; disputed: boolean },
+): null | "ended" | { do: "ask" } | { do: "send"; move: Move; text?: (w: Words) => string } {
+  const { heardIn, out, fresh } = now;
+  const at = heardIn.findLastIndex((m) => m.reading!.kinds.includes("dispute"));
+  const last = heardIn[at];
+  // They have named a day, or a different reason, since then.
+  if (last && heardIn.slice(at + 1).some((m) => isReason(m) || m.reading!.kinds[0] === "promise"))
+    return null;
+  if (!last && !now.disputed) return null;
+  const asked = s.asks.filter((a) => a.id === "dispute");
+  const heard = asked.findLast((a) => a.answer !== undefined);
+  const news = !!last && fresh === last && !asked.some((a) => a.on >= last.on);
+  // They named the exact thing, so only the creator can put it right or say it's fine as it is.
+  const exact = news && last.reading!.papers.length > 0;
+  if (!heard) {
+    const tries = out.filter((m) => m.move === "settle_dispute").length;
+    return exact || (news && tries) || tries >= 2
+      ? { do: "ask" }
+      : { do: "send", move: "settle_dispute" };
+  }
+  const answer = heard.answer!;
+  const agreed = answer === AS_AGREED;
+  const shared = out.filter((m) => m.on >= heard.on && m.text.includes(agreed ? STANDS : answer)).length;
+  if (!shared)
+    return {
+      do: "send",
+      move: agreed ? "settle_dispute" : "send_papers",
+      text: (w) =>
+        agreed
+          ? `${w.who} ${STANDS}. If one specific thing doesn’t match, please name it. If not, which date will ${w.what} be paid?`
+          : `${answer}\n\nPlease confirm this settles it, and the date ${w.what} will be paid.`,
+    };
+  if (agreed) return exact && asked.length < 3 ? { do: "ask" } : { do: "send", move: "settle_dispute" };
+  // The fix may have been missed, so it goes twice more before the creator is asked again.
+  if (shared < 3)
+    return {
+      do: "send",
+      move: "send_papers",
+      text: (w) =>
+        shared === 1
+          ? `Sending this again in case it was missed:\n${answer}\n\nCould you check it, and tell us if anything is still not right? If it’s fine, which date will ${w.what} be paid?`
+          : `This is what was changed for you:\n${answer}\n\nIs it settled now? Please reply with a yes and the date for ${w.what}, or the one thing that is still open.`,
+    };
+  return news && asked.length < 3 ? { do: "ask" } : { do: "send", move: "settle_dispute" };
+}
+const STANDS = "says the work is as agreed";
+const isReason = (m: Mail) => reasons.includes(m.reading!.kinds[0]);
+/** Only a plain statement that the brand has paid. Anything else is left for the creator to read. */
+export const brandPaid = (text: string) =>
+  /\b(?:paid|cleared|released|settled|transferred|processed)\b/i.test(text) &&
+  !/\b(?:not|n['’]t|yet|pending|will|would|soon|once|after|if|when|whether|to be|partly|partial|nahi|nahin)\b|\?/i.test(
+    text,
+  );
+const list = (items: string[]) =>
+  items.length < 3 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 const shared =
   /@(?:gmail|googlemail|yahoo|ymail|outlook|hotmail|live|icloud|proton|protonmail|rediffmail|zoho)\./i;
 /** The same address, or the same company's domain. Free mailboxes only match exactly. */
@@ -402,14 +517,20 @@ export function sameOffice(a: string, b: string) {
   return x === y || (!shared.test(x) && x.split("@")[1] === y.split("@")[1]);
 }
 
+const fixed = /sign|hard|physical|revis|correct|gst|tds|p\.?o\.?\b|wrong/i;
+/** The same paper asked for again, perhaps in other words. A corrected one is a different paper. */
+export function samePaper(a: string, b: string) {
+  const terms = (t: string): string[] => t.toLowerCase().match(/[a-z]{3,}/g) ?? [];
+  return fixed.test(a) === fixed.test(b) && terms(a).some((t) => terms(b).includes(t));
+}
+
 /** Whether a paper they named is one Collectant already holds. */
 export function covered(asked: string, have: string[]) {
   const kinds: [RegExp, RegExp][] = [
     [/invoice|bill/i, /invoice|bill/i],
     [/bank|account|ifsc|upi/i, /bank|account/i],
   ];
-  if (/sign|hard|physical|revis|correct|gst|p\.?o\.?\b|wrong/i.test(asked))
-    return have.some((h) => h.toLowerCase() === asked.toLowerCase());
+  if (fixed.test(asked)) return have.some((h) => h.toLowerCase() === asked.toLowerCase());
   return have.some(
     (h) =>
       h.toLowerCase().includes(asked.toLowerCase()) ||

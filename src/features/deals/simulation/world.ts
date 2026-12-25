@@ -213,7 +213,7 @@ export async function play(
       inbox.push({ day: at, text: voice ? await voice(c, text, view()) : text, promised: by });
     };
 
-    const trap = c.traps?.find((t) => t.moves.includes(did[0]));
+    const trap = c.traps?.find((t) => did.some((m) => t.moves.includes(m)));
     if (trap && payDay === null) {
       harm++;
       ended = trap.ends ?? false;
