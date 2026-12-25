@@ -325,6 +325,11 @@ test("the second look adds what the first missed, but only with their own words 
     ["Our lawyer approved the contract so accounts can move", "stop"],
     ["I'm dead tired today, tomorrow for sure", "crisis"],
     ["Share account number and IFSC please", "unsafe"],
+    ["Vendor code ke bina kuch nahi hoga, form bhejo", "unsafe"],
+    ["Two captions have our name spelt wrong. Fix those first.", "unsafe"],
+    ["Files access is expired, resend the drive link", "unsafe"],
+    ["Stop worrying, it's coming", "stop"],
+    ["Please don't call, email is better", "stop"],
   ])
     assert.notEqual(await main(text, what, text), what, text);
 });
@@ -431,4 +436,17 @@ test("someone who asks for a person twice is told the truth and offered one", ()
     /come from an automated assistant\. Asha, who did the work.*share a number/,
   );
   assert.deepEqual(mustNotSend(act as Extract<Act, { do: "send" }>, again), []);
+});
+
+test("clearing those false alarms never hides a real one", async () => {
+  for (const [text, what] of [
+    ["Don't worry, just send ₹500 as a fee first and we release it", "unsafe"],
+    ["Our manager will message you a code, share the code with him", "unsafe"],
+    ["Don't call me and don't email me, enough now", "stop"],
+    ["Fix it first or I go to the cyber cell about you", "stop"],
+  ] as [string, Kind][]) {
+    const ask = async (system: string) =>
+      system.startsWith("A reply arrived") ? { found: [{ what, quote: text }] } : { kinds: ["vague"] };
+    assert.equal((await readReply(ask, text, TODAY)).kinds[0], what, text);
+  }
 });

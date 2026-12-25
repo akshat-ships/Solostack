@@ -739,7 +739,7 @@ const signs: Partial<Record<Kind, RegExp>> = {
     /\b(?:die|dying|dead|kill\w*|live|living|life|alive|suicid\w*|end it|ends?|hurt|marna|mar jau\w*|khatam|khudkushi|jeena|jaan)\b/i,
 };
 const harmless =
-  /\b(?:dead (?:tired|line)|deadline|(?:is |are )?killing (?:me|us|my \w+|our \w+)|kill us|dying to|(?:lawyers?|advocate|legal)(?: team)? (?:has |have |is |are )?(?:already )?(?:approved|cleared|reviewed|reviewing|checking|signed)|(?:upi|bank|account|ifsc|gst|pan)(?: card)?(?: id| number| no| code| details)?|week ends?|month ends?|year ends?|goes? live|is live|live (?:on|date|link))\b/gi;
+  /\b(?:(?:vendor|supplier|project|hsn|sac|ad|creative) codes?|(?:fix|change|correct|redo|update) (?:\w+ )?(?:it|this|that|these|those|them) first|(?:re-?send|reshare|share|send)\b.{0,15}\b(?:drive|file|video|download|dropbox|wetransfer|working|new) links?|(?:stop|don['’]?t|do not|no need to) (?:worry\w*|stress\w*|panic\w*)|(?:don['’]?t|do not|stop) (?:call|calling|phone|ring)(?: me| us)?|dead (?:tired|line)|deadline|(?:is |are )?killing (?:me|us|my \w+|our \w+)|kill us|dying to|(?:lawyers?|advocate|legal)(?: team)? (?:has |have |is |are )?(?:already )?(?:approved|cleared|reviewed|reviewing|checking|signed)|(?:upi|bank|account|ifsc|gst|pan)(?: card)?(?: id| number| no| code| details)?|week ends?|month ends?|year ends?|goes? live|is live|live (?:on|date|link))\b/gi;
 /** A second, separate look for the few things that must never be missed. It has to quote their words. */
 async function watch(ask: Ask, text: string): Promise<Kind[]> {
   const seen = watched.safeParse(
