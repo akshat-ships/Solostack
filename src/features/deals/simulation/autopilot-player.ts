@@ -10,6 +10,7 @@ import {
   type Settings,
   type Situation,
 } from "../autopilot";
+import { spoken } from "../voice";
 import { fixedPlan, type Plan } from "../case-plan";
 import { mustNotSend } from "../guard";
 import { replay, type Change, type Deal, type Entry } from "../model";
@@ -133,7 +134,7 @@ export function autopilot(c: Case, tools: Tools = {}) {
         };
       if (act.do === "send") {
         const own = act.planned || asks.some((a) => a.answer && act.message.includes(a.answer));
-        const text = (!own && tools.write && (await tools.write(act, now))) || act.message;
+        const text = (!own && ((await tools.write?.(act, now)) ?? spoken(act, now))) || act.message;
         if (!own) work.written.push(text !== act.message);
         const draft = text === act.message ? {} : { draft: act.message };
         mails.push({ dir: "out", on: today, text, move: act.move, to: act.to, ...draft });

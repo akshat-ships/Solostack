@@ -19,6 +19,7 @@ import { payerContext, payerKey, replay, type Deal } from "./model";
 import { readPlans, writePlan } from "./plan-store";
 import { freshText, type Reading } from "./reply-reading";
 import { readWorkspace, writeDeal, type DealDb } from "./repository";
+import { spoken } from "./voice";
 import { firstUpdate, updateFor, type Update } from "./updates";
 import { readRun, writeRun, type Run, type RunKey, type RunMail } from "./run-store";
 
@@ -261,7 +262,8 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
     const own =
       act.planned ||
       run.asks.some((a) => a.answer && act.do === "send" && act.message.includes(a.answer));
-    const better = own ? null : await tools.write(act, at).catch(() => null);
+    // The AI's words, then the hand-written ones, then the plain draft. Each has to pass the rules.
+    const better = own ? null : ((await tools.write(act, at).catch(() => null)) ?? spoken(act, at));
     const message =
       better && !mustNotSend({ ...act, message: better }, at).length ? better : act.message;
     const mail: RunMail = {

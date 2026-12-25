@@ -1,7 +1,7 @@
 import { daysBetween } from "../collections/ageing";
 import { remainingCash } from "../collections/collectant-workflow";
 import { brandPaid, fromBrand, GAP, MOST, sameOffice, type Act, type Situation } from "./autopilot";
-import { faults } from "./case-plan";
+import { faults, rupees } from "./case-plan";
 import { shortDate } from "./dates";
 import { money } from "./model";
 import { daysNamed } from "./reply-reading";
@@ -86,3 +86,50 @@ export function mustNotSend(act: Send, s: Situation): string[] {
 }
 const answerDates = (s: Situation) =>
   s.mails.filter((m) => m.dir === "in" && m.reading?.kinds.includes("promise") && m.reading.date);
+
+const words = (t: string): string[] => t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+/** The share of three-word runs that were already used in an earlier email. */
+export function echo(text: string, before: string[]) {
+  const runs = (t: string) => {
+    const w = words(t);
+    return w.slice(2).map((_, i) => w.slice(i, i + 3).join(" "));
+  };
+  const mine = runs(text);
+  const old = new Set(before.flatMap(runs));
+  return mine.length ? mine.filter((r) => old.has(r)).length / mine.length : 0;
+}
+const numbers = (t: string) => t.replace(/(\d),(?=\d)/g, "$1").match(/\d+/g) ?? [];
+
+/** Every fixed reason a rewritten message can't replace the plain one. */
+export function badRewrite(text: string, act: Send, s: Situation): string[] {
+  const found = mustNotSend({ ...act, message: text }, s);
+  const draft = act.message;
+  if (rupees(draft).some((n) => !rupees(text).includes(n))) found.push("leaves out the amount");
+  const days = daysNamed(text, s.today);
+  // The old due date can go unsaid. A day that is still coming can't.
+  if (daysNamed(draft, s.today).some((d) => d > s.today && !days.includes(d)))
+    found.push("leaves out a date");
+  if (days.some((d) => !daysNamed(draft, s.today).includes(d))) found.push("adds a date");
+  const known = new Set(numbers([draft, ...s.mails.map((m) => m.text)].join("\n")));
+  if (numbers(text).some((n) => !known.has(n))) found.push("adds a number");
+  if (/\bUTR\b/i.test(draft) && !/\bUTR\b/i.test(text)) found.push("leaves out the UTR request");
+  if (/\?/.test(draft) && !/\?/.test(text)) found.push("asks nothing");
+  if ((text.match(/\?/g) ?? []).length > 2) found.push("asks too much");
+  const size = words(text).length;
+  if (size < 10 || size > 95) found.push("is the wrong length");
+  if (/https?:|www\.|\*\*|^\s*[-•]/m.test(text)) found.push("has a link or formatting");
+  if (/\p{Extended_Pictographic}/u.test(text)) found.push("has an emoji");
+  if (/\b(?:kindly|gentle reminder|hope this (?:email )?finds|earliest convenience)\b/i.test(text))
+    found.push("has a stock phrase");
+  const lone = /\b(?:I|I['’]m|my|mine|mera|meri|mujhe|main)\b/;
+  if (lone.test(text) && !lone.test(draft)) found.push("speaks as the creator");
+  if (/\b(?:tu|tera|tujhe|abe|yaar)\b/i.test(text)) found.push("is too familiar");
+  if (
+    echo(
+      text,
+      s.mails.filter((m) => m.dir === "out").map((m) => m.text),
+    ) > 0.5
+  )
+    found.push("repeats an earlier email");
+  return found;
+}

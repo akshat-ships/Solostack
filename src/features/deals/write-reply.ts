@@ -1,9 +1,8 @@
 import { z } from "zod";
 import { moves } from "./collect-rules";
 import type { Act, Situation } from "./autopilot";
-import { rupees } from "./case-plan";
-import { mustNotSend } from "./guard";
-import { daysNamed } from "./reply-reading";
+import { badRewrite } from "./guard";
+import { spoken } from "./voice";
 
 /**
  * Says the next message the way a person would. The step, the amount and the dates are already
@@ -51,53 +50,6 @@ const story = (s: Situation) =>
     .slice(-8)
     .map((m) => `${m.dir === "out" ? "Us" : "Them"} (${m.on}): ${m.text.slice(0, 700)}`)
     .join("\n\n");
-const words = (t: string): string[] => t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-/** The share of three-word runs that were already used in an earlier email. */
-export function echo(text: string, before: string[]) {
-  const runs = (t: string) => {
-    const w = words(t);
-    return w.slice(2).map((_, i) => w.slice(i, i + 3).join(" "));
-  };
-  const mine = runs(text);
-  const old = new Set(before.flatMap(runs));
-  return mine.length ? mine.filter((r) => old.has(r)).length / mine.length : 0;
-}
-const numbers = (t: string) => t.replace(/(\d),(?=\d)/g, "$1").match(/\d+/g) ?? [];
-
-/** Every fixed reason a rewritten message can't replace the plain one. */
-export function badRewrite(text: string, act: Send, s: Situation): string[] {
-  const found = mustNotSend({ ...act, message: text }, s);
-  const draft = act.message;
-  if (rupees(draft).some((n) => !rupees(text).includes(n))) found.push("leaves out the amount");
-  const days = daysNamed(text, s.today);
-  // The old due date can go unsaid. A day that is still coming can't.
-  if (daysNamed(draft, s.today).some((d) => d > s.today && !days.includes(d)))
-    found.push("leaves out a date");
-  if (days.some((d) => !daysNamed(draft, s.today).includes(d))) found.push("adds a date");
-  const known = new Set(numbers([draft, ...s.mails.map((m) => m.text)].join("\n")));
-  if (numbers(text).some((n) => !known.has(n))) found.push("adds a number");
-  if (/\bUTR\b/i.test(draft) && !/\bUTR\b/i.test(text)) found.push("leaves out the UTR request");
-  if (/\?/.test(draft) && !/\?/.test(text)) found.push("asks nothing");
-  if ((text.match(/\?/g) ?? []).length > 2) found.push("asks too much");
-  const size = words(text).length;
-  if (size < 10 || size > 95) found.push("is the wrong length");
-  if (/https?:|www\.|\*\*|^\s*[-•]/m.test(text)) found.push("has a link or formatting");
-  if (/\p{Extended_Pictographic}/u.test(text)) found.push("has an emoji");
-  if (/\b(?:kindly|gentle reminder|hope this (?:email )?finds|earliest convenience)\b/i.test(text))
-    found.push("has a stock phrase");
-  const lone = /\b(?:I|I['’]m|my|mine|mera|meri|mujhe|main)\b/;
-  if (lone.test(text) && !lone.test(draft)) found.push("speaks as the creator");
-  if (/\b(?:tu|tera|tujhe|abe|yaar)\b/i.test(text)) found.push("is too familiar");
-  if (
-    echo(
-      text,
-      s.mails.filter((m) => m.dir === "out").map((m) => m.text),
-    ) > 0.5
-  )
-    found.push("repeats an earlier email");
-  return found;
-}
-
 /** Returns better words for this message, or null when the plain ones should go out. */
 export async function writeReply(
   ask: Ask,
@@ -105,6 +57,7 @@ export async function writeReply(
   s: Situation,
 ): Promise<{ text: string } | { text: null; why: string[] }> {
   const last = s.mails.at(-1);
+  const example = spoken(act, s);
   const facts = `Today is ${s.today}. We write for ${s.set.creator}. The email goes to ${act.move === "ask_brand" ? "the brand behind the agency" : s.deal.payer}.
 
 The conversation so far:
@@ -114,7 +67,7 @@ ${last?.dir === "in" ? "They have just written, and this is our answer." : "They
 
 What this email does: ${moves[act.move]}
 The draft:
-${act.message}`;
+${act.message}${example ? `\n\nA version in the right tone and language. Improve on it only where you can answer their last message more closely:\n${example}` : ""}`;
   let why: string[] = [];
   for (let attempt = 0; attempt < 2; attempt++) {
     const read = written.safeParse(

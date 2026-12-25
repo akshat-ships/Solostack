@@ -9,10 +9,10 @@ import {
   type Checked,
   type Need,
 } from "../claim-check";
-import { mustNotSend } from "../guard";
+import { badRewrite, mustNotSend } from "../guard";
 import type { Run, RunMail } from "../run-store";
 import { updateFor } from "../updates";
-import { badRewrite, writeReply } from "../write-reply";
+import { writeReply } from "../write-reply";
 import { claims } from "./claims";
 import { claimDeal } from "./claim-deal";
 import { moment } from "./run-talks";

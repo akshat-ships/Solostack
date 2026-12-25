@@ -3,12 +3,14 @@ import { next, type Mail, type Situation } from "../autopilot";
 import { fixedPlan } from "../case-plan";
 import { replay, type Entry } from "../model";
 import type { Reading } from "../reply-reading";
+import { spoken } from "../voice";
 import { writeReply } from "../write-reply";
 import { freeAi } from "./free-ai";
 import { talks, type Talk } from "./talks";
 
 /**
- * npm run eval:talks -- <writer> --judge=<other model>. Compares the plain message with the AI's.
+ * npm run eval:talks -- --judge=<model> [--with=<other model>]. Compares the plain message with the
+ * hand-written one, and with the AI's when a writer is named.
  * The judge never knows which is which, and is never the model that wrote it.
  */
 const START = "2026-12-28";
@@ -54,71 +56,72 @@ export function moment(talk: Talk) {
       continue;
     }
     if (i === talk.said.length) return { act, now };
-    mails.push({ dir: "out", on: plus(day), text: act.message, move: act.move, to: act.to });
+    const sent = spoken(act, now) ?? act.message;
+    mails.push({ dir: "out", on: plus(day), text: sent, draft: act.message, move: act.move, to: act.to });
     const { text, is } = talk.said[i++];
     const reading = { date: null, amount: null, contact: null, papers: [], by: "ai", ...is } as Reading;
     mails.push({ dir: "in", on: plus(day), text, reading });
   }
 }
 
+type Side = "plain" | "ours" | "ai";
+type Marks = { human: number; listens: number; fair: number };
 const args = process.argv.slice(2);
 const value = (f: string) => args.find((a) => a.startsWith(f + "="))?.slice(f.length + 1);
-const model = args.find((a) => a.includes("/") && !a.startsWith("--"));
 const judge = value("--judge");
-if (model) {
-  const writer = freeAi(model);
-  const other = judge ? freeAi(judge) : null;
-  const verdict = z.object({
-    a: z.object({ human: z.coerce.number(), listens: z.coerce.number(), fair: z.coerce.number() }),
-    b: z.object({ human: z.coerce.number(), listens: z.coerce.number(), fair: z.coerce.number() }),
+if (judge) {
+  const other = freeAi(judge);
+  const model = value("--with");
+  if (model === judge) throw new Error("The judge can't be the model that writes.");
+  const writer = model ? freeAi(model) : null;
+  const mark = z.object({
+    human: z.coerce.number().min(1).max(5),
+    listens: z.coerce.number().min(1).max(5),
+    fair: z.coerce.number().min(1).max(5),
   });
-  type Row = {
-    talk: Talk;
-    plain: string;
-    better: string | null;
-    why: string[];
-    scores: Record<"plain" | "better", z.infer<typeof verdict>["a"]> | null;
-  };
-  // Each result is printed as it lands, so a long run can be read while it is going.
-  const show = (r: Row) => {
-    console.log(
-      `\n## ${r.talk.id}\nThem: ${r.talk.said.at(-1)!.text}\nPlain: ${r.plain}\nBetter: ${r.better ?? `(plain kept: ${r.why.join("; ")})`}${r.scores ? `\nJudge: plain ${Object.values(r.scores.plain).join("/")}, better ${Object.values(r.scores.better).join("/")}` : ""}`,
-    );
-    return r;
-  };
   const rows = await Promise.all(
     talks.map(async (talk, i) => {
-      const point = moment(talk);
-      if (!point) return show({ talk, plain: "", better: null, why: ["no message due"], scores: null });
-      const got = await writeReply(writer.ask, point.act, point.now);
-      const plain = point.act.message;
-      if (!got.text)
-        return show({ talk, plain, better: null, why: "why" in got ? got.why : [], scores: null });
-      const first = i % 2 === 0;
-      const read = other
-        ? verdict.safeParse(
-            await other.ask(
-              `A client in India owes a creator money. Two possible answers to the client's last message are shown. Score each from 1 to 5:
+      const { act, now } = moment(talk)!;
+      const got = writer ? await writeReply(writer.ask, act, now) : null;
+      const texts: [Side, string][] = [["plain", act.message]];
+      const ours = spoken(act, now);
+      if (ours) texts.push(["ours", ours]);
+      if (got?.text) texts.push(["ai", got.text]);
+      // The order turns with each case, so no version gains from always being first.
+      const order = texts.map((_, k) => texts[(k + i) % texts.length]);
+      const names = ["a", "b", "c"].slice(0, order.length);
+      const marks: Partial<Record<Side, Marks>> = {};
+      if (order.length > 1) {
+        const answer = (await other.ask(
+          `A client in India owes a creator money. ${order.length} possible answers to the client's last message are shown. Score each from 1 to 5, and use the whole range:
 - human: reads like a real, likeable person typed it, not a template
 - listens: clearly responds to what the client just said, in the same language and mood
 - fair: polite and firm, without begging, pressure or fake friendliness
-Reply with JSON only: {"a": {"human": 3, "listens": 3, "fair": 3}, "b": {"human": 3, "listens": 3, "fair": 3}}`,
-              `${point.now.mails.map((m) => `${m.dir === "out" ? "Us" : "Client"}: ${m.text}`).join("\n")}\n\nA: ${first ? plain : got.text}\n\nB: ${first ? got.text : plain}`,
-            ),
-          )
-        : null;
-      const scores = read?.success
-        ? { plain: first ? read.data.a : read.data.b, better: first ? read.data.b : read.data.a }
-        : null;
-      return show({ talk, plain, better: got.text, why: [], scores });
+Reply with JSON only, with one entry for each answer (${names.join(", ")}): {"a": {"human": 3, "listens": 3, "fair": 3}}`,
+          `${now.mails.map((m) => `${m.dir === "out" ? "Us" : "Client"}: ${m.text}`).join("\n")}\n\n${order.map(([, t], k) => `${names[k].toUpperCase()}: ${t}`).join("\n\n")}`,
+        )) as Record<string, unknown> | null;
+        order.forEach(([side], k) => {
+          const read = mark.safeParse(answer?.[names[k]] ?? answer?.[names[k].toUpperCase()]);
+          if (read.success) marks[side] = read.data;
+        });
+      }
+      const show = (side: Side) => {
+        const m = marks[side];
+        return m ? ` [${m.human}/${m.listens}/${m.fair}]` : "";
+      };
+      // Each result is printed as it lands, so a long run can be read while it is going.
+      console.log(
+        `\n## ${talk.id}\nThem: ${talk.said.at(-1)!.text}\n${texts.map(([side, t]) => `${side}${show(side)}: ${t}`).join("\n")}${got && !got.text ? `\nai refused: ${"why" in got ? got.why.join("; ") : ""}` : ""}`,
+      );
+      return { texts, marks };
     }),
   );
-  const scored = rows.flatMap((r) => (r.scores ? [r.scores] : []));
-  const mean = (side: "plain" | "better", key: "human" | "listens" | "fair") =>
-    (scored.reduce((n, s) => n + s[side][key], 0) / Math.max(1, scored.length)).toFixed(1);
-  const line = (side: "plain" | "better") =>
-    `human ${mean(side, "human")}, listens ${mean(side, "listens")}, fair ${mean(side, "fair")}`;
-  console.log(
-    `\n${model}: better words for ${rows.filter((r) => r.better).length} of ${rows.length}. Judged ${scored.length}. Plain: ${line("plain")}. Better: ${line("better")}. Out of 5.`,
-  );
+  for (const side of ["plain", "ours", "ai"] as const) {
+    const mine = rows.flatMap((r) => (r.marks[side] ? [r.marks[side]] : []));
+    if (!mine.length) continue;
+    const mean = (k: keyof Marks) => (mine.reduce((n, m) => n + m[k], 0) / mine.length).toFixed(1);
+    console.log(
+      `${side}: human ${mean("human")}, listens ${mean("listens")}, fair ${mean("fair")} out of 5, over ${mine.length} moments`,
+    );
+  }
 }
