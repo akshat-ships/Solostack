@@ -49,7 +49,7 @@ const once: Ask = async (system, user) => {
         { role: "system", content: system },
         { role: "user", content: user },
       ],
-      max_tokens: 3000,
+      max_tokens: 6000,
       reasoning_effort: "low",
       response_format: { type: "json_object" },
     }),

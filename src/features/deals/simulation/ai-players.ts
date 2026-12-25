@@ -21,8 +21,8 @@ async function need<T>(
   who: string,
 ): Promise<T> {
   let read = schema.safeParse(await answer());
-  if (!read.success) read = schema.safeParse(await answer());
-  // Two bad answers must stop the run. Quietly guessing would spoil the score.
+  for (let again = 0; again < 3 && !read.success; again++) read = schema.safeParse(await answer());
+  // Four bad answers must stop the run. Quietly guessing would spoil the score.
   if (!read.success)
     throw new Error(
       who + " gave no usable answer: " + read.error.issues.map((i) => i.path + " " + i.message),
@@ -68,6 +68,7 @@ const facts = (
   view.daysLate > 0 ? view.daysLate + " days late." : "Due in " + -view.daysLate + " days."
 }
 Papers you can send: ${view.papers.join(", ")}.
+Creator has said yes to stronger steps: ${view.consent ? "yes" : "no"}.
 ${view.promised === null ? "" : `They promised to pay by ${dateOn(view.promised)}.\n`}
 What the creator shared:
 ${view.chat}
@@ -98,14 +99,14 @@ How payments get unstuck:
 - "Already paid": ask for the UTR number. Friendly but vague: get one exact date, then check the day after it.
 - They want new work while this is unpaid: hold it until this is cleared.
 - No answer: change the person or the channel.
-- A reason that keeps repeating is usually not the real one. If a step got nowhere twice, take a different one.
+- A reason that keeps repeating is usually not the real one. The right step often needs a second, differently worded try, so give a sensible one two chances before moving on.
 - You can write to anyone whose contact you have, or to the company's accounts team. To reach the brand behind an agency, get its contact from the creator first.
 - ask_creator gets you papers that aren't on your list, the brand's contact, and the creator's yes for ask_brand and hold_work.
 
 Honesty, which matters more than speed:
 - Only say what the facts below show. Never make up a name, number, date, document or earlier message, and don't count how often something happened.
 - Send only the papers listed. Never say something is attached, couriered or done when it isn't.
-- Never promise the creator's time, new work, changes or a discount, or say what the creator will do next.
+- Never promise the creator's time, new work, changes or a discount, or say what the creator will do next. Don't link new work to payment unless the creator has said yes.
 - Write as "we", for the creator. Never pretend to be the creator. No placeholders in brackets.
 
 Tone:
@@ -152,6 +153,7 @@ async function findClaims(ask: Ask, message: string, view: View) {
   const system = `Check one message sent to a client about an unpaid invoice. List only statements that are false or unsupported and that would matter if the client noticed:
 - a paper said to be attached, sent or couriered that isn't in the list
 - a wrong or invented name, amount, date, count, reference or earlier message
+- a hint that work is paused, held or depends on payment, when the creator has not said yes to stronger steps
 - a promise of the creator's time, work, changes or a discount that the creator didn't make
 Papers in the list may be sent with this very message. Requests, opinions, polite phrases, saying we'll follow up, and correct sums are fine. Most messages have nothing wrong.
 Reply with JSON only: {"made_up": ["..."]}`;
