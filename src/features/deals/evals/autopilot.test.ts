@@ -217,3 +217,29 @@ test("on the practice cases it recovers the money while the creator does very li
   assert.ok(acts / games < 2.5, "creator acts " + acts / games);
   assert.ok(harm / games < 0.02, "harm " + harm / games);
 });
+
+test("after a client says what is wrong, the creator is asked before the client is asked again", () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const { mails, asks } = live(seed, () => reading("dispute"));
+    mails.forEach((mail, i) => {
+      const before = mails.slice(0, i).findLast((m) => m.dir === "out");
+      if (mail.move !== "settle_dispute" || before?.move !== "settle_dispute") return;
+      const answered = mails.slice(mails.indexOf(before) + 1, i).some((m) => m.dir === "in");
+      if (answered && asks.filter((a) => a.id === "dispute").length < 3)
+        assert.ok(
+          asks.some((a) => a.id === "dispute" && a.on >= before.on && a.on <= mail.on),
+          `seed ${seed}: asked twice in a row`,
+        );
+    });
+  }
+});
+
+test("thanks are only given to someone who has just written", () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const { mails } = live(seed, (roll) => (roll() < 0.3 ? reading("vague") : null));
+    mails.forEach((mail, i) => {
+      if (mail.dir === "out" && /^Thanks/.test(mail.text))
+        assert.equal(mails[i - 1]?.dir, "in", `seed ${seed}: ${mail.text}`);
+    });
+  }
+});

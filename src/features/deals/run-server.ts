@@ -50,8 +50,10 @@ function tools(today: string): Tools {
         ? reading
         : null;
     },
-    send: async ({ run, key, id, to, subject, text }) => {
-      const body = `${text}\n\nCollectant, for ${run.settings.creator}\nReply to this email and ${run.settings.creator} will see it. Reply “stop” and we won’t write again.`;
+    send: async ({ run, key, id, to, subject, text, planned }) => {
+      const me = run.settings.creator;
+      const sign = planned ? `${me}\nSent for ${me} by Collectant` : `Collectant, for ${me}`;
+      const body = `${text}\n\n${sign}\nReply to this email and ${me} will see it. Reply “stop” and we won’t write again.`;
       const result = await dispatchDelivery({
         userId: key.actor_id,
         kind: "custom",

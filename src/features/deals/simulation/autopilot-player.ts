@@ -1,4 +1,13 @@
-import { next, questions, sentStep, toRecord, type Asked, type Mail, type Settings } from "../autopilot";
+import {
+  AS_AGREED,
+  next,
+  questions,
+  sentStep,
+  toRecord,
+  type Asked,
+  type Mail,
+  type Settings,
+} from "../autopilot";
 import { fixedPlan, type Plan } from "../case-plan";
 import { replay, type Change, type Deal, type Entry } from "../model";
 import { readByRules, type Reading } from "../reply-reading";
@@ -14,14 +23,12 @@ type Tools = {
   read?: (text: string, today: string, lastSent: string) => Promise<Reading>;
   plan?: (deal: Deal, today: string, chat: string) => Promise<Plan>;
 };
-/** What the last person in the shared chat said, which is where every case starts. */
-const theirLast = (chat: string) =>
+/** What they said in the shared chat, oldest first. */
+const theirs = (chat: string) =>
   chat
     .split("\n")
     .filter((l) => l.trim() && !/^(?:\[[^\]]*\] *)?Me\b|^>|^From:/.test(l))
-    .at(-1)
-    ?.replace(/^\[[^\]]*\] */, "")
-    .replace(/^[^:]{0,60}: /, "") ?? "";
+    .map((l) => l.replace(/^\[[^\]]*\] */, "").replace(/^[^:]{0,60}: /, ""));
 
 /**
  * The real autopilot from the app, playing one simulated case. Also counts what the creator had
@@ -43,7 +50,9 @@ export function autopilot(c: Case, tools: Tools = {}) {
   const agent: Agent = async (view) => {
     const today = iso(view.day);
     if (!entries.length) {
-      const opening = readByRules(theirLast(view.chat), today).kinds[0];
+      // The app reads the whole chat, so the last real reason counts, not only the last line.
+      const said = theirs(view.chat).map((l) => readByRules(l, today).kinds[0]);
+      const opening = said.findLast((k) => !["vague", "other"].includes(k)) ?? said.at(-1);
       const blocker = (
         {
           papers: "missing_document",
@@ -76,7 +85,9 @@ export function autopilot(c: Case, tools: Tools = {}) {
         add(today, toRecord(reading, deal(), today));
       } else if (l.from === "creator") {
         const waiting = asks.findLast((a) => a.answer === undefined);
-        if (waiting) waiting.answer = l.text;
+        // The simulated creator talks to Collectant. Only what is meant for the client is passed on.
+        const words = l.text.replace(/ ?And yes, do what you think is right\.?/, "").trim();
+        if (waiting) waiting.answer = /nothing more to add/.test(words) ? AS_AGREED : words;
       }
     seen = view.log.length;
     const set: Settings = {

@@ -179,7 +179,10 @@ test("the plan without AI is complete, clean and starts with the known blocker",
       entries: [{ on: today, change: { ...start, opening: { due: "2026-12-10", blocker } } }] as Entry[],
     });
     const plan = planSchema.parse(fixedPlan(d, today));
-    assert.equal(plan.steps.length, 5);
+    // Only an agency that waits for its brand gets the step that asks the brand.
+    const agency = blocker === "agency_dependency";
+    assert.equal(plan.steps.length, agency ? 6 : 5);
+    assert.equal(plan.steps.filter((s) => s.move === "ask_brand").length, agency ? 1 : 0);
     for (const s of plan.steps)
       assert.deepEqual(faults(s.message, s.move, planFacts(d, today, "", [])), [], s.message);
   }

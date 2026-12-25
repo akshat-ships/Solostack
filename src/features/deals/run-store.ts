@@ -41,6 +41,8 @@ const mailSchema = z.object({
   to: z.string().max(200).optional(),
   from: z.string().max(200).optional(),
   state: z.enum(["sending", "sent", "failed"]).optional(),
+  /** The creator's own words from the approved plan, so it is signed with their name. */
+  planned: z.boolean().optional(),
   reading: readingSchema.optional(),
 });
 export type RunMail = z.infer<typeof mailSchema>;

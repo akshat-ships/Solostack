@@ -282,6 +282,16 @@ export function fixedPlan(d: Deal, today: string, sent: Step[] = []): Plan {
         after_days: 5,
         message: `Hello, I’m writing about ${what}, which was due on ${due}. Is it in your system, and which date is it set to be paid? I can send the invoice and bank details again if you need them.`,
       },
+      ...(c.policy.blocker === "agency_dependency"
+        ? [
+            {
+              move: "ask_brand" as const,
+              to: "The brand",
+              after_days: 5,
+              message: `Hello, I made content for your campaign with ${d.payer}. They say they are waiting for your payment before they pay me ${what}. Could you tell me if you have already paid them?`,
+            },
+          ]
+        : []),
       {
         move: "change_channel",
         to: d.payer,

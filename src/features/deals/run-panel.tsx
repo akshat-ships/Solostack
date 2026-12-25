@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Loader2, Mail, Reply as ReplyIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { questions, type AskId } from "./autopilot";
+import { AS_AGREED, questions, type AskId } from "./autopilot";
 import { stepTitle, strong, type Plan } from "./case-plan";
 import { btn, input, muted, panel, shortDate } from "./form";
 import { openAsk, type Run, type RunSettings } from "./run-store";
@@ -31,13 +31,13 @@ const quick: Partial<Record<AskId, string[]>> = {
   arrived: ["Not yet"],
   contact: ["Yes, write to them", "No, don’t"],
   call: ["I called them", "I’d rather not"],
+  dispute: [AS_AGREED],
 };
 const help: Partial<Record<AskId, string>> = {
   arrived:
     "If it has, record the payment below and I’ll close this. If I don’t hear from you, I’ll check with them tomorrow.",
   papers: "Paste a link to it, or the details they need. I’ll send it on.",
-  dispute:
-    "Tell me what you’ll fix, or that the work is as agreed. I’ll pass on exactly what you write.",
+  dispute: "Tell me what you’ve fixed or will fix. I’ll pass on exactly what you write.",
   answer: "I’ll pass on exactly what you write.",
   stopped: "I won’t write to them again. What happens next is your call.",
   over: "I can’t promise that more emails will change this. You can plan one more round, or write it off and ask them for an advance next time.",
@@ -216,7 +216,7 @@ export function RunPanel({
           ))}
         </div>
       )}
-      {ask && !over && !quick[ask.id] && (
+      {ask && !over && (!quick[ask.id] || ask.id === "dispute") && (
         <form
           className="grid gap-3"
           onSubmit={(e) => {

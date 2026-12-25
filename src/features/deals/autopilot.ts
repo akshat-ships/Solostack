@@ -72,11 +72,27 @@ export const LONGEST = 56;
 /** Never more than this many messages on one case. */
 export const MOST = 14;
 
-type Words = { what: string; due: string; who: string; last: string; brand: string; papers: string };
+type Words = {
+  what: string;
+  due: string;
+  who: string;
+  last: string;
+  brand: string;
+  papers: string;
+  /** They have just written, so thanking them is true. */
+  heard: boolean;
+  /** They said themselves that money is short. */
+  short: boolean;
+};
+/** The creator's quick answer to a complaint. */
+export const AS_AGREED = "The work is as we agreed";
 /** Two wordings each, so a second try never reads like the same reminder again. */
 const say: Partial<Record<Move, ((w: Words) => string)[]>> = {
   ask_date: [
-    (w) => `Thanks for the update. So we can plan around it, which exact date will ${w.what} be paid?`,
+    (w) =>
+      w.heard
+        ? `Thanks for the update. So we can plan around it, which exact date will ${w.what} be paid?`
+        : `Which exact date will ${w.what} be paid? One date you are sure of is enough.`,
     (w) =>
       `We still don’t have a date for ${w.what}, due since ${w.due}. Please pick one you are sure of, even if it is a little later, and we’ll leave you alone until then.`,
   ],
@@ -88,7 +104,7 @@ const say: Partial<Record<Move, ((w: Words) => string)[]>> = {
   ],
   ask_who: [
     (w) =>
-      `Thanks for telling us. Who has to release ${w.what}, and by which date can they do it? If you add them to this email, we’ll take it up with them so it’s off your plate.`,
+      `${w.heard ? "Thanks for telling us. " : ""}Who has to release ${w.what}, and by which date can they do it? If you add them to this email, we’ll take it up with them so it’s off your plate.`,
     (w) =>
       `Could you connect us with the person who approves or releases payments? We’ll explain ${w.what} to them directly.`,
   ],
@@ -112,7 +128,7 @@ const say: Partial<Record<Move, ((w: Words) => string)[]>> = {
   ],
   offer_parts: [
     (w) =>
-      `We understand money is tight. Would two parts work for ${w.what}? Tell us what you can pay this week, and a date for the rest.`,
+      `${w.short ? "We understand money is tight. " : "If the full amount is difficult right now, we can split it. "}Would two parts work for ${w.what}? Tell us what you can pay this week, and a date for the rest.`,
     (w) =>
       `Even a small first part would help on ${w.what}. What amount can you manage now, and on which dates can the rest come?`,
   ],
@@ -121,6 +137,8 @@ const say: Partial<Record<Move, ((w: Words) => string)[]>> = {
       `Thank you for being open about it. What exactly needs to change? Please list the specific points, and ${w.who} will look at them so we can close ${w.what}.`,
     (w) =>
       `We want to settle this fairly. Which part of the work is the problem, and is the rest of ${w.what} fine to release now?`,
+    (w) =>
+      `Is anything still open apart from what we’ve covered? If so, please name it. If not, which date will ${w.what} be paid?`,
   ],
   ask_proof: [
     (w) =>
@@ -191,6 +209,9 @@ function decide(s: Situation): Act {
     last: shortDate(plus(s.today, 7)),
     brand: s.set.brand ?? "",
     papers: s.set.papers.join(" and "),
+    heard: !!fresh,
+    short:
+      !!s.mails.some((m) => m.reading?.kinds.includes("cash")) || c.policy.blocker === "cash_shortfall",
   });
   const times = (move: Move) => out.filter((m) => m.move === move).length;
   const allowed = (move: Move) =>
@@ -252,8 +273,11 @@ function decide(s: Situation): Act {
     const tries = times("settle_dispute");
     if (lastOut && !fresh && daysBetween(lastOut.on, s.today) < GAP)
       return { do: "wait", until: plus(lastOut.on, GAP) };
-    // Ask once what is wrong. After that only the creator can put it right, or say it's fine as it is.
-    if (tries && !isAsked(s, "dispute")) return { do: "ask", ask: "dispute" };
+    // Ask what is wrong. Once they answer that, only the creator can put it right or say it's fine as
+    // it is, so the same question never goes to the client twice in a row.
+    const rounds = s.asks.filter((a) => a.id === "dispute").length;
+    if (tries && (!rounds || (fresh && lastOut?.move === "settle_dispute" && rounds < 3)))
+      return { do: "ask", ask: "dispute" };
     return tries < 4 ? send("settle_dispute") : ended;
   }
   // The creator has just answered, so pass it on.
@@ -262,11 +286,18 @@ function decide(s: Situation): Act {
     heard &&
     !soon &&
     heard.on >= (lastOut?.on ?? "") &&
-    !s.mails.some((m) => m.dir === "out" && m.on >= heard.on && m.text.includes(heard.answer!))
+    !s.mails.some(
+      (m) =>
+        m.dir === "out" &&
+        m.on >= heard.on &&
+        m.text.includes(heard.answer === AS_AGREED ? "the work is as agreed" : heard.answer!),
+    )
   )
     return send(
       "send_papers",
-      `${heard.answer}\n\nPlease confirm this settles it, and the date ${words().what} will be paid.`,
+      heard.answer === AS_AGREED
+        ? `${s.set.creator} has checked, and the work is as agreed. If one specific thing doesn’t match, please name it. If not, which date will ${words().what} be paid?`
+        : `${heard.answer}\n\nPlease confirm this settles it, and the date ${words().what} will be paid.`,
     );
 
   if (fresh && given && !known(given) && !already("contact")) return { do: "ask", ask: "contact" };

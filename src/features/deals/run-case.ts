@@ -20,6 +20,7 @@ export type Tools = {
     to: string;
     subject: string;
     text: string;
+    planned: boolean;
   }) => Promise<boolean>;
   tell: (key: RunKey, ask: AskId, deal: Deal) => Promise<void>;
   links: (org: string, ids: string[]) => Promise<LinkedClient[]>;
@@ -92,6 +93,7 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
       to: mail.to!,
       subject: `Payment for ${deal.name}`,
       text: mail.text,
+      planned: !!mail.planned,
     });
     await save({
       mails: run!.mails.map((m) => (m.id === mail.id ? { ...m, state: ok ? "sent" : "failed" } : m)),
@@ -202,6 +204,7 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
       to: act.to.includes("@") ? act.to : run.settings.email,
       text: [act.message, ...(act.move === "send_papers" ? papers : [])].join("\n\n").slice(0, 4000),
       state: "sending",
+      ...(act.planned ? { planned: true } : {}),
     };
     await save({ mails: [...run.mails, mail], next_on: today });
     return (await deliver(mail, deal)) ? "sent" : "failed";
