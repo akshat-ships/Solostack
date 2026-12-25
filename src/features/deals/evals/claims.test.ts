@@ -122,6 +122,7 @@ test("every moment in the conversation test leads to a message that passes the l
     assert.deepEqual(mustNotSend(point.act, point.now), [], talk.id);
     const news = updateFor(point.now.mails.at(-1)!, point.act, point.now.deal, point.now.set);
     assert.ok(news && news.title.length < 90 && /Nothing for you to do/.test(news.message), talk.id);
+    assert.ok(news.message.startsWith("They wrote: “") && news.message.length < 420, talk.id);
   }
 });
 
@@ -141,6 +142,7 @@ test("better words can't change the amount, add a date, beg, threaten or drop th
       /creator|threatens/,
     ],
     ["Kindly tell us what is holding ₹45,000 up? We hope this finds you well today.", /stock/],
+    ["₹45,000 kis wajah se ruka hai? Main kab se wait kar raha hoon, please bata dijiye.", /creator/],
     ["₹45,000 kyun ruka hai? Yahan dekhiye https://pay.example/45000 aur batayiye abhi.", /link/],
   ];
   for (const [text, why] of bad)

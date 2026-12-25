@@ -121,7 +121,9 @@ export function badRewrite(text: string, act: Send, s: Situation): string[] {
   if (/\p{Extended_Pictographic}/u.test(text)) found.push("has an emoji");
   if (/\b(?:kindly|gentle reminder|hope this (?:email )?finds|earliest convenience)\b/i.test(text))
     found.push("has a stock phrase");
-  const lone = /\b(?:I|I['’]m|my|mine|mera|meri|mujhe|main)\b/;
+  // "main" is only Hindi for "I" with a verb to match. In English it is an ordinary word.
+  const lone =
+    /\b(?:I|I['’]m|[Mm]y|[Mm]ine|[Mm]era|[Mm]eri|[Mm]ujhe|[Mm]ain(?=\b.{0,60}\b(?:hoon|hun|raha|rahi|chaht[ai]|karung[ai])))\b/;
   if (lone.test(text) && !lone.test(draft)) found.push("speaks as the creator");
   if (/\b(?:tu|tera|tujhe|abe|yaar)\b/i.test(text)) found.push("is too familiar");
   if (

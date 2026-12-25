@@ -35,9 +35,12 @@ export function updateFor(mail: Mail, act: Act, deal: Deal, set: Settings): Upda
         ? `I’ll look at this again on ${shortDate(act.until)}.`
         : "";
   const calm = "Nothing for you to do.";
+  // Their own words, so the creator can judge the mood without opening the app.
+  const words = mail.text.replace(/\s+/g, " ").trim();
+  const quote = `They wrote: “${words.length > 180 ? words.slice(0, 180).replace(/\s+\S*$/, "") + "…" : words}”`;
   const say = (title: string, message = did, mail = true): Update => ({
     title,
-    message: [message, calm].filter(Boolean).join(" "),
+    message: [quote, message, calm].filter(Boolean).join(" "),
     mail,
   });
   if (fromBrand(set, mail))

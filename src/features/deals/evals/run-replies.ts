@@ -1,3 +1,4 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readReply } from "../reply-reading";
 import { freeAi } from "./free-ai";
 import { harder, practice, RECEIVED, sealed, unseen } from "./replies";
@@ -11,9 +12,23 @@ const list = process.argv.includes("--sealed")
     ? unseen
     : [...practice, ...harder];
 const ai = model ? freeAi(model) : null;
+// With --keep=file the AI's raw answers are saved, so a change to the rules can be scored again
+// without asking the AI the same thing twice.
+const keep = process.argv.find((a) => a.startsWith("--keep="))?.slice(7);
+const kept: Record<string, unknown> =
+  keep && existsSync(keep) ? JSON.parse(readFileSync(keep, "utf8")) : {};
+const ask = async (system: string, user: string) => {
+  if (user in kept) return kept[user];
+  const answer = await ai!.ask(system, user);
+  if (keep && answer) {
+    kept[user] = answer;
+    writeFileSync(keep, JSON.stringify(kept));
+  }
+  return answer;
+};
 const { graded, right, damage } = await scoreReplies(
   list,
-  ai ? (text) => readReply(ai.ask, text, RECEIVED) : undefined,
+  ai ? (text) => readReply(ask, text, RECEIVED) : undefined,
 );
 for (const { c, read, wrong, damage: bad } of graded)
   if ((wrong.length || bad.length) && list !== sealed)

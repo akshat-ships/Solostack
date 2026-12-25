@@ -161,7 +161,14 @@ async function score({ name, start, ready, seeds, voice, referee, checker }: Pla
         for (const one of all)
           if (voice)
             one.then(
-              () => console.error("finished", name, c.id),
+              (r) => {
+                console.error("finished", name, c.id);
+                // Kept-aside stories are only scored, so their words are never printed.
+                if (has("--talk") && !c.unseen)
+                  console.log(
+                    `\n### ${c.id}: ${r.paid ? "paid" : "not paid"}\n${r.log.map((l) => `day ${l.day} ${l.from}: ${l.text}`).join("\n")}`,
+                  );
+              },
               () => {},
             );
         return { c, runs: await Promise.all(all), failed: null };
