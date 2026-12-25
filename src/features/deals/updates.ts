@@ -49,7 +49,7 @@ export function updateFor(mail: Mail, act: Act, deal: Deal, set: Settings): Upda
     case "promise":
       return say(
         `${who} says ${read.amount ? money(read.amount) : "the money"} will come on ${shortDate(read.date!)}`,
-        "I’ll leave them alone until then, and check with you the day after.",
+        "I’ve thanked them. I’ll leave them alone until then, and check with you the day after.",
       );
     case "claim":
       return say(`${who} says it’s already paid`);

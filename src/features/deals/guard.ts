@@ -1,6 +1,15 @@
 import { daysBetween } from "../collections/ageing";
 import { remainingCash } from "../collections/collectant-workflow";
-import { brandPaid, fromBrand, GAP, MOST, sameOffice, type Act, type Situation } from "./autopilot";
+import {
+  brandPaid,
+  fromBrand,
+  GAP,
+  MOST,
+  NOTES,
+  sameOffice,
+  type Act,
+  type Situation,
+} from "./autopilot";
 import { faults, rupees } from "./case-plan";
 import { shortDate } from "./dates";
 import { money } from "./model";
@@ -34,13 +43,19 @@ export function mustNotSend(act: Send, s: Situation): string[] {
     found.push("they say they don’t know the creator");
   if (ins.some((m) => !m.reading)) found.push("a reply hasn’t been read yet");
   if (c.intake.dueDate! >= s.today) found.push("it isn’t due yet");
-  if (outs.length >= MOST) found.push("too many messages have gone out");
+  const notes = outs.filter((m) => m.note).length;
+  if (outs.length - notes >= MOST || (act.note && notes >= NOTES))
+    found.push("too many messages have gone out");
   if ([0, 6].includes(new Date(s.today + "T00:00:00Z").getUTCDay())) found.push("it’s the weekend");
-  if (last?.dir === "out" && daysBetween(last.on, s.today) < GAP)
+  const lastTry = s.mails.findLast((m) => !m.note);
+  if (lastTry?.dir === "out" && daysBetween(lastTry.on, s.today) < GAP)
     found.push("the last message is too recent");
   const answer = ins.findLast((m) => !fromBrand(s.set, m))?.reading;
-  if (answer?.kinds[0] === "promise" && answer.date && answer.date >= s.today)
-    found.push("they still have time to keep their promise");
+  const waiting = answer?.kinds[0] === "promise" && !!answer.date && answer.date >= s.today;
+  if (waiting && !act.note) found.push("they still have time to keep their promise");
+  // A thank-you is only that. It can't be a way to chase somebody early.
+  if (act.note && (!waiting || last?.dir !== "in" || act.message.includes("?")))
+    found.push("isn’t only a thank-you");
 
   // Who it goes to.
   if ((act.move === "ask_brand" || act.move === "hold_work") && !s.set.consent.includes(act.move))

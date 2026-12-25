@@ -240,6 +240,32 @@ const missed: Lines = {
       `${w.it} ${w.day} tak aane the, par abhi tak aaye nahi. Bhej diye hain to UTR number bata dijiye. Agar kuch atak gaya hai, to ab kaun si date pakki maanein?`,
   ],
 };
+/** They named a day. Thank them, repeat it, and stop there. */
+const noted: Lines = {
+  en: [
+    (w) => `Thank you, that helps. We’ve noted ${w.day} for ${w.it} and won’t disturb you before then.`,
+    (w) => `Thanks for sorting this out. ${w.day} it is for ${w.it}. You won’t hear from us until then.`,
+    (w) =>
+      `Thank you for letting us know. We’ll look out for ${w.it} on ${w.day}, nothing else needed till then.`,
+  ],
+  hi: [
+    (w) =>
+      `Bahut shukriya. ${w.it} ke liye ${w.day} note kar liya hai, uske pehle hum aapko pareshan nahi karenge.`,
+    (w) => `Theek hai, shukriya. ${w.day} ko ${w.it} ka intezaar rahega, tab tak hum mail nahi karenge.`,
+    (w) =>
+      `Batane ke liye shukriya. ${w.it} ke liye ${w.day} pakka maan rahe hain, tab tak aap aaram se rahiye.`,
+  ],
+};
+const notedPart: Lines = {
+  en: [
+    (w) =>
+      `Thank you, that works. We’ve noted ${w.day} for the first part of ${w.it}, and we can sort out the rest after that.`,
+  ],
+  hi: [
+    (w) =>
+      `Shukriya, ye theek rahega. ${w.it} ke pehle hisse ke liye ${w.day} note kar liya hai, baaki ki baat uske baad kar lenge.`,
+  ],
+};
 const trouble: Lines = {
   en: [],
   hi: [
@@ -315,7 +341,7 @@ export function spoken(act: Send, s: Situation): string | null {
     who: s.set.creator,
     papers: tidy(/^(?:Sending|Sharing) (.+?) (?:for|once more)\b/.exec(act.message)?.[1] ?? "", lang),
     due: /\bdue (?:on|since) (\d.+?\d{4})/.exec(act.message)?.[1] ?? "",
-    day: /^You had told us (.+?) for /.exec(act.message)?.[1] ?? "",
+    day: /^(?:You had told us|Thank you\. We’ve noted) (.+?) for /.exec(act.message)?.[1] ?? "",
   };
   const last = s.mails.at(-1);
   const kind = last?.dir === "in" ? last.reading?.kinds[0] : undefined;
@@ -325,26 +351,30 @@ export function spoken(act: Send, s: Situation): string | null {
     if (!usual || !close) return usual ?? null;
     return { en: [...close.en, ...usual.en], hi: [...close.hi, ...usual.hi] };
   };
-  const set = w.day
-    ? missed
-    : act.message.startsWith("We’re sorry to hear that")
-      ? trouble
-      : // Passing on the creator's answer or the brand's word needs its own facts, so it stays plain.
-        /^(?:We checked with the brand|Here is|Here are|Sending this again|Sending the latest|This is what was changed)|says the work is as agreed/.test(
-            act.message,
-          ) ||
-          (act.move === "send_papers" && !w.papers)
-        ? null
-        : act.move === "contact_finance"
-          ? last?.dir === "in" && w.due
-            ? forward
-            : null
-          : lines(act.move);
+  const set = act.note
+    ? act.message.includes(" for the first part of ")
+      ? notedPart
+      : noted
+    : w.day
+      ? missed
+      : act.message.startsWith("We’re sorry to hear that")
+        ? trouble
+        : // Passing on the creator's answer or the brand's word needs its own facts, so it stays plain.
+          /^(?:We checked with the brand|Here is|Here are|Sending this again|Sending the latest|This is what was changed)|says the work is as agreed/.test(
+              act.message,
+            ) ||
+            (act.move === "send_papers" && !w.papers)
+          ? null
+          : act.move === "contact_finance"
+            ? last?.dir === "in" && w.due
+              ? forward
+              : null
+            : lines(act.move);
   if (!set) return null;
 
   const before = s.mails.filter((m) => m.dir === "out").map((m) => m.text);
   const greet = () => {
-    if (last?.dir !== "in" || set === missed || set === trouble) return "";
+    if (last?.dir !== "in" || act.note || set === missed || set === trouble) return "";
     const mood = moods.find(([is]) => is.test(last.text))?.[1];
     const choices = [...(mood?.[lang] ?? []), ...((kind && openers[kind]?.[lang]) || [])];
     // Nobody thanks somebody in the same words twice.

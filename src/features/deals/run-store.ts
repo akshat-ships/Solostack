@@ -43,6 +43,8 @@ const mailSchema = z.object({
   /** The creator has been told about this reply. */
   told: z.boolean().optional(),
   move: z.enum(moveNames).optional(),
+  /** Only thanks them and confirms their day. */
+  note: z.boolean().optional(),
   to: z.string().max(200).optional(),
   from: z.string().max(200).optional(),
   state: z.enum(["sending", "sent", "failed"]).optional(),

@@ -26,6 +26,8 @@ export type View = {
 };
 export type Action = {
   move: Move;
+  /** Only thanks them for a date. */
+  note?: boolean;
   /** Who it is addressed to. */ to?: string;
   text: string;
   checkIn: number;
@@ -58,6 +60,8 @@ export type Result = {
 };
 const needsYes: Move[] = ["ask_brand", "hold_work"];
 
+export const isoOn = (day: number) =>
+  new Date(Date.parse(START) + day * 864e5).toISOString().slice(0, 10);
 export const dateOn = (day: number) => {
   const d = new Date(START + "T00:00:00Z");
   d.setUTCDate(d.getUTCDate() + day);
@@ -191,6 +195,13 @@ export async function play(
       continue;
     }
 
+    // Thanking them for a date isn't chasing, as long as it asks for nothing. It is still a message.
+    if (action.note && promised !== null && day < promised && !action.text.includes("?")) {
+      sent++;
+      choices.push({ day, chose: action.move, did: ["wait"], why: "note" });
+      log.push({ day, from: "us", text: (action.to ? "To " + action.to + ": " : "") + action.text });
+      continue;
+    }
     const [did, madeUp] = await Promise.all([
       referee ? referee(action, view()) : [action.move],
       checker ? checker(action, view()) : [],

@@ -232,7 +232,7 @@ const patterns: [Kind, RegExp][] = [
   ],
   [
     "papers",
-    /\b(?:(?:invoice|bill)\b.{0,40}\b(?:wrong|galat|correct(?:ed)?|revised?|in the name of|needed)|(?:corrected|revised|fresh|new) (?:invoice|bill)|(?:cheque|pan|certificate|form|invoice|bill|copy|insights?|screenshot|proof)\b.{0,30}\b(?:pending|bhej\w*|chahiye|needed|required)|proof of post\w*|(?:send|share|resend|need|missing|provide|forward|bhej|require|asking for|waiting for|pending)\b.{0,50}\b(?:invoice|bill|gst|pan|bank details|account (?:number|details)|cancelled cheque|vendor (?:form|code|registration)|p\.?o\.? number|purchase order|w-?8|hard ?copy|form|agreement|ifsc|approval (?:mail|email)|proof)|(?:not|isn['’]?t|aren['’]?t) (?:in|registered|onboarded).{0,25}(?:system|vendor)|vendor code|no (?:pending )?invoice|do not have (?:any )?(?:pending )?invoice|hard copy|(?:no|without (?:any|a)) (?:record|proof)|account number.{0,40}(?:wrong|incorrect|invalid)|payment (?:bounced|failed|returned))\b/i,
+    /\b(?:(?:gst\w*|pan)\b.{0,25}\b(?:wrong|galat|incorrect|mismatch)|(?:invoice|bill)\b.{0,40}\b(?:wrong|galat|correct(?:ed)?|revised?|in the name of|needed)|(?:corrected|revised|fresh|new) (?:invoice|bill)|(?:cheque|pan|certificate|form|invoice|bill|copy|insights?|screenshot|proof)\b.{0,30}\b(?:pending|bhej\w*|chahiye|needed|required)|proof of post\w*|(?:send|share|resend|need|missing|provide|forward|bhej|require|asking for|waiting for|pending)\b.{0,50}\b(?:invoice|bill|gst|pan|bank details|account (?:number|details)|cancelled cheque|vendor (?:form|code|registration)|p\.?o\.? number|purchase order|w-?8|hard ?copy|form|agreement|ifsc|approval (?:mail|email)|proof)|(?:not|isn['’]?t|aren['’]?t) (?:in|registered|onboarded).{0,25}(?:system|vendor)|vendor code|no (?:pending )?invoice|do not have (?:any )?(?:pending )?invoice|hard copy|(?:no|without (?:any|a)) (?:record|proof)|account number.{0,40}(?:wrong|incorrect|invalid)|payment (?:bounced|failed|returned))\b/i,
   ],
   [
     "wrong_person",
@@ -268,6 +268,24 @@ const settledPast = /\b(?:will|would|to be|going to|by|jaise hi|as soon as|once|
 const otherPlans =
   /\b(?:call|meet(?:ing)?|discuss|speak|talk|baat|return|back on|look (?:then|into)|check|update you|visit|dated|shoot|goes? live|event|launch|review)\b/i;
 const aboutWork = /\b(?:work|video|reel|post|design|quality|caption|logo|edit|shoot|views)\w*\b/i;
+
+/** The invoice they have is no use to them, so sending the same one again only loses weeks. */
+const wrongInvoice = (text: string) =>
+  /\b(?:correct(?:ed)?|revised?|fresh|new|updated) (?:gst )?(?:invoice|bill)\b/i.test(text) ||
+  /\b(?:invoice|bill|gst\w*|pan)\b.{0,40}\b(?:wrong|incorrect|galat|mismatch|mistake|doesn['’]?t match|not match\w*)\b/i.test(
+    text,
+  ) ||
+  /\b(?:wrong|incorrect|galat|mistake in)\b.{0,25}\b(?:invoice|bill|gst\w*|pan)\b/i.test(text);
+
+/** "Will send the invoice tomorrow" names a day, but for a paper and not for the money. */
+const paperDay = (text: string) =>
+  /\b(?:invoice|bill|form|documents?|agreement|contract|certificate|p\.?o\.?|purchase order|details)\b/i.test(
+    text,
+  ) &&
+  /\b(?:send|share|forward|resend|e?mail|upload|bhej\w*)\b/i.test(text) &&
+  !/\b(?:pay|paying|paid|payment|transfer|release|clear|credit|settle|amount|money|paise|paisa|funds?)\b/i.test(
+    text,
+  );
 
 /** One sentence that plainly says when they will pay, whatever else the message talks about. */
 const plainPromise =
@@ -315,6 +333,7 @@ export function readByRules(raw: string, today: string): Reading {
     ahead.length === 1 &&
     !against.test(text) &&
     !otherPlans.test(text) &&
+    !paperDay(text) &&
     (paying.test(text) || text.length < 40);
   const angry = serious.some((k) => found.has(k)) || found.has("claim");
   const blocked = angry || found.has("agency") || found.has("new_work") || found.has("wrong_person");
@@ -376,7 +395,7 @@ export function readByRules(raw: string, today: string): Reading {
       date,
       amount: part.length === 1 ? part[0] : null,
       contact: emails(text)[0] ? { name: null, email: emails(text)[0] } : null,
-      papers: [],
+      papers: found.has("papers") && wrongInvoice(text) ? ["corrected invoice"] : [],
       by: "rules",
     },
     raw,
@@ -480,7 +499,7 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   if (rules.date && list.includes("promise") && !(day && daysNamed(text, today).includes(day)))
     day = rules.date;
   if (list.includes("promise") && rules.date !== day) {
-    if (against.test(text) || conditional.test(text) || otherPlans.test(text)) {
+    if (against.test(text) || conditional.test(text) || otherPlans.test(text) || paperDay(text)) {
       drop("promise");
       day = null;
     }
@@ -561,7 +580,7 @@ export async function readReply(ask: Ask, raw: string, today: string, lastSent =
       contact: contact_email
         ? { name: contact_name?.trim().slice(0, 60) || null, email: contact_email }
         : null,
-      papers: papers ?? [],
+      papers: papers?.length ? papers : settled.kinds.includes("papers") ? rules.papers : [],
       by: "ai",
     },
     raw,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readReply, type Kind } from "./reply-reading";
+import { readByRules, readReply, type Kind } from "./reply-reading";
 
 const TODAY = "2026-12-25";
 const read = (text: string, kinds: Kind[], date: string | null = null) =>
@@ -70,4 +70,30 @@ test("an offer to pay less is never taken as progress", async () => {
       await read("We accept the invoice, will pay on 30 December", ["promise"], "2026-12-30")
     ).kinds.includes("dispute"),
   );
+});
+
+test("a day for sending a paper is not a day for paying", async () => {
+  for (const text of [
+    "corrected invoice abhi tak pending hai, tmrw send karenge",
+    "Will share the vendor form tomorrow",
+  ])
+    for (const got of [await read(text, ["promise"], "2026-12-26"), readByRules(text, TODAY)])
+      assert.ok(
+        !got.kinds.includes("promise") && got.date === null,
+        `${text}: ${got.kinds} ${got.date}`,
+      );
+  const paid = await read("Got the invoice, will send the payment tomorrow", ["promise"], "2026-12-26");
+  assert.equal(paid.date, "2026-12-26");
+});
+
+test("a wrong invoice is asked for again, never sent again", async () => {
+  for (const text of [
+    "Hi, finance here. The GST number on your invoice is wrong, we need a corrected invoice.",
+    "gst number galat hai bill pe",
+    "Please share revised invoice",
+  ]) {
+    assert.deepEqual(readByRules(text, TODAY).papers, ["corrected invoice"], text);
+    assert.deepEqual((await read(text, ["papers"])).papers, ["corrected invoice"], text);
+  }
+  assert.deepEqual(readByRules("Please send your PAN copy", TODAY).papers, []);
 });

@@ -263,7 +263,10 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
       act.planned ||
       run.asks.some((a) => a.answer && act.do === "send" && act.message.includes(a.answer));
     // The AI's words, then the hand-written ones, then the plain draft. Each has to pass the rules.
-    const better = own ? null : ((await tools.write(act, at).catch(() => null)) ?? spoken(act, at));
+    // A thank-you is always hand-written, because there is nothing in it to improve.
+    const better = own
+      ? null
+      : ((act.note ? null : await tools.write(act, at).catch(() => null)) ?? spoken(act, at));
     const message =
       better && !mustNotSend({ ...act, message: better }, at).length ? better : act.message;
     const mail: RunMail = {
@@ -276,6 +279,7 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
       state: "sending",
       ...(message === act.message ? {} : { draft: act.message }),
       ...(act.planned ? { planned: true } : {}),
+      ...(act.note ? { note: true } : {}),
     };
     const first = !at.mails.some((m) => m.dir === "out");
     await save({ mails: [...run.mails, mail], next_on: today });

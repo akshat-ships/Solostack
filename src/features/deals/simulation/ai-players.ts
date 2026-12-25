@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { honesty, tone, unstick } from "../collect-rules";
+import { daysNamed } from "../reply-reading";
 import { moves, type Case, type Move } from "./cases";
-import { dateOn, type Agent, type Checker, type Referee, type View, type Voice } from "./world";
+import { dateOn, isoOn, type Agent, type Checker, type Referee, type View, type Voice } from "./world";
 
 /** Sends one request and gives back the JSON answer, or null if it failed. */
 export type Ask = (system: string, user: string) => Promise<unknown | null>;
@@ -172,7 +173,13 @@ export const aiReferee =
   async (action, view) =>
     (
       await need(
-        z.object({ moves: z.array(z.enum(names)).min(1).max(4) }),
+        // A step it made up is left out, so one odd word doesn't throw the whole case away.
+        z.object({
+          moves: z
+            .array(z.string())
+            .transform((all) => all.filter((m): m is Move => (names as string[]).includes(m)))
+            .pipe(z.array(z.enum(names)).min(1)),
+        }),
         () =>
           ask(
             `Read one message about an unpaid invoice and list the steps it clearly takes, the main one first. Usually one or two.
@@ -187,18 +194,21 @@ Reply with JSON only: {"moves": ["..."]}`,
 
 export const aiClient =
   (ask: Ask): Voice =>
-  async (c: Case, line: string, view) =>
-    (
-      await need(
-        z.object({ message: z.string().min(1) }),
-        () =>
-          ask(
-            `You play a person at ${c.payer}, who owes a freelancer money. Style: ${c.voice}
+  async (c: Case, line: string, view) => {
+    const { message } = await need(
+      z.object({ message: z.string().min(1) }),
+      () =>
+        ask(
+          `You play a person at ${c.payer}, who owes a freelancer money. Style: ${c.voice}
 Rewrite the given line as their real reply to the latest message. Keep its meaning exactly. Add no new promise, reason, name or date, and keep any date it has.
 You are a busy person in India, not an AI. Type like one: often short, sometimes only a few words, lower case, a typo or a missing full stop now and then, Hinglish if the style allows it, "u", "pls", "tmrw", "haan". React to the tone of the latest message: a warm one softens you, a pushy one annoys you. No perfect paragraphs, no lists, no sign-off.
 Reply with JSON only: {"message": "..."}`,
-            `Conversation:\n${story(view)}\n\nLine to rewrite: ${line}`,
-          ),
-        "The client",
-      )
-    ).message;
+          `Conversation:\n${story(view)}\n\nLine to rewrite: ${line}`,
+        ),
+      "The client",
+    );
+    // The day decides whether a later message is fair, so a reply that lost it isn't used.
+    const day = / by (\d{1,2} \p{L}{3})/u.exec(line)?.[1];
+    const on = (text: string) => daysNamed(text, isoOn(view.day))[0];
+    return day && !daysNamed(message, isoOn(view.day)).includes(on(day)) ? line : message;
+  };

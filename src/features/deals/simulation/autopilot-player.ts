@@ -134,13 +134,23 @@ export function autopilot(c: Case, tools: Tools = {}) {
         };
       if (act.do === "send") {
         const own = act.planned || asks.some((a) => a.answer && act.message.includes(a.answer));
-        const text = (!own && ((await tools.write?.(act, now)) ?? spoken(act, now))) || act.message;
+        const text =
+          (!own && ((act.note ? null : await tools.write?.(act, now)) ?? spoken(act, now))) ||
+          act.message;
         if (!own) work.written.push(text !== act.message);
         const draft = text === act.message ? {} : { draft: act.message };
-        mails.push({ dir: "out", on: today, text, move: act.move, to: act.to, ...draft });
+        mails.push({
+          dir: "out",
+          on: today,
+          text,
+          move: act.move,
+          note: act.note,
+          to: act.to,
+          ...draft,
+        });
         if (act.planned && plan) plan = sentStep(plan, act.move, today);
         seen++;
-        return { move: act.move, to: act.to, text, checkIn: 1 };
+        return { move: act.move, note: act.note, to: act.to, text, checkIn: 1 };
       }
       work.creator++;
       work.asked.push(act.ask);

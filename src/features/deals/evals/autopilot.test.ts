@@ -1,3 +1,4 @@
+import { shortDate } from "../dates";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { daysBetween } from "../../collections/ageing";
@@ -5,6 +6,7 @@ import { remainingCash } from "../../collections/collectant-workflow";
 import {
   GAP,
   MOST,
+  NOTES,
   next,
   questions,
   sentStep,
@@ -107,7 +109,14 @@ function live(seed: number, pick: (roll: () => number, day: string) => Reading |
         asks.push({ id: act.ask, on: today });
         continue;
       }
-      mails.push({ dir: "out", on: today, text: act.message, move: act.move, to: act.to });
+      mails.push({
+        dir: "out",
+        on: today,
+        text: act.message,
+        move: act.move,
+        note: act.note,
+        to: act.to,
+      });
       if (act.planned) plan = sentStep(plan, act.move, today);
       const said = pick(roll, today);
       if (said) due = { on: plus(today, 1 + Math.floor(roll() * 6)), reading: said };
@@ -138,7 +147,8 @@ test("3,000 random cases: Collectant never breaks its own limits", () => {
     const { mails, acts, consent, deal, due } = live(seed, random);
     const why = `seed ${seed}`;
     const out = mails.filter((m) => m.dir === "out");
-    assert.ok(out.length <= MOST, why + " sent too many");
+    assert.ok(out.filter((m) => !m.note).length <= MOST, why + " sent too many");
+    assert.ok(out.filter((m) => m.note).length <= NOTES, why + " thanked them too often");
     let quiet: string | null = null;
     let promised: string | null = null;
     let over = false;
@@ -153,6 +163,12 @@ test("3,000 random cases: Collectant never breaks its own limits", () => {
       const weekday = new Date(m.on + "T00:00:00Z").getUTCDay();
       assert.ok(weekday > 0 && weekday < 6, why + " wrote on a weekend");
       assert.ok(m.on > due, why + " chased before the due date");
+      if (m.note) {
+        assert.ok(promised && m.on < promised && !over, why + " thanked them for nothing");
+        assert.ok(!m.text.includes("?"), why + " asked something in a thank-you");
+        assert.deepEqual(faults(m.text, m.move!, "₹45,000"), [], `${why} ${m.text}`);
+        continue;
+      }
       assert.ok(!quiet || daysBetween(quiet, m.on) >= GAP, `${why} wrote again too soon`);
       assert.ok(!promised || m.on > promised, why + " chased before the promised day");
       assert.ok(!over, why + " wrote after a no");
@@ -181,9 +197,44 @@ test("a client who never answers gets a few messages, then the creator is told",
 });
 
 test("a promise that is kept costs the creator nothing, and one that is broken is raised the next day", () => {
-  const { asks, mails } = live(5, (_, day) => reading("promise", { date: plus(day, 9) }));
-  assert.ok(asks.every((a) => a.id === "arrived" || a.id === "over"));
-  assert.match(mails.filter((m) => m.dir === "out")[1].text, /You had told us/);
+  const { asks, mails } = live(5, (_, day) =>
+    // They answer once, then go quiet.
+    day < plus(START, 6) ? reading("promise", { date: plus(day, 9) }) : null,
+  );
+  // Until the date passes nothing is asked. Then only whether the money came.
+  assert.equal(asks[0].id, "arrived");
+  assert.ok(asks[0].on > mails.find((m) => m.dir === "in")!.reading!.date!);
+  const out = mails.filter((m) => m.dir === "out");
+  assert.match(out[1].text, /^Thank you\. We’ve noted /);
+  assert.ok(out[1].note);
+  assert.match(out.filter((m) => !m.note)[1].text, /You had told us/);
+});
+
+test("a date is confirmed once, and the thank-you can't be used to chase", () => {
+  // The same day again isn't thanked for again.
+  const same = live(5, (_, day) =>
+    day < plus(START, 30) ? reading("promise", { date: plus(START, 40) }) : null,
+  );
+  assert.equal(same.mails.filter((m) => m.note).length, 1);
+  const deal = live(5, () => null).deal;
+  const promise = reading("promise", { date: plus(START, 9) });
+  const at: Situation = {
+    deal,
+    plan: fixedPlan(deal, START),
+    mails: [{ dir: "in", on: START, text: "Will pay soon", reading: promise }],
+    asks: [],
+    set: { creator: "Asha", consent: [], papers: [] },
+    today: START,
+  };
+  const note = (message: string) =>
+    ({ do: "send", move: "ask_date", note: true, to: "Mango", message }) as const;
+  const day = shortDate(plus(START, 9));
+  assert.deepEqual(mustNotSend(note(`Thank you. We’ve noted ${day} for ₹45,000.`), at), []);
+  assert.ok(mustNotSend(note(`Thank you for ${day}. Can you pay ₹45,000 today?`), at).length);
+  assert.ok(mustNotSend({ ...note(`We’ve noted ${day} for ₹45,000.`), note: undefined }, at).length);
+  assert.ok(
+    mustNotSend(note(`Thank you. We’ve noted ${day} for ₹45,000.`), { ...at, mails: [] }).length,
+  );
 });
 
 test("a no or a request to stop always reaches the creator, and nothing more is sent", () => {
@@ -415,4 +466,29 @@ test("a new paper from the creator always reaches the client, however often pape
     at = { ...at, mails: [...at.mails, { dir: "out", on, text: act.message, move: act.move }] };
   }
   assert.match(at.mails.at(-1)!.text, /what you asked for/);
+});
+
+test("moving a date before it comes isn't counted as breaking it", () => {
+  const base = live(5, () => null);
+  const at = (mails: Mail[], today: string): Situation => ({
+    deal: base.deal,
+    plan: fixedPlan(base.deal, START),
+    mails,
+    asks: [{ id: "arrived", on: today, answer: "No" }],
+    set: { creator: "Asha", consent: [], papers: [] },
+    today,
+  });
+  const says = (on: number, date: number): Mail => ({
+    dir: "in",
+    on: plus(START, on),
+    text: "Will pay",
+    reading: reading("promise", { date: plus(START, date) }),
+  });
+  const first: Mail = { dir: "out", on: START, text: "Which date?", move: "ask_date" };
+  // START is a weekday, so the day after a two-week date is one too.
+  const today = plus(START, 15);
+  const moved = next(at([first, says(1, 7), says(5, 14)], today));
+  const broke = next(at([first, says(1, 7), says(8, 14)], today));
+  assert.ok(moved.do === "send" && moved.move === "ask_date", JSON.stringify(moved));
+  assert.ok(broke.do === "send" && broke.move === "contact_finance", JSON.stringify(broke));
 });

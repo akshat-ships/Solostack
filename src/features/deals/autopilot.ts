@@ -18,6 +18,8 @@ export type Mail = {
   /** The plain wording behind a message that was put in better words. */
   draft?: string;
   move?: Move;
+  /** Only thanks them and confirms their day, so it isn't one of the tries. */
+  note?: boolean;
   to?: string;
   /** The address a reply came from. */
   from?: string;
@@ -73,7 +75,7 @@ export type Situation = {
   today: string;
 };
 export type Act =
-  | { do: "send"; move: Move; to: string; message: string; planned?: boolean }
+  | { do: "send"; move: Move; to: string; message: string; planned?: boolean; note?: boolean }
   | { do: "ask"; ask: AskId }
   | { do: "wait"; until: string | null };
 
@@ -88,8 +90,10 @@ export const GAP = 5;
 export const LONGEST = 56;
 /** While they are still answering, it keeps going a little longer. */
 const LONGER = 84;
-/** Never more than this many messages on one case. */
+/** Never more than this many messages asking about one case. */
 export const MOST = 14;
+/** And never more than this many that only thank them for a date. */
+export const NOTES = 3;
 
 type Words = {
   what: string;
@@ -265,7 +269,7 @@ function decide(s: Situation): Act {
   if (!left || c.closed) return { do: "wait", until: null };
   // The brand answers a different question, so its replies never count as the client's.
   const theBrand = s.mails.filter((m) => fromBrand(s.set, m));
-  const mails = s.mails.filter((m) => !theBrand.includes(m));
+  const mails = s.mails.filter((m) => !theBrand.includes(m) && !m.note);
   const no = (m: Mail) => !!m.reading?.kinds.some((k) => k === "stop" || k === "refusal");
   const heardIn = mails.filter((m) => m.dir === "in");
   // A no ends it for good. Only the creator can decide what comes after that.
@@ -351,13 +355,32 @@ function decide(s: Situation): Act {
   /** Two reminders to the same silence need days between them. An answer can be answered at once. */
   const tooSoon = (gap: number) => !fresh && !!lastOut && daysBetween(lastOut.on, s.today) < gap;
 
-  if (out.length >= MOST) return ended;
+  if (s.mails.filter((m) => m.dir === "out" && !m.note).length >= MOST) return ended;
   // Nothing is chased before it is due.
   if (c.intake.dueDate! >= s.today) return { do: "wait", until: plus(c.intake.dueDate!, 1) };
 
   // A promise is left alone until the day after it, then checked at once.
   const promised = main === "promise" ? reading!.date : null;
   if (promised && fresh) {
+    // They named a day, so they hear that it was noted. Once for each day, and never as a question.
+    const before = heardIn.slice(0, -1).some((m) => m.reading!.date === promised);
+    const notes = s.mails.filter((m) => m.note).length;
+    if (
+      s.today < promised &&
+      notes < NOTES &&
+      !before &&
+      !s.mails.slice(s.mails.indexOf(lastIn!)).some((m) => m.note)
+    )
+      return {
+        do: "send",
+        move: "ask_date",
+        note: true,
+        to: person ?? s.deal.payer,
+        message:
+          reading!.amount && reading!.amount < left
+            ? `Thank you. We’ve noted ${shortDate(promised)} for the first part of ${words().what}. We’ll leave you alone until then, and sort out the rest after that.`
+            : `Thank you. We’ve noted ${shortDate(promised)} for ${words().what}, and we’ll leave you alone until then.`,
+      };
     if (s.today <= promised) return { do: "wait", until: plus(promised, 1) };
     if (!already("arrived") && !s.asks.some((a) => a.id === "arrived" && a.on > promised))
       return { do: "ask", ask: "arrived" };
@@ -365,7 +388,9 @@ function decide(s: Situation): Act {
     const asked = s.asks.findLast((a) => a.id === "arrived")!;
     if (asked.answer === undefined && s.today <= asked.on)
       return { do: "wait", until: plus(asked.on, 1) };
-    const misses = heardIn.filter((m) => m.reading!.kinds[0] === "promise").length;
+    // A day they moved before it came isn't a day they broke.
+    const days = heardIn.filter((m) => m.reading!.kinds[0] === "promise" && m.reading!.date);
+    const misses = days.filter((m, i) => m.reading!.date! < (days[i + 1]?.on ?? s.today)).length;
     if (misses >= 3 && allowed("final_date")) return send("final_date");
     if (misses === 2 && allowed("contact_finance")) return send("contact_finance");
     return send("ask_date", broken(words(), promised));
@@ -397,6 +422,16 @@ function decide(s: Situation): Act {
 
   // A paper the creator has just handed over goes out before anything else.
   const handed = answers("papers").at(-1);
+  // Named only in words the client used, because the AI's own label could be wrong.
+  const wanted = heardIn
+    .findLast((m) => m.on <= (handed?.on ?? "") && m.reading!.papers.length)
+    ?.reading!.papers.slice(0, 2)
+    .map((p) => p.replace(/^(?:the|an?|your|our|my)\s+/i, "").trim());
+  const asked = heardIn.map((m) => m.text.toLowerCase()).join("\n");
+  const named =
+    !!wanted?.length &&
+    wanted.every((p) => p.length <= 40 && /^[\p{L} .-]+$/u.test(p) && asked.includes(p.toLowerCase()));
+  const paper = named ? list(wanted!.map((p) => "the " + p)) : "";
   if (
     handed &&
     !tooSoon(GAP) &&
@@ -406,7 +441,7 @@ function decide(s: Situation): Act {
     return send(
       "send_papers",
       [
-        `Here is what you asked for on ${words().what}. Is everything in order now, and which date will it be paid?`,
+        `${paper ? `Here ${wanted!.length > 1 ? "are" : "is"} ${paper}` : "Here is what you asked for"} ${paper ? "for" : "on"} ${words().what}. Is everything in order now, and which date will it be paid?`,
         `Here is the other paper you needed for ${words().what}. Does that complete it, and which date will it be paid?`,
         `Sending the latest paper you asked for on ${words().what}. If this is all, please reply with the payment date.`,
       ][(answers("papers").length - 1) % 3],

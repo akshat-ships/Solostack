@@ -166,7 +166,7 @@ async function score({ name, start, ready, seeds, voice, referee, checker }: Pla
                 // Kept-aside stories are only scored, so their words are never printed.
                 if (has("--talk") && !c.unseen)
                   console.log(
-                    `\n### ${c.id}: ${r.paid ? "paid" : "not paid"}\n${r.log.map((l) => `day ${l.day} ${l.from}: ${l.text}`).join("\n")}`,
+                    `\n### ${c.id}: ${r.paid ? "paid" : "not paid"}\n${r.log.map((l) => `day ${l.day} ${l.from}: ${l.text}`).join("\n")}${r.choices.flatMap((x) => (x.madeUp ?? []).map((m) => `\n  checker, day ${x.day}: ${m}`)).join("")}`,
                   );
               },
               () => {},
