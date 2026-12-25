@@ -134,7 +134,7 @@ const say: Partial<Record<Move, ((w: Words) => string)[]>> = {
   ],
   settle_dispute: [
     (w) =>
-      `Thank you for being open about it. What exactly needs to change? Please list the specific points, and ${w.who} will look at them so we can close ${w.what}.`,
+      `Thank you for being open about it. What exactly needs to change? Please list the specific points, so we can sort them out and close ${w.what}.`,
     (w) =>
       `We want to settle this fairly. Which part of the work is the problem, and is the rest of ${w.what} fine to release now?`,
     (w) =>
@@ -276,9 +276,11 @@ function decide(s: Situation): Act {
     // Ask what is wrong. Once they answer that, only the creator can put it right or say it's fine as
     // it is, so the same question never goes to the client twice in a row.
     const rounds = s.asks.filter((a) => a.id === "dispute").length;
-    if (tries && (!rounds || (fresh && lastOut?.move === "settle_dispute" && rounds < 3)))
+    // When the creator stands by the work, Collectant holds that line once before asking them again.
+    const stands = heard?.answer === AS_AGREED && lastOut?.move !== "settle_dispute";
+    if (tries && (!rounds || (fresh && rounds < 3 && !already("dispute") && !stands)))
       return { do: "ask", ask: "dispute" };
-    return tries < 4 ? send("settle_dispute") : ended;
+    return tries < 3 ? send("settle_dispute") : ended;
   }
   // The creator has just answered, so pass it on.
   const soon = !fresh && !!lastOut && daysBetween(lastOut.on, s.today) < GAP;
@@ -290,13 +292,13 @@ function decide(s: Situation): Act {
       (m) =>
         m.dir === "out" &&
         m.on >= heard.on &&
-        m.text.includes(heard.answer === AS_AGREED ? "the work is as agreed" : heard.answer!),
+        m.text.includes(heard.answer === AS_AGREED ? "says the work is as agreed" : heard.answer!),
     )
   )
     return send(
       "send_papers",
       heard.answer === AS_AGREED
-        ? `${s.set.creator} has checked, and the work is as agreed. If one specific thing doesn’t match, please name it. If not, which date will ${words().what} be paid?`
+        ? `${s.set.creator} says the work is as agreed. If one specific thing doesn’t match, please name it. If not, which date will ${words().what} be paid?`
         : `${heard.answer}\n\nPlease confirm this settles it, and the date ${words().what} will be paid.`,
     );
 
