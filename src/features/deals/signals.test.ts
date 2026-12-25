@@ -337,3 +337,16 @@ test("a clear date survives a polite 'please confirm once it is in'", async () =
   const unsure = await readReply(async () => ({ kinds: ["promise"], date: "2027-01-22" }), maybe, TODAY);
   assert.equal(unsure.date, null);
 });
+
+test("a wrong account number asks the creator for new details, not the same ones again", async () => {
+  const text = "haan, payment bounced, account number was wrong";
+  const read = await readReply(
+    async () => ({ kinds: ["papers"], papers: ["bank details"] }),
+    text,
+    TODAY,
+  );
+  assert.equal(read.papers[0], "correct bank details");
+  const s = after(text);
+  s.mails[1].reading = read;
+  assert.deepEqual(next(s), { do: "ask", ask: "papers" });
+});

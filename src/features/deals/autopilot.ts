@@ -524,8 +524,8 @@ function decide(s: Situation): Act {
     // The creator has their number now. Nobody is emailed in the days when two people are talking.
     if (answer === WILL_CALL && wishes > 1) {
       if (daysBetween(fresh.on, s.today) < 4) return { do: "wait", until: plus(fresh.on, 4) };
-    } else if (!out.some((m) => position(m) > position(fresh)))
-      return send(
+    } else if (!out.some((m) => position(m) > position(fresh))) {
+      const act = send(
         "ask_date",
         answer === WILL_CALL
           ? `${s.set.creator} will call you about ${words().what}. Which number and what time suit you best?`
@@ -533,6 +533,9 @@ function decide(s: Situation): Act {
             ? `Could we keep this on email, so nothing gets missed on either side? If anything about ${words().what} is unclear, tell us here. Otherwise, which date will it be paid?`
             : `${answer}\n\nThis is about ${words().what}. Please tell us if that works for you.`,
       );
+      // The creator's own word on a call goes out as it is.
+      return act.do === "send" ? { ...act, exact: true } : act;
+    }
   }
 
   // Free work or a good review was never part of this. Said kindly, with one word from the creator,

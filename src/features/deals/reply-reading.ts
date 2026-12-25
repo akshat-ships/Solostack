@@ -777,7 +777,11 @@ export async function readReply(ask: Ask, raw: string, today: string, lastSent =
         contact: contact_email
           ? { name: contact_name?.trim().slice(0, 60) || null, email: contact_email }
           : null,
-        papers: papers?.length ? papers : settled.kinds.includes("papers") ? rules.papers : [],
+        // "Account number was wrong" needs new details. An AI that only says "bank details" would
+        // have the same wrong ones sent again.
+        papers: settled.kinds.includes("papers")
+          ? [...new Set([...rules.papers, ...(papers ?? [])])]
+          : (papers ?? []),
         by: "ai",
       },
       raw,
