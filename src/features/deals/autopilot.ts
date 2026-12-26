@@ -738,6 +738,32 @@ function decide(s: Situation): Act {
       ][(answers("papers").length - 1) % 3],
     );
 
+  // They got what they asked for and then said nothing clear. It may never have reached the right
+  // person, so it goes once more before anything new is asked.
+  const gave = s.asks.findLast(
+    (x) =>
+      !!x.answer &&
+      !emptyHanded(x.answer) &&
+      (x.id === "papers" ||
+        (x.id === "answer" &&
+          /\b(?:here (?:is|are)|here['’]s|attached|sending|sharing)\b/i.test(x.answer))),
+  );
+  const passed = gave && out.find((m) => m.on >= gave.on);
+  const heardSince = passed ? heardIn.filter((m) => position(m) > position(passed)) : [];
+  if (
+    passed &&
+    !tooSoon(GAP) &&
+    heardSince.every((m) => ["vague", "other"].includes(m.reading!.kinds[0])) &&
+    allowed("send_papers")
+  ) {
+    const again =
+      gave.id === "answer"
+        ? `In case this didn’t reach you:\n${gave.answer}\n\nDid it get to the person who needs it? Please tell us if anything else is missing before ${words().what} can be paid.`
+        : `In case it didn’t reach the right person, we’re sending ${paper || "what you asked for"} again for ${words().what}. Did it arrive, and is anything else missing before this can be paid?`;
+    // Only as the very next message, so it never comes back weeks later.
+    if (lastOut === passed && !gone(again)) return send("send_papers", again);
+  }
+
   // What to say about the reason, first try to last. Every few messages it changes the person.
   const onReason = () => {
     if (!reason || reason === "dispute") return undefined;

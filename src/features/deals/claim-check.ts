@@ -261,15 +261,13 @@ export async function checkClaim(
     },
   };
 }
-const sameAddress = (a: string, b: string) => {
-  // Gmail ignores dots and anything after a plus sign.
-  const plain = (e: string) => {
-    const [name = "", site = ""] = e.trim().toLowerCase().split("@");
-    const base = name.split("+")[0];
-    return `${/^(?:gmail|googlemail)\.com$/.test(site) ? base.replaceAll(".", "") : base}@${site}`;
-  };
-  return !!a && plain(a) === plain(b);
+/** Gmail ignores dots and anything after a plus sign. */
+export const plainAddress = (e: string) => {
+  const [name = "", site = ""] = e.trim().toLowerCase().split("@");
+  const base = name.split("+")[0];
+  return `${/^(?:gmail|googlemail)\.com$/.test(site) ? base.replaceAll(".", "") : base}@${site}`;
 };
+const sameAddress = (a: string, b: string) => !!a && plainAddress(a) === plainAddress(b);
 const linkedByMail = (email: string, payer: string, text: string) =>
   addresses(text).some((a) => sameOffice(a, email)) && linked(email, [payer], "");
 /** The brand isn't the payer, so its own name has to come up in what was shared. */
@@ -296,10 +294,14 @@ export type Limit = "strikes" | "said_no" | "queue";
 const denies = (run: Run) => run.mails.some((m) => m.reading?.kinds.includes("denies"));
 const answered = (run: Run) =>
   run.mails.some((m) => m.dir === "in" && m.reading && m.reading.kinds[0] !== "away") && !denies(run);
+/** What cases that were deleted still count for, so a delete can't clear a "stop". */
+export type Past = { denied: number; saidNo: boolean; waiting: number };
+const NO_PAST: Past = { denied: 0, saidNo: false, waiting: 0 };
+
 /** What the creator's other cases mean for this one. Null means it may carry on. */
-export function accountLimit(run: Run, all: Run[]): Limit | null {
+export function accountLimit(run: Run, all: Run[], past: Past = NO_PAST): Limit | null {
   const others = all.filter((r) => r.deal_id !== run.deal_id);
-  if ([...others, run].filter(denies).length >= STRIKES) return "strikes";
+  if ([...others, run].filter(denies).length + past.denied >= STRIKES) return "strikes";
   // Someone who asked for no more shouldn't hear from the next case, or from a new round of this one.
   const same = (e?: string) => !!e && sameAddress(e, run.settings.email);
   const no = [...others, run].some((r) =>
@@ -309,11 +311,11 @@ export function accountLimit(run: Run, all: Run[]): Limit | null {
         (same(m.from) || (r !== run && same(r.settings.email))),
     ),
   );
-  if (no) return "said_no";
+  if (no || past.saidNo) return "said_no";
   if (run.mails.some((m) => m.dir === "out")) return null;
   const waiting = others.filter(
     (r) => r.state === "on" && r.mails.some((m) => m.dir === "out") && !answered(r),
   ).length;
   const most = others.filter(answered).length >= 3 ? PROVEN_CASES : FIRST_CASES;
-  return waiting >= most ? "queue" : null;
+  return waiting + past.waiting >= most ? "queue" : null;
 }

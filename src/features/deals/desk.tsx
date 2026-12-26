@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { istDateOf } from "@/features/compliance/msme/claim";
 import { type ReviewAction } from "./reply";
 import { connectionHold, type LinkedClient } from "./connections";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { saveOnce, type ReadBack } from "./save-confirmation";
 import { fixedPlan, planSchema, type Plan, type SavedPlan } from "./case-plan";
 import { PlanDesk, type Proof } from "./plan-desk";
@@ -72,6 +73,8 @@ type Props = {
   readBack?: ReadBack;
   verifyCopy?: (id: string, revision: number, day: string) => Promise<boolean>;
   save?: (id: string, revision: number, entry: Entry) => Promise<boolean>;
+  /** Deletes a case for good, with its messages. */
+  remove?: (id: string, revision: number) => Promise<boolean>;
   /** Null when plans can't be read. The case page then keeps its older, unsaved plan. */
   plans?: Plans | null;
   savePlan?: (
@@ -96,6 +99,7 @@ export function DealDesk({
   initial,
   today,
   save,
+  remove,
   readBack,
   verifyCopy,
   review,
@@ -292,6 +296,28 @@ export function DealDesk({
     setRecords((old) => [next, ...old.filter((d) => d.id !== key)]);
     if (!current && window.location.href === originalUrl) select(key, true);
   };
+  const confirm = useConfirm();
+  const [deleting, setDeleting] = useState(false);
+  const what = current?.recovery ? "case" : mode === "reviewer" ? "review" : "offer";
+  async function deleteCurrent(d: Deal) {
+    const running = runs[d.id]?.state === "on";
+    const ok = await confirm({
+      title: `Delete this ${what}?`,
+      description: `${d.name} for ${d.payer}, everything recorded on it and every message will be gone for good.${running ? " The emails stop too." : ""}${runs[d.id] ? " If the client emailed me to stop, I’ll still remember that." : ""}`,
+      confirmLabel: "Delete",
+      variant: "destructive",
+    });
+    if (!ok) return;
+    if (save) {
+      setDeleting(true);
+      const gone = !!remove && (await remove(d.id, d.entries.length).catch(() => false));
+      setDeleting(false);
+      if (!gone) return setStale(true);
+      updates.current?.postMessage("refresh");
+    }
+    select("", true);
+    setRecords((old) => old.filter((x) => x.id !== d.id));
+  }
   const keepRun = async (id: string, saved: Promise<Run | null>) => {
     const run = await saved;
     if (!run) throw Error("I couldn’t save that. Reload the page and try again.");
@@ -540,6 +566,16 @@ export function DealDesk({
               context={payerContext(records, current)}
               repeat={() => select("repeat:" + current.id)}
             />
+            {(!save || remove) && (
+              <Button
+                variant="ghost"
+                className={cn(btn, "text-muted-foreground")}
+                disabled={deleting}
+                onClick={() => deleteCurrent(current)}
+              >
+                Delete this {what}
+              </Button>
+            )}
           </PlanDesk.Provider>
         </CopyCheck.Provider>
       ) : id === "import" ? (

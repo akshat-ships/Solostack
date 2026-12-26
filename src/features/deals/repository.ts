@@ -42,6 +42,12 @@ type Database = {
         Update: Partial<Pick<RunRow, "settings" | "state" | "mails" | "asks" | "next_on" | "checked">>;
         Relationships: [];
       };
+      collectant_past: {
+        Row: { actor_id: string; deal_id: string; address: string; said: string; on_day: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -118,9 +124,7 @@ export async function canCopyDraft(
   if (!d || d.entries.length !== revision || payerContext(deals, d).restricted) return false;
   // An approved plan decides its own days, so its message can be copied between suggested requests.
   const planned = d.recovery?.contact === "authorized" && canPlan(d, today, false);
-  if (
-    d.recovery ? !planned && !paymentDraft(d, today, false, "English") : d.confirmed && !d.draft
-  )
+  if (d.recovery ? !planned && !paymentDraft(d, today, false, "English") : d.confirmed && !d.draft)
     return false;
   if (d.clientId && connectionHold(d, await clientLinks(current.organization_id, [d.clientId])))
     return false;
@@ -186,6 +190,16 @@ export async function writeDeal(
     : records.insert({ ...key, entries: validated.entries });
   const { data, error } = await query.select("revision").single();
   return !error && data?.revision === revision + 1;
+}
+
+/** Deletes one case with its plan, emails and credits, only if it hasn't changed since it was shown. */
+export async function deleteDeal(db: DealDb, current: Scope, id: string, revision: number) {
+  const { data, error } = await db
+    .from("deal_records")
+    .delete()
+    .match({ ...current, id: z.string().uuid().parse(id), revision })
+    .select("id");
+  return !error && data?.length === 1;
 }
 
 // A duplicate or RLS failure rolls back the entire selected batch.

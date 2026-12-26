@@ -5,6 +5,7 @@ import {
   checkDraft,
   confirmHistory,
   append,
+  removeDeal,
   insertBalances,
   dealReviewRole,
   reviewDealReply,
@@ -71,6 +72,10 @@ export async function DealWorkspace({
     "use server";
     return append(scope!, id, revision, entry, invoiceWarningShown).catch(() => false);
   }
+  async function remove(id: string, revision: number) {
+    "use server";
+    return removeDeal(scope!, id, revision).catch(() => false);
+  }
   async function importRows(rows: RecordSet[]) {
     "use server";
     return insertBalances(scope!, rows).catch(() => false);
@@ -105,6 +110,7 @@ export async function DealWorkspace({
       readBack={readBack}
       verifyCopy={verifyCopy}
       save={save}
+      remove={remove}
       plans={plans}
       savePlan={storePlan}
       runs={runs}

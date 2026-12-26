@@ -9,6 +9,7 @@ import { asOrgClient } from "@/lib/supabase/org-client";
 import { closing, questions } from "./autopilot";
 import { accountLimit, checkClaim, type Need } from "./claim-check";
 import type { Deal } from "./model";
+import { readPast } from "./past-cases";
 import { askIsoquant, isoquantReady } from "./isoquant";
 import { readInvoiceIndex } from "./invoice-index";
 import { readClients } from "./native-server";
@@ -52,10 +53,13 @@ function tools(today: string): Tools {
     today,
     write: async (act, at) => (await writeReply(ai, act, at)).text,
     limit: async (run, key) => {
-      const all = await readRunsOf(admin(), key.actor_id);
+      const [all, past] = await Promise.all([
+        readRunsOf(admin(), key.actor_id),
+        readPast(admin(), key.actor_id, run, istDateOf()),
+      ]);
       // Without the full picture, nothing new goes out today.
-      if (!all) return "queue";
-      const limit = accountLimit(run, all);
+      if (!all || !past) return "queue";
+      const limit = accountLimit(run, all, past);
       if (limit === "strikes") log.warn("collectant.account_paused", { actor: key.actor_id });
       return limit;
     },

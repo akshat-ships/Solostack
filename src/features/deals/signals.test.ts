@@ -294,6 +294,37 @@ test("free work before payment is kept apart, kindly, and the creator hears abou
   assert.match(words(next(answered), answered), /^No free story\.\n\nWe hear you/);
 });
 
+test("checks that what they asked for arrived, once, before asking anything new", () => {
+  const given = (answer: string): Situation => {
+    const s = after("can u check ur mail? sent u something random", {
+      asks: [{ id: "answer", on: TODAY, answer }],
+    });
+    const first = words(next(s), s);
+    const chat = "weather is crazy here today";
+    return {
+      ...s,
+      today: "2027-01-05",
+      mails: [
+        ...s.mails,
+        { dir: "out", on: TODAY, text: first, move: "ask_reason" },
+        { dir: "in", on: "2027-01-04", text: chat, reading: readByRules(chat, "2027-01-04") },
+      ],
+    };
+  };
+  const s = given("Here is the signed tax form.");
+  const again = words(next(s), s);
+  assert.match(again, /^In case this didn’t reach you:\nHere is the signed tax form\./);
+  const later: Situation = {
+    ...s,
+    today: "2027-01-12",
+    mails: [...s.mails, { dir: "out", on: "2027-01-05", text: again, move: "send_papers" }],
+  };
+  assert.doesNotMatch(words(next(later), later), /In case (?:this|it) didn’t/);
+  // A no isn't a paper, and repeating it would only be rude.
+  const no = given("We can’t do a free story.");
+  assert.doesNotMatch(words(next(no), no), /free story/);
+});
+
 test("asks whether the call happened instead of starting again", () => {
   const asked = { id: "wants_call", on: TODAY, answer: WILL_CALL } as const;
   const s = after("call me", { asks: [asked] });

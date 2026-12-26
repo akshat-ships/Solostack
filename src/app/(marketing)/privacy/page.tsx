@@ -264,6 +264,12 @@ export default function PrivacyPage() {
           exporting any invoices or contracts you need for your own records before deleting your account.
         </li>
         <li>
+          <strong>Collectant cases</strong>: you can delete a case at any time, along with its plan,
+          messages and recorded payments. Otherwise the words of emails sent and received for a case are
+          removed after <strong>1 year</strong>. If a client asked us not to write again, we keep a
+          scrambled version of their address so that we don&rsquo;t.
+        </li>
+        <li>
           <strong>Server and access logs</strong>: 90 days.
         </li>
         <li>

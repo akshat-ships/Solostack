@@ -6,7 +6,8 @@ import { fixedPlan } from "./case-plan";
 import { replay, type Entry } from "./model";
 import { readPlans, writePlan } from "./plan-store";
 import { readByRules } from "./reply-reading";
-import { readWorkspace, writeDeal } from "./repository";
+import { readPast } from "./past-cases";
+import { deleteDeal, readWorkspace, writeDeal } from "./repository";
 import { receive, runCase, type Tools } from "./run-case";
 import { caseStory } from "./story";
 import {
@@ -528,6 +529,110 @@ test("AI requests stop at the daily limit, for each person alone, and nobody can
     await assert.rejects(db.query("select public.take_ai_use($1, 999)", [user]), /permission denied/);
     await assert.rejects(db.query("delete from public.ai_daily_use"), /permission denied/);
     await db.exec("reset role");
+  } finally {
+    await db.close();
+  }
+});
+
+test("a deleted case is gone with its emails, but a stop is still remembered", async () => {
+  const { db, today, scope, key, mine, server, sent, tools, startRun } = await setup();
+  try {
+    await startRun(mine, key, settings, today);
+    await runCase(server, key, tools(today));
+    const said = { id: "<s@mango>", from: settings.email, text: "Stop emailing me." };
+    await receive(server, key, said, today);
+    await runCase(server, key, tools(today));
+    const run = (await readRun(server, key))!;
+    const revision = (await readWorkspace(mine, scope, today)).records[0].entries.length;
+
+    // Not by a colleague, and not from a page that is out of date.
+    const colleague = testClient(db, { ...scope, actor_id: other }).client;
+    assert.equal(await deleteDeal(colleague, scope, dealId, revision), false);
+    assert.equal(await deleteDeal(mine, scope, dealId, revision - 1), false);
+    assert.equal(await deleteDeal(mine, scope, dealId, revision), true);
+    assert.deepEqual((await readWorkspace(mine, scope, today)).records, []);
+    assert.equal(await readRun(server, key), null);
+    assert.equal(await runCase(server, key, tools(today)), "off");
+    assert.equal(sent.length, 1);
+
+    // The same person, written another way, is still left alone in the next case.
+    const next = { ...run, mails: [], settings: { ...settings, email: "Ritika+pay@mango.example" } };
+    const past = (await readPast(server, user, next, today))!;
+    assert.equal(accountLimit(next, [], past), "said_no");
+    const someoneElse = { ...next, settings: { ...settings, email: "accounts@neem.example" } };
+    assert.equal(
+      accountLimit(someoneElse, [], (await readPast(server, user, someoneElse, today))!),
+      null,
+    );
+    // Only a scrambled address is kept, and the person who deleted it can't read or clear it.
+    const kept = JSON.stringify((await db.query("select * from public.collectant_past")).rows);
+    assert.doesNotMatch(kept, /mango|ritika/i);
+    await db.exec("set role authenticated");
+    for (const sql of ["select * from public.collectant_past", "delete from public.collectant_past"])
+      await assert.rejects(db.query(sql), /permission denied/);
+    await db.exec("reset role");
+  } finally {
+    await db.close();
+  }
+});
+
+test("deleting unanswered cases doesn't make room for more strangers", async () => {
+  const { db, today, key, scope, mine, server, tools, startRun } = await setup();
+  try {
+    await startRun(mine, key, settings, today);
+    await runCase(server, key, tools(today));
+    const run = (await readRun(server, key))!;
+    const revision = (await readWorkspace(mine, scope, today)).records[0].entries.length;
+    assert.equal(await deleteDeal(mine, scope, dealId, revision), true);
+    const next = { ...run, mails: [], settings: { ...settings, email: "accounts@neem.example" } };
+    assert.equal((await readPast(server, user, next, today))!.waiting, 1);
+    assert.equal((await readPast(server, user, next, plus(today, 31)))!.waiting, 0);
+    assert.equal(accountLimit(next, [], { denied: 0, saidNo: false, waiting: 3 }), "queue");
+    // Deleting the account itself still works, and leaves nothing behind.
+    await db.query("delete from auth.users where id=$1", [user]);
+    assert.equal((await db.query("select * from public.collectant_past")).rows.length, 0);
+  } finally {
+    await db.close();
+  }
+});
+
+test("an account with a running case can be deleted whole", async () => {
+  const { db, today, key, mine, server, tools, startRun } = await setup();
+  try {
+    await startRun(mine, key, settings, today);
+    await runCase(server, key, tools(today));
+    await db.query("delete from auth.users where id=$1", [user]);
+    for (const table of ["deal_records", "collectant_runs", "collectant_past"])
+      assert.equal((await db.query(`select 1 from public.${table}`)).rows.length, 0, table);
+  } finally {
+    await db.close();
+  }
+});
+
+test("after a year the words of emails go, and the case and its balance stay", async () => {
+  const { db, today, scope, key, mine, server, tools, startRun } = await setup();
+  try {
+    await startRun(mine, key, settings, today);
+    await runCase(server, key, tools(today));
+    const text = "Write to Neha at neha@mango.example. We will pay soon.";
+    await receive(server, key, { id: "<y@mango>", from: settings.email, text }, today);
+    await runCase(server, key, tools(today));
+    const before = (await readRun(server, key))!;
+    const records = JSON.stringify((await readWorkspace(mine, scope, today)).records);
+    const trim = async (day: string) =>
+      (await db.query<{ n: number }>("select public.trim_collectant_mails($1) as n", [day])).rows[0].n;
+    assert.equal(await trim(today), 0);
+    assert.equal(await trim(plus(today, 1)), 1);
+    assert.equal(await trim(plus(today, 1)), 0);
+    const after = (await readRun(server, key))!;
+    assert.ok(after.mails.every((m) => m.text === "" && !m.draft));
+    assert.deepEqual(
+      after.mails.map((m) => [m.id, m.on, m.dir, m.reading?.kinds]),
+      before.mails.map((m) => [m.id, m.on, m.dir, m.reading?.kinds]),
+    );
+    // The address stays, so a later "stop" from it is still understood. Nothing else about Neha does.
+    assert.ok(after.mails.every((m) => !m.reading?.contact));
+    assert.equal(JSON.stringify((await readWorkspace(mine, scope, today)).records), records);
   } finally {
     await db.close();
   }

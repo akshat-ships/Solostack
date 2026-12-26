@@ -8,6 +8,7 @@ import { answerRun, readRun, readRuns, writeRun, type Run, type RunKey } from ".
 import { autopilotOn } from "./run-server";
 import {
   canCopyDraft,
+  deleteDeal,
   matchesScope,
   readWorkspace,
   writeDeal,
@@ -73,6 +74,12 @@ export async function append(
     clientLinks,
     invoiceWarningShown,
   );
+}
+
+export async function removeDeal(scope: Scope, id: string, revision: number) {
+  const current = await identity();
+  if (!matchesScope(scope, current)) return false;
+  return deleteDeal(await database(), current, id, revision);
 }
 
 export async function dealReviewRole(scope: Scope) {

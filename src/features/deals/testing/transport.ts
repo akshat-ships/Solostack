@@ -56,6 +56,16 @@ async function query(tx: Transaction, request: Request) {
     ).rows;
   }
   if (pathname === "/rest/v1/collectant_runs") return runs(tx, request, p);
+  if (pathname === "/rest/v1/collectant_past") {
+    assert.equal(request.method, "GET");
+    return (
+      await tx.query(
+        `select deal_id,address,said,to_char(on_day,'YYYY-MM-DD') as on_day
+        from public.collectant_past where actor_id=$1`,
+        [equal(p, "actor_id")],
+      )
+    ).rows;
+  }
   assert.equal(pathname, "/rest/v1/deal_records");
   if (request.method === "POST") {
     const body = await request.json();
@@ -90,6 +100,13 @@ async function query(tx: Transaction, request: Request) {
       )
     ).rows;
   }
+  if (request.method === "DELETE")
+    return (
+      await tx.query(
+        "delete from public.deal_records where organization_id=$1 and actor_id=$2 and id=$3 and revision=$4 returning id",
+        args,
+      )
+    ).rows;
   assert.equal(request.method, "PATCH");
   assert.equal(p.get("select"), "revision");
   const body = await request.json();

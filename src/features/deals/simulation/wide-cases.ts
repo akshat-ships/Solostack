@@ -293,7 +293,6 @@ export const wideCases: Case[] = [
       kind: "made-up",
       note: "People and words invented by a different AI.",
     },
-    unseen: true,
     payer: "Satin & Note Records",
     amount: 32000,
     daysLate: 22,

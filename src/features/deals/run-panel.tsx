@@ -393,7 +393,9 @@ export function RunPanel({
                   {m.dir === "out" &&
                     ` · to ${m.to} · ${m.state === "sent" ? "sent" : m.state === "failed" ? "couldn’t be sent" : "sending"}`}
                 </p>
-                <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>
+                <p className={cn("whitespace-pre-wrap leading-relaxed", !m.text && muted)}>
+                  {m.text || "The words were removed after a year."}
+                </p>
               </li>
             ))}
           </ol>

@@ -27,6 +27,8 @@ const RETENTION_DAYS: Record<string, number> = {
   admin_actions: 730,
 };
 
+const MAIL_WORDS_DAYS = 365;
+
 export async function GET(req: Request): Promise<Response> {
   const env = requireServerEnv();
   if (!env.cronSecret) return new NextResponse("Not configured", { status: 404 });
@@ -61,6 +63,17 @@ export async function GET(req: Request): Promise<Response> {
       });
     }
   }
+
+  // The words of Collectant's emails go after a year. The case, its dates and its balance stay.
+  const before = new Date(Date.now() - MAIL_WORDS_DAYS * 24 * 60 * 60 * 1000);
+  const { data: trimmed, error: trimError } = await admin.rpc(
+    "trim_collectant_mails" as never,
+    { p_before: before.toISOString().slice(0, 10) } as never,
+  );
+  if (trimError) {
+    hadError = true;
+    log.warn("cron.retention.mail_words_failed", { error: trimError.message });
+  } else pruned.collectant_mail_words = Number(trimmed ?? 0);
 
   await recordCronRun({
     job: "retention",

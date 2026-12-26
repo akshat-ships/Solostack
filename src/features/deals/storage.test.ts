@@ -92,12 +92,15 @@ test("private deal migration enforces workspace, actor, append order and concurr
       db.query("update deal_records set entries = $1", [entries]),
       /additional event/,
     );
-    await assert.rejects(db.query("delete from deal_records"), /permission denied/);
+    // People can delete their own cases, and nobody else's.
+    const deleted = async () => (await db.query("delete from deal_records returning id")).rows.length;
     const size = async () => (await db.query("select id from deal_records")).rows.length;
     await db.exec(`set test.actor='${other}'`);
     assert.equal(await size(), 0);
+    assert.equal(await deleted(), 0);
     await db.exec(`set test.actor='${user}'; ${headers(other)};`);
     assert.equal(await size(), 0);
+    assert.equal(await deleted(), 0);
     await db.exec(headers(org));
     const membership = (changes: string) =>
       db.exec(`reset role; update organization_members set ${changes}
@@ -110,6 +113,7 @@ test("private deal migration enforces workspace, actor, append order and concurr
     ]) {
       await membership(changes);
       assert.equal(await size(), 0);
+      assert.equal(await deleted(), 0);
       await assert.rejects(
         db.query(insert, [org, user, other, entries.replace("Winter", "Summer")]),
         /row-level security/,
@@ -207,6 +211,7 @@ test("private deal migration enforces workspace, actor, append order and concurr
     await appendEvent(newId, extra);
     await db.exec("set role anon");
     await assert.rejects(size(), /permission denied/);
+    await assert.rejects(deleted(), /permission denied/);
   } finally {
     await db.close();
   }
