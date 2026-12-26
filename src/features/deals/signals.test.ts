@@ -578,3 +578,37 @@ test("a day that was moved is read as the new day", () => {
   assert.equal(day("Move the meeting from Monday to Tuesday"), null);
   assert.equal(day("Not Monday, maybe Thursday if the boss is back"), null);
 });
+
+test("the AI's main reading stands, unless their words point elsewhere", async () => {
+  const main = async (text: string, kind: Kind, date: string | null = null) => {
+    const read = await readReply(
+      async (system) => (system.startsWith("A reply arrived") ? { found: [] } : { kinds: [kind], date }),
+      text,
+      "2026-12-25",
+    );
+    return [read.kinds[0], read.date];
+  };
+  for (const [text, ai, want] of [
+    // A no in jokes and sarcasm, which no word list can hold.
+    [
+      "Sure, right after I finish building my rocket to Mars. Don't hold your breath.",
+      "refusal",
+      "refusal",
+    ],
+    ["Don't worry, we will not run away with your money", "refusal", "vague"],
+    ["Can you accept a test payment of Rs 10 to confirm the bank details first?", "unsafe", "unsafe"],
+    ["Share your UPI id, will do it now", "unsafe", "papers"],
+    ["paid already, why are you emailing me again?", "claim", "claim"],
+    ["NEFT kiya tha 20 December ko, please confirm", "claim", "claim"],
+    ["Zero idea who this Asha is. Check your records.", "denies", "denies"],
+    ["I gifted you three of my skincare kits. Consider that your fee.", "dispute", "dispute"],
+    ["There is a temporary block on vendor payouts", "dispute", "vague"],
+  ] as [string, Kind, Kind][])
+    assert.equal((await main(text, ai))[0], want, text);
+  // Doubt about the rest doesn't touch the part they named.
+  assert.deepEqual(await main("40k by 29 Dec. Rest I can't confirm yet.", "promise", "2026-12-29"), [
+    "promise",
+    "2026-12-29",
+  ]);
+  assert.equal((await main("Received. My accountant is away till Jan 2nd anyway", "away"))[1], null);
+});

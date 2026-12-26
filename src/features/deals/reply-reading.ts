@@ -291,7 +291,7 @@ const settledPast =
   /\b(?:will|would|to be|going to|by(?! mistake)|jaise hi|as soon as|once|when|hote hi)\b/i;
 /** The day is for something else, such as a call, a meeting or someone's return. */
 const otherPlans =
-  /\b(?:(?:accountant|ca|boss|sir|manager|pa|head|partner)\b.{0,12}\baa (?:raha|rahe|rahi)\b|follow(?:ing)? up|chasing|asking|ask (?:him|her|them)|remind(?:ing)? (?:him|her|them)|call|meet(?:ing)?|discuss|speak|talk|baat|return|back on|look (?:then|into)|check|update you|visit|dated|shoot|goes? live|event|launch|review)\b/i;
+  /\b(?:(?:accountant|ca|boss|sir|manager|pa|head|partner)\b.{0,12}\baa (?:raha|rahe|rahi)\b|follow(?:ing)? up|chasing|asking|ask (?:him|her|them)|remind(?:ing)? (?:him|her|them)|call|meet(?:ing)?|discuss|speak|talk|baat|return|(?:is|am|are|['’]m) (?:away|off|on leave)|back on|look (?:then|into)|check|update you|visit|dated|shoot|goes? live|event|launch|review)\b/i;
 const aboutWork = /\b(?:work|video|reel|post|design|quality|caption|logo|edit|shoot|views)\w*\b/i;
 
 /** The invoice they have is no use to them, so sending the same one again only loses weeks. */
@@ -321,7 +321,7 @@ const plainPromise =
   /\b(?:you(?:['’]ll| will) (?:have|get|receive) (?:it|the (?:money|payment|amount))|(?:will|['’]ll) (?:pay|transfer|release|clear|credit)|(?:₹ ?|rs\.? ?)?\d[\d,]*k? (?:is |are )?(?:coming|aa jayeg[ai]|aayeg[ai])|(?:payment|amount|it) will be (?:paid|done|made|released|transferred|credited|cleared))\b/i;
 /** "Not Monday, make it Thursday": the old day goes, and only the new one is left. */
 const oldDay = new RegExp(
-  `\\b(?:instead of|rather than|not|from|(?:change|move|shift|push)(?= [^\\n]{3,12} to\\b))\\s+(?:on\\s+)?(?:the\\s+)?(?:${weekdays.map(([names]) => names).join("|")}|\\d{1,2}(?:st|nd|rd|th)?(?:\\s+${month})?|today|tomorrow)(?![\\p{L}\\d])`,
+  `\\b(?:instead of|rather than|not|from|skip|cancel|(?:change|move|shift|push)(?= [^\\n]{3,12} to\\b))\\s+(?:on\\s+)?(?:the\\s+)?(?:${weekdays.map(([names]) => names).join("|")}|\\d{1,2}(?:st|nd|rd|th)?(?:\\s+${month})?|today|tomorrow)(?![\\p{L}\\d])`,
   "giu",
 );
 function movedDay(text: string, today: string): string | null {
@@ -352,7 +352,19 @@ function promisedDay(text: string, today: string): string | null {
 const dayForMoney = (text: string, date: string, today: string) => {
   const parts = text.split(/(?<=[.!?।])\s+|\n+/);
   const about = parts.filter((s) => daysNamed(s, today).includes(date));
-  return !about.length || about.some((s) => paying.test(s) || bareDay(s));
+  return (
+    !about.length || about.some((s) => paying.test(s) || (s.length < 25 && !/\?/.test(s) && bareDay(s)))
+  );
+};
+/** "40k by Friday. Not sure about the rest." Doubt about the rest doesn't touch the part they named. */
+const withoutRest = (text: string, today: string) => {
+  const parts = text.split(/(?<=[.!?।])\s+|\n+/);
+  const kept = parts.filter(
+    (s) =>
+      !/^\W*(?:(?:the|for|and|but) )*(?:rest|remaining|baa?ki|balance)\b/i.test(s) ||
+      daysNamed(s, today).length,
+  );
+  return kept.length ? kept.join(" ") : text;
 };
 const onTerms =
   /\b(?:(?:payment |our |your |credit )?terms (?:are|is|say)|net ?\d{2}|due in \d{2,3} days|(?:finance|payment|billing) cycle is (?:quarterly|monthly|\d+)|\d{2} days?(?: credit| as per| from (?:the )?invoice| policy)|(?:not|isn['’]?t) due yet|due date is|cheque is ready|collect (?:it|the cheque|your cheque) from)\b/i;
@@ -361,7 +373,7 @@ const conditions =
   /\b(?:breach\w*|exclusivity|(?:deleted|removed|taken down)\b.{0,40}\b(?:reel|post|video|pay)|(?:reel|post|video) (?:was|is|got) (?:deleted|removed|taken down|rejected)|rejected the (?:reel|post|video|work|content)|holding (?:the |your )?payment)\b/iu;
 /** They thought it was a swap, not paid work. */
 const barter =
-  /\b(?:barter|exposure (?:deal|only|was|ke)|(?:for|in|only) exposure|(?:free|complimentary) (?:\w+ )?(?:products?|gifts?|samples?|stay|meals?)|(?:in|an|the) exchange(?! rate)|(?:was|were) (?:\w+ )?a favou?r|what was agreed|unpaid collab\w*)\b/i;
+  /\b(?:barter|exposure (?:deal|only|was|ke)|(?:for|in|only) exposure|(?:free|complimentary) (?:\w+ )?(?:products?|gifts?|samples?|stay|meals?)|(?:in|an|the) exchange(?! rate)|(?:was|were) (?:\w+ )?a favou?r|what was agreed|gifted you|(?:free|muft) \w+ (?:diya|di|diye)|unpaid collab\w*)\b/i;
 /** Something about the delivery, or the event it was for, that makes them feel they owe less. */
 const grievance =
   /\b(?:delays? (?:in|with) (?:receiving|getting|the)\b.{0,20}\b(?:deliver\w*|files?|work|designs?)|(?:deliver\w*|work|files?|designs?|video|edits?) (?:came|was|were|arrived|reached) (?:\w+ )?late|late (?:deliver\w*|receipt|submission)|(?:deliver\w*|files?|work) (?:arrived|came|reached us) after|deliver\w* late|(?:event|show|launch|wedding|exhibition|function|programme|program)\b.{0,25}\b(?:cancel+ed|called off|scrapped|ruk ga\w*|cancel ho ga\w*|nahi hua|didn['’]?t happen))\b/i;
@@ -443,7 +455,7 @@ export function readByRules(raw: string, today: string): Reading {
   const ahead = daysNamed(text, today).filter((d) => d >= today && d <= plus(today, 92));
   const clear =
     ahead.length === 1 &&
-    !against.test(text) &&
+    !against.test(withoutRest(text, today)) &&
     !otherPlans.test(text) &&
     !paperDay(text) &&
     (paying.test(text) || bareDay(text)) &&
@@ -629,11 +641,11 @@ const conditional =
   /\b(?:if|only (?:if|after|when|once)|unless|until|after (?:you|the|we|reshoot|approval)|as soon as|once|subject to|provided|agar|jab|jaise hi|goes well|hopefully|should|try)\b/i;
 /** Words that have to be there before anybody is believed to have paid. */
 const paidWords =
-  /\b(?:went (?:out|through)|check (?:ur|your)|paid|done|sent|transferr?ed|credited|released|cleared|processed|deposited|utr|check your (?:bank|account)|kar di(?:ya|ye|a)|bhej di(?:ya|ye|a)|ho ga(?:ya|yi)|aa ga(?:ya|yi)|daal di(?:ya|ye))\b/i;
+  /\b(?:went (?:out|through)|check (?:ur|your)|paid|done|sent|transferr?ed|credited|released|cleared|processed|deposited|utr|check your (?:bank|account)|(?:kiya|kar di|bheja|bheje|bhej di\w*) th[aei]|kar di(?:ya|ye|a)|bhej di(?:ya|ye|a)|ho ga(?:ya|yi)|aa ga(?:ya|yi)|daal di(?:ya|ye))\b/i;
 const unhappy =
   /\b(?:rate|price|pric\w+|amount|fees?|cost\w*|charg\w*|discount|less|lower|reduce\w*|expect\w*|chang\w*|wrong|agree\w*|brief|like[ds]?|happy|satisf\w*|disappoint\w*|issues?|problems?|deliver\w*|bad|poor|worst|correct\w*|revis\w*|adjust\w*|late|error|mistakes?|redo|fix\w*|spel\w*|pasand|kharab|galat|theek nahi|not (?:good|great|worth|what)|match\w*|missing|views|caption\w*|colou?rs?|draft\w*|quality)\b/i;
 const shortWords =
-  /\b(?:funds?|fund(?:ed|ing)|cash\w*|money|budget|slow|tight|short|afford|pais[ae]|salar\w+|investors?|sales|revenue|loss(?:es)?|losing|parts?|half|instal?lments?|emi|declined|broke(?! down)|debts?|loans?|runway|burn|business|market|season|recover\w*|dues|collections?|kharcha|udhaar|mandi|thanda|tangi|nuksaan)\b/i;
+  /\b(?:funds?|fund(?:ed|ing)|cash\w*|money|budget|slow|tight|short|afford|strained|pais[ae]|salar\w+|investors?|sales|revenue|loss(?:es)?|losing|parts?|half|instal?lments?|emi|declined|broke(?! down)|debts?|loans?|runway|burn|business|market|season|recover\w*|dues|collections?|kharcha|udhaar|mandi|thanda|tangi|nuksaan)\b/i;
 /** Words that ask for a paper, rather than only mention one. */
 const wantsPaper =
   /\b(?:need\w*|requir\w*|shar(?:e|ing)|send|resend|submit\w*|provid\w*|attach\w*|missing|pending|incomplete|not (?:ready|received|complete|filled|there|found|attached|signed)|await\w*|waiting|without|can['’]?t find|cannot find|upload\w*|fill|asking|wants?|expired|wrong|mismatch|chahiye|bhej\w*|do|dijiye|nahi (?:mila|mili|hai|aaya|aayi)|ask us|mandatory|first|before|until)\b/i;
@@ -641,9 +653,9 @@ const theirEnd =
   /\b(?:paperwork|documents?|documentation|file|records?|receipts?)\b.{0,30}\b(?:(?:on|at|from) (?:my|our) (?:end|side)|internal\w*)|\binternal (?:documentation|paperwork|records?|team)\b/i;
 /** Words that have to be there before the case is closed as somebody else's mistake. */
 const strangerWords =
-  /\b(?:who (?:is|are)|kaun|wrong (?:person|email|mail|address|number|id)|galat|(?:don['’]?t|do not|didn['’]?t|did not|never|nahi|nahin|nhi)\b.{0,30}\b(?:know|hired?|ask(?:ed)?|order(?:ed)?|work(?:ed)?|heard?|engaged?|jaant[aei]|pehchaant[aei])|nothing to do with|not (?:ours|mine|us))\b/i;
+  /\b(?:who (?:is|are)|kaun|wrong (?:person|email|mail|address|number|id)|galat|idea who|(?:don['’]?t|do not|didn['’]?t|did not|never|nahi|nahin|nhi)\b.{0,30}\b(?:know|suna|hired?|ask(?:ed)?|order(?:ed)?|work(?:ed)?|heard?|engaged?|jaant[aei]|pehchaant[aei])|nothing to do with|not (?:ours|mine|us))\b/i;
 const refusing =
-  /\b(?:not|won['’]?t|never|refuse|no|nahi|nahin|nhi)\b.{0,30}\b(?:pay|paying|payment|release|due|owe|denge|dunga|dungi|dena|milega|milenge)\b/i;
+  /\b(?:not|won['’]?t|never|refuse|no|nahi|nahin|nhi)\b.{0,30}\b(?:pay|paying|payments?|rupee|release|due|owe|denge|dunga|dungi|dena|milega|milenge)\b/i;
 const brandWords =
   /\b(?:brands?|clients?|sponsors?|customers?|agency|third party|vendor|production house|they|them|unka|unki|unke|unse)\b/i;
 const vagueKinds: Kind[] = ["vague", "other", "question"];
@@ -655,6 +667,8 @@ const vagueKinds: Kind[] = ["vague", "other", "question"];
 function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | null, today: string) {
   const known = rules.kinds.filter((k) => !vagueKinds.includes(k));
   let list = [...new Set(seen)];
+  // The AI's main reading stands unless their words point to another reason.
+  const lead = seen[0];
   const drop = (kind: Kind, instead: Kind = "vague") => {
     if (!list.includes(kind)) return;
     const rest = list.filter((k) => k !== kind);
@@ -667,7 +681,7 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
     day = rules.date;
   if (list.includes("promise") && rules.date !== day) {
     // "Please confirm once it's in" asks something of us. It doesn't make their date less certain.
-    const said = text
+    const said = withoutRest(text, today)
       .split(/(?<=[.!?])\s+|\n+/)
       .filter(
         (t) =>
@@ -712,7 +726,12 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
     )
   )
     drop("direct");
-  if (!rules.kinds.includes("unsafe") && rules.kinds.includes("papers")) drop("unsafe");
+  if (
+    !rules.kinds.includes("unsafe") &&
+    !(lead === "unsafe" && signs.unsafe!.test(text.replace(harmless, " "))) &&
+    rules.kinds.includes("papers")
+  )
+    drop("unsafe");
   if (
     !rules.kinds.includes("closed") &&
     !/\b(?:shut\w*|clos(?:ed|ing)|band|bankrupt\w*|insolven\w*|wound|winding|ceased|liquidat\w*|no longer (?:operat\w*|exist\w*))\b/i.test(
@@ -761,8 +780,14 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   if (!rules.kinds.includes("papers") && (!wantsPaper.test(text) || theirEnd.test(text))) drop("papers");
   if (!rules.kinds.includes("denies") && !strangerWords.test(text)) drop("denies", "question");
   // These two end the case, so the words have to be there. "We won't pay late fees" isn't a no.
-  if (!rules.kinds.includes("refusal") && (known.length || !refusing.test(text)))
+  // Sarcasm has no fixed words, so a no the AI is sure of counts when nothing else was heard.
+  const onlyNo = known.every((k) => k === "forgot");
+  if (
+    !rules.kinds.includes("refusal") &&
+    !(onlyNo && ((lead === "refusal" && !/\brun away\b/i.test(text)) || refusing.test(text)))
+  )
     drop("refusal", /\?/.test(text) ? "question" : "vague");
+  else if (list.includes("refusal")) list = ["refusal", ...list.filter((k) => k !== "refusal")];
   // "I don't handle this, write to accounts" sends us elsewhere. It doesn't tell us to stop.
   if (
     !rules.kinds.includes("stop") &&
@@ -827,7 +852,14 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
     "unsafe",
     "crisis",
   ] as const)
-    if (rules.kinds.includes(kind)) add(kind);
+    // "Paid already, why are you emailing me?" is about the money first.
+    if (
+      rules.kinds.includes(kind) &&
+      !(lead === "claim" && list[0] === "claim" && /^(?:who|call)$/.test(kind))
+    )
+      add(kind);
+  // Short of money, but with a day for it: the day comes first.
+  if (list[0] === "cash" && day && list.includes("promise")) add("promise");
   if (list.length > 1)
     list = list.filter((k) => !vagueKinds.includes(k) || list.every((x) => vagueKinds.includes(x)));
   return { kinds: list, date: day };
@@ -861,13 +893,13 @@ const flat = (t: string) =>
 /** Words that have to be there before a warning counts, once ordinary phrases are taken out. */
 const signs: Partial<Record<Kind, RegExp>> = {
   unsafe:
-    /\b(?:codes?|otp|pin|passwords?|cvv|card|fees?|charges?|deposit|first|verif\w*|qr|scan|links?|click|apps?|install|download|screen|approve|request|₹ ?1)\b/i,
+    /\b(?:codes?|otp|pin|passwords?|cvv|card|fees?|charges?|deposit|first|verif\w*|qr|scan|links?|click|apps?|install|download|screen|approve|request|test|₹ ?1)\b/i,
   stop: /\b(?:stop|don['’]?t|do not|no more|never|enough|remove|unsubscribe|spam|report\w*|complain\w*|police|court|cyber|legal|lawyers?|advocate|harass\w*|band|mat|pareshan)\b/i,
   crisis:
     /\b(?:die|dying|dead|kill\w*|(?:to|not) live|living|(?:my|this) life|alive|suicid\w*|end (?:it|my|everything|this all)|hurt (?:myself|me)|marna|mar jau\w*|khatam|khudkushi|jeena|jaan)\b/i,
 };
 const harmless =
-  /\b(?:(?:vendor|supplier|project|hsn|sac|ad|creative) codes?|(?:fix|change|correct|redo|update) (?:\w+ )?(?:it|this|that|these|those|them) first|(?:re-?send|reshare|share|send)\b.{0,15}\b(?:drive|file|video|download|dropbox|wetransfer|working|new) links?|(?:stop|don['’]?t|do not|no need to) (?:worry\w*|stress\w*|panic\w*)|(?:don['’]?t|do not|stop) (?:call|calling|phone|ring)(?: me| us)?|dead (?:tired|line)|deadline|(?:is |are )?killing (?:me|us|my \w+|our \w+)|kill us|dying to|(?:lawyers?|advocate|legal)(?: team)? (?:has |have |is |are )?(?:already )?(?:approved|cleared|reviewed|reviewing|checking|signed)|(?:vendor|supplier|gst|kyc|pan|document) verification|(?:happy|pleased|satisfied|good|great|clean|love[ds]?) (?:with )?(?:the |your )?codes?|(?:upi|bank|account|ifsc|gst|pan)(?: card)?(?: id| number| no| code| details)?|week ends?|month ends?|year ends?|goes? live|is live|live (?:on|date|link))\b/gi;
+  /\b(?:(?:vendor|supplier|project|hsn|sac|ad|creative) codes?|(?:fix|change|correct|redo|update) (?:\w+ )?(?:it|this|that|these|those|them) first|(?:re-?send|reshare|share|send)\b.{0,15}\b(?:drive|file|video|download|dropbox|wetransfer|working|new) links?|(?:stop|don['’]?t|do not|no need to) (?:worry\w*|stress\w*|panic\w*)|(?:don['’]?t|do not|stop) (?:call|calling|phone|ring)(?: me| us)?|dead (?:tired|line)|deadline|(?:is |are )?killing (?:me|us|my \w+|our \w+)|kill us|dying to|(?:lawyers?|advocate|legal)(?: team)? (?:has |have |is |are )?(?:already )?(?:approved|cleared|reviewed|reviewing|checking|signed)|(?:vendor|supplier|gst|kyc|pan|document) verification(?: links?)?|(?:form|details|invoice|documents?|papers|certificate) first|(?:happy|pleased|satisfied|good|great|clean|love[ds]?) (?:with )?(?:the |your )?codes?|(?:upi|bank|account|ifsc|gst|pan)(?: card)?(?: id| number| no| code| details)?|week ends?|month ends?|year ends?|goes? live|is live|live (?:on|date|link))\b/gi;
 /** A second, separate look for the few things that must never be missed. It has to quote their words. */
 async function watch(ask: Ask, text: string): Promise<Kind[]> {
   const seen = watched.safeParse(
