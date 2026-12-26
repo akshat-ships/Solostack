@@ -639,3 +639,91 @@ test("an apology never hides the day that came with it", async () => {
   );
   assert.deepEqual([read.kinds[0], read.date], ["promise", "2027-01-02"]);
 });
+
+test("long messages with one real thing in them", () => {
+  const read = (text: string) => readByRules(text, "2026-12-25");
+  for (const [text, want] of [
+    ["The photos were fine but not quite what we briefed; we may need to discuss the fee", "dispute"],
+    [
+      "The designs are stunning. Budget's tight though, so we'd pay roughly half the quoted rate.",
+      "dispute",
+    ],
+    ["I am looking for the bank reference, give me a minute", "claim"],
+    ["Did you check your spam folder? The transfer confirmation should be there.", "claim"],
+    ["The bank rejected it due to account details mismatch", "papers"],
+    [
+      "pls upload scanned pan copy. security verification incomplete, fraud check team will block it",
+      "papers",
+    ],
+    ["Ravi says he never got your invoice at all", "papers"],
+    ["Asha ji please share your phone code to verify the app access", "unsafe"],
+    ["I'm not the payment person, my colleague Ravi handles all payouts", "wrong_person"],
+    ["I believe this belongs to our sister company", "wrong_person"],
+    ["The director wants to review all vendor files before that", "approval"],
+    [
+      "Are you free this weekend, can you redo the header logo? Just 10 mins. Then I'll push the payment.",
+      "condition",
+    ],
+    ["Can you redo the captions while I review?", "condition"],
+    ["Finances are tight till this order ships", "cash"],
+  ] as [string, Kind][])
+    assert.equal(read(text).kinds[0], want, text);
+  // Days that belong to something else, or aren't days at all.
+  for (const text of [
+    "Processed on our side, wait karo 2-3 days",
+    "Internet is slow, I will write to accounts tomorrow",
+    "Mom is in the ICU. Meanwhile we need the final assets by Monday.",
+  ])
+    assert.equal(read(text).date, null, text);
+  // Somebody else's leave is not an automatic reply.
+  assert.notEqual(read("The finance person is on leave till Jan 4").kinds[0], "away");
+  assert.ok(read("Please mereko aur email na karna").kinds.includes("stop"));
+  // Ordinary words that look alike.
+  assert.notEqual(read("Can you review the invoice? Then we will pay.").kinds[0], "condition");
+  assert.notEqual(read("I will email you the receipt").kinds[0], "stop");
+});
+
+test("after a few empty answers it asks about the work, then the invoice, once each", () => {
+  const line = (text: string, move: Mail["move"], on: string): Mail => ({ dir: "out", on, text, move });
+  const vague = (text: string, on: string): Mail => ({
+    dir: "in",
+    on,
+    text,
+    reading: { ...readByRules(text, on), kinds: ["vague"], date: null, papers: [] },
+  });
+  const base = after("We are looking into it");
+  const mails: Mail[] = [
+    line("Which date?", "ask_date", "2026-12-14"),
+    vague("Will check and update", "2026-12-15"),
+    line("What is holding it up?", "ask_reason", "2026-12-15"),
+    vague("Busy week, will update", "2026-12-18"),
+    line("Which day should we expect it?", "ask_date", "2026-12-18"),
+    vague("We are looking into it", TODAY),
+  ];
+  const s = { ...base, mails };
+  const act = next(s);
+  assert.ok(act.do === "send" && act.move === "settle_dispute");
+  assert.match(act.message, /anything about the work, or the amount/);
+  assert.deepEqual(mustNotSend(act, s), []);
+  const again = next({
+    ...s,
+    mails: [
+      ...mails,
+      { dir: "out", on: TODAY, text: act.message, move: act.move },
+      vague("Will update you", "2026-12-30"),
+    ],
+    today: "2026-12-30",
+  });
+  assert.ok(again.do === "send" && again.move === "send_papers");
+  assert.match(again.message, /never reached the right person/);
+});
+
+test("a complaint that comes with a plain payment day waits for that day", () => {
+  const read = (text: string) => readByRules(text, "2026-12-28");
+  const both = read("My partner says two pieces were not what we agreed. You'll have it by 5 Jan 2027.");
+  assert.deepEqual([both.kinds[0], both.date], ["promise", "2027-01-05"]);
+  assert.ok(both.kinds.includes("dispute"));
+  // Paying only once something is fixed is still a complaint.
+  const first = read("Two pieces were not what we agreed. We will pay on 5 Jan if you fix them.");
+  assert.deepEqual([first.kinds[0], first.date], ["dispute", null]);
+});

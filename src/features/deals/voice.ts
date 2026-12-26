@@ -376,6 +376,14 @@ export function spoken(act: Send, s: Situation): string | null {
     return `Samajh gaye, aur ${w.who} ko yahan har jawab dikhta hai. Bas ${w.it} kisi nayi cheez par depend nahi karte. Kya pehle wale kaam mein kuch baaki hai? Agar nahi, to kaun si date note kar lein?`;
   if (act.exact && act.message.startsWith("This is about ") && lang === "hi")
     return `Ye ${w.it} ke baare mein hai, jo ${w.who} ne aapke liye kaam kiya tha.${w.papers ? " Invoice aur bank details dobara bhej rahe hain, taaki aap match kar sakein." : ""} Isse mil gaya? Aur payment kis din tak ho jayegi?`;
+  // The two quiet questions are already written for this moment, in the language they use.
+  if (
+    act.exact &&
+    /^(?:Can we ask something directly|In case the invoice never|Ek seedha sawaal|Ho sakta hai invoice)/.test(
+      act.message,
+    )
+  )
+    return badRewrite(act.message, act, s).length ? null : act.message;
   if (act.exact) return null;
   if (act.message.includes(" will call you about ") || act.message.includes("This is about "))
     return null;

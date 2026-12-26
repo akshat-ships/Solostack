@@ -1,3 +1,4 @@
+import { speaks } from "./voice";
 import { daysBetween } from "../collections/ageing";
 import { remainingCash } from "../collections/collectant-workflow";
 import { markSent, wording, type Plan } from "./case-plan";
@@ -286,10 +287,11 @@ const ladder: Record<
 > = {
   claim: ["ask_proof", "ask_proof", "contact_finance", "ask_proof"],
   papers: ["send_papers", "send_papers", "contact_finance", "send_papers", "ask_date"],
-  approval: ["ask_who", "contact_finance", "ask_who", "ask_reason", "ask_date"],
+  approval: ["ask_who", "contact_finance", "send_papers", "ask_who", "ask_reason", "ask_date"],
   agency: ["ask_date", "ask_brand", "ask_brand", "contact_finance", "ask_brand", "ask_reason"],
   cash: ["offer_parts", "offer_parts", "ask_date", "offer_parts", "contact_finance"],
-  wrong_person: ["contact_finance", "ask_who", "contact_finance", "ask_who"],
+  // The invoice often never reached the new person, so it goes along once.
+  wrong_person: ["contact_finance", "ask_who", "send_papers", "contact_finance", "ask_who"],
   new_work: ["hold_work", "hold_work", "ask_date", "hold_work", "contact_finance"],
   // Forgetting three times usually means something else, so it asks what.
   forgot: ["ask_date", "remind", "ask_reason", "offer_parts", "contact_finance", "ask_date"],
@@ -684,6 +686,17 @@ function decide(s: Situation): Act {
       const empty = main === "vague" || main === "other";
       const vague = heardIn.filter((m) => ["vague", "other"].includes(m.reading!.kinds[0])).length;
       if (vague >= 8) return ended;
+      // Still no reason after a few answers, or the one they gave led nowhere. People rarely say
+      // out loud that they weren't happy, or that the invoice never came. So it asks, once each.
+      if (empty && (!reason ? vague >= 3 : tried >= 3 && (reason === "cash" || reason === "forgot"))) {
+        const text = doubts(words(), speaks(mails)).find(
+          ([move, t]) => allowed(move) && move !== lastOut?.move && reason !== about[move] && !gone(t),
+        );
+        if (text) {
+          const act = send(text[0], text[1]);
+          return act.do === "send" ? { ...act, exact: true } : act;
+        }
+      }
       const move =
         // Something moved, so a date is the natural next thing. If that got nothing, back to the reason.
         empty && reason && lastOut?.move !== "ask_date" && allowed("ask_date")
@@ -812,6 +825,30 @@ function settle(
   return clear ? "ended" : { do: "send", move: "settle_dispute" };
 }
 /** For someone who answers and says nothing. */
+const about: Partial<Record<Move, Known>> = { settle_dispute: "dispute", send_papers: "papers" };
+/** Two quiet reasons nobody likes to name, asked in a way that is easy to say yes to. */
+const doubts = (w: Words, lang: "en" | "hi"): [Move, string][] =>
+  lang === "hi"
+    ? [
+        [
+          "settle_dispute",
+          `Ek seedha sawaal: kaam mein kuch aisa tha jo aapko theek nahi laga, ya amount par kuch baat karni hai? Khul kar bata dijiye, usse ${w.what} ki baat jaldi suljhegi.`,
+        ],
+        [
+          "send_papers",
+          `Ho sakta hai invoice sahi jagah pahuncha hi na ho, isliye ${w.what} ke liye ${w.papers} phir se bhej rahe hain. Naam, amount ya kisi aur cheez mein kuch badalna hai kya?`,
+        ],
+      ]
+    : [
+        [
+          "settle_dispute",
+          `Can we ask something directly? Was there anything about the work, or the amount, that didn’t sit right with you? It’s fine to say so, and it would help us close ${w.what} fairly.`,
+        ],
+        [
+          "send_papers",
+          `In case the invoice never reached the right person, here are ${w.papers} again for ${w.what}. Does anything on them need to change, such as the name, the amount or a missing form?`,
+        ],
+      ];
 const stalling: Move[] = ["ask_reason", "ask_date", "contact_finance", "ask_who"];
 const STANDS = "feels the work matches what was agreed";
 const plain = (m: Mail) => m.draft ?? m.text;

@@ -7,6 +7,7 @@
 export { moves, type Move } from "../collect-rules";
 import type { Move } from "../collect-rules";
 import { aiCases } from "./ai-cases";
+import { hardCases } from "./hard-cases";
 
 export type Lock = {
   /** What is really in the way. Collectant never sees this. */
@@ -1254,4 +1255,5 @@ Devika (Lantern Books): Thanks for the invoice!`,
     paysAfter: 5,
   },
   ...aiCases,
+  ...hardCases,
 ];
