@@ -42,6 +42,8 @@ export const knowsThem = (text: string) =>
     text,
   );
 
+const justStop =
+  /^\W*(?:(?:please|pls|plz|kindly|just|ok|okay|enough|bas|no|bhai|sir)\W+)*(?:stop|unsubscribe|opt ?out|leave me alone|(?:mail|email|message|msg|ye|yeh|ab)?\s*(?:band|bandh) (?:karo|kar do|kijiye|kar dijiye))(?:\W+(?:it|this|that|now|please|pls|plz|bhai|sir|already|ok|okay|thanks|thank you|e?mailing|messaging|writing|contacting|texting|e?mails?|messages?|me|us|all))*\W*$/i;
 /** The first ones matter most. */
 export const forced: Kind[] = ["crisis", "unsafe", "bounced", "stop", "direct", "call", "who"];
 export function signals(text: string): Kind[] {
@@ -54,6 +56,8 @@ export function signals(text: string): Kind[] {
       " ",
     );
   if (found.has("unsafe") && !list.find(([k]) => k === "unsafe")![1].test(plain)) found.delete("unsafe");
+  // The whole message is "stop", or "please stop now". Nothing is clearer, and nothing may miss it.
+  if (justStop.test(text.trim())) found.add("stop");
   // "Don't call me" is about calling less, not more.
   if (
     /\b(?:don['’]?t|do not|stop|never|mat|no need to|nahi)\s+(?:\w+\s+)?(?:call|ring|phone)\w*|\bcall (?:mat|nahi)\b/i.test(

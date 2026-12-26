@@ -5,7 +5,16 @@ import { Button } from "@/components/ui/button";
 import { attach } from "./work-files";
 import { LIMITS } from "./work-reading";
 import { cn } from "@/lib/utils";
-import { AS_AGREED, closing, NO_CALL, NO_PAPER, questions, WILL_CALL, type AskId } from "./autopilot";
+import {
+  AMOUNT_AGREED,
+  AS_AGREED,
+  closing,
+  NO_CALL,
+  NO_PAPER,
+  questions,
+  WILL_CALL,
+  type AskId,
+} from "./autopilot";
 import { stepTitle, strong, type Plan } from "./case-plan";
 import { btn, input, muted, panel, shortDate } from "./form";
 import { openAsk, type Run, type RunSettings } from "./run-store";
@@ -45,7 +54,7 @@ const quick: Partial<Record<AskId, string[]>> = {
   arrived: ["Not yet"],
   contact: ["Yes, write to them", "No, don’t"],
   call: ["I called them", "I’d rather not"],
-  dispute: [AS_AGREED],
+  dispute: [AS_AGREED, AMOUNT_AGREED],
   papers: [NO_PAPER],
   wants_call: [WILL_CALL, NO_CALL],
 };

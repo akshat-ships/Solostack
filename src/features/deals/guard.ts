@@ -1,7 +1,6 @@
 import { daysBetween } from "../collections/ageing";
 import { remainingCash } from "../collections/collectant-workflow";
 import {
-  AS_AGREED,
   brandPaid,
   CHECKING,
   cleared,
@@ -11,6 +10,7 @@ import {
   NOTES,
   sameOffice,
   soft,
+  stands,
   SUGGEST,
   type Act,
   type Situation,
@@ -109,9 +109,7 @@ export function mustNotSend(act: Send, s: Situation): string[] {
     complaint &&
     complaint === ins.at(-1) &&
     act.move !== "ask_brand" &&
-    !s.asks.some(
-      (a) => a.id === "dispute" && a.answer && a.answer !== AS_AGREED && a.on >= complaint.on,
-    ) &&
+    !s.asks.some((a) => a.id === "dispute" && a.answer && !stands(a.answer) && a.on >= complaint.on) &&
     /\b(?:which|what|kis|kaun si|kaun sa) (?:exact )?(?:date|day|din)\b/i.test(words)
   )
     found.push("asks for a date while their complaint is still open");

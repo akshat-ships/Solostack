@@ -146,13 +146,33 @@ type Words = {
 };
 /** The creator's quick answer to a complaint. */
 export const AS_AGREED = "The work is as we agreed";
+export const AMOUNT_AGREED = "The amount is as we agreed";
+/** The creator changes nothing. Only the reason is passed on, never a new offer. */
+export const stands = (answer: string) => answer === AS_AGREED || answer === AMOUNT_AGREED;
+/** What a complaint is about, because "the price is wrong" and "we never used it" need their own answer. */
+export function complaintAbout(text: string): "price" | "unused" | "work" {
+  if (
+    /\b(?:never|not|n['’]t|nahi|nahin|nhi)\b.{0,20}\b(?:us(?:e|ed|ing)|publish\w*|post(?:ed|ing)|launch\w*|went live|gone live)\b|\b(?:shelved|scrapped|dropped|cancel+ed) (?:the |our |that )?(?:campaign|project|launch|plan|idea)\b/i.test(
+      text,
+    )
+  )
+    return "unused";
+  return /\b(?:amount|price|pricing|rate|figure|total|cost|fee|quoted?|overcharg\w*|expensive|discount|lower|too (?:much|high))\b/i.test(
+    text,
+  ) &&
+    !/\b(?:quality|mistakes?|errors?|blurry|wrong (?:colou?r|size|file|version)|redo|revis\w*|late)\b/i.test(
+      text,
+    )
+    ? "price"
+    : "work";
+}
 /** The creator's quick answers when somebody wants to talk, or wants a paper that doesn't exist. */
 export const WILL_CALL = "I’ll call them";
 export const NO_CALL = "Keep it on email";
 export const NO_PAPER = "I don’t have that";
 /** Answers that hand over nothing, so nothing may be announced or sent. */
 export const emptyHanded = (answer: string) =>
-  answer === AS_AGREED ||
+  stands(answer) ||
   answer === NO_PAPER ||
   /^(?:no|nope|none|nothing(?: more to add)?|nahi|n\/?a|(?:i )?(?:don['’]?t|do not) have (?:it|that|this|one|any))[\s.!]*$/i.test(
     answer.trim(),
@@ -484,13 +504,19 @@ function decide(s: Situation): Act {
   if (c.intake.dueDate! >= s.today) return { do: "wait", until: plus(c.intake.dueDate!, 1) };
 
   // A promise is left alone until the day after it, then checked at once.
-  const promised = main === "promise" ? reading!.date : null;
+  // Once their paper has just gone out, a day given along with the same request is the thing to respect.
+  const justSent =
+    main === "papers" &&
+    reading!.kinds.includes("promise") &&
+    out.some((m) => m.move === "send_papers" && m.on < lastIn!.on && daysBetween(m.on, lastIn!.on) <= 7);
+  const promised = main === "promise" || justSent ? reading!.date : null;
   if (promised && fresh) {
     // They named a day, so they hear that it was noted. Once for each day, and never as a question.
     const before = heardIn.slice(0, -1).some((m) => m.reading!.date === promised);
     const notes = s.mails.filter((m) => m.note).length;
     if (
       s.today < promised &&
+      !justSent &&
       notes < NOTES &&
       !before &&
       !s.mails.slice(s.mails.indexOf(lastIn!)).some((m) => m.note)
@@ -738,6 +764,13 @@ function decide(s: Situation): Act {
         const enough = unreadable(lastIn!.text) ? 1 : reading!.papers.length ? 3 : gave.length ? 2 : 1;
         const need = missing.length > 0 || !s.set.papers.length || sends >= enough;
         if (need && !already("papers")) return gave.length < 3 ? { do: "ask", ask: "papers" } : ended;
+        // They need a paper and named the day, so they get the paper and nobody asks for a day again.
+        const day = reading!.kinds.includes("promise") && reading!.date;
+        const text = `Of course. Here are ${words().papers} for ${words().what}. We’ve noted ${shortDate(day || s.today)}, thank you.`;
+        if (day && day >= s.today && allowed("send_papers") && !gone(text)) {
+          const act = send("send_papers", text);
+          return act.do === "send" ? { ...act, exact: true } : act;
+        }
         if (allowed("send_papers")) return send("send_papers");
       }
       if (main === "claim" && !already("arrived")) return { do: "ask", ask: "arrived" };
@@ -756,6 +789,14 @@ function decide(s: Situation): Act {
         );
         if (text) {
           const act = send(text[0], text[1]);
+          return act.do === "send" ? { ...act, exact: true } : act;
+        }
+      }
+      // A cheque has no UTR. Its number and the courier slip are what can be traced.
+      if (main === "claim" && /\b(?:cheque|courier)\b/i.test(lastIn!.text)) {
+        const text = `Thank you. The cheque for ${words().what} hasn’t reached us. Could you share the cheque number, the day it was sent and the courier slip? If it’s lost, a bank transfer may be quicker, and we can send the details again.`;
+        if (!gone(text) && allowed("ask_proof")) {
+          const act = send("ask_proof", text);
           return act.do === "send" ? { ...act, exact: true } : act;
         }
       }
@@ -852,10 +893,11 @@ function settle(
       : { do: "send", move: "settle_dispute" };
   }
   const answer = heard.answer!;
-  const agreed = answer === AS_AGREED;
+  const agreed = stands(answer);
+  const topic = answer === AMOUNT_AGREED ? "price" : complaintAbout(last?.text ?? "");
   // The same answer given twice still counts as passed on.
   const shared = out.filter((m) =>
-    agreed ? plain(m).includes(STANDS) : ("\n" + plain(m)).includes(`\n${answer}\n`),
+    agreed ? STOOD.some((t) => plain(m).includes(t)) : ("\n" + plain(m)).includes(`\n${answer}\n`),
   ).length;
   if (!shared)
     return {
@@ -863,15 +905,23 @@ function settle(
       move: agreed ? "settle_dispute" : "send_papers",
       text: (w) =>
         agreed
-          ? `We checked with ${w.who}, who ${STANDS}. We do want to get this right before ${w.what} is settled. Could you name the one or two things that don’t match?`
+          ? topic === "price"
+            ? `We checked with ${w.who}, and ${w.what} ${STOOD[1]}. If you remember a different figure, what was it, and where was it agreed? A message or an email is enough, and we’ll go through it together.`
+            : topic === "unused"
+              ? `We checked with ${w.who}. We understand plans change, but the work ${STOOD[2]}, so ${w.what} covers making it even if it wasn’t used. Is anything about the work itself still open, or does someone else need to decide this?`
+              : `We checked with ${w.who}, who ${STANDS}. We do want to get this right before ${w.what} is settled. Could you name the one or two things that don’t match?`
           : `${answer}\n\nCould you take a look and tell us if this settles it, so ${w.what} can be closed?`,
     };
   // They have already said exactly what is wrong. Asking again would only show nobody listened.
   const clear =
     !agreed || heardIn.some((m) => m.reading!.kinds.includes("dispute") && m.reading!.papers.length > 0);
   if (agreed) {
-    if (exact) return asked.length < 3 ? { do: "ask" } : "ended";
-    return clear && news ? "ended" : { do: "send", move: "settle_dispute" };
+    // Still unhappy after hearing that, so the creator decides again before anybody gives up.
+    if (news) return asked.length < 3 ? { do: "ask" } : "ended";
+    // They have answered since and named nothing more. The case goes on instead of asking for weeks.
+    const passed = out.findLast((m) => STOOD.some((t) => plain(m).includes(t)))!;
+    if (fresh && fresh !== last && s.mails.indexOf(fresh) > s.mails.indexOf(passed)) return null;
+    return { do: "send", move: "settle_dispute" };
   }
   // The fix may have been missed, so it goes twice more before the creator is asked again.
   if (shared < 3)
@@ -934,6 +984,7 @@ export function cleared(m: Mail, mails: Mail[]) {
 export const SUGGEST = "Happy to suggest one.";
 export const CHECKING = "We don’t want to misread you, so just to be sure.";
 const STANDS = "feels the work matches what was agreed";
+const STOOD = [STANDS, "is the amount on record", "was made and delivered for you"];
 const plain = (m: Mail) => m.draft ?? m.text;
 const isReason = (m: Mail) => reasons.includes(m.reading!.kinds[0]);
 /** Only a plain statement that the brand has paid. Anything else is left for the creator to read. */
@@ -971,6 +1022,13 @@ export const fromBrand = (set: Settings, m: Mail) =>
 
 /** Whether a paper they named is one Collectant already holds. */
 export function covered(asked: string, have: string[]) {
+  // A bill in another name has to be made again, and nobody here holds their electricity bill.
+  if (
+    /\bin (?:my|our|the|your|his|her|a|an?other|new|correct|right|company)\b.{0,25}\bname\b|\b(?:electricity|light|phone|water|gas|rent)\b.{0,10}\bbill\b/i.test(
+      asked,
+    )
+  )
+    return have.some((h) => h.toLowerCase() === asked.toLowerCase());
   const kinds: [RegExp, RegExp][] = [
     [/invoice|bill/i, /invoice|bill/i],
     [/bank|account|ifsc|upi/i, /bank|account/i],

@@ -2,7 +2,8 @@ import type { Case } from "./cases";
 
 /**
  * A fourth set written by a different AI: lost invoices, a price remembered differently, failed
- * transfers, work never used. Two of each three are only scored, never read.
+ * transfers, work never used. Some ending in 2 have been read since,
+ * so only those ending in 3 still count as a fair test.
  */
 export const wideCases: Case[] = [
   {

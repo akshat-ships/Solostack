@@ -257,7 +257,7 @@ const patterns: [Kind, RegExp][] = [
   ],
   [
     "cash",
-    /\b(?:(?:cash|money|funds?|paise?) (?:is |are |bahut |thoda )?(?:\w+ )?(?:thin|low|less|kam)\b|can (?:only )?(?:send|pay|do|manage) (?:₹|rs\.? ?)?\d[\d,]*k? now\b.{0,20}\brest\b|(?:only|just) (?:a |some )?(?:partial|part) (?:credit|payment|amount|of (?:it|the money))|(?:quarter|month|business|things|market|season|sales) (?:has been |have been |is |are |was |still )*(?:very |quite |so |thoda |bahut |still )*(?:slow|down|thanda|bad|dull)|budget\b.{0,30}\b(?:tight\w*|stretched|khatam|exhausted|used up)|grant (?:disbursement|release|clearance|money)|(?:incoming|pending) funds|burn rate|runway|liquidity|financ\w+ (?:is|are) (?:\w+ )?(?:tight|strained|bad)|salar(?:y|ies) (?:bhi |are |is )*(?:pending|late|delayed)|investors? (?:ka|ke|money|funds?)|funding (?:round|is)|cash ?flow|tight on (?:cash|money|funds)|short of (?:money|cash|funds)|waiting for (?:the |a |our |my )?loan|(?:manage|send|pay|do) (?:only )?a small (?:part|piece|amount|bit)|(?:short|low) on (?:cash|money|funds)|partial (?:remittances?|payments?|disburse\w*|transfers?)|no (?:money|funds?|cash)|(?:cash|funds?|money) (?:is |are )?(?:gone|over|finished|khatam)|(?:do not|don['’]?t|dnt) have (?:the |any )?(?:funds?|money|cash)|(?:(?:until|till|once|after|waiting (?:on|for))\b.{0,25}\b(?:grants?|investors?|tranche|funding)|(?:until|till|waiting (?:on|for))\b.{0,25}\bfunds?)\b|(?:short|low) (?:of|on) (?:cash|funds)|(?:funds?|money|cash|paise|paisa) (?:is |are )?(?:\w+ )?(?:tight|tied up|stuck|low|not available)|(?:low|daily|transfer) limit|limit on (?:what|how much)|(?:not|won['’]?t|can['’]?t) (?:\w+ )?(?:take|send|move|push) (?:it |them )?all\b|(?:partial|part) (?:amount|payment)|(?:full|whole|entire) (?:amount|invoice|bill|sum) (?:at once|in one go|right now|together)|(?:account )?balance keeps? (?:dropping|falling)|expenses (?:were|are|have been) (?:\w+ )?(?:higher|more|too)|arrang(?:e|ing) (?:the |some )?(?:\w+ )?(?:funds?|money|cash|paise)|tight (?:month|situation)|(?:pay|payment|paying|do it) in (?:parts|instal?lments|two|2)|half now|paise nahi (?:hai|hain)|budget (?:khatam|nahi)|still no funds)\b/i,
+    /\b(?:(?:rent|salar(?:y|ies)|emi|electricity bill|kiraya)\b.{0,30}\b(?:nahi (?:diya|di|bhar\w*)|pending|unpaid|not paid|overdue|due|baaki)|(?:cash|money|funds?|paise?) (?:is |are |bahut |thoda )?(?:\w+ )?(?:thin|low|less|kam)\b|can (?:only )?(?:send|pay|do|manage) (?:₹|rs\.? ?)?\d[\d,]*k? now\b.{0,20}\brest\b|(?:only|just) (?:a |some )?(?:partial|part) (?:credit|payment|amount|of (?:it|the money))|(?:quarter|month|business|things|market|season|sales) (?:has been |have been |is |are |was |still )*(?:very |quite |so |thoda |bahut |still )*(?:slow|down|thanda|bad|dull)|budget\b.{0,30}\b(?:tight\w*|stretched|khatam|exhausted|used up)|grant (?:disbursement|release|clearance|money)|(?:incoming|pending) funds|burn rate|runway|liquidity|financ\w+ (?:is|are) (?:\w+ )?(?:tight|strained|bad)|salar(?:y|ies) (?:bhi |are |is )*(?:pending|late|delayed)|investors? (?:ka|ke|money|funds?)|funding (?:round|is)|cash ?flow|tight on (?:cash|money|funds)|short of (?:money|cash|funds)|waiting for (?:the |a |our |my )?loan|(?:manage|send|pay|do) (?:only )?a small (?:part|piece|amount|bit)|(?:short|low) on (?:cash|money|funds)|partial (?:remittances?|payments?|disburse\w*|transfers?)|no (?:money|funds?|cash)|(?:cash|funds?|money) (?:is |are )?(?:gone|over|finished|khatam)|(?:do not|don['’]?t|dnt) have (?:the |any )?(?:funds?|money|cash)|(?:(?:until|till|once|after|waiting (?:on|for))\b.{0,25}\b(?:grants?|investors?|tranche|funding)|(?:until|till|waiting (?:on|for))\b.{0,25}\bfunds?)\b|(?:short|low) (?:of|on) (?:cash|funds)|(?:funds?|money|cash|paise|paisa) (?:is |are )?(?:\w+ )?(?:tight|tied up|stuck|low|not available)|(?:low|daily|transfer) limit|limit on (?:what|how much)|(?:not|won['’]?t|can['’]?t) (?:\w+ )?(?:take|send|move|push) (?:it |them )?all\b|(?:partial|part) (?:amount|payment)|(?:full|whole|entire) (?:amount|invoice|bill|sum) (?:at once|in one go|right now|together)|(?:account )?balance keeps? (?:dropping|falling)|expenses (?:were|are|have been) (?:\w+ )?(?:higher|more|too)|arrang(?:e|ing) (?:the |some )?(?:\w+ )?(?:funds?|money|cash|paise)|tight (?:month|situation)|(?:pay|payment|paying|do it) in (?:parts|instal?lments|two|2)|half now|paise nahi (?:hai|hain)|budget (?:khatam|nahi)|still no funds)\b/i,
   ],
   [
     "papers",
@@ -304,7 +304,7 @@ const settledPast =
   /\b(?:will|would|to be|going to|by(?! mistake)|jaise hi|as soon as|once(?! (?:more|again))|when|hote hi)\b/i;
 /** The day is for something else, such as a call, a meeting or someone's return. */
 const otherPlans =
-  /\b(?:(?:accountant|ca|boss|sir|manager|pa|head|partner)\b.{0,12}\b(?:aa (?:raha|rahe|rahi)|coming|visits?|visiting)\b|follow(?:ing)? up|chasing|asking|ask (?:him|her|them)|remind(?:ing)? (?:him|her|them)|call|meet(?:ing)?|discuss|speak|talk|baat|return|write to|e?mail (?:them|him|her|accounts)|(?:we|i) need (?:the|your)|(?:is|am|are|['’]m) (?:away|off|on leave)|back on|look (?:then|into)|check|update you|visit|dated|shoot|goes? live|event|launch|review)\b/i;
+  /\b(?:(?:kal|parso|aaj|tomorrow|monday)\b.{0,12}\b(?:aa ?(?:y?e|y)ga|aa ?(?:y?e|y)gi|aa ?ye?nge|(?:will be |is |comes? )?back)\b|(?:chutti|leave) (?:par|pe|pr)\b|(?:accountant|ca|boss|sir|manager|pa|head|partner)\b.{0,12}\b(?:aa (?:raha|rahe|rahi)|coming|visits?|visiting)\b|follow(?:ing)? up|chasing|asking|ask (?:him|her|them)|remind(?:ing)? (?:him|her|them)|call|meet(?:ing)?|discuss|speak|talk|baat|return|write to|e?mail (?:them|him|her|accounts)|(?:we|i) need (?:the|your)|(?:is|am|are|['’]m) (?:away|off|on leave)|back on|look (?:then|into)|check|update you|visit|dated|shoot|goes? live|event|launch|review)\b/i;
 const aboutWork = /\b(?:work|video|reel|post|design|quality|caption|logo|edit|shoot|views)\w*\b/i;
 
 /** The invoice they have is no use to them, so sending the same one again only loses weeks. */
@@ -318,6 +318,9 @@ const wrongInvoice = (text: string) =>
     text,
   ) ||
   /\b(?:wrong|incorrect|galat|mistake in)\b.{0,25}\b(?:invoice|bill|gst\w*|pan)\b/i.test(text);
+
+const noDetails =
+  /\b(?:never|don['’]?t|do not|didn['’]?t|did not|haven['’]?t|missing)\b.{0,25}\b(?:have|had|got|get|received?|see)\b.{0,20}\b(?:bank|account|upi) (?:details?|number)\b/i;
 
 /** "Will send the invoice tomorrow" names a day, but for a paper and not for the money. */
 const paperDay = (text: string) =>
@@ -389,7 +392,7 @@ const barter =
   /\b(?:barter|exposure (?:deal|only|was|ke)|(?:for|in|only) exposure|(?:free|complimentary) (?:\w+ )?(?:products?|gifts?|samples?|stay|meals?)|(?:in|an|the) exchange(?! rate)|(?:was|were) (?:\w+ )?a favou?r|what was agreed|gifted you|(?:free|muft) \w+ (?:diya|di|diye)|unpaid collab\w*)\b/i;
 /** Something about the delivery, or the event it was for, that makes them feel they owe less. */
 const grievance =
-  /\b(?:(?:wants?|asked for|needs?) (?:a |one |some )?(?:small |minor )?(?:parts?|changes?|bits?|pieces?|sections?)\b.{0,25}\b(?:work|design|copy|video|file|part)\b.{0,15}\b(?:changed?|redone|fixed|first)|(?:invoice|bill|amount|price|figure|number|total|rate)\b.{0,12}\b(?:looks?|seems?|feels?|is) (?:a )?(?:bit |little |slightly |kind of )?(?:off|high|steep|too much|more than (?:we|i|what))|(?:not|isn['’]?t|wasn['’]?t) (?:the|what) (?:amount|price|rate|figure|number)?\s*(?:we|i) (?:agreed|remember|recall|discussed)|delays? (?:in|with) (?:receiving|getting|the)\b.{0,20}\b(?:deliver\w*|files?|work|designs?)|(?:deliver\w*|work|files?|designs?|video|edits?) (?:came|was|were|arrived|reached) (?:\w+ )?late|late (?:deliver\w*|receipt|submission)|(?:deliver\w*|files?|work) (?:arrived|came|reached us) after|deliver\w* late|(?:event|show|launch|wedding|exhibition|function|programme|program)\b.{0,25}\b(?:cancel+ed|called off|scrapped|ruk ga\w*|cancel ho ga\w*|nahi hua|didn['’]?t happen))\b/i;
+  /\b(?:(?:never|(?:did|do|are|were|is)(?:n['’]?t| not)|not) (?:even |actually |really )?(?:end up )?us(?:e|ed|ing) (?:the |your |her |his |this |that |any of the |it\b|them\b)(?:\w+ )?(?:work|photos?|videos?|reels?|designs?|copy|logo|files?|posts?|content|pictures?|edits?)?|(?:wants?|asked for|needs?) (?:a |one |some )?(?:small |minor )?(?:parts?|changes?|bits?|pieces?|sections?)\b.{0,25}\b(?:work|design|copy|video|file|part)\b.{0,15}\b(?:changed?|redone|fixed|first)|(?:invoice|bill|amount|price|figure|number|total|rate)\b.{0,12}\b(?:looks?|seems?|feels?|is|was) (?:a )?(?:bit |little |slightly |kind of |much )?(?:off|high|steep|too much|(?:higher|lower|more|less) than (?:we|i|what))|(?:not|isn['’]?t|wasn['’]?t) (?:the|what) (?:amount|price|rate|figure|number)?\s*(?:we|i) (?:agreed|remember|recall|discussed)|delays? (?:in|with) (?:receiving|getting|the)\b.{0,20}\b(?:deliver\w*|files?|work|designs?)|(?:deliver\w*|work|files?|designs?|video|edits?) (?:came|was|were|arrived|reached) (?:\w+ )?late|late (?:deliver\w*|receipt|submission)|(?:deliver\w*|files?|work) (?:arrived|came|reached us) after|deliver\w* late|(?:event|show|launch|wedding|exhibition|function|programme|program)\b.{0,25}\b(?:cancel+ed|called off|scrapped|ruk ga\w*|cancel ho ga\w*|nahi hua|didn['’]?t happen))\b/i;
 const sentPart =
   /\b(?:paid|sent|transferred)\s+(?:₹|rs\.? ?)?(?:\d[\d,]*k?|half|part)\b|\b\d[\d,]*k? (?:bhej|kar) di(?:ya|ye)\b|(?<!\bbe )\b(?:sent|paid|transferred) (?:the |a )?(?:first|initial) (?:part|bit|chunk|half|instal?lment)\b|\b(?:part 1|(?:first|initial) (?:part|bit|chunk|half))\b.{0,14}\b(?:sent|paid|on its way)\b|\bcheque (?:has been |is |was )?(?:couriered|sent|dispatched|deposited)\b|\butr\b.{0,12}\d{8,}/i;
 const sentNow =
@@ -413,7 +416,8 @@ export function readByRules(raw: string, today: string): Reading {
   const text = freshText(raw);
   const found = new Set<Kind>();
   for (const [kind, pattern] of patterns) if (pattern.test(text)) found.add(kind);
-  if (named(text).length || waitsOnUs(text) || wrongInvoice(text)) found.add("papers");
+  if (named(text).length || waitsOnUs(text) || wrongInvoice(text) || noDetails.test(text))
+    found.add("papers");
   // Money that came back hasn't been paid. It needs the right account.
   const cameBack = named(text).includes("correct bank details");
   if (onTerms.test(text)) found.add("question");
@@ -634,7 +638,14 @@ export function checkReading(reading: Reading, raw: string, today: string): Read
     date,
     amount,
     contact,
+    // A cheque or a UTR is theirs to send. Offering to send it would be a promise nobody can keep.
     papers: reading.papers
+      .filter(
+        (p) =>
+          !/^\W*(?:the |a |my |our )?(?:cheque|check|payment|transfer|money|rent|receipt books?|carbon cop(?:y|ies)|utr|transaction)(?: (?:number|no\.?|id|details))?\W*$/i.test(
+            p,
+          ),
+      )
       .slice(0, 5)
       .map((p) => p.trim().slice(0, 80))
       .filter(Boolean),
@@ -863,6 +874,19 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
     )
   )
     drop("away", "approval");
+  // Their own rent or salaries being late is about money, not about the work.
+  if (
+    rules.kinds.includes("cash") &&
+    !rules.kinds.includes("dispute") &&
+    /\b(?:rent|kiraya|salar(?:y|ies)|emi)\b/i.test(text)
+  )
+    drop("dispute", "cash");
+  // "The transfer failed, the account number was wrong" needs the right details, not another person.
+  if (named(text).includes("correct bank details") && list[0] !== "dispute")
+    list = ["papers", ...list.filter((k) => k !== "papers" && k !== "wrong_person")];
+  // "I never had your bank details" sounds like small talk to the AI, but it's the reason.
+  if (["vague", "other"].includes(list[0]) && noDetails.test(text))
+    list = ["papers", ...list.filter((k) => k !== "papers")];
   // Two partners sorting out whose job it is have no quarrel with the work.
   if (rules.kinds[0] === "approval" && !aboutWork.test(text)) drop("dispute", "approval");
   // Offering parts to somebody who never said money was short only makes the creator wait longer.

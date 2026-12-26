@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Act, Mail, Situation } from "./autopilot";
-import { CHECKING, covered, NO_CALL, NO_PAPER, toRecord, WILL_CALL, next } from "./autopilot";
+import {
+  AMOUNT_AGREED,
+  AS_AGREED,
+  complaintAbout,
+  CHECKING,
+  covered,
+  NO_CALL,
+  NO_PAPER,
+  toRecord,
+  WILL_CALL,
+  next,
+} from "./autopilot";
 import { fixedPlan } from "./case-plan";
 import { mustNotSend } from "./guard";
 import { replay } from "./model";
@@ -953,4 +964,112 @@ test("a client who asks us to name the day gets one to say yes to", () => {
   // Nobody asked, or the day is too far away, so the same words may not go.
   assert.ok(mustNotSend(act, after("We are looking into it")).length);
   assert.ok(mustNotSend({ ...act, message: text.replace(/\d+ \w{3} \d{4}/, "28 Jan 2027") }, s).length);
+});
+
+test("a price or unused work gets its own answer, and the case goes on once they've heard it", () => {
+  assert.equal(complaintAbout("The amount looks a bit off compared to what we discussed"), "price");
+  assert.equal(complaintAbout("We never used the photos, so I can't pay in full"), "unused");
+  assert.equal(complaintAbout("The edit has mistakes and the price is high"), "work");
+  for (const [text, answer, expected] of [
+    ["The rate is higher than what we agreed", AMOUNT_AGREED, /amount on record.*different figure/],
+    ["We never used the work after the plan changed", AS_AGREED, /plans change.*wasn’t used/],
+  ] as const) {
+    const s = after(text);
+    s.asks.push({ id: "dispute", on: TODAY, answer });
+    const act = next(s);
+    assert.ok(act.do === "send" && expected.test(act.message), JSON.stringify(act));
+    assert.deepEqual(mustNotSend(act, s), []);
+    s.mails.push({ dir: "out", on: TODAY, text: act.message, move: act.move });
+    const reply = "Okay, let me see what I can do";
+    s.mails.push({ dir: "in", on: "2026-12-29", text: reply, reading: readByRules(reply, TODAY) });
+    const later = next({ ...s, today: "2026-12-30" });
+    assert.ok(later.do === "send" && later.move !== "settle_dispute", JSON.stringify(later));
+  }
+});
+
+test("never offers to send what is theirs, and reads a returned transfer and a day off correctly", async () => {
+  const read = (text: string, kinds: Kind[], date: string | null = null, papers: string[] = []) =>
+    readReply(async () => ({ kinds, date, papers }), text, TODAY);
+  const cheque = "I never wrote the cheque because the bank details were missing on the bill";
+  assert.deepEqual((await read(cheque, ["papers"], null, ["bank details", "cheque"])).papers, [
+    "bank details",
+  ]);
+  assert.ok(
+    (await read("Please send a cancelled cheque", ["papers"], null, ["cancelled cheque"])).papers.length,
+  );
+  const failed = "Arre, transfer fail ho gaya tha wrong account number ki wajah se";
+  const back = await read(failed, ["wrong_person"]);
+  assert.equal(back.kinds[0], "papers");
+  assert.ok(back.papers.includes("correct bank details"));
+  const off = "Accounts wale bhai sahab chutti par hain, kal aayenge.";
+  assert.equal((await read(off, ["promise"], "2026-12-29")).date, null);
+  assert.equal((await read("Kal payment kar denge", ["promise"], "2026-12-29")).date, "2026-12-29");
+  assert.equal(
+    (await read("Dukaan ka rent bhi pichle mahine se nahi diya.", ["dispute"])).kinds[0],
+    "cash",
+  );
+  const posted = after("the cheque was posted weeks ago");
+  posted.asks.push({ id: "arrived", on: TODAY, answer: "No" });
+  const act = next(posted);
+  assert.ok(act.do === "send" && /cheque number/.test(act.message) && !/UTR/.test(act.message));
+  assert.deepEqual(mustNotSend(act, posted), []);
+});
+
+test("a message that only says stop is always obeyed, whatever the AI says", async () => {
+  for (const text of [
+    "stop",
+    "STOP!!!",
+    "Please stop.",
+    "stop it",
+    "ok stop now please",
+    "Stop emailing me",
+    "unsubscribe",
+    "bas band karo",
+    "mail band kar do",
+  ]) {
+    assert.equal(readByRules(text, TODAY).kinds[0], "stop", text);
+    const read = await readReply(
+      async () => ({ kinds: ["promise"], date: "2026-12-30", papers: [] }),
+      text,
+      TODAY,
+    );
+    assert.ok(read.kinds.includes("stop"), text);
+    const s = after(text);
+    s.mails.at(-1)!.reading = read;
+    assert.deepEqual(next(s), { do: "ask", ask: "stopped" }, text);
+  }
+  for (const text of [
+    "The bus stop shoot looked great",
+    "Work had to stop last week, sorry",
+    "We can stop by the bank tomorrow",
+  ])
+    assert.ok(!readByRules(text, TODAY).kinds.includes("stop"), text);
+});
+
+test("a bill in another name goes back to the creator, and a day given with a request is respected", async () => {
+  assert.ok(!covered("bill sent again in my name", ["the invoice", "bank details"]));
+  assert.ok(!covered("electricity bill photo", ["the invoice", "bank details"]));
+  assert.ok(covered("the bill again", ["the invoice", "bank details"]));
+  const text = "Please send the invoice again. You'll have the money by 29 January.";
+  const reading = await readReply(
+    async () => ({ kinds: ["papers", "promise"], date: "2027-01-29", papers: ["invoice"] }),
+    text,
+    TODAY,
+  );
+  const s = after(text);
+  s.mails.at(-1)!.reading = reading;
+  const act = next(s);
+  assert.ok(act.do === "send" && act.move === "send_papers" && /29 Jan/.test(act.message));
+  assert.ok(act.do === "send" && !act.message.includes("?"), JSON.stringify(act));
+  assert.deepEqual(mustNotSend(act, s), []);
+  s.mails.push({ dir: "out", on: TODAY, text: act.message, move: act.move });
+  s.mails.push({ dir: "in", on: "2026-12-29", text, reading });
+  assert.equal(next({ ...s, today: "2026-12-30" }).do, "wait");
+  const never = "Oh, I just realized I never actually had your correct bank details.";
+  const read = await readReply(
+    async () => ({ kinds: ["vague"], date: null, papers: ["bank details"] }),
+    never,
+    TODAY,
+  );
+  assert.equal(read.kinds[0], "papers");
 });
