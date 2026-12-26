@@ -2,7 +2,8 @@ import type { Case } from "./cases";
 
 /**
  * A third set written by a different AI, about problems the earlier sets don't have: money sent to
- * the wrong person, lost cheques, bluffs, couples in business together. Two of each three are only scored.
+ * the wrong person, lost cheques, bluffs, couples in business together. The ones ending in 2 have been
+ * read and learned from, so only those ending in 3 still count as a fair test.
  */
 export const deepCases: Case[] = [
   {

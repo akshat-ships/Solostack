@@ -3,11 +3,15 @@ import { remainingCash } from "../collections/collectant-workflow";
 import {
   AS_AGREED,
   brandPaid,
+  CHECKING,
+  cleared,
   fromBrand,
   GAP,
   MOST,
   NOTES,
   sameOffice,
+  soft,
+  SUGGEST,
   type Act,
   type Situation,
 } from "./autopilot";
@@ -15,7 +19,7 @@ import { faults, rupees } from "./case-plan";
 import { shortDate } from "./dates";
 import { money } from "./model";
 import { daysNamed } from "./reply-reading";
-import { cannotPass } from "./signals";
+import { asksUsForDay, cannotPass } from "./signals";
 
 type Send = Extract<Act, { do: "send" }>;
 
@@ -39,9 +43,19 @@ export function mustNotSend(act: Send, s: Situation): string[] {
   if (c.contact !== "authorized") found.push("the creator hasn’t approved this case");
   if (c.policy.paused) found.push("this case is on hold");
   const theirs = ins.filter((m) => fromBrand(s.set, m) === (act.move === "ask_brand"));
-  if (c.refusal || theirs.some((m) => m.reading?.kinds.some((k) => k === "stop" || k === "refusal")))
+  // One message may ask whether an unclear no was meant. Anything clearer, or a second time, may not.
+  const asking =
+    act.message.startsWith(CHECKING) &&
+    !outs.some((m) => (m.draft ?? m.text).startsWith(CHECKING)) &&
+    !!last &&
+    soft(last);
+  const over = (m: (typeof ins)[0]) => cleared(m, s.mails) || (asking && soft(m));
+  if (
+    c.refusal ||
+    theirs.some((m) => !over(m) && m.reading?.kinds.some((k) => k === "stop" || k === "refusal"))
+  )
     found.push("they said no, or asked for no more messages");
-  if (ins.some((m) => m.reading?.kinds.includes("denies")))
+  if (ins.some((m) => !over(m) && m.reading?.kinds.includes("denies")))
     found.push("they say they don’t know the creator");
   if (ins.some((m) => !m.reading)) found.push("a reply hasn’t been read yet");
   if (c.intake.dueDate! >= s.today) found.push("it isn’t due yet");
@@ -110,7 +124,19 @@ export function mustNotSend(act: Send, s: Situation): string[] {
     ...(c.policy.promise ? [c.policy.promise.date] : []),
   ]);
   const days = daysNamed(words.replaceAll(shortDate(c.intake.dueDate!), " "), s.today);
-  if (act.move !== "final_date" && !act.planned && days.some((d) => !allowed.has(d) && d !== s.today))
+  // One day this week may be offered, only when they asked us to name it in their last message.
+  const theyAsked =
+    last?.dir === "in" &&
+    asksUsForDay(last.text) &&
+    act.message.startsWith(SUGGEST) &&
+    days.length === 1 &&
+    daysBetween(s.today, days[0]) <= 7;
+  if (
+    act.move !== "final_date" &&
+    !act.planned &&
+    !theyAsked &&
+    days.some((d) => !allowed.has(d) && d !== s.today)
+  )
     found.push("names a day that nobody has mentioned");
   if (/\byou had told us\b/i.test(words) && !answerDates(s).length)
     found.push("mentions a promise they never made");

@@ -32,6 +32,7 @@ const readingSchema = z.object({
   contact: z.object({ name: z.string().nullable(), email: z.string() }).nullable(),
   papers: z.array(z.string()),
   by: z.enum(["ai", "rules"]),
+  unsure: z.boolean().optional(),
 });
 const mailSchema = z.object({
   /** Our own number for a message we send, or the sender's Message-ID for one we receive. */

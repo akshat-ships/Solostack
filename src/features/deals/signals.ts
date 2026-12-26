@@ -71,8 +71,17 @@ export const isNod = (text: string) =>
   );
 
 /** They can't place the work or the amount. The record has the answer, so nobody needs to be asked. */
+/** They ask us to name the day, so asking them for one again would go round in circles. */
+export const asksUsForDay = (text: string) =>
+  /\b(?:tell|give|let) (?:me|us) (?:know )?(?:one |an? |the )?(?:exact |fixed |clear )?(?:day|date)\b|\b(?:you|aap) (?:pick|suggest|name|choose|tell|bata\w*) (?:me |us )?(?:one |an? |the )?(?:exact )?(?:day|date|din)\b/i.test(
+    text,
+  );
+/** They know there was a job, but not which one or how much. That is a question, not a denial. */
+export const unsureWhat =
+  /\b(?:don['’]?t|do not|not sure|no idea|pata nahi|nahi pata)\b.{0,25}\b(?:what|which|kaun ?s[aei]|kya) (?:work|job|project|kaam)\b.{0,25}\b(?:did|done|was|kiya|tha|hua)\b/i;
 export const asksWhich = (text: string) =>
-  /\b(?:(?:which|what|kaun ?s[aei]|kis) (?:project|campaign|work|job|invoice|payment|order|video|reel|shoot|kaam)\b(?: (?:was|is|are|were|hai|tha|thi|ka|ki|ke|for|of|this|that|it|you|we|talking|about|again|liye|exactly|sir|bhai|yeh?|hua|wal[aei]|paisa|paise|payment|amount|karna|dena)\b)*\s*(?:\?|$)|what (?:is|was|['’]s) (?:this|it|that) (?:for|about|regarding)\b|(?:remind me|tell me again) what (?:this|it)|how much (?:is it|was it|is this|is due|is pending|do we owe|was the amount)|(?:kitna|kitne) (?:amount|paisa|paise|payment|tha|hai|dena|baaki)|amount kitn[ai]|what(?: is|['’]s| was) the amount|(?:kis|kya) (?:cheez |baat |kaam )?ke liye (?:tha|thi|hai|the|ye)|kis (?:cheez|baat) (?:ka|ki|ke)|(?:confirm|share|tell us|send|clarify)\b.{0,12}\b(?:deliverables|scope|project (?:name|details)|work details|which (?:project|work|job))|(?:trace|find|locate|identify)\b.{0,12}\b(?:engagement|project|job|work order))/i.test(
+  unsureWhat.test(text) ||
+  /\b(?:(?:don['’]?t|do not|no idea) (?:know |remember |recall )?(?:what|which) (?:work|job|project)\b|(?:which|what|kaun ?s[aei]|kis) (?:project|campaign|work|job|invoice|payment|order|video|reel|shoot|kaam)\b(?: (?:was|is|are|were|hai|tha|thi|ka|ki|ke|for|of|this|that|it|you|we|talking|about|again|liye|exactly|sir|bhai|yeh?|hua|wal[aei]|paisa|paise|payment|amount|karna|dena)\b)*\s*(?:\?|$)|what (?:is|was|['’]s) (?:this|it|that) (?:for|about|regarding)\b|(?:remind me|tell me again) what (?:this|it)|how much (?:is it|was it|is this|is due|is pending|do we owe|was the amount)|(?:kitna|kitne) (?:amount|paisa|paise|payment|tha|hai|dena|baaki)|amount kitn[ai]|what(?: is|['’]s| was) the amount|(?:kis|kya) (?:cheez |baat |kaam )?ke liye (?:tha|thi|hai|the|ye)|kis (?:cheez|baat) (?:ka|ki|ke)|(?:confirm|share|tell us|send|clarify)\b.{0,12}\b(?:deliverables|scope|project (?:name|details)|work details|which (?:project|work|job))|(?:trace|find|locate|identify)\b.{0,12}\b(?:engagement|project|job|work order))/i.test(
     text,
   );
 

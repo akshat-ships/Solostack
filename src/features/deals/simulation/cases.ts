@@ -8,6 +8,7 @@ export { moves, type Move } from "../collect-rules";
 import type { Move } from "../collect-rules";
 import { aiCases } from "./ai-cases";
 import { deepCases } from "./deep-cases";
+import { wideCases } from "./wide-cases";
 import { hardCases } from "./hard-cases";
 
 export type Lock = {
@@ -1258,4 +1259,5 @@ Devika (Lantern Books): Thanks for the invoice!`,
   ...aiCases,
   ...hardCases,
   ...deepCases,
+  ...wideCases,
 ];

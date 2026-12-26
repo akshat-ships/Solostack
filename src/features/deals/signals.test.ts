@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Act, Mail, Situation } from "./autopilot";
-import { NO_CALL, NO_PAPER, WILL_CALL, next } from "./autopilot";
+import { CHECKING, covered, NO_CALL, NO_PAPER, toRecord, WILL_CALL, next } from "./autopilot";
 import { fixedPlan } from "./case-plan";
 import { mustNotSend } from "./guard";
 import { replay } from "./model";
@@ -835,4 +835,122 @@ test("clients who only stay vague are asked if someone thinks it has been paid",
     1,
     asked.join("\n"),
   );
+});
+
+test("an unclear no is checked once, and a clear one is obeyed at once", () => {
+  const heard = (text: string, kinds: Kind[], unsure: boolean) => {
+    const s = after(text);
+    s.mails.at(-1)!.reading = { ...readByRules(text, TODAY), kinds, date: null, by: "ai", unsure };
+    return s;
+  };
+  const s = heard("We are closing the books on this, sorry", ["refusal"], true);
+  const act = next(s);
+  assert.ok(act.do === "send" && act.message.startsWith(CHECKING));
+  assert.deepEqual(mustNotSend(act, s), []);
+  // An unclear no never goes on the record as a refusal.
+  assert.deepEqual(toRecord(s.mails.at(-1)!.reading!, s.deal, TODAY), []);
+  // Any other message is still held back, and so is asking the same thing twice.
+  assert.ok(mustNotSend({ ...act, message: "Which date will it be paid?" }, s).length);
+  const again = { ...s, mails: [...s.mails, { dir: "out", on: TODAY, text: act.message } as Mail] };
+  again.mails.push({ ...s.mails.at(-1)! });
+  assert.deepEqual(next(again), { do: "ask", ask: "stopped" });
+  assert.ok(mustNotSend(act, again).length);
+  // "Stop" is never questioned, however unsure the rest is.
+  assert.deepEqual(next(heard("No. Stop writing to me", ["stop", "refusal"], true)), {
+    do: "ask",
+    ask: "stopped",
+  });
+  assert.deepEqual(next(heard("We will not pay this", ["refusal"], false)), {
+    do: "ask",
+    ask: "stopped",
+  });
+});
+
+test("hints about cheques, brands and partners are heard, and an attachment is not a request", async () => {
+  for (const [text, kind] of [
+    ["the cheque was definitely posted weeks ago", "claim"],
+    ["the brand team is taking their sweet time with our invoice too", "agency"],
+    ["My husband was under the impression that I look after this", "wrong_person"],
+  ] as [string, Kind][])
+    assert.equal(readByRules(text, TODAY).kinds[0], kind, text);
+  const main = async (text: string, kind: Kind, date: string | null = null) =>
+    (await readReply(async () => ({ kinds: [kind], date, papers: [] }), text, TODAY)).kinds[0];
+  assert.equal(await main("Please find our latest office newsletter attached.", "papers"), "vague");
+  assert.equal(await main("Please find the time to send me your PAN card copy", "papers"), "papers");
+  assert.equal(await main("Sach mein nahi nikla paise, maaf kijiye.", "refusal"), "forgot");
+  assert.equal(await main("i dont know what work you did or how much", "denies"), "question");
+  assert.ok(covered("GST number", ["the invoice", "the bill with the tax number"]));
+  assert.ok(!covered("GST number", ["the invoice", "bank details"]));
+});
+
+test("a check on an unclear no waits for the answer, and the first real reason starts from step one", async () => {
+  const s = after("We are closing the books on this, sorry");
+  s.mails.at(-1)!.reading = {
+    ...readByRules("x", TODAY),
+    kinds: ["refusal"],
+    by: "ai",
+    unsure: true,
+  };
+  const check = next(s) as Extract<Act, { do: "send" }>;
+  s.mails.push({ dir: "out", on: TODAY, text: check.message, move: check.move });
+  assert.equal(next({ ...s, today: "2026-12-30" }).do, "wait");
+  assert.deepEqual(next({ ...s, today: "2027-01-05" }), { do: "ask", ask: "stopped" });
+
+  const main = async (text: string, kinds: Kind[], date: string | null = null) =>
+    (await readReply(async () => ({ kinds, date, papers: [] }), text, TODAY)).kinds[0];
+  assert.equal(await main("Net banking ka password reset kar rahe hain IT wale.", ["unsafe"]), "vague");
+  assert.equal(await main("Share your net banking password and we will pay", ["vague"]), "unsafe");
+  assert.equal(
+    await main("The courier collected the cheque but never delivered it.", ["dispute"]),
+    "claim",
+  );
+  assert.notEqual(
+    await main("new chef joined today he is late by 2 days i am busy", ["promise"], "2026-12-30"),
+    "promise",
+  );
+  assert.equal(readByRules("I don't know you or what work was done", TODAY).kinds[0], "denies");
+});
+
+test("a price that looks off is a complaint, and not knowing the date is no denial", async () => {
+  assert.equal(readByRules("The invoice looks a bit off to me", TODAY).kinds[0], "dispute");
+  assert.equal(readByRules("Our ledger shows only a partial credit so far", TODAY).kinds[0], "cash");
+  const main = async (text: string, kind: Kind) =>
+    (await readReply(async () => ({ kinds: [kind], date: null, papers: [] }), text, TODAY)).kinds[0];
+  assert.notEqual(await main("I do not know which run that is yet.", "denies"), "denies");
+  assert.equal(await main("I do not know her and never hired anyone", "denies"), "denies");
+  assert.equal(
+    await main("I was thinking about some new cedar ranges for next month", "new_work"),
+    "vague",
+  );
+  assert.equal(await main("We have another shoot in March, are you free?", "new_work"), "new_work");
+});
+
+test("without AI, plain requests are still understood", () => {
+  for (const [text, kind] of [
+    ["Bank details phir se bhejiye, purane wale nahi mil rahe", "papers"],
+    ["The bill needs to be reissued in our name", "papers"],
+    ["There is one small formality left with finance", "papers"],
+    ["The vendor form is still with the desk downstairs", "papers"],
+    ["I need your tax form first or accounts won't release anything", "papers"],
+    ["Please talk to my colleague about it", "wrong_person"],
+    ["He left weeks ago, this is my inbox now", "wrong_person"],
+    ["Cash is really thin this month", "cash"],
+    ["Can send 5000 now, rest later", "cash"],
+    ["My director is the one who decides this", "approval"],
+    ["Our founder wants one part of the design changed", "dispute"],
+  ] as [string, Kind][])
+    assert.equal(readByRules(text, TODAY).kinds[0], kind, text);
+  assert.equal(readByRules("We will not pay for this work", TODAY).kinds[0], "refusal");
+  assert.equal(readByRules("We won't pay, and don't send the invoice again", TODAY).kinds[0], "refusal");
+});
+
+test("a client who asks us to name the day gets one to say yes to", () => {
+  const s = after("I can pay once you tell me one exact day");
+  const act = next(s);
+  assert.ok(act.do === "send" && act.message.startsWith("Happy to suggest one"));
+  assert.deepEqual(mustNotSend(act, s), []);
+  const text = act.message;
+  // Nobody asked, or the day is too far away, so the same words may not go.
+  assert.ok(mustNotSend(act, after("We are looking into it")).length);
+  assert.ok(mustNotSend({ ...act, message: text.replace(/\d+ \w{3} \d{4}/, "28 Jan 2027") }, s).length);
 });

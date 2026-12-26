@@ -6,7 +6,7 @@ import type { Move } from "./collect-rules";
 import { shortDate } from "./dates";
 import { blockers, money, validateNewAction, type Change, type Deal } from "./model";
 import type { Kind, Reading } from "./reply-reading";
-import { unreadable, asksWhich, isNod, named as namesIn, ourNames } from "./signals";
+import { asksUsForDay, unreadable, asksWhich, isNod, named as namesIn, ourNames } from "./signals";
 
 /**
  * Runs an approved case by itself. It only decides: the AI reads replies and writes the plan, but
@@ -337,16 +337,50 @@ function decide(s: Situation): Act {
   // The brand answers a different question, so its replies never count as the client's.
   const theBrand = s.mails.filter((m) => fromBrand(s.set, m));
   const mails = s.mails.filter((m) => !theBrand.includes(m) && !m.note);
-  const no = (m: Mail) => !!m.reading?.kinds.some((k) => k === "stop" || k === "refusal");
   const heardIn = mails.filter((m) => m.dir === "in");
+  // A no that only the AI heard is checked once before the case ends, because "it hasn't gone out,
+  // sorry" can sound like one. "Stop" is never checked. It is simply obeyed.
+  const checked = mails.some((m) => m.dir === "out" && plain(m).startsWith(CHECKING));
+  const settledSince = (m: Mail) => cleared(m, mails);
+  const no = (m: Mail) =>
+    !settledSince(m) && !!m.reading?.kinds.some((k) => k === "stop" || k === "refusal");
   for (const kind of handsOff)
     if (s.mails.some((m) => m.reading?.kinds.includes(kind)))
       return isAsked(s, kind) ? { do: "wait", until: null } : { do: "ask", ask: kind };
+  const doubted = heardIn.at(-1);
+  if (
+    doubted &&
+    soft(doubted) &&
+    !checked &&
+    !open(s) &&
+    !c.policy.paused &&
+    c.contact !== "objected" &&
+    s.mails.every((m) => m.reading || m.dir === "out") &&
+    !heardIn.some((m) => no(m) && !soft(m))
+  ) {
+    const denied = doubted.reading!.kinds.includes("denies");
+    const what = `${money(left)} for ${s.deal.name}`;
+    return {
+      do: "send",
+      move: denied && s.set.papers.length ? "send_papers" : "ask_reason",
+      to: doubted.from ?? s.deal.payer,
+      message: denied
+        ? `${CHECKING} This is about ${what}, which ${s.set.creator} did for ${s.deal.payer}. It was due on ${shortDate(c.intake.dueDate!)}. ${s.set.papers.length ? `Here are ${list(s.set.papers)}, so you can check. ` : ""}Does it ring a bell, or is there someone else who would know? If it truly isn’t yours, tell us and we won’t write again.`
+        : `${CHECKING} Do you mean ${what} won’t be paid, or that it just hasn’t gone out yet? One line is enough, and we’ll go by what you say.`,
+      exact: true,
+    };
+  }
+  // They get a week to answer that. Silence after it is taken as the no it sounded like.
+  if (doubted && soft(doubted) && checked && !open(s)) {
+    const asked = mails.findLast((m) => m.dir === "out" && plain(m).startsWith(CHECKING))!;
+    if (mails.indexOf(asked) > mails.indexOf(doubted) && daysBetween(asked.on, s.today) < 7)
+      return { do: "wait", until: plus(asked.on, 7) };
+  }
   // A no ends it for good. Only the creator can decide what comes after that.
   if (heardIn.some(no))
     return isAsked(s, "stopped") ? { do: "wait", until: null } : { do: "ask", ask: "stopped" };
   // Writing again to somebody who says it isn't theirs would be harassment, whoever is right.
-  if (s.mails.some((m) => m.reading?.kinds.includes("denies")))
+  if (s.mails.some((m) => m.reading?.kinds.includes("denies") && !settledSince(m)))
     return isAsked(s, "denied") ? { do: "wait", until: null } : { do: "ask", ask: "denied" };
   // The creator put this on hold, or somebody there objected. Reading replies still goes on.
   if (c.policy.paused || c.contact === "objected" || c.refusal) return { do: "wait", until: null };
@@ -375,6 +409,8 @@ function decide(s: Situation): Act {
   let since = reasonAt;
   while (since > 0 && (heardIn[since - 1].reading!.kinds[0] === said || !isReason(heardIn[since - 1])))
     since--;
+  // "Hello" before it was no reason, so the steps for this one start from the first.
+  while (since >= 0 && since < reasonAt && heardIn[since].reading!.kinds[0] !== said) since++;
   const tried =
     reasonAt < 0 ? out.length : out.filter((m) => position(m) > position(heardIn[since])).length;
 
@@ -500,6 +536,17 @@ function decide(s: Situation): Act {
     ].find((t) => !gone(t));
     if (about) {
       const act = send(have ? "send_papers" : "ask_reason", about);
+      return act.do === "send" ? { ...act, exact: true } : act;
+    }
+  }
+
+  // They left the day to us, so they get one to say yes to.
+  if (fresh && asksUsForDay(fresh.text) && !["claim", "promise", "call"].includes(main!)) {
+    let day = plus(s.today, 3);
+    while ([0, 6].includes(new Date(day + "T00:00:00Z").getUTCDay())) day = plus(day, 1);
+    const text = `${SUGGEST} Would ${shortDate(day)} work for ${words().what}? If another day is easier, just tell us which.`;
+    if (!out.some((m) => plain(m).startsWith(SUGGEST))) {
+      const act = send("ask_date", text);
       return act.do === "send" ? { ...act, exact: true } : act;
     }
   }
@@ -653,7 +700,9 @@ function decide(s: Situation): Act {
 
   if (fresh && main) {
     if (main === "away") {
-      const back = plus(reading!.date ?? plus(fresh.on, 3), 1);
+      // Leave months from now is no reason to wait months from today.
+      const far = !!reading!.date && daysBetween(fresh.on, reading!.date) > 28;
+      const back = plus(reading!.date && !far ? reading!.date : plus(fresh.on, 3), 1);
       if (s.today < back) return { do: "wait", until: back };
     } else if (main === "question") {
       // Three answers that didn't settle it mean a fourth won't either.
@@ -695,6 +744,10 @@ function decide(s: Situation): Act {
       const empty = main === "vague" || main === "other";
       const vague = heardIn.filter((m) => ["vague", "other"].includes(m.reading!.kinds[0])).length;
       if (vague >= 8) return ended;
+      // An agency that keeps saying nothing is often waiting for its brand and shy to say so. The
+      // creator has already agreed to this one friendly question.
+      if (empty && !reason && vague >= 2 && !times("ask_brand") && allowed("ask_brand"))
+        return send("ask_brand");
       // Still no reason after a few answers, or the one they gave led nowhere. People rarely say
       // out loud that they weren't happy, or that the invoice never came. So it asks, once each.
       if (empty && (!reason ? vague >= 3 : tried >= 3 && (reason === "cash" || reason === "forgot"))) {
@@ -871,6 +924,15 @@ const doubts = (w: Words, lang: "en" | "hi"): [Move, string][] =>
         ],
       ];
 const stalling: Move[] = ["ask_reason", "ask_date", "contact_finance", "ask_who"];
+/** A no that only the AI heard. */
+export const soft = (m: Mail) => !!m.reading?.unsure && !m.reading.kinds.includes("stop");
+/** They were asked whether they really meant no, and have answered something since. */
+export function cleared(m: Mail, mails: Mail[]) {
+  const at = mails.findIndex((x) => x.dir === "out" && plain(x).startsWith(CHECKING));
+  return soft(m) && at > mails.indexOf(m) && mails.slice(at).some((x) => x.dir === "in");
+}
+export const SUGGEST = "Happy to suggest one.";
+export const CHECKING = "We don’t want to misread you, so just to be sure.";
 const STANDS = "feels the work matches what was agreed";
 const plain = (m: Mail) => m.draft ?? m.text;
 const isReason = (m: Mail) => reasons.includes(m.reading!.kinds[0]);
@@ -913,6 +975,9 @@ export function covered(asked: string, have: string[]) {
     [/invoice|bill/i, /invoice|bill/i],
     [/bank|account|ifsc|upi/i, /bank|account/i],
   ];
+  // "Your GST number" is on the bill that has the tax number.
+  if (/^(?:the |your )?(?:gst(?:in)?|tax)(?: number| no\.?| id)?$/i.test(asked.trim()))
+    return have.some((h) => /\b(?:gst(?:in)?|tax)\b/i.test(h));
   if (fixed.test(asked)) return have.some((h) => h.toLowerCase() === asked.toLowerCase());
   return have.some(
     (h) =>
@@ -945,7 +1010,8 @@ export function toRecord(reading: Reading, deal: Deal, today: string): Change[] 
       ];
     if (kind === "claim") return [{ type: "update", action: "claim", source }];
     if (kind === "dispute") return [{ type: "update", action: "dispute", source }];
-    if (kind === "refusal") return [{ type: "update", action: "refusal", amount: left, source }];
+    if (kind === "refusal" && !reading.unsure)
+      return [{ type: "update", action: "refusal", amount: left, source }];
     if (kind === "stop") return [{ type: "update", action: "object", source }];
     if (kind in blocker && c.policy.blocker !== blocker[kind as keyof typeof blocker])
       return [
