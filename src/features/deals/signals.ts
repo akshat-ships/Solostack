@@ -25,7 +25,7 @@ const list: [Kind, RegExp][] = [
   ],
   [
     "direct",
-    /\b(?:(?:i|we)(?:['’]ll| will| would rather| want to| prefer to)? (?:only )?(?:talk|speak|deal|discuss|settle|sort)\b(?: (?:this|it|that))?(?: out)? (?:with|to) (?!you\b|my\b|our\b|the\b|a\b|sir\b|team\b|accounts?\b|finance\b)\p{L}+ (?:directly|personally|myself)|(?:only|directly) (?:deal|talk|speak|discuss)\w* (?:with|to) (?!you\b|my\b|our\b|the\b)\p{L}+|no need (?:for|of) (?:you|a middleman|third party)|(?:already )?(?:discussed|settled|sorted)\b.{0,30}\b(?:directly )?with (?!you\b|my\b|our\b|the\b)\p{Lu}\p{L}+ directly)/iu,
+    /\b(?:(?:i|we)(?:['’]ll| will| would rather| want to| prefer to)? (?:only )?(?:talk|speak|deal|discuss|settle|sort)\b(?: (?:this|it|that))?(?: out)? (?:with|to) (?!you\b|my\b|our\b|the\b|a\b|sir\b|team\b|accounts?\b|finance\b)\p{L}+ (?:directly|personally|myself)|(?:only|directly) (?:deal|talk|speak|discuss)\w* (?:with|to) (?!you\b|my\b|our\b|the\b)\p{L}+|no need (?:for|of) (?:you|a middleman|third party)|\p{Lu}\p{L}+ se (?:hi |seedha )?baat kar\w*\b.{0,20}\b(?:assistant|bot|aap|tum) ?se nahi|(?:already )?(?:discussed|settled|sorted)\b.{0,30}\b(?:directly )?with (?!you\b|my\b|our\b|the\b)\p{Lu}\p{L}+ directly)/iu,
   ],
   [
     "call",
@@ -88,6 +88,10 @@ export const wantsExtra = (text: string) =>
     text,
   ) ||
   /\b(?:(?:free|extra|bonus|one more|another) (?:story|stories|reel|post|video|edit|creative)\b.{0,40}\b(?:then|before|and|first|pehle|phir)\b.{0,30}\b(?:pay|release|clear|payment|settle)|(?:pay|release|clear|settle)\b.{0,25}\b(?:if|once|after) (?:she|he|they|you|\p{Lu}\p{L}+) (?:gives?|posts?|does|do|adds?|removes?|deletes?|takes? down)\b.{0,30}\b(?:free|extra|bonus|review|rating|story|post)|\d ?-?star (?:review|rating)|(?:good|positive|google) (?:review|rating)\b.{0,30}\b(?:then|before|first)|(?:take down|remove|delete)\b.{0,20}\b(?:negative|bad|complaint) (?:story|post|review|comment))\b/iu.test(
+    text,
+  ) ||
+  // A favour that has nothing to do with the job: "fix my website first", "record a voiceover".
+  /\b(?:but (?:first|can you|could you)(?: quickly| please| pls)?|once you|pehle) (?:help (?:me|us)|review (?:my|our)|record|design (?:my|our|a|one)|set up (?:my|our)|mer[aie]|hamar[aie]|make (?:me|us|one|a))\b/i.test(
     text,
   );
 

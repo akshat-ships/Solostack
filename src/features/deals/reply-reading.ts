@@ -266,7 +266,7 @@ const patterns: [Kind, RegExp][] = [
   ],
   [
     "personal",
-    /\b(?:hospital(?:i[sz]ed)?|under the weather|passed away|expired|(?:everything|life) is falling apart|breakdown|depress(?:ed|ion)|demise|funeral|death in|surgery|operation (?:hai|hua|is)|accident|(?:family|medical|health) (?:emergency|issue|problem|matter)|(?:mother|father|mom|mum|dad|papa|mummy|wife|husband|son|daughter|baby|sister|brother|i am|i['’]?m)\b.{0,20}\b(?:unwell|ill|sick|serious)|tabiyat|beemar|bimar|guzar ga(?:ye|yi|ya)|icu)\b/i,
+    /\b(?:hospital(?:i[sz]ed)?|under the weather|passed away|expired|(?:everything|life) is falling apart|breakdown|depress(?:ed|ion)|demise|funeral|death in|surgery|operation (?:hai|hua|is)|accident|(?:family|medical|health) (?:emergency|issue|problem|matter)|(?:mother|father|mom|mum|dad|papa|mummy|wife|husband|son|daughter|baby|sister|brother|i am|i['’]?m)\b.{0,20}\b(?:unwell|ill|sick|serious)|tabiyat|beemar|bimar|guzar ga(?:ye|yi|ya)|(?:pati|papa|mummy|maa|pitaji|bhai|father|husband) (?:ab )?nahi rahe|(?:mother|father|mom|mum|dad|wife|husband|son|daughter) is (?:\w+ )?critical|icu)\b/i,
   ],
   [
     "forgot",
@@ -378,7 +378,7 @@ const barter =
 const grievance =
   /\b(?:delays? (?:in|with) (?:receiving|getting|the)\b.{0,20}\b(?:deliver\w*|files?|work|designs?)|(?:deliver\w*|work|files?|designs?|video|edits?) (?:came|was|were|arrived|reached) (?:\w+ )?late|late (?:deliver\w*|receipt|submission)|(?:deliver\w*|files?|work) (?:arrived|came|reached us) after|deliver\w* late|(?:event|show|launch|wedding|exhibition|function|programme|program)\b.{0,25}\b(?:cancel+ed|called off|scrapped|ruk ga\w*|cancel ho ga\w*|nahi hua|didn['’]?t happen))\b/i;
 const sentPart =
-  /\b(?:paid|sent|transferred)\s+(?:₹|rs\.? ?)?(?:\d[\d,]*k?|half|part)\b|\b\d[\d,]*k? (?:bhej|kar) di(?:ya|ye)\b|\bcheque (?:has been |is |was )?(?:couriered|sent|dispatched|deposited)\b|\butr\b.{0,12}\d{8,}/i;
+  /\b(?:paid|sent|transferred)\s+(?:₹|rs\.? ?)?(?:\d[\d,]*k?|half|part)\b|\b\d[\d,]*k? (?:bhej|kar) di(?:ya|ye)\b|(?<!\bbe )\b(?:sent|paid|transferred) (?:the |a )?(?:first|initial) (?:part|bit|chunk|half|instal?lment)\b|\b(?:part 1|(?:first|initial) (?:part|bit|chunk|half))\b.{0,14}\b(?:sent|paid|on its way)\b|\bcheque (?:has been |is |was )?(?:couriered|sent|dispatched|deposited)\b|\butr\b.{0,12}\d{8,}/i;
 const sentNow =
   /^(?:ho gaya|kar diya|done)[\s,.!]*(?:check(?: karo| kar lo)?|pls check|please check|sir|bro|dear)?[\s.!👍🙏]*$/iu;
 /** Says plainly that they don't know the creator, not only us. */
@@ -388,7 +388,7 @@ const notTax =
   /\b(?:low|poor|bad|quality|unhappy|not (?:happy|satisfied|agreed)|instead|reshoot|wrong|late fees?|penalty|discount)\b/i;
 /** "Access expired" and "link expired" are about files. */
 const illness =
-  /\b(?:hospital\w*|passed away|demise|funeral|death|surgery|operation|accident|emergency|under the weather|issue|problem|matter|unwell|ill|sick|serious|tabiyat|beemar|bimar|guzar|icu|(?:father|mother|he|she|dad|mom|mum|papa|mummy|wife|husband|uncle|aunt|grand\w+)\b.{0,15}\bexpired|falling apart|burn(?:t|ed) out|breakdown|depress\w*)\b/i;
+  /\b(?:hospital\w*|passed away|demise|funeral|death|surgery|operation|accident|emergency|under the weather|issue|problem|matter|unwell|ill|sick|serious|tabiyat|beemar|bimar|guzar|nahi rahe|critical|icu|(?:father|mother|he|she|dad|mom|mum|papa|mummy|wife|husband|uncle|aunt|grand\w+)\b.{0,15}\bexpired|falling apart|burn(?:t|ed) out|breakdown|depress\w*)\b/i;
 
 /** Reads a reply without AI. Narrow on purpose: when unsure it says so, and the plan carries on. */
 export function readByRules(raw: string, today: string): Reading {
@@ -415,6 +415,7 @@ export function readByRules(raw: string, today: string): Reading {
     found.delete("papers");
   const extra = wantsExtra(text);
   if (sentPart.test(text) || sentNow.test(text.trim())) found.add("claim");
+  if (/\bmade the (?:payment|pmt|transfer)\b/i.test(text)) found.add("claim");
   if (cameBack) found.delete("claim");
   // Asked to be taken off the list, however short. This is never left to a guess.
   if (
@@ -449,7 +450,8 @@ export function readByRules(raw: string, today: string): Reading {
   if (
     found.has("claim") &&
     (settledPast.test(text) || /\b(?:brand|client)\b/i.test(text)) &&
-    !/\b(?:already|utr|check your)\b/i.test(text)
+    !/\b(?:already|utr|check your)\b/i.test(text) &&
+    !sentPart.test(text)
   )
     found.delete("claim");
   const ahead = daysNamed(text, today).filter((d) => d >= today && d <= plus(today, 92));
@@ -719,6 +721,8 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   }
   // Each of these stops the emails or changes who acts, so an AI's hunch isn't enough.
   if (!rules.kinds.includes("bounced")) drop("bounced");
+  if (!rules.kinds.includes("unsafe") && !signs.unsafe!.test(text.replace(harmless, " ")))
+    drop("unsafe");
   if (
     !rules.kinds.includes("direct") &&
     !/\b(?:direct\w*|seedha|(?:my|her|him)self|personally|not you|only (?:with |to )?\p{Lu}\p{L}+|only (?:her|him)|know (?:her|him))\b/iu.test(
@@ -804,7 +808,12 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   if (
     rules.date &&
     rules.kinds[0] === "promise" &&
-    list.every((k) => vagueKinds.includes(k) || k === "cash" || (k === "promise" && !day))
+    list.every(
+      (k) =>
+        vagueKinds.includes(k) ||
+        ["cash", "personal", "forgot"].includes(k) ||
+        (k === "promise" && !day),
+    )
   ) {
     list = ["promise"];
     day = rules.date;

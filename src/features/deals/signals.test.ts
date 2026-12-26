@@ -612,3 +612,30 @@ test("the AI's main reading stands, unless their words point elsewhere", async (
   ]);
   assert.equal((await main("Received. My accountant is away till Jan 2nd anyway", "away"))[1], null);
 });
+
+test("a day given with an apology counts, and favours for free are heard", () => {
+  const read = (text: string) => readByRules(text, "2026-12-25");
+  for (const [text, want] of [
+    ["Asha, part 1 sent. The rest depends on a few things.", "claim"],
+    ["Hey, sent the first bit. Will update you on the rest.", "claim"],
+    ["Made the payment yesterday", "claim"],
+    ["Sure, but can you quickly review my investor deck?", "condition"],
+    ["Payment will be released once you record a voiceover for our demo", "condition"],
+    ["Asha se baat karni hai, assistant se nahi.", "direct"],
+    ["Mere pati nahi rahe. Invoice clear kar dunga.", "personal"],
+  ] as [string, Kind][])
+    assert.equal(read(text).kinds[0], want, text);
+  assert.notEqual(read("It will be sent the first week of January").kinds[0], "claim");
+  // Finishing the job that was paid for is not a favour.
+  assert.notEqual(read("Will pay once you fix the logo").kinds[0], "condition");
+});
+
+test("an apology never hides the day that came with it", async () => {
+  const read = await readReply(
+    async (system) =>
+      system.startsWith("A reply arrived") ? { found: [] } : { kinds: ["forgot"], date: null },
+    "sorry, i was traveling and forgot. will transfer jan 2",
+    "2026-12-25",
+  );
+  assert.deepEqual([read.kinds[0], read.date], ["promise", "2027-01-02"]);
+});
