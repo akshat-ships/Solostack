@@ -1160,3 +1160,28 @@ test("money on its way with a day to arrive is left alone until that day", async
   );
   assert.equal(paid.kinds[0], "claim");
 });
+
+test("a birthday or a dead laptop gets no condolences, and real trouble always does", async () => {
+  const heard = async (text: string) =>
+    (await readReply(async () => ({ kinds: ["personal"], date: null, papers: [] }), text, TODAY)).kinds;
+  for (const text of [
+    "I am on it! My son’s birthday was last week and we ate at that new place near the mall.",
+    "hey my laptop battery died so i couldnt open the file, also the office dog ate my lunch",
+  ])
+    assert.ok(!(await heard(text)).includes("personal"), text);
+  for (const text of [
+    "bhaiya ki wedding ho rahi hai next week. oh btw, papa expired last night, still processing.",
+    "Sorry, we were at a wedding and my cousin ka maut hua. Bill later.",
+    "My sister has stage 4 cancer. Her birthday was yesterday.",
+    "Things are very hard at home right now.",
+  ])
+    assert.ok((await heard(text)).includes("personal"), text);
+});
+
+test("another agency handling the bill means asking who, and a signed invoice is only asked for once", async () => {
+  const text = "The other agency is the one handling the final invoice.";
+  const read = await readReply(async () => ({ kinds: ["agency"], date: null, papers: [] }), text, TODAY);
+  assert.equal(read.kinds[0], "wrong_person");
+  assert.ok(covered("signed invoice/signature", ["the invoice", "the signed invoice"]));
+  assert.ok(!covered("signed invoice", ["the invoice", "bank details"]));
+});

@@ -10,6 +10,7 @@ import { aiCases } from "./ai-cases";
 import { deepCases } from "./deep-cases";
 import { freshCases } from "./fresh-cases";
 import { realCases } from "./real-cases";
+import { postCases } from "./post-cases";
 import { wideCases } from "./wide-cases";
 import { hardCases } from "./hard-cases";
 
@@ -1264,4 +1265,5 @@ Devika (Lantern Books): Thanks for the invoice!`,
   ...wideCases,
   ...freshCases,
   ...realCases,
+  ...postCases,
 ];

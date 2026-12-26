@@ -1064,7 +1064,16 @@ export function covered(asked: string, have: string[]) {
   // "Your GST number" is on the bill that has the tax number.
   if (/^(?:the |your )?(?:gst(?:in)?|tax)(?: number| no\.?| id)?$/i.test(asked.trim()))
     return have.some((h) => /\b(?:gst(?:in)?|tax)\b/i.test(h));
-  if (fixed.test(asked)) return have.some((h) => h.toLowerCase() === asked.toLowerCase());
+  // "Signed invoice/signature" is "the signed invoice" the creator has already sent.
+  const name = (p: string) =>
+    p
+      .toLowerCase()
+      .replace(/^\s*(?:the|your|a|an) /, "")
+      .trim();
+  if (fixed.test(asked))
+    return have.some((h) =>
+      [asked, ...asked.split(/\s*\/\s*|\s+or\s+/)].some((p) => name(p) === name(h)),
+    );
   return have.some(
     (h) =>
       h.toLowerCase().includes(asked.toLowerCase()) ||

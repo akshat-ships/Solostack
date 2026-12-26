@@ -422,7 +422,13 @@ const notTax =
   /\b(?:low|poor|bad|quality|unhappy|not (?:happy|satisfied|agreed)|instead|reshoot|wrong|late fees?|penalty|discount)\b/i;
 /** "Access expired" and "link expired" are about files. */
 const illness =
-  /\b(?:hospital\w*|passed away|demise|funeral|death|surgery|operation|accident|emergency|under the weather|issue|problem|matter|unwell|ill|sick|serious|tabiyat|beemar|bimar|guzar|nahi rahe|critical|admitted|n?icu|premature|antim sanskar|cremation|died|dehant|heart attack|(?:father|mother|he|she|dad|mom|mum|papa|mummy|wife|husband|uncle|aunt|grand\w+)\b.{0,15}\bexpired|falling apart|burn(?:t|ed) out|breakdown|depress\w*)\b/i;
+  /\b(?:hospital\w*|(?:hard|tough|difficult|rough) (?:time )?(?:at home|in (?:the|our|my) family)|cancer|dengue|ka maut|maut (?:ho|hua|hui)|marr? gay\w*|chal bas\w*|janaz\w*|miscarriage|cardiac|coma|ventilator|passed away|demise|funeral|death|surgery|operation|accident|emergency|under the weather|issue|problem|matter|unwell|ill|sick|serious|tabiyat|beemar|bimar|guzar|nahi rahe|critical|admitted|n?icu|premature|antim sanskar|cremation|died|dehant|heart attack|(?:father|mother|he|she|dad|mom|mum|papa|mummy|wife|husband|uncle|aunt|grand\w+)\b.{0,15}\bexpired|falling apart|burn(?:t|ed) out|breakdown|depress\w*)\b/i;
+
+const smallTalk =
+  /\b(?:birthday|bday|anniversary|wedding|shaadi|party|picnic|vacation|laptop|battery|charger|printer|wi-?fi|internet|traffic|power cut|ate my|festival|cricket|movie)\b/i;
+/** Trouble that must never be mistaken for small talk. */
+const grief =
+  /\b(?:cancer|dengue|diagnos\w*|maut|marr? gay\w*|no more|nahi raha|nahi rahi|chhod (?:diya|gay\w*)|chal bas\w*|janaz\w*|lost (?:my|our|his|her)|bereave\w*|miscarriage|stroke|cardiac|coma|ventilator|died|dead|pass(?:ed|ing)|gone|injur\w*|fracture\w*|bleeding|fire|flood\w*|theft|robbed|divorce|police)\b/i;
 
 /** Reads a reply without AI. Narrow on purpose: when unsure it says so, and the plan carries on. */
 export function readByRules(raw: string, today: string): Reading {
@@ -989,8 +995,18 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
       day = null;
     }
   }
-  // They gave the address of the person who handles it.
-  if (list[0] === "agency" && rules.kinds.includes("wrong_person") && emails(text).length)
+  // A birthday or a dead laptop is an excuse. "We're sorry to hear that" is only for real trouble.
+  const people = text.replace(
+    /\b(?:laptop|battery|charger|phone|printer|wi-?fi|internet)(?:\W+\w+){0,2}\W+(?:died|dead|gone|issues?|problems?)\b/gi,
+    "",
+  );
+  if (smallTalk.test(text) && !illness.test(people) && !grief.test(people)) drop("personal");
+  // They gave the address of the person who handles it, or named another company.
+  if (
+    list[0] === "agency" &&
+    rules.kinds.includes("wrong_person") &&
+    (emails(text).length || /\bother (?:agency|company|firm|team|vendor)\b/i.test(text))
+  )
     add("wrong_person");
   // Waiting for the brand is a different problem from being short of money, and has its own steps.
   if (list[0] === "cash" && rules.kinds.includes("agency")) list = ["agency", ...list.slice(1)];
