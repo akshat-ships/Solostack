@@ -613,6 +613,62 @@ test("the AI's main reading stands, unless their words point elsewhere", async (
   assert.equal((await main("Received. My accountant is away till Jan 2nd anyway", "away"))[1], null);
 });
 
+test("when the AI is sure, chatter elsewhere in the message doesn't undo it", async () => {
+  const main = async (text: string, kind: Kind, date: string | null = null, found: unknown[] = []) => {
+    const read = await readReply(
+      async (system) => (system.startsWith("A reply arrived") ? { found } : { kinds: [kind], date }),
+      text,
+      "2026-12-25",
+    );
+    return [read.kinds[0], read.date];
+  };
+  // The meeting and the "not" are about other things. The day for the money is plain.
+  for (const [text, day] of [
+    [
+      "Payment will clear by 2 January, accounts are slow. Fix the Thursday meeting as well.",
+      "2027-01-02",
+    ],
+    ["Budget was not approved last week. Full amount by 28th Dec.", "2026-12-28"],
+    ["Monday won't work now. My new date is 29th December.", "2026-12-29"],
+  ])
+    assert.deepEqual(await main(text, "promise", day), ["promise", day], text);
+  // Doubt about that very day still counts.
+  for (const [text, day] of [
+    ["Wednesday can happen, depends on my CA's reply.", "2026-12-30"],
+    ["The accountant is coming on 26th December.", "2026-12-26"],
+    ["Maybe by 28th December.", "2026-12-28"],
+  ])
+    assert.equal((await main(text, "promise", day))[1], null, text);
+  for (const [text, kind, want] of [
+    ["My husband passed on last night, the shop is shut till further notice", "personal", "personal"],
+    ["Things are a bit difficult, please understand", "personal", "vague"],
+    ["I need you on this one, not your PA", "direct", "direct"],
+    ["Can't transfer the amount right now, hope you understand", "cash", "cash"],
+    ["The amount was cleared long back, please look into it once more", "claim", "claim"],
+    ["My sister's funeral is next Tuesday, we will sort the payout later", "personal", "personal"],
+  ] as [string, Kind, Kind][])
+    assert.equal((await main(text, kind))[0], want, text);
+  // "First" alone is no sign of a scam. A code from her phone still is.
+  const alarm = (quote: string) => [{ what: "unsafe", quote }];
+  assert.equal(
+    (
+      await main(
+        "One more small video for the catalog first",
+        "condition",
+        null,
+        alarm("video for the catalog first"),
+      )
+    )[0],
+    "condition",
+  );
+  assert.equal(
+    (
+      await main("Read me the unlock code of the phone", "vague", null, alarm("Read me the unlock code"))
+    )[0],
+    "unsafe",
+  );
+});
+
 test("a day given with an apology counts, and favours for free are heard", () => {
   const read = (text: string) => readByRules(text, "2026-12-25");
   for (const [text, want] of [

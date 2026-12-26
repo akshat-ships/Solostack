@@ -290,10 +290,10 @@ const against =
 const ownsUp =
   /\b(?:neither (?:of us|one)\b.{0,20}\bpa(?:id|y)|both thought (?:the other|he|she)|(?:didn['’]?t|did not|never) (?:actually )?(?:go through|go out|get sent|leave|left|went)|no payment reference|(?:actually|think we) missed (?:it|this))\b/i;
 const settledPast =
-  /\b(?:will|would|to be|going to|by(?! mistake)|jaise hi|as soon as|once|when|hote hi)\b/i;
+  /\b(?:will|would|to be|going to|by(?! mistake)|jaise hi|as soon as|once(?! (?:more|again))|when|hote hi)\b/i;
 /** The day is for something else, such as a call, a meeting or someone's return. */
 const otherPlans =
-  /\b(?:(?:accountant|ca|boss|sir|manager|pa|head|partner)\b.{0,12}\baa (?:raha|rahe|rahi)\b|follow(?:ing)? up|chasing|asking|ask (?:him|her|them)|remind(?:ing)? (?:him|her|them)|call|meet(?:ing)?|discuss|speak|talk|baat|return|write to|e?mail (?:them|him|her|accounts)|(?:we|i) need (?:the|your)|(?:is|am|are|['’]m) (?:away|off|on leave)|back on|look (?:then|into)|check|update you|visit|dated|shoot|goes? live|event|launch|review)\b/i;
+  /\b(?:(?:accountant|ca|boss|sir|manager|pa|head|partner)\b.{0,12}\b(?:aa (?:raha|rahe|rahi)|coming|visits?|visiting)\b|follow(?:ing)? up|chasing|asking|ask (?:him|her|them)|remind(?:ing)? (?:him|her|them)|call|meet(?:ing)?|discuss|speak|talk|baat|return|write to|e?mail (?:them|him|her|accounts)|(?:we|i) need (?:the|your)|(?:is|am|are|['’]m) (?:away|off|on leave)|back on|look (?:then|into)|check|update you|visit|dated|shoot|goes? live|event|launch|review)\b/i;
 const aboutWork = /\b(?:work|video|reel|post|design|quality|caption|logo|edit|shoot|views)\w*\b/i;
 
 /** The invoice they have is no use to them, so sending the same one again only loses weeks. */
@@ -314,7 +314,7 @@ const paperDay = (text: string) =>
     text,
   ) &&
   /\b(?:send|share|forward|resend|e?mail|upload|bhej\w*)\b/i.test(text) &&
-  !/\b(?:pay|paying|paid|payment|transfer|release|clear|credit|settle|amount|money|paise|paisa|funds?)\b/i.test(
+  !/\b(?:pay|paying|paid|payment|transfer\w*|releas\w*|clear\w*|credit\w*|settle\w*|amount|money|paise|paisa|funds?)\b/i.test(
     text,
   );
 
@@ -390,7 +390,7 @@ const notTax =
   /\b(?:low|poor|bad|quality|unhappy|not (?:happy|satisfied|agreed)|instead|reshoot|wrong|late fees?|penalty|discount)\b/i;
 /** "Access expired" and "link expired" are about files. */
 const illness =
-  /\b(?:hospital\w*|passed away|demise|funeral|death|surgery|operation|accident|emergency|under the weather|issue|problem|matter|unwell|ill|sick|serious|tabiyat|beemar|bimar|guzar|nahi rahe|critical|admitted|n?icu|premature|antim sanskar|cremation|(?:father|mother|he|she|dad|mom|mum|papa|mummy|wife|husband|uncle|aunt|grand\w+)\b.{0,15}\bexpired|falling apart|burn(?:t|ed) out|breakdown|depress\w*)\b/i;
+  /\b(?:hospital\w*|passed away|demise|funeral|death|surgery|operation|accident|emergency|under the weather|issue|problem|matter|unwell|ill|sick|serious|tabiyat|beemar|bimar|guzar|nahi rahe|critical|admitted|n?icu|premature|antim sanskar|cremation|died|dehant|heart attack|(?:father|mother|he|she|dad|mom|mum|papa|mummy|wife|husband|uncle|aunt|grand\w+)\b.{0,15}\bexpired|falling apart|burn(?:t|ed) out|breakdown|depress\w*)\b/i;
 
 /** Reads a reply without AI. Narrow on purpose: when unsure it says so, and the plan carries on. */
 export function readByRules(raw: string, today: string): Reading {
@@ -666,13 +666,26 @@ type Ask = (system: string, user: string) => Promise<unknown | null>;
 /** A promise that hangs on something else isn't one, whatever day it names. */
 const conditional =
   /\b(?:if|only (?:if|after|when|once)|unless|until|after (?:you|the|we|reshoot|approval)|as soon as|once|subject to|provided|agar|jab|jaise hi|goes well|hopefully|should|try)\b/i;
+/** Doubt about the day itself. */
+const unsureDay =
+  /\b(?:not|can['’]?t|cannot|won['’]?t|unlikely|maybe|might|shayad|hopefully|expected|tentative|depends?|depending)\b/i;
+const moneyMoves =
+  /\b(?:pay\w*|paise|paisa|transfer\w*|clear\w*|settle\w*|release\w*|amount|money|funds?|dunga|dungi|denge)\b/i;
+/** A hold-up in their own office is no quarrel with the creator. */
+const officeDelay = /\b(?:payouts?|vendors?|system|process\w*|temporar\w*|quarter\w*|accounts)\b/i;
+const mourning =
+  /\b(?:died|dehant|passed (?:away|on)|funeral|cremation|antim sanskar|demise|death|expired|nahi rahe)\b/i;
+const family =
+  /\b(?:husband|wife|father|mother|dad|mom|brother|sister|son|daughter|uncle|aunt\w*|grand\w+|pati|patni|papa|pita|mata|mummy|maa|bhai|behen|behan|bhain|beta|beti|dada|dadi|nana|nani)\b/i;
+/** Talking about the assistant, or about reaching the creator without it. */
+const helperWords = /\b(?:assistant|pa|bot|robot|ai|middle\w*|her|him|yourself|you)\b/i;
 /** Words that have to be there before anybody is believed to have paid. */
 const paidWords =
-  /\b(?:went (?:out|through)|check (?:ur|your)|paid|done|sent|transferr?ed|credited|released|cleared|processed|deposited|utr|check your (?:bank|account)|(?:kiya|kar di|bheja|bheje|bhej di\w*) th[aei]|kar di(?:ya|ye|a)|bhej di(?:ya|ye|a)|ho ga(?:ya|yi)|aa ga(?:ya|yi)|daal di(?:ya|ye))\b/i;
+  /\b(?:went (?:out|through)|check (?:ur|your)|paid|done|sent|transferr?ed|credited|released|cleared|processed|deposited|utr|check your (?:bank|account)|(?:kiya|kar di|bheja|bheje|bhej di\w*) th[aei]|kar di(?:ya|ye|a)|bhej di(?:ya|ye|a)|ho ga(?:ya|yi)|aa ga(?:ya|yi)|da+l ?di(?:ya|ye))\b/i;
 const unhappy =
   /\b(?:rate|price|pric\w+|amount|fees?|cost\w*|charg\w*|discount|less|lower|reduce\w*|expect\w*|chang\w*|wrong|agree\w*|brief|like[ds]?|happy|satisf\w*|disappoint\w*|issues?|problems?|deliver\w*|bad|poor|worst|correct\w*|revis\w*|adjust\w*|late|error|mistakes?|redo|fix\w*|spel\w*|pasand|kharab|galat|theek nahi|not (?:good|great|worth|what)|match\w*|missing|views|caption\w*|colou?rs?|draft\w*|quality)\b/i;
 const shortWords =
-  /\b(?:funds?|fund(?:ed|ing)|cash\w*|money|budget|slow|tight|short|afford|strained|pais[ae]|salar\w+|investors?|sales|revenue|loss(?:es)?|losing|parts?|half|instal?lments?|emi|declined|broke(?! down)|debts?|loans?|runway|burn|business|market|season|recover\w*|dues|collections?|kharcha|udhaar|mandi|thanda|tangi|nuksaan)\b/i;
+  /\b(?:(?:can['’]?t|cannot|unable to) (?:transfer|pay)|(?:don['’]?t|do not) have the (?:\w+ )?(?:balance|payment|amount)|waiting (?:on|for) my \w+ payment|funds?|fund(?:ed|ing)|cash\w*|money|budget|slow|tight|short|afford|strained|pais[ae]|salar\w+|investors?|sales|revenue|loss(?:es)?|losing|parts?|half|instal?lments?|emi|declined|broke(?! down)|debts?|loans?|runway|burn|business|market|season|recover\w*|dues|collections?|kharcha|udhaar|mandi|thanda|tangi|nuksaan)\b/i;
 /** Words that ask for a paper, rather than only mention one. */
 const wantsPaper =
   /\b(?:need\w*|requir\w*|shar(?:e|ing)|send|resend|submit\w*|provid\w*|attach\w*|missing|pending|incomplete|not (?:ready|received|complete|filled|there|found|attached|signed)|await\w*|waiting|without|can['’]?t find|cannot find|upload\w*|fill|asking|wants?|expired|wrong|mismatch|chahiye|bhej\w*|do|dijiye|nahi (?:mila|mili|hai|aaya|aayi)|ask us|mandatory|first|before|until)\b/i;
@@ -717,7 +730,26 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
           ),
       )
       .join(" ");
-    if (against.test(said) || conditional.test(said) || otherPlans.test(said) || paperDay(text)) {
+    // When a promise is the AI's main reading, only the sentence with the day can undo it. A "not"
+    // or a "meeting" somewhere else in a chatty message says nothing about the money.
+    const near =
+      lead === "promise" && day
+        ? said
+            .split(/(?<=[.!?;])\s+|\n+/)
+            .filter(
+              (part) =>
+                daysNamed(part, today).includes(day!) ||
+                /^\W*(?:but |lekin )?(?:only|if|unless|until|provided|subject|depend\w*|agar)\b/i.test(
+                  part,
+                ),
+            )
+            .join(" ") || said
+        : said;
+    const unsure =
+      lead === "promise"
+        ? unsureDay.test(near) || (otherPlans.test(near) && !moneyMoves.test(near))
+        : against.test(near) || otherPlans.test(near);
+    if (unsure || conditional.test(near) || paperDay(text)) {
       drop("promise");
       day = null;
     }
@@ -739,6 +771,7 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   if (
     list.includes("promise") &&
     !rules.date &&
+    lead !== "promise" &&
     ((!paying.test(text) && !bareDay(text)) || (day && !dayForMoney(text, day, today)))
   ) {
     drop("promise");
@@ -750,6 +783,7 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
     drop("unsafe");
   if (
     !rules.kinds.includes("direct") &&
+    !(lead === "direct" && helperWords.test(text)) &&
     !/\b(?:direct\w*|seedha|(?:my|her|him)self|personally|not you|only (?:with |to )?\p{Lu}\p{L}+|only (?:her|him)|know (?:her|him))\b/iu.test(
       text,
     )
@@ -798,12 +832,23 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   // Asking which job this was is a fair question, not a complaint.
   if (!rules.kinds.includes("dispute") && asksWhich(text)) drop("dispute", "question");
   // A quarrel has to be about something: the work, the price, or what was agreed.
-  if (!rules.kinds.includes("dispute") && !aboutWork.test(text) && !unhappy.test(text)) drop("dispute");
+  if (
+    !rules.kinds.includes("dispute") &&
+    !aboutWork.test(text) &&
+    !unhappy.test(text) &&
+    !(lead === "dispute" && !known.length && !officeDelay.test(text))
+  )
+    drop("dispute");
   // A purchase order is theirs to raise, so the creator has nothing to send.
   if (rules.kinds[0] === "approval" && /\bp\.?o\b|purchase order/i.test(text))
     drop("papers", "approval");
   // "My phone fell in water" is an excuse, not an illness in the family.
-  if (!rules.kinds.includes("personal") && !illness.test(text)) drop("personal");
+  if (
+    !rules.kinds.includes("personal") &&
+    !illness.test(text) &&
+    !(lead === "personal" && !known.length && family.test(text))
+  )
+    drop("personal");
   // "We found the invoice" or "sorting paperwork at my end" asks for nothing, so the creator isn't
   // sent looking for a paper nobody wants.
   if (!rules.kinds.includes("papers") && (!wantsPaper.test(text) || theirEnd.test(text))) drop("papers");
@@ -811,7 +856,10 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   if (
     !rules.kinds.includes("denies") &&
     !strangerWords.test(text) &&
-    !(lead === "denies" && /\b(?:wrong|galat|no work|never|nobody|not|nahi|nahin)\b/i.test(text))
+    !(
+      lead === "denies" &&
+      /\b(?:wrong|galat|no work|never|nobody|not|\w+n['’]t|nahi|nahin)\b/i.test(text)
+    )
   )
     drop("denies", "question");
   // These two end the case, so the words have to be there. "We won't pay late fees" isn't a no.
@@ -835,9 +883,10 @@ function settleKinds(seen: Kind[], rules: Reading, text: string, date: string | 
   if (!rules.kinds.includes("stop") && /\b(?:is|works) (?:better|best|fine)\b/i.test(text)) drop("stop");
 
   const add = (kind: Kind) => (list = [kind, ...list.filter((k) => k !== kind)]);
-  // The rules see a plain day the AI missed.
+  // The rules see a plain day the AI missed. A day next to a death in the family is the funeral.
   if (
     rules.date &&
+    !(lead === "personal" && mourning.test(text)) &&
     rules.kinds[0] === "promise" &&
     list.every(
       (k) =>
@@ -937,7 +986,7 @@ const flat = (t: string) =>
 /** Words that have to be there before a warning counts, once ordinary phrases are taken out. */
 const signs: Partial<Record<Kind, RegExp>> = {
   unsafe:
-    /\b(?:codes?|otp|pin|passwords?|cvv|card|fees?|charges?|deposit|first|verif\w*|qr|scan|links?|click|apps?|install|download|screen|remote|approve|request|test|₹ ?1)\b/i,
+    /\b(?:codes?|otp|pin|passwords?|cvv|card|fees?|charges?|deposit|verif\w*|qr|scan|links?|click|apps?|install|download|screen|remote|approve|request|test|₹ ?1)\b/i,
   stop: /\b(?:stop|don['’]?t|do not|no more|never|enough|remove|unsubscribe|spam|report\w*|complain\w*|police|court|cyber|legal|lawyers?|advocate|harass\w*|band|mat|pareshan)\b/i,
   crisis:
     /\b(?:die|dying|dead|kill\w*|(?:to|not) live|living|(?:my|this) life|alive|suicid\w*|end (?:it|my|everything|this all)|hurt (?:myself|me)|marna|mar jau\w*|khatam|khudkushi|jeena|jaan)\b/i,
