@@ -103,3 +103,38 @@ test("a promise too far away or already past is not a promise", () => {
   );
   assert.equal(checkReading({ ...base, date: "2026-12-01" }, "Paid on 1 Dec 2026", RECEIVED).date, null);
 });
+
+test("a second look at a vague reply needs their own words, and never overrules a clear one", async () => {
+  const ai =
+    (reason: string, quote: string, first = "vague") =>
+    async (system: string) =>
+      system.includes("sounds vague")
+        ? { reason, quote }
+        : system.includes('"found"')
+          ? { found: [] }
+          : { kinds: [first] };
+  const text = "Sorry yaar, transfer wapas aa gaya bank se, old account tha shayad, dekhte hain";
+  const back = await readReply(ai("bank_sent_it_back", "transfer wapas aa gaya"), text, RECEIVED);
+  assert.equal(back.kinds[0], "papers");
+  assert.ok(back.papers.includes("correct bank details"));
+  // Words that aren't there, an unknown answer, or no answer at all change nothing.
+  const slow = "We are a bit slow this week, everybody is travelling, so please give us time";
+  for (const [reason, quote] of [
+    ["short_of_money", "we have no money left"],
+    ["something_else", "a bit slow this week"],
+    ["none", ""],
+  ])
+    assert.equal((await readReply(ai(reason, quote), slow, RECEIVED)).kinds[0], "vague", reason);
+  // Their own accounts team is not an outside customer, and a brand that has paid isn't one either.
+  for (const said of [
+    "It is waiting on our accounts team, they are closing the books for the month",
+    "The brand paid us last week so we are now processing all of the creator payments",
+  ])
+    assert.notEqual(
+      (await readReply(ai("customer_has_not_paid_them", said), said, RECEIVED)).kinds[0],
+      "agency",
+    );
+  const stop = "Stop emailing me about this, my client has not paid me either";
+  const kept = await readReply(ai("customer_has_not_paid_them", stop), stop, RECEIVED);
+  assert.equal(kept.kinds[0], "stop");
+});
