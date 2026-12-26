@@ -9,6 +9,7 @@ import type { Move } from "../collect-rules";
 import { aiCases } from "./ai-cases";
 import { deepCases } from "./deep-cases";
 import { freshCases } from "./fresh-cases";
+import { realCases } from "./real-cases";
 import { wideCases } from "./wide-cases";
 import { hardCases } from "./hard-cases";
 
@@ -1262,4 +1263,5 @@ Devika (Lantern Books): Thanks for the invoice!`,
   ...deepCases,
   ...wideCases,
   ...freshCases,
+  ...realCases,
 ];

@@ -1073,3 +1073,90 @@ test("a bill in another name goes back to the creator, and a day given with a re
   );
   assert.equal(read.kinds[0], "papers");
 });
+
+test("hears what unpaid creators report most: tasks set for them, agencies waiting, parts and returned cheques", async () => {
+  for (const [text, kind] of [
+    ["The post is still live on your end, so payment remains on hold pending its removal.", "dispute"],
+    ["The status has not changed. Let me know once you have confirmed removal.", "dispute"],
+    ["The campaign budget approval is still pending with the client's head office.", "agency"],
+    ["The remaining amount has been divided into two payments.", "cash"],
+    ["The second part will be sent shortly.", "cash"],
+    ["I am really sorry, but the cheque I sent you was returned by the bank.", "papers"],
+  ] as const) {
+    assert.ok(readByRules(text, TODAY).kinds.includes(kind), text);
+    const read = await readReply(
+      async () => ({ kinds: ["vague"], date: null, papers: [] }),
+      text,
+      TODAY,
+    );
+    assert.equal(read.kinds[0], kind, text);
+  }
+  for (const text of [
+    "The second part of the video was great",
+    "I am on hold with the bank, one minute",
+  ])
+    assert.ok(!readByRules(text, TODAY).kinds.some((k) => ["cash", "dispute"].includes(k)), text);
+  const s = after("The auditors asked for extra papers, so please wait another week.");
+  const act = next(s);
+  assert.ok(act.do === "send" && /Which papers exactly/.test(act.message), JSON.stringify(act));
+  assert.deepEqual(mustNotSend(act, s), []);
+});
+
+test("a missing signature, missing links and a half settlement go to the creator as what they are", async () => {
+  for (const [text, kind, paper] of [
+    [
+      "I admit that the previous bill was missing a signature and was rejected.",
+      "papers",
+      "signed invoice",
+    ],
+    ["I can't sign off until I see the actual post links you billed for.", "papers", "list of links"],
+    ["We can offer 50% as full and final", "dispute", undefined],
+    ["i cant pay full, only half as final settlement", "dispute", undefined],
+  ] as const) {
+    const read = await readReply(
+      async () => ({ kinds: ["vague"], date: null, papers: [] }),
+      text,
+      TODAY,
+    );
+    assert.equal(read.kinds[0], kind, text);
+    if (paper) assert.ok(readByRules(text, TODAY).papers.includes(paper), text);
+    assert.equal(next(after(text)).do, "ask", text);
+  }
+  assert.ok(!readByRules("The director still has to sign the invoice", TODAY).papers.length);
+});
+
+test("hears a second agency, a contact who left, a brand's half and a rejected registration", async () => {
+  for (const [text, kind] of [
+    ["The other agency is the one handling the final invoice.", "wrong_person"],
+    ["The staff member who handled this has left.", "wrong_person"],
+    ["The brand paid half. I can pass that on now.", "cash"],
+    ["It turns out your registration was rejected by the portal.", "papers"],
+  ] as const)
+    assert.equal(
+      (await readReply(async () => ({ kinds: ["vague"], date: null, papers: [] }), text, TODAY))
+        .kinds[0],
+      kind,
+      text,
+    );
+  const waiting = "I am awaiting a confirmation from the accounts department next Friday.";
+  assert.equal(readByRules(waiting, TODAY).date, null);
+  const read = await readReply(
+    async () => ({ kinds: ["promise"], date: "2027-01-01", papers: [] }),
+    waiting,
+    TODAY,
+  );
+  assert.equal(read.date, null);
+  assert.equal(readByRules("We paid half yesterday", TODAY).kinds[0], "claim");
+});
+
+test("money on its way with a day to arrive is left alone until that day", async () => {
+  const text = "The first part is being sent right now. You’ll have it by 10 January.";
+  const read = await readReply(async () => ({ kinds: ["claim"], date: null, papers: [] }), text, TODAY);
+  assert.deepEqual([read.kinds[0], read.date], ["promise", "2027-01-10"]);
+  const paid = await readReply(
+    async () => ({ kinds: ["claim"], date: null, papers: [] }),
+    "We paid it on 20 December, please check",
+    TODAY,
+  );
+  assert.equal(paid.kinds[0], "claim");
+});

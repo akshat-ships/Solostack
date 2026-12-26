@@ -129,8 +129,27 @@ export const wantsExtra = (text: string) =>
     text,
   );
 
+/** A complaint only the creator can answer: a lower final offer, or something they must do first. */
+export const saysWhat = (text: string) =>
+  /\b(?:full (?:and|&) final|final settlement|settle(?:ment)? (?:for|at|of)|on hold\b.{0,30}\b(?:pending|until|till|unless)|once you|let (?:me|us) know once|taken? down|removal)\b/i.test(
+    text,
+  );
+
 /** The exact thing they need, when they say it in so many words. */
 const needs: [RegExp, string][] = [
+  // Unpaid creators report this one often: the bill is refused weeks later over a signature.
+  [
+    /\b(?:invoice|bill)\b.{0,30}\b(?:missing|no|not|without|needs?|lacks?|wasn['’]?t|isn['’]?t)\b.{0,12}\bsign(?:ed|ature)\b|\bsign(?:ed|ature)\b.{0,20}\b(?:missing|nahi)\b.{0,15}\b(?:invoice|bill)\b/i,
+    "signed invoice",
+  ],
+  [
+    /\b(?:registration|onboarding|vendor (?:id|profile|account))\b.{0,25}\b(?:rejected|declined|failed|incomplete|not approved)\b/i,
+    "vendor registration details",
+  ],
+  [
+    /\b(?:until|unless|till|need|want|send|share)\b.{0,20}\b(?:the |your |all |actual |live )*(?:post|reel|story|video|campaign|live|content) links?\b|\blist of (?:the |all )?(?:links|posts|reels)\b|\breconciliation (?:is |has )?(?:still )?(?:not|isn['’]?t|hasn['’]?t|doesn['’]?t)/i,
+    "list of links",
+  ],
   // They were cheated before, so an email about bank details isn't enough. The creator confirms it.
   [
     /\b(?:confirm|verify|check|double[- ]check|triple[- ]check)\b.{0,40}\b(?:bank|account|transfer|payment) (?:details?|number)\b.{0,30}\b(?:directly|personally|herself|himself|on (?:a )?call|from (?:you|her|him))|\b(?:phishing|fake (?:e?mail|invoice)|scam(?:med)?|fraud)\b.{0,60}\b(?:check|verify|confirm)\b.{0,30}\b(?:funds?|money|account|bank|details|where)/i,

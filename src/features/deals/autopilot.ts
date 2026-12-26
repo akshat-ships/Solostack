@@ -6,7 +6,15 @@ import type { Move } from "./collect-rules";
 import { shortDate } from "./dates";
 import { blockers, money, validateNewAction, type Change, type Deal } from "./model";
 import type { Kind, Reading } from "./reply-reading";
-import { asksUsForDay, unreadable, asksWhich, isNod, named as namesIn, ourNames } from "./signals";
+import {
+  asksUsForDay,
+  unreadable,
+  asksWhich,
+  isNod,
+  saysWhat,
+  named as namesIn,
+  ourNames,
+} from "./signals";
 
 /**
  * Runs an approved case by itself. It only decides: the AI reads replies and writes the plan, but
@@ -157,7 +165,7 @@ export function complaintAbout(text: string): "price" | "unused" | "work" {
     )
   )
     return "unused";
-  return /\b(?:amount|price|pricing|rate|figure|total|cost|fee|quoted?|overcharg\w*|expensive|discount|lower|too (?:much|high))\b/i.test(
+  return /\b(?:amount|price|pricing|rate|figure|total|cost|fee|quoted?|overcharg\w*|expensive|discount|lower|too (?:much|high)|half|settlement|\d ?%)\b/i.test(
     text,
   ) &&
     !/\b(?:quality|mistakes?|errors?|blurry|wrong (?:colou?r|size|file|version)|redo|revis\w*|late)\b/i.test(
@@ -566,6 +574,24 @@ function decide(s: Situation): Act {
     }
   }
 
+  // "The auditors want extra papers" doesn't say which, so it asks before the creator goes looking.
+  if (
+    fresh &&
+    ["vague", "other", "papers"].includes(main!) &&
+    !namesIn(fresh.text).length &&
+    /\b(?:extra|more|some|additional|other|few|certain) (?:papers?|paperwork|documents?|docs)\b/i.test(
+      fresh.text,
+    )
+  ) {
+    const text = `Happy to help with that. Which papers exactly are needed for ${words().what}? Once we know, we’ll get them to you.`;
+    if (!gone(text) && allowed("ask_reason")) {
+      const act = send("ask_reason", text);
+      return act.do === "send" ? { ...act, exact: true } : act;
+    }
+    // They still can't say which. The creator may know, so they hear it in the client's words.
+    if (!s.asks.some((a) => a.id === "papers")) return { do: "ask", ask: "papers" };
+  }
+
   // They left the day to us, so they get one to say yes to.
   if (fresh && asksUsForDay(fresh.text) && !["claim", "promise", "call"].includes(main!)) {
     let day = plus(s.today, 3);
@@ -862,7 +888,7 @@ function decide(s: Situation): Act {
     least(["ask_reason", "contact_finance", "ask_who", "offer_parts", "ask_brand", "ask_date"]) ??
     (allowed("final_date") ? "final_date" : undefined);
   // One clear last date is fair when nobody has named a problem.
-  if (!reason && quiet >= 4 && allowed("final_date")) return send("final_date");
+  if (!reason && quiet >= 3 && allowed("final_date")) return send("final_date");
   return move ? send(move) : ended;
 }
 
@@ -885,7 +911,7 @@ function settle(
   const heard = asked.findLast((a) => a.answer !== undefined);
   const news = !!last && fresh === last && !asked.some((a) => a.on >= last.on);
   // They named the exact thing, so only the creator can put it right or say it's fine as it is.
-  const exact = news && last.reading!.papers.length > 0;
+  const exact = news && (last.reading!.papers.length > 0 || saysWhat(last.text));
   if (!heard) {
     const tries = out.filter((m) => m.move === "settle_dispute").length;
     return exact || (news && tries) || tries >= 2
