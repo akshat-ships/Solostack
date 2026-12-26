@@ -833,7 +833,8 @@ export function sameOffice(a: string, b: string) {
   return x === y || (!shared.test(x) && x.split("@")[1] === y.split("@")[1]);
 }
 
-const fixed = /sign|hard|physical|revis|correct|gst|tds|p\.?o\.?\b|wrong/i;
+const fixed =
+  /sign|hard|confirm|cancel|match|swift|purpose|physical|revis|correct|gst|tds|p\.?o\.?\b|wrong/i;
 /** The same paper asked for again, perhaps in other words. A corrected one is a different paper. */
 export function samePaper(a: string, b: string) {
   const terms = (t: string): string[] => t.toLowerCase().match(/[a-z]{3,}/g) ?? [];

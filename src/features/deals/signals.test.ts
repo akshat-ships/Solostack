@@ -526,3 +526,55 @@ test("an address they gave is kept even when the AI leaves it out", async () => 
   );
   assert.equal(read.contact?.email, "accounts@hexa.example");
 });
+
+test("everyday ways of saying new kinds of trouble", () => {
+  const lines: [string, string][] = [
+    ["Hey, it was free PR products. Nothing to pay.", "dispute"],
+    ["This was an exposure deal, no payment owed", "dispute"],
+    ["Event cancel ho gaya tha, payment par sawal hai", "dispute"],
+    ["The files came very late and it cost us", "dispute"],
+    ["Ha ha, very funny. As if I actually owe you anything. Get lost.", "refusal"],
+    ["I will pay when I find a money tree in my backyard", "refusal"],
+    ["Please raise a test payment request of Rs.1 so we can verify", "unsafe"],
+    ["Kindly pay the refundable verification deposit first", "unsafe"],
+    ["Kindly send your PAN card copy for vendor verification", "papers"],
+    ["My bank needs a swift code before I can send the money", "papers"],
+    ["The name on the account doesn't match the invoice", "papers"],
+    ["How do I know this isn't a phishing attempt?", "who"],
+    ["maine toh payment mahine pehle bhej di thi", "claim"],
+    ["I think accounts mixed up the names on the transfer", "claim"],
+    ["Our account has a low limit, so I may send a partial amount", "cash"],
+    ["As per contract payment is due in 60 days", "question"],
+    ["kal 26th ko accountant aa raha hai", "vague"],
+    ["Lol, why would I pay for that?", "refusal"],
+    ["Nope, we won't be clearing that", "refusal"],
+    ["hi, it was for exposure. no invoice needed", "dispute"],
+    ["I think it has gone to someone else by mistake", "claim"],
+    ["There is a small limit on what I can send right now", "cash"],
+  ];
+  for (const [text, want] of lines) assert.equal(readByRules(text, "2026-12-25").kinds[0], want, text);
+  // A stock exchange, a free day or a late reply is no quarrel with the work.
+  for (const text of [
+    "Sorry for the late reply, will check",
+    "I am free on Monday to look at it",
+    "The event went well, thanks!",
+    "Exchange rate changed, checking with the bank",
+  ])
+    assert.ok(!readByRules(text, "2026-12-25").kinds.includes("dispute"), text);
+});
+
+test("a day that was moved is read as the new day", () => {
+  const day = (text: string) => readByRules(text, "2026-12-25").date;
+  assert.equal(day("Change the day to Friday instead of Tuesday"), "2027-01-01");
+  assert.equal(day("Move it from Monday to Tuesday"), "2026-12-29");
+  assert.equal(day("Not Monday, make it Thursday"), "2026-12-31");
+  assert.equal(day("50k coming on 1st Jan for sure. The rest depends on my cash flow."), "2027-01-01");
+  assert.equal(day("not Wednesday, do Saturday"), "2026-12-26");
+  assert.equal(day("change Tuesday to Friday"), "2027-01-01");
+  // The day belongs to the wedding, not the money.
+  assert.equal(day("Will process when I can. My brother's wedding is next Saturday."), null);
+  assert.equal(day("Will clear it soon. My daughter's annual day is on Sunday."), null);
+  assert.equal(day("Sorry for the delay. Will pay on Sunday."), "2026-12-27");
+  assert.equal(day("Move the meeting from Monday to Tuesday"), null);
+  assert.equal(day("Not Monday, maybe Thursday if the boss is back"), null);
+});

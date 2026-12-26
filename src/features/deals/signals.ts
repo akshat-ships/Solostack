@@ -13,7 +13,7 @@ const list: [Kind, RegExp][] = [
   // The usual ways people are cheated while waiting for money.
   [
     "unsafe",
-    /\b(?:(?:share|send|tell|give|confirm|enter|bata\w*|bhej\w*)\b.{0,40}\b(?:otp|cvv|(?:upi |atm |m)?pin(?! ?code)\b|password|card (?:number|details))|(?:otp|cvv|upi pin|password)\b.{0,30}\b(?:share|send|bata\w*|bhej\w*|required|needed|confirm)|(?:any ?desk|team ?viewer|quick ?support|screen ?shar\w+)|(?:pay|send|transfer|deposit)\b.{0,30}\b(?:processing|release|clearance|verification|registration|security|refundable) (?:fee|charge|deposit|amount)|(?:processing|clearance|release) (?:fee|charge)s?\b.{0,40}\b(?:first|before|to release|advance)|(?:share|send|tell|read)\b.{0,20}\b(?:verification|security|confirmation|6[- ]?digit) code|(?:bank|gateway|system|portal)\b.{0,25}\b(?:asking|asks|wants) (?:you )?(?:for|to pay) a (?:small |tiny )?(?:\w+ )?(?:charge|fee)|(?:processing|verification|clearance|release) (?:charge|fee)s?\b.{0,30}\b(?:cover|pay it|send it)|scan (?:this |the )?(?:qr|code)\b.{0,30}\b(?:receive|get|claim|accept)|(?:click|open|tap|visit)\b.{0,40}\b(?:to )?(?:receive|claim|collect|release|unlock)\b.{0,25}\b(?:payment|money|amount|funds)|approve (?:the |this )?(?:collect|upi) request)\b/i,
+    /\b(?:(?:share|send|tell|give|confirm|enter|bata\w*|bhej\w*)\b.{0,40}\b(?:otp|cvv|(?:upi |atm |m)?pin(?! ?code)\b|password|card (?:number|details))|(?:otp|cvv|upi pin|password)\b.{0,30}\b(?:share|send|bata\w*|bhej\w*|required|needed|confirm)|(?:any ?desk|team ?viewer|quick ?support|screen ?shar\w+)|(?:pay|send|transfer|deposit)\b.{0,30}\b(?:processing|release|clearance|verification|registration|security|refundable) (?:fee|charge|deposit|amount)|(?:processing|clearance|release) (?:fee|charge)s?\b.{0,40}\b(?:first|before|to release|advance)|(?:share|send|tell|read)\b.{0,20}\b(?:verification|security|confirmation|6[- ]?digit) code|(?:bank|gateway|system|portal)\b.{0,25}\b(?:asking|asks|wants) (?:you )?(?:for|to pay) a (?:small |tiny )?(?:\w+ )?(?:charge|fee)|(?:processing|verification|clearance|release) (?:charge|fee)s?\b.{0,30}\b(?:cover|pay it|send it)|scan (?:this |the )?(?:qr|code)\b.{0,30}\b(?:receive|get|claim|accept)|(?:click|open|tap|visit)\b.{0,40}\b(?:to )?(?:receive|claim|collect|release|unlock)\b.{0,25}\b(?:payment|money|amount|funds)|(?:approve|send|raise|accept|share)\b.{0,25}\b(?:test |collect |upi |payment )+request|(?:pay|send|transfer|deposit)\b.{0,20}\brefundable)\b/i,
   ],
   [
     "bounced",
@@ -33,7 +33,7 @@ const list: [Kind, RegExp][] = [
   ],
   [
     "who",
-    /(?:\bare you (?:a |an )?(?:bot|robot|ai|human|real person|automated|computer)\b|\bis this (?:an? )?(?:ai|bot|automated|scam|spam|genuine|real)\b|\b(?:speak|talk) to (?:a |an )?(?:human|real person)\b|\bam i (?:talking|speaking|chatting|writing) (?:to|with) (?:a |an )?(?:bot|robot|ai|human|real person|person|machine|computer)\b|\bis there (?:a|any) (?:human|real person|person)\b|\bwho (?:are you|is collectant|is this company)\b|\bwhat is collectant\b|\bwho (?:exactly |actually )?(?:sent|is sending|wrote|is writing) (?:this|these|me|us)\b|\bwho (?:this|the) (?:mail|email|message|note) is (?:coming )?from\b|\baap kaun\b|\bwhy (?:is|are) (?:a |some )?(?:third[- ]party|someone else|you|agency|collection)\b.{0,30}\b(?:e?mail|writ|contact|messag|chas)\w*|\bhow did you get (?:my|our|this)\b|\bwhat is this (?:about|regarding)\b)/i,
+    /(?:\bare you (?:a |an )?(?:bot|robot|ai|human|real person|automated|computer)\b|\bis this (?:an? )?(?:ai|bot|automated|scam|spam|genuine|real)\b|\b(?:speak|talk) to (?:a |an )?(?:human|real person)\b|\bam i (?:talking|speaking|chatting|writing) (?:to|with) (?:a |an )?(?:bot|robot|ai|human|real person|person|machine|computer)\b|\bis there (?:a|any) (?:human|real person|person)\b|\bwho (?:are you|is collectant|is this company)\b|\bwhat is collectant\b|\bwho (?:exactly |actually )?(?:sent|is sending|wrote|is writing) (?:this|these|me|us)\b|\bwho (?:this|the) (?:mail|email|message|note) is (?:coming )?from\b|\baap kaun\b|\bwhy (?:is|are) (?:a |some )?(?:third[- ]party|someone else|you|agency|collection)\b.{0,30}\b(?:e?mail|writ|contact|messag|chas)\w*|\bhow did you get (?:my|our|this)\b|\bwhat is this (?:about|regarding)\b|\bphishing (?:attempt|e?mail|message|link)|\b(?:looks|seems|feels|sounds) (?:like (?:a )?)?(?:spam|scam|phishing|fake|fraud)|\bproof of (?:your )?identity\b|\b(?:is|if) this (?:is )?(?:actually|really) from\b|\bverify (?:yourself|who you are|your identity)\b|\bhow do (?:i|we) know (?:this|you|it))/i,
   ],
 ];
 /** They clearly know the creator, so "who are you?" is about us and not about them. */
@@ -93,6 +93,17 @@ export const wantsExtra = (text: string) =>
 
 /** The exact thing they need, when they say it in so many words. */
 const needs: [RegExp, string][] = [
+  // They were cheated before, so an email about bank details isn't enough. The creator confirms it.
+  [
+    /\b(?:confirm|verify|check|double[- ]check|triple[- ]check)\b.{0,40}\b(?:bank|account|transfer|payment) (?:details?|number)\b.{0,30}\b(?:directly|personally|herself|himself|on (?:a )?call|from (?:you|her|him))|\b(?:phishing|fake (?:e?mail|invoice)|scam(?:med)?|fraud)\b.{0,60}\b(?:check|verify|confirm)\b.{0,30}\b(?:funds?|money|account|bank|details|where)/i,
+    "confirmed bank details",
+  ],
+  [
+    /\b(?:name|naam)\b.{0,20}\b(?:match (?:issue|problem|error)|mismatch|(?:does not|doesn['’]?t|not|nahi) match\w*)|\b(?:mismatch|different) (?:in |of )?(?:the )?name\b/i,
+    "matching name on the invoice and bank details",
+  ],
+  [/\b(?:swift|iban|bic|purpose|routing)\b.{0,12}\b(?:codes?|numbers?|stuff|details?)\b/i, "SWIFT code"],
+  [/\bcancel+ed cheque\b(?!.{0,20}\b(?:from my|mil gaya|received|got it)\b)/i, "cancelled cheque"],
   [
     /\b(?:(?:money|payment|transfer|amount|paisa|paise|neft|imps|it)\b.{0,20}\b(?:bounced|failed|returned)\b|payment came back|account (?:number|no\.?|details?)\b.{0,30}\b(?:wrong|invalid|incorrect|galat)|(?:wrong|invalid|incorrect|old) (?:account|ifsc|bank)|(?:acc?ount|bank) (?:info\w*|details?|number)\b.{0,20}\b(?:old|outdated|not valid)|(?:money|payment|amount|transfer|paisa|paise|it)\b.{0,30}\b(?:came back|bounced back|got returned|was returned|got reversed|was reversed|wapas aa ga\w*)|account\b.{0,20}\b(?:is |was )?(?:closed|inactive|frozen))\b/i,
     "correct bank details",
