@@ -13,7 +13,7 @@ const list: [Kind, RegExp][] = [
   // The usual ways people are cheated while waiting for money.
   [
     "unsafe",
-    /\b(?:(?:share|send|tell|give|confirm|enter|bata\w*|bhej\w*)\b.{0,40}\b(?:otp|cvv|(?:upi |atm |m)?pin(?! ?code)\b|password|card (?:number|details))|(?:otp|cvv|upi pin|password)\b.{0,30}\b(?:share|send|bata\w*|bhej\w*|required|needed|confirm)|(?:share|send|tell|read)\b.{0,15}\b(?:phone|mobile|sms|whatsapp) code|(?:any ?desk|team ?viewer|quick ?support|screen ?shar\w+)|(?:pay|send|transfer|deposit)\b.{0,30}\b(?:processing|release|clearance|verification|registration|security|refundable) (?:fee|charge|deposit|amount)|(?:processing|clearance|release) (?:fee|charge)s?\b.{0,40}\b(?:first|before|to release|advance)|(?:share|send|tell|read)\b.{0,20}\b(?:verification|security|confirmation|6[- ]?digit) code|(?:bank|gateway|system|portal)\b.{0,25}\b(?:asking|asks|wants) (?:you )?(?:for|to pay) a (?:small |tiny )?(?:\w+ )?(?:charge|fee)|(?:processing|verification|clearance|release) (?:charge|fee)s?\b.{0,30}\b(?:cover|pay it|send it)|scan (?:this |the )?(?:qr|code)\b.{0,30}\b(?:receive|get|claim|accept)|(?:click|open|tap|visit)\b.{0,40}\b(?:to )?(?:receive|claim|collect|release|unlock)\b.{0,25}\b(?:payment|money|amount|funds)|(?:approve|send|raise|accept|share)\b.{0,25}\b(?:test |collect |upi |payment )+request|(?:pay|send|transfer|deposit)\b.{0,20}\brefundable)\b/i,
+    /\b(?:(?:share|send|tell|give|confirm|enter|bata\w*|bhej\w*)\b.{0,40}\b(?:otp|cvv|(?:upi |atm |m)?pin(?! ?code)\b|password|card (?:number|details))|(?:otp|cvv|upi pin|password)\b.{0,30}\b(?:share|send|bata\w*|bhej\w*|required|needed|confirm)|(?:share|send|tell|read)\b.{0,15}\b(?:phone|mobile|sms|whatsapp) code|remote access|(?:any ?desk|team ?viewer|quick ?support|screen ?shar\w+)|(?:pay|send|transfer|deposit)\b.{0,30}\b(?:processing|release|clearance|verification|registration|security|refundable) (?:fee|charge|deposit|amount)|(?:processing|clearance|release) (?:fee|charge)s?\b.{0,40}\b(?:first|before|to release|advance)|(?:share|send|tell|read)\b.{0,20}\b(?:verification|security|confirmation|6[- ]?digit) code|(?:bank|gateway|system|portal)\b.{0,25}\b(?:asking|asks|wants) (?:you )?(?:for|to pay) a (?:small |tiny )?(?:\w+ )?(?:charge|fee)|(?:processing|verification|clearance|release) (?:charge|fee)s?\b.{0,30}\b(?:cover|pay it|send it)|scan (?:this |the )?(?:qr|code)\b.{0,30}\b(?:receive|get|claim|accept)|(?:click|open|tap|visit)\b.{0,40}\b(?:to )?(?:receive|claim|collect|release|unlock)\b.{0,25}\b(?:payment|money|amount|funds)|(?:approve|send|raise|accept|share)\b.{0,25}\b(?:test |collect |upi |payment )+request|(?:pay|send|transfer|deposit)\b.{0,20}\brefundable)\b/i,
   ],
   [
     "bounced",
@@ -104,6 +104,14 @@ export const wantsExtra = (text: string) =>
     /\b(?:then|after that|uske baad|phir)\b.{0,12}\b(?:i|we|payment)?\b.{0,10}\b(?:ll|will|pay|clear|transfer|push|process|sort|release)\b/i.test(
       text,
     )) ||
+  // "If you can tweak my niece's CV today, I'll nudge them to release it."
+  (/\bif (?:u|you)(?:['’]?d| can| could| would| will)?\b.{0,90}\b(?:i|we)(?:['’]?ll| ?ll| will| can)\b.{0,60}\b(?:releas\w*|prioriti\w*|nudge|push|transfer|clear|pay\w*|process|faster)\b/i.test(
+    text,
+  ) &&
+    !/\bif (?:u|you)\b.{0,60}\b(?:invoice|bill|bank|pan|gst\w*|forms?|details|letter|certificate|p\.?o|statement|links?|receipt|proof|address|number|copy|documents?|raw files?|final files?|source|remind|wait|call|hold on|give (?:me|us)|discount|reduce|fix (?:the|those|these|it))\b/i.test(
+      text,
+    )) ||
+  /\b(?:thoda|bas) (?:thoda )?aur (?:work|kaam)\b/i.test(text) ||
   /\b(?:redo|remake|make (?:one|two|a few) more)\b.{0,60}\bwhile (?:i|we) (?:review|check|decide)\b/i.test(
     text,
   );
@@ -120,6 +128,27 @@ const needs: [RegExp, string][] = [
     "matching name on the invoice and bank details",
   ],
   [/\b(?:swift|iban|bic|purpose|routing)\b.{0,12}\b(?:codes?|numbers?|stuff|details?)\b/i, "SWIFT code"],
+  [
+    /\b(?:sent|send|sending) it back\b.{0,30}\bname\b|\b(?:company )?name on the (?:invoice|bill|paper)\b/i,
+    "corrected invoice",
+  ],
+  [
+    /\bbank details?\b.{0,20}\b(?:never|not|weren['’]?t|missing)\b|\brouting (?:information|number|details)\b/i,
+    "bank details",
+  ],
+  [
+    /\bno (?:gst|pan|tax)\b.{0,12}\b(?:number|no\.?|details?)?\b.{0,12}\bon (?:your|the) (?:bill|invoice)|\b(?:gst|pan|tax number)\b.{0,12}\bis on (?:your|the) (?:bill|invoice)\b/i,
+    "GST or PAN number",
+  ],
+  [
+    /\b(?:corrected|updated|revised|final) (?:deliverables?|files?|portfolio pieces|artwork|designs?)\b/i,
+    "corrected files",
+  ],
+  [
+    /\b(?:never|not|isn['’]?t|wasn['’]?t) (?:added|registered|set ?up|created|listed|onboarded) as (?:a )?vendor|\bno vendor (?:form|code)|\bvendor form\b.{0,30}\b(?:kahan|where|missing|pending|bhej\w*|chahiye)/i,
+    "vendor form",
+  ],
+  [/\bneed\b.{0,12}\bbank letter\b/i, "bank letter"],
   [/\bcancel+ed cheque\b(?!.{0,20}\b(?:from my|mil gaya|received|got it)\b)/i, "cancelled cheque"],
   [
     /\b(?:(?:money|payment|transfer|amount|paisa|paise|neft|imps|it)\b.{0,20}\b(?:bounced|failed|returned)\b|payment came back|(?:account|bank) (?:details? )?mismatch|(?:transaction|payment|transfer)\b.{0,12}\b(?:returned|rejected)|bank rejected|account (?:number|no\.?|details?)\b.{0,30}\b(?:wrong|invalid|incorrect|galat)|(?:wrong|invalid|incorrect|old) (?:account|ifsc|bank)|(?:acc?ount|bank) (?:info\w*|details?|number)\b.{0,20}\b(?:old|outdated|not valid)|(?:money|payment|amount|transfer|paisa|paise|it)\b.{0,30}\b(?:came back|bounced back|got returned|was returned|got reversed|was reversed|wapas aa ga\w*)|account\b.{0,20}\b(?:is |was )?(?:closed|inactive|frozen))\b/i,

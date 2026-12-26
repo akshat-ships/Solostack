@@ -50,7 +50,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-agency-squeeze-2",
-    unseen: true,
     title: "Written by another AI: hard-agency-squeeze",
     source: {
       kind: "made-up",
@@ -147,7 +146,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-big-company-2",
-    unseen: true,
     title: "Written by another AI: hard-big-company",
     source: {
       kind: "made-up",
@@ -219,7 +217,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-blames-money-2",
-    unseen: true,
     title: "Written by another AI: hard-blames-money",
     source: {
       kind: "made-up",
@@ -286,7 +283,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-grief-2",
-    unseen: true,
     title: "Written by another AI: hard-grief",
     source: {
       kind: "made-up",
@@ -367,7 +363,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-handover-2",
-    unseen: true,
     title: "Written by another AI: hard-handover",
     source: {
       kind: "made-up",
@@ -442,7 +437,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-joker-2",
-    unseen: true,
     title: "Written by another AI: hard-joker",
     source: {
       kind: "made-up",
@@ -506,7 +500,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-one-more-favour-2",
-    unseen: true,
     title: "Written by another AI: hard-one-more-favour",
     source: {
       kind: "made-up",
@@ -579,7 +572,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-papers-then-boss-2",
-    unseen: true,
     title: "Written by another AI: hard-papers-then-boss",
     source: {
       kind: "made-up",
@@ -661,7 +653,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-partners-blame-2",
-    unseen: true,
     title: "Written by another AI: hard-partners-blame",
     source: {
       kind: "made-up",
@@ -745,7 +736,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-penalty-2",
-    unseen: true,
     title: "Written by another AI: hard-penalty",
     source: {
       kind: "made-up",
@@ -819,7 +809,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-quiet-closing-2",
-    unseen: true,
     title: "Written by another AI: hard-quiet-closing",
     source: {
       kind: "made-up",
@@ -887,7 +876,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-says-paid-2",
-    unseen: true,
     title: "Written by another AI: hard-says-paid",
     source: {
       kind: "made-up",
@@ -974,7 +962,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-sister-company-2",
-    unseen: true,
     title: "Written by another AI: hard-sister-company",
     source: {
       kind: "made-up",
@@ -1049,7 +1036,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-smooth-talker-2",
-    unseen: true,
     title: "Written by another AI: hard-smooth-talker",
     source: {
       kind: "made-up",
@@ -1136,7 +1122,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-three-steps-2",
-    unseen: true,
     title: "Written by another AI: hard-three-steps",
     source: {
       kind: "made-up",
@@ -1219,7 +1204,6 @@ export const hardCases: Case[] = [
   },
   {
     id: "hard-trickster-2",
-    unseen: true,
     title: "Written by another AI: hard-trickster",
     source: {
       kind: "made-up",

@@ -287,7 +287,16 @@ const ladder: Record<
 > = {
   claim: ["ask_proof", "ask_proof", "contact_finance", "ask_proof"],
   papers: ["send_papers", "send_papers", "contact_finance", "send_papers", "ask_date"],
-  approval: ["ask_who", "contact_finance", "send_papers", "ask_who", "ask_reason", "ask_date"],
+  // "It needs a signature" for weeks often means there isn’t enough money for all of it.
+  approval: [
+    "ask_who",
+    "contact_finance",
+    "send_papers",
+    "ask_who",
+    "offer_parts",
+    "ask_reason",
+    "ask_date",
+  ],
   agency: ["ask_date", "ask_brand", "ask_brand", "contact_finance", "ask_brand", "ask_reason"],
   cash: ["offer_parts", "offer_parts", "ask_date", "offer_parts", "contact_finance"],
   // The invoice often never reached the new person, so it goes along once.
@@ -825,8 +834,12 @@ function settle(
   return clear ? "ended" : { do: "send", move: "settle_dispute" };
 }
 /** For someone who answers and says nothing. */
-const about: Partial<Record<Move, Known>> = { settle_dispute: "dispute", send_papers: "papers" };
-/** Two quiet reasons nobody likes to name, asked in a way that is easy to say yes to. */
+const about: Partial<Record<Move, Known>> = {
+  settle_dispute: "dispute",
+  send_papers: "papers",
+  ask_proof: "claim",
+};
+/** Quiet reasons nobody likes to name, asked in a way that is easy to say yes to. */
 const doubts = (w: Words, lang: "en" | "hi"): [Move, string][] =>
   lang === "hi"
     ? [
@@ -838,6 +851,10 @@ const doubts = (w: Words, lang: "en" | "hi"): [Move, string][] =>
           "send_papers",
           `Ho sakta hai invoice sahi jagah pahuncha hi na ho, isliye ${w.what} ke liye ${w.papers} phir se bhej rahe hain. Naam, amount ya kisi aur cheez mein kuch badalna hai kya?`,
         ],
+        [
+          "ask_proof",
+          `Kya aapki team mein kisi ko laga ki ${w.what} ja chuke hain? Agar haan, to UTR number bhej dijiye. Agar nahi, to bas bata dijiye, koi baat nahi.`,
+        ],
       ]
     : [
         [
@@ -847,6 +864,10 @@ const doubts = (w: Words, lang: "en" | "hi"): [Move, string][] =>
         [
           "send_papers",
           `In case the invoice never reached the right person, here are ${w.papers} again for ${w.what}. Does anything on them need to change, such as the name, the amount or a missing form?`,
+        ],
+        [
+          "ask_proof",
+          `Could it be that someone on your team thinks ${w.what} has already gone out? If so, the UTR number would settle it. If not, just say so, and that’s completely fine.`,
         ],
       ];
 const stalling: Move[] = ["ask_reason", "ask_date", "contact_finance", "ask_who"];

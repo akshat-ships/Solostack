@@ -727,3 +727,56 @@ test("a complaint that comes with a plain payment day waits for that day", () =>
   const first = read("Two pieces were not what we agreed. We will pay on 5 Jan if you fix them.");
   assert.deepEqual([first.kinds[0], first.date], ["dispute", null]);
 });
+
+test("says it was paid, owns up, or wants something first, in everyday words", () => {
+  const kind = (text: string) => readByRules(text, "2026-12-28").kinds[0];
+  for (const [text, want] of [
+    ["Honestly, I'm pretty sure we already took care of that one", "claim"],
+    ["The cheque was posted several weeks ago", "claim"],
+    ["My partner and I both thought the other one had already paid you. I will fix this.", "forgot"],
+    ["It never actually left", "forgot"],
+    ["Accounts sent it back because of a name on the paper", "papers"],
+    ["She was never added as a vendor, so there is no form", "papers"],
+    ["There is no GST number on your bill and my accountant set it aside", "papers"],
+    ["Finance says they can only clear about 70% of the original figure", "dispute"],
+    [
+      "If you can write a short caption for my launch, I'll make sure your payment is prioritised",
+      "condition",
+    ],
+    ["The director has not signed anything yet", "approval"],
+    ["My spouse was supposed to handle this", "wrong_person"],
+    ["We're a bit tight on cash right now", "cash"],
+  ] as [string, Kind][])
+    assert.equal(kind(text), want, text);
+  // Sending the right paper is not a favour, and "if you can" isn't always a bargain.
+  assert.notEqual(kind("If you can resend the invoice, I will release the payment"), "condition");
+  assert.notEqual(kind("If you can wait till Friday, we will pay it"), "condition");
+});
+
+test("clients who only stay vague are asked if someone thinks it has been paid", () => {
+  const base = after("Will update you");
+  const vague = (on: string): Mail => ({
+    dir: "in",
+    on,
+    text: "Will update you",
+    reading: { ...readByRules("Will update you", on), kinds: ["vague"], date: null, papers: [] },
+  });
+  let mails: Mail[] = [];
+  const asked: string[] = [];
+  let day = "2026-12-01";
+  for (let i = 0; i < 7; i++) {
+    mails = [...mails, vague(day)];
+    let act = next({ ...base, mails, today: day });
+    // A bare "will update you" gets a day or two before anyone writes again.
+    if (act.do === "wait") act = next({ ...base, mails, today: (day = act.until!) });
+    if (act.do !== "send") break;
+    asked.push(act.message);
+    mails = [...mails, { dir: "out", on: day, text: act.message, move: act.move, to: act.to }];
+    day = new Date(Date.parse(day) + 5 * 864e5).toISOString().slice(0, 10);
+  }
+  assert.equal(
+    asked.filter((t) => /thinks .* has already gone out/.test(t)).length,
+    1,
+    asked.join("\n"),
+  );
+});

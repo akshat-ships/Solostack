@@ -379,7 +379,7 @@ export function spoken(act: Send, s: Situation): string | null {
   // The two quiet questions are already written for this moment, in the language they use.
   if (
     act.exact &&
-    /^(?:Can we ask something directly|In case the invoice never|Ek seedha sawaal|Ho sakta hai invoice)/.test(
+    /^(?:Can we ask something directly|In case the invoice never|Ek seedha sawaal|Could it be that someone|Kya aapki team mein kisi|Ho sakta hai invoice)/.test(
       act.message,
     )
   )
