@@ -30,6 +30,7 @@ import "server-only";
 
 import { requireServerEnv } from "@/config/env";
 import { headers } from "next/headers";
+import { getAdminSupabase } from "@/lib/supabase/admin";
 import { recordSecurityEvent } from "@/lib/security-events/server";
 
 // ----- Types --------------------------------------------------------------
@@ -188,6 +189,22 @@ async function runLimiter(
     message: cfg.blockedMessage,
     retryAfterSeconds,
   };
+}
+
+/** Paid AI requests one person can make in a day when the shared limiter isn't set up. */
+const AI_A_DAY = 60;
+
+/** For requests that cost money. Without the shared limiter the database counts, and if that fails
+ * too, the answer is no. */
+async function paidLimit(cfg: LimiterConfig, userId: string): Promise<LimitResult> {
+  if (await getLimiter(cfg)) return runLimiter(cfg, userId);
+  const { data, error } = await getAdminSupabase().rpc(
+    "take_ai_use" as never,
+    { p_actor: userId, p_limit: AI_A_DAY } as never,
+  );
+  return !error && (data as unknown) === true
+    ? { ok: true, message: "" }
+    : { ok: false, message: "That’s a lot for one day. Try again tomorrow." };
 }
 
 // ----- Pre-configured limiters --------------------------------------------
@@ -426,7 +443,7 @@ export async function collectionPreviewLimit(userId: string, organizationId: str
 
 /** Reading a chat or screenshots for a new case. Each one spends model tokens. */
 export async function workReadingLimit(userId: string): Promise<LimitResult> {
-  return runLimiter(
+  return paidLimit(
     {
       prefix: "work-reading",
       limit: 40,
@@ -439,7 +456,7 @@ export async function workReadingLimit(userId: string): Promise<LimitResult> {
 
 /** Planning a case. One plan can take up to four model calls. */
 export async function casePlanLimit(userId: string): Promise<LimitResult> {
-  return runLimiter(
+  return paidLimit(
     {
       prefix: "case-plan",
       limit: 15,

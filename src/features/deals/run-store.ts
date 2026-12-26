@@ -42,6 +42,8 @@ const mailSchema = z.object({
   text: z.string().max(4000),
   /** The plain wording, when better words went out. */
   draft: z.string().max(4000).optional(),
+  /** It arrived without its words, and the creator typed them in. */
+  typed: z.boolean().optional(),
   /** The creator has been told about this reply. */
   told: z.boolean().optional(),
   move: z.enum(moveNames).optional(),
@@ -148,7 +150,9 @@ export async function answerRun(
   const run = await readRun(db, key);
   const at = run?.asks.findIndex((a) => a.id === id && a.answer === undefined) ?? -1;
   const text = z.string().trim().min(1).max(1000).safeParse(answer);
-  if (!run || at < 0 || !text.success || cannotPass(text.data)) return false;
+  if (!run || at < 0 || !text.success) return false;
+  // The client's own words are only read, never passed on, so they may say anything.
+  if (id !== "wordless" && cannotPass(text.data)) return false;
   const asks = run.asks.map((a, i) => (i === at ? { ...a, on: today, answer: text.data } : a));
   return !!(await writeRun(db, key, run, { asks, next_on: today }));
 }

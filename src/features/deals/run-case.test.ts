@@ -462,3 +462,73 @@ test("better words go out only when they pass, and the plain ones are remembered
     await db.close();
   }
 });
+
+test("an approved plan never stalls on the gap or a weekend, and the creator isn't asked", async () => {
+  const { db, today, scope, key, mine, server, sent, told, tools, startRun } = await setup();
+  try {
+    // A plan saved before plans and the last check agreed, with its messages four days apart.
+    const { plan, revision } = (await readPlans(mine, scope))![dealId];
+    const steps = plan.steps.map((s, i) => ({ ...s, on: plus(today, i * 4) }));
+    assert.ok(await writePlan(mine, scope, dealId, revision, { ...plan, steps }, "approved"));
+    await startRun(mine, key, settings, today);
+    const days: string[] = [];
+    for (let i = 0; i <= 14; i++) {
+      const on = plus(today, i);
+      if ((await runCase(server, key, tools(on))) === "sent") days.push(on);
+      if (sent.length < 3) assert.ok((await readRuns(mine, scope))![dealId].next_on, on);
+    }
+    assert.ok(days.length >= 2);
+    assert.ok(!told.includes("held"));
+    for (const on of days) assert.equal(weekday(on), on);
+  } finally {
+    await db.close();
+  }
+});
+
+test("a reply that arrives without its words asks the creator instead of guessing", async () => {
+  const { db, today, scope, key, mine, server, sent, told, tools, startRun } = await setup();
+  try {
+    await startRun(mine, key, settings, today);
+    await runCase(server, key, tools(today));
+    const later = weekday(plus(today, 6));
+    await receive(server, key, { id: "<b@mango>", from: settings.email, text: " " }, later);
+    await runCase(server, key, tools(later));
+    await runCase(server, key, tools(later));
+    assert.deepEqual(told, ["wordless"]);
+    assert.equal(sent.length, 1);
+    const run = async () => (await readRuns(mine, scope))![dealId];
+    assert.equal((await run()).mails.at(-1)!.reading, undefined);
+    // Their own words may hold anything, because they are only read.
+    const words = "Please stop messaging us, or our lawyer will reply.";
+    assert.equal(await answerRun(mine, key, "wordless", words, later), true);
+    await runCase(server, key, tools(later));
+    assert.equal(sent.length, 1);
+    assert.equal((await run()).mails[1].text, words);
+    assert.ok((await run()).mails[1].reading!.kinds.includes("stop"));
+    assert.ok(told.includes("stopped"));
+  } finally {
+    await db.close();
+  }
+});
+
+test("AI requests stop at the daily limit, for each person alone, and nobody can reset it", async () => {
+  const { db } = await setup();
+  try {
+    const take = async (who: string) =>
+      (await db.query<{ ok: boolean }>("select public.take_ai_use($1, 3) as ok", [who])).rows[0].ok;
+    assert.deepEqual(
+      [await take(user), await take(user), await take(user), await take(user), await take(user)],
+      [true, true, true, false, false],
+    );
+    assert.equal(await take(other), true);
+    // A new day in India starts again.
+    await db.exec("update public.ai_daily_use set day = day - 1");
+    assert.equal(await take(user), true);
+    await db.exec("set role authenticated");
+    await assert.rejects(db.query("select public.take_ai_use($1, 999)", [user]), /permission denied/);
+    await assert.rejects(db.query("delete from public.ai_daily_use"), /permission denied/);
+    await db.exec("reset role");
+  } finally {
+    await db.close();
+  }
+});

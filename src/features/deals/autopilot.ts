@@ -2,7 +2,7 @@ import { speaks } from "./voice";
 import { daysBetween } from "../collections/ageing";
 import { remainingCash } from "../collections/collectant-workflow";
 import { markSent, wording, type Plan } from "./case-plan";
-import type { Move } from "./collect-rules";
+import { GAP, type Move } from "./collect-rules";
 import { shortDate } from "./dates";
 import { blockers, money, validateNewAction, type Change, type Deal } from "./model";
 import type { Kind, Reading } from "./reply-reading";
@@ -53,6 +53,7 @@ export const questions = {
   unsafe: "Be careful. This reply looks like a scam.",
   crisis: "Please check on this person yourself.",
   bounced: "That email address doesn’t work.",
+  wordless: "They replied, but the words didn’t reach me. What did they say?",
   held: "I stopped before sending, because the next message didn’t pass my own checks.",
 } as const;
 export type AskId = keyof typeof questions;
@@ -74,6 +75,7 @@ export const blocking: AskId[] = [
   "bounced",
   "proof",
   "limit",
+  "wordless",
 ];
 
 /** After these there is nothing to type. The creator decides what happens to the case. */
@@ -127,7 +129,7 @@ const plus = (date: string, days: number) => {
   return d.toISOString().slice(0, 10);
 };
 /** Days without an answer before the next message. */
-export const GAP = 5;
+export { GAP };
 /** Days between one call from the creator and asking for another. Never more than two. */
 const CALL_AGAIN = 14;
 /** Days of trying before Collectant says plainly that it isn't working. */

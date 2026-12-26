@@ -1,4 +1,5 @@
 import "server-only";
+import { PLATFORM_RAILS_ON, RAILS_OFF } from "@/features/billing/platform-rails";
 
 /**
  * Minimal Razorpay REST client.
@@ -385,6 +386,7 @@ export async function createVirtualAccount(input: {
   /** Your internal reference (receipt) — use invoice id. */
   receipt: string;
 }): Promise<RazorpayVirtualAccount> {
+  if (!PLATFORM_RAILS_ON) throw new Error(RAILS_OFF);
   return rzpFetch<RazorpayVirtualAccount>("/virtual_accounts", {
     method: "POST",
     body: {

@@ -35,6 +35,7 @@ import {
   PlatformRazorpayError,
 } from "@/features/billing/razorpay/platform-orders";
 import { getUserPaymentMethod } from "@/features/billing/payment-methods";
+import { PLATFORM_RAILS_ON } from "@/features/billing/platform-rails";
 import { requireServerEnv } from "@/config/env";
 import { loadSettlement } from "./record-payment";
 import { settleGatewayPayment } from "./gateway-settlement";
@@ -107,7 +108,7 @@ export async function createInvoicePaymentOrderAction(
 
   // Gate: freelancer must be on stackivo_managed.
   const method = await getUserPaymentMethod(invoice.user_id);
-  if (!method || method.type !== "stackivo_managed") {
+  if (!PLATFORM_RAILS_ON || !method || method.type !== "stackivo_managed") {
     return {
       ok: false,
       error:

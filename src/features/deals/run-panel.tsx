@@ -72,6 +72,8 @@ const help: Partial<Record<AskId, string>> = {
     "I haven’t answered. Never share an OTP, PIN, password or card number, never pay a fee to receive your own money, and don’t open their link. Real clients only need your bank details or UPI ID.",
   crisis:
     "I’ve stopped every email. If you know them, please check on them, or tell someone close to them. In India, Tele-MANAS on 14416 is free and open day and night.",
+  wordless:
+    "If they wrote to you too, paste exactly what they said. If not, ask them. I’ll read it as their answer, and I won’t send it to anyone.",
   bounced: "Stop these emails, then make a new plan with the right address.",
   stopped: "I won’t write to them again. What happens next is your call.",
   denied:
@@ -345,7 +347,7 @@ export function RunPanel({
           className="grid gap-3"
           onSubmit={(e) => {
             e.preventDefault();
-            const why = cannotPass(text);
+            const why = ask.id === "wordless" ? null : cannotPass(text);
             setProblem(why ?? "");
             if (text.trim() && !why) answer(ask.id, text);
           }}

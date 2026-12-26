@@ -39,6 +39,7 @@ import {
   PAN_RE,
   ACCT_RE,
 } from "./payment-methods";
+import { PLATFORM_RAILS_ON } from "./platform-rails";
 import { getOrCreateRouteVendor } from "./razorpay/route-vendor";
 import { lookupIfsc } from "./razorpay/client";
 
@@ -80,6 +81,11 @@ export async function setBankPaymentMethodAction(
   _prev: ActionResult | undefined,
   formData: FormData,
 ): Promise<ActionResult> {
+  if (!PLATFORM_RAILS_ON)
+    return {
+      ok: false,
+      error: "Card and UPI through Stackivo aren’t available. Add your UPI ID instead.",
+    };
   const parsed = bankSchema.safeParse(
     coerceFormValues({
       methodType: formData.get("methodType"),

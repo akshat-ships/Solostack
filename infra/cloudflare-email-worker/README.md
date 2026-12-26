@@ -43,6 +43,9 @@ cd infra/cloudflare-email-worker
 npx wrangler deploy
 npx wrangler secret put SUPPORT_INBOUND_SECRET   # paste the SAME value as the app
 ```
+The worker is two files, `worker.js` and `mime.mjs`, so deploy it with the command above.
+Pasting only `worker.js` into the dashboard won't work.
+
 Edit `wrangler.toml` first if your inbound URL isn't `https://stackivo.me/...`,
 and uncomment `FORWARD_TO` if you also want a copy in your Workspace inbox.
 

@@ -18,6 +18,8 @@
  * Deploy: see README.md in this folder.
  */
 
+import { extractTextBody } from "./mime.mjs";
+
 const worker = {
   /**
    * @param {ForwardableEmailMessage} message
@@ -37,8 +39,7 @@ const worker = {
       if (plus) token = plus[1];
 
       // Read the raw message and pull a plain-text body.
-      const raw = await streamToString(message.raw);
-      const text = extractTextBody(raw);
+      const text = extractTextBody(await streamToBytes(message.raw));
 
       const fromName = parseFromName(headers.get("from") || from);
 
@@ -83,7 +84,7 @@ const worker = {
 
 export default worker;
 
-async function streamToString(stream) {
+async function streamToBytes(stream) {
   const reader = stream.getReader();
   const chunks = [];
   let total = 0;
@@ -96,7 +97,7 @@ async function streamToString(stream) {
     total += value.length;
     if (total > MAX) break;
   }
-  return new TextDecoder("utf-8").decode(concat(chunks, total));
+  return concat(chunks, total);
 }
 
 function concat(chunks, total) {
@@ -107,56 +108,6 @@ function concat(chunks, total) {
     off += c.length;
   }
   return out;
-}
-
-/**
- * Very small MIME helper: returns the first text/plain part (or, failing that,
- * a tag-stripped text/html part). Good enough for support replies; the app
- * additionally strips quoted trailers.
- */
-function extractTextBody(raw) {
-  const boundaryMatch = raw.match(/boundary="?([^"\r\n;]+)"?/i);
-  if (boundaryMatch) {
-    const boundary = "--" + boundaryMatch[1];
-    const parts = raw.split(boundary);
-    let htmlFallback = "";
-    for (const part of parts) {
-      const headerEnd = part.indexOf("\r\n\r\n");
-      if (headerEnd === -1) continue;
-      const head = part.slice(0, headerEnd).toLowerCase();
-      let bodyPart = part.slice(headerEnd + 4).trim();
-      bodyPart = decodeMaybe(head, bodyPart);
-      if (head.includes("text/plain")) return bodyPart.trim();
-      if (head.includes("text/html") && !htmlFallback) htmlFallback = stripHtml(bodyPart);
-    }
-    if (htmlFallback) return htmlFallback.trim();
-  }
-  // Not multipart: body is everything after the first blank line.
-  const idx = raw.indexOf("\r\n\r\n");
-  const body = idx === -1 ? raw : raw.slice(idx + 4);
-  return /<[a-z][\s\S]*>/i.test(body) ? stripHtml(body).trim() : body.trim();
-}
-
-function decodeMaybe(head, body) {
-  if (head.includes("quoted-printable")) {
-    return body
-      .replace(/=\r?\n/g, "")
-      .replace(/=([0-9A-Fa-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
-  }
-  return body;
-}
-
-function stripHtml(html) {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/p>/gi, "\n\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
 }
 
 function parseFromName(fromHeader) {

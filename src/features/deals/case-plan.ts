@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { daysBetween } from "../collections/ageing";
 import { remainingCash } from "../collections/collectant-workflow";
-import { honesty, moves, tone, unstick, type Move } from "./collect-rules";
+import { GAP, honesty, moves, tone, unstick, type Move } from "./collect-rules";
 import { shortDate } from "./dates";
 import { actions, blockers, money, openingResponse, requestBasis, type Deal } from "./model";
 
@@ -212,21 +212,21 @@ export function faults(message: string, move: Move, facts: string) {
 }
 
 /**
- * Turns the AI's answer into dated steps within fixed limits: at least four days between
+ * Turns the AI's answer into dated steps within fixed limits: at least five days between
  * messages, never a weekend after the first, and one last date only after three real tries.
  */
 export function settle(answer: PlanAnswer, d: Deal, today: string, sent: Step[]): Plan | null {
   const kept: Step[] = [];
   let on = today;
   const last = sent.at(-1);
-  if (last && daysBetween(last.on, today) < 4) on = workday(add(last.on, 4));
+  if (last && daysBetween(last.on, today) < GAP) on = workday(add(last.on, GAP));
   for (const s of answer.steps) {
     if (kept.length === 6) break;
     if (s.move === "final_date") {
       const all = [...sent, ...kept];
       if (all.length < 3 || all.some((x) => x.move === "final_date")) continue;
     }
-    if (kept.length) on = workday(add(on, Math.min(12, Math.max(4, Math.round(s.after_days)))));
+    if (kept.length) on = workday(add(on, Math.min(12, Math.max(GAP, Math.round(s.after_days)))));
     kept.push({
       move: s.move,
       to: s.to?.trim().slice(0, 80) || d.payer.slice(0, 80),

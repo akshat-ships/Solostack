@@ -7,6 +7,7 @@ import { getActiveConnectionsForOwner } from "@/features/payments/connections";
 import { buildInvoicePdfDataByToken } from "@/features/documents/builders";
 import { getInvoicePdfShareUrl } from "@/features/documents/urls";
 import { getUserPaymentMethod } from "@/features/billing/payment-methods";
+import { PLATFORM_RAILS_ON } from "@/features/billing/platform-rails";
 import { renderUpiQrSvg } from "@/features/invoices/upi";
 import { getOrCreateInvoiceVirtualAccount } from "@/features/billing/razorpay/smart-collect";
 import { getAdminSupabase } from "@/lib/supabase/admin";
@@ -88,7 +89,7 @@ export default async function PublicInvoicePage({ params }: Props) {
       ref: viewModel.invoiceNumber,
     });
     upiPanelProps = { qrSvg: svg, vpa: method.payout.vpa, upiUri: uri };
-  } else if (method?.type === "upi_smart" && isInrInvoice && !isPaid && payableNow > 0) {
+  } else if (PLATFORM_RAILS_ON && method?.type === "upi_smart" && isInrInvoice && !isPaid && payableNow > 0) {
     // Smart Collect: lazily create (or reuse) a per-invoice virtual account.
     try {
       const va = await getOrCreateInvoiceVirtualAccount(shared.invoice.id);

@@ -87,7 +87,7 @@ export function mustNotSend(act: Send, s: Situation): string[] {
 
   // What it says. The creator's own answers are theirs to word, so only our words are checked.
   const words = s.asks.reduce(
-    (text, a) => (a.answer ? text.replaceAll(a.answer, " ") : text),
+    (text, a) => (a.answer && a.id !== "wordless" ? text.replaceAll(a.answer, " ") : text),
     act.message,
   );
   const facts = [money(left), money(c.intake.cashDueMinor), ...ins.map((m) => m.text)].join("\n");

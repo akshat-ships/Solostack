@@ -51,6 +51,9 @@ export type Tools = {
   invoices: (org: string) => Promise<string[]>;
 };
 
+/** Stands in for a reply whose words never arrived. It is never read as an answer. */
+const WORDLESS = "(no text)";
+
 /** A client's message for one case, saved once however many times it arrives. */
 export async function receive(
   db: DealDb,
@@ -63,7 +66,7 @@ export async function receive(
     const run = await readRun(db, key);
     if (!run) return "failed";
     if (run.mails.some((m) => m.id === mail.id)) return "known";
-    const text = freshText(mail.text) || "(no text)";
+    const text = freshText(mail.text) || WORDLESS;
     const entry: RunMail = { id: mail.id, dir: "in", on: today, from: mail.from, text };
     if (await writeRun(db, key, run, { mails: [...run.mails, entry], next_on: today })) return "saved";
   }
@@ -172,7 +175,25 @@ export async function runCase(db: DealDb, key: RunKey, tools: Tools): Promise<st
   let now = await load();
   if (!now) return "on hold";
 
-  for (const mail of run.mails.filter((m) => m.dir === "in" && !m.reading)) {
+  // A guess at a reply nobody can see could chase someone who has just paid, so the creator is asked.
+  const round = run.mails.slice(run.settings.skip ?? 0);
+  const blank = round.find((m) => m.dir === "in" && !m.reading && m.text === WORDLESS);
+  if (blank) {
+    const asked = run.asks.filter((a) => a.id === "wordless");
+    const answer = asked.filter((a) => a.answer)[round.filter((m) => m.typed).length]?.answer;
+    if (!answer) {
+      if (!asked.some((a) => a.answer === undefined)) {
+        await save({ asks: [...run.asks, { id: "wordless", on: today }], next_on: null });
+        await tools.tell(key, "wordless", now.deal);
+      }
+      return "waiting for the words of a reply";
+    }
+    await save({
+      mails: run.mails.map((m) => (m === blank ? { ...m, text: answer, typed: true } : m)),
+    });
+  }
+
+  for (const mail of run.mails.filter((m) => m.dir === "in" && !m.reading && m.text !== WORDLESS)) {
     const last = run.mails.findLast((m) => m.dir === "out")?.text ?? "";
     // A stranger can't move the case. The creator sees what they wrote and decides.
     const reading: Reading | null = known(run, mail.from)

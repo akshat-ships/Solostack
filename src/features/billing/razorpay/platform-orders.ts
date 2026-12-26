@@ -1,4 +1,5 @@
 import "server-only";
+import { PLATFORM_RAILS_ON, RAILS_OFF } from "@/features/billing/platform-rails";
 
 /**
  * Razorpay order creation against the PLATFORM account.
@@ -65,6 +66,7 @@ export async function createPlatformInvoiceOrder(input: {
   receipt: string;
   notes: Record<string, string>;
 }): Promise<PlatformRazorpayOrder> {
+  if (!PLATFORM_RAILS_ON) throw new Error(RAILS_OFF);
   const auth = platformAuthHeader();
   const res = await fetch(`${BASE_URL}/orders`, {
     method: "POST",
